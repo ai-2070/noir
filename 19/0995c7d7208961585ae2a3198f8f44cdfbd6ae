@@ -1,0 +1,14 @@
+bun.lock
+  h_64425bc75e3f3d 8,46-49,54-61,334
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "190995c7d7208961585ae2a3198f8f44cdfbd6ae",
+  "prompts": {},
+  "humans": {
+    "h_64425bc75e3f3d": {
+      "author": "LZL0 <12474488+LZL0@users.noreply.github.com>"
+    }
+  }
+}
