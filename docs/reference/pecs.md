@@ -152,3 +152,55 @@ Section numbers are from the final consolidated text of the old Be.: https://jog
 - **Gate key:** he has a shop key, so say why he has none for the gate: „Kapukulcsot csak a lakók kaptak. Baráthnak sosem volt.”
 - **Neighbour:** the sighting must be just after 21:00 („pár perccel kilenc után”), or he cannot also pay in Uránváros at 21:38.
 - **New evidence:** the retrial must rest on things the 2006 court never had (pension register, barkeep, Márta, handwriting expert, bizonyítási kísérlet). A detective who held exculpatory material in 2006 and let it lie would trouble this reader: show it was filed and ruled irrelevant, or found later.
+
+## Outdoor place
+
+Two open-air sets built 2026-12-24: `pecs_centre` (Széchenyi tér) and `uranvaros`. Photos were read for shape and colour only; none is committed or shipped. Map positions are OpenStreetMap, data © OpenStreetMap contributors.
+
+**Why these two.** The square is the one view of Pécs nobody can mistake, it is a couple of minutes from Jókai tér, and the game ends at Advent. Uránváros is where the accused lived and drank, and the alibi turns on its bus.
+
+### Széchenyi tér, as drawn
+
+The default is April 2006, before the 2008–2010 pedestrian rebuilding: a raised middle garden behind a low white stone wall, crazy paving, spring beds, roadway and parked cars round it. The `advent` variant is December 2014: paved across, snow.
+
+Taken from the references: the mosque as a square sandstone block with cut corners, two rows of four pointed windows with red brick arches and one above, octagonal drum, green copper dome, cross over crescent, terrace with iron railing and steps, cypresses, the curved pale wing with round windows; the Trinity column's stepped foot, dark relief, gilded glory, white stone; the county hall's white front, corner turret with red dome, red tiled roof with Zsolnay pattern, three flags, café awning; the town hall's ochre front, clock tower with dark dome, central dome, tall arched windows; "Nádor" on the ochre building at the north-east; black three-globe lamp posts with red flower baskets; the Zsolnay fountain's ox heads and eosin green; Hunyadi on his round stone base; the TV tower on the Misina behind.
+
+Invented or compressed: distances and angles (the whole square is squeezed into about 30 units), the flower seller, newsstand, taxi rank, the lettering "KÁVÉHÁZ" and "HÍRLAP", all weather and people, and **every detail of the 2014 Advent decoration** (tree, wreath, stalls, light strings, floodlights): no dated source for Advent 2014 was found. The advent variant keeps the 2006 column, fountain and statue positions.
+
+| Source                                                                                                                                                                   | Licence      | Used for                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ | --------------------------------------------- |
+| https://commons.wikimedia.org/wiki/File:2004_05_07_P%C3%A9cs_025_(51051751911).jpg                                                                                       | CC BY-SA 2.0 | the square before rebuilding                  |
+| https://commons.wikimedia.org/wiki/File:County_Hall,_Hungary_Pecs_2005_June_035.jpg and the files `Hungary_Pecs_2005_June_036`, `038`, `039`                             | CC BY-SA 3.0 | county hall, town hall, column, mosque, lamps |
+| https://commons.wikimedia.org/wiki/File:Mosque_of_Gazi_Kasim_Pasha_-_panoramio_(1).jpg                                                                                   | CC BY 3.0    | the curved wing                               |
+| https://commons.wikimedia.org/wiki/File:P%C3%A9csdzs%C3%A1mi_l%C3%A9gifot%C3%B3.jpg                                                                                      | CC BY-SA 3.0 | roof plan of the mosque                       |
+| https://commons.wikimedia.org/wiki/File:P%C3%A9cs_belv%C3%A1rosa_(Sz%C3%A9chenyi_t%C3%A9r)_-_l%C3%A9gi_felv%C3%A9tel.jpg                                                 | CC BY-SA 4.0 | which building stands where                   |
+| https://commons.wikimedia.org/wiki/File:P%C3%A9cs,_f%C5%91t%C3%A9ri_Szenth%C3%A1roms%C3%A1g-oszlop_2022_01.jpg                                                           | CC BY-SA 4.0 | column, railing, memorial on the terrace wall |
+| https://commons.wikimedia.org/wiki/File:P%C3%A9cs,_megyeh%C3%A1za_2022_01.jpg and https://commons.wikimedia.org/wiki/File:P%C3%A9cs,_Sz%C3%A9chenyi_t%C3%A9r_2022_01.jpg | CC BY-SA 4.0 | county hall detail, later paving              |
+| https://commons.wikimedia.org/wiki/File:Sz%C3%A9chenyiplatz_1,_W,_2022_P%C3%A9cs.jpg                                                                                     | CC BY-SA 3.0 | town hall                                     |
+| https://commons.wikimedia.org/wiki/File:P%C3%A9cs_-_Sz%C3%A9chenyi_Square_01.JPG                                                                                         | CC BY-SA 3.0 | paved square (2012)                           |
+
+Also Hungarian Wikipedia on the column (1908), town hall (1907), county hall and Hunyadi statue (Pátzay, 1956).
+
+### Uránváros, as drawn
+
+A bright February 2014. The city is to the east, so town-bound traffic runs left to right on the near side: the stop toward town is opposite the beer hall, the stop from town on the beer hall's side. That matches the story (21:31 and 22:01 from the stop opposite).
+
+Taken from the references: the dark grey ten-storey panel tower with white balcony slabs and a rounded housing on top; the flat ground-plus-four panel block; the gable tiled in red and pink hexagons; red-slat benches on white concrete ends; conical lamps; swings and sand ring; the articulated Ikarus 280 in cream with a blue band; a steel shelter, square blue stop sign, green bin; an orange-and-black stencil of the bus with "URÁNVÁROS"; the long Mecsek and the TV tower.
+
+Invented: the whole street and courtyard (no real street is meant, no line number is shown), the beer hall front, the grocery and its "NINCS HITEL" card, the house number 12, the name plate, every person. The stencil was photographed in 2009; its place here is free.
+
+| Source                                                                                                                                                                                            | Licence       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| https://commons.wikimedia.org/wiki/File:P%C3%A1fr%C3%A1ny_utcai_h%C3%A1zak._Fortepan_21271.jpg                                                                                                    | CC BY-SA 3.0  |
+| https://commons.wikimedia.org/wiki/File:Hajn%C3%B3czy_%C3%BAt._Fortepan_21243.jpg                                                                                                                 | CC BY-SA 3.0  |
+| https://commons.wikimedia.org/wiki/File:Ur%C3%A1nv%C3%A1ros_1966,_B%C3%A1nki_Don%C3%A1t_utcai_j%C3%A1tsz%C3%B3t%C3%A9r._Fortepan_29185.jpg                                                        | CC BY-SA 3.0  |
+| https://commons.wikimedia.org/wiki/File:P%C3%A9cs-Ur%C3%A1nv%C3%A1ros_panor%C3%A1ma.jpg and https://commons.wikimedia.org/wiki/File:P%C3%A9cs-Kertv%C3%A1rosi_h%C3%A1zak,_Ur%C3%A1nv%C3%A1ros.JPG | Public domain |
+| https://commons.wikimedia.org/wiki/File:Uranvaros.jpg (stencil)                                                                                                                                   | CC BY-SA 3.0  |
+| https://commons.wikimedia.org/wiki/File:P%C3%A9csi_2A_busz_(BPV-090).jpg and https://commons.wikimedia.org/wiki/File:P%C3%A9csi_4-es_busz_(BPX-182).jpg                                           | CC BY-SA 4.0  |
+| https://commons.wikimedia.org/wiki/File:P%C3%A9cs,_M%C3%A1lics_Ott%C3%B3_utcai_buszmeg%C3%A1ll%C3%B3.jpg                                                                                          | CC BY-SA 4.0  |
+
+### For a proofreader who knows the city
+
+- Was the Nádor's lettering still up in April 2006, and was there a café on the county hall's ground floor then?
+- Where the taxis stood, and whether anyone sold flowers or newspapers there in 2006, is unknown to us.
+- The stencil, shelter and bus livery come from 2004–2022 photos, not from 2014 specifically.

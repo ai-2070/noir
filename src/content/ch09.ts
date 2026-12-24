@@ -6,6 +6,10 @@
  * puts a name to the nameless 21:38 slip, and the way from the beer hall to the
  * gate. Three doors, in any order; the bench orders the evening.
  *
+ * The beer hall is reached through Uránváros itself: the stop from town, the
+ * stop back opposite, and an old man on a bench who is all too willing to
+ * testify (present). He gates nothing.
+ *
  * Left deliberately for ch10: the caretaker's dated gate log, the barkeep's
  * written statement, the walk against a stopwatch, and the room itself.
  */
@@ -19,6 +23,8 @@ const not = (c: Cond): Cond => ({ not: c });
 
 const solvedRoute: Cond = { solved: "ch09_route" };
 const beerDone: Cond = { all: [has("receipt"), solvedRoute] };
+/** Nothing left to fetch from the estate. */
+const estateDone: Cond = { all: [beerDone, flag("ch09_sieved"), flag("ch09_stop")] };
 const allGathered: Cond = { all: [has("gate"), has("register"), has("ch09_night"), has("ch09_quiet"), beerDone] };
 
 /** After each find: once everything is in, say where to sit down with it. */
@@ -322,10 +328,145 @@ export const ch09: Chapter = {
                   label: "Vissza a Jókai térre",
                   steps: [{ sfx: "door" }, { move: { set: "square", spawn: "car" } }],
                 },
+                { label: "Ki az utcára", steps: [{ move: { set: "uranvaros", spawn: "pub" } }] },
                 { label: "Még marad", steps: [] },
               ],
             },
           ],
+        },
+      ],
+    },
+
+    // ======================================================== Uránváros ===
+    {
+      id: "ch09.ura_pub",
+      set: "uranvaros",
+      at: "pub",
+      label: "A söröző",
+      steps: [
+        { move: { set: "beerhall" } },
+        { if: no("ch09_beer"), then: [{ flag: "ch09_beer" }, { goto: "beer_arrive" }] },
+      ],
+    },
+    {
+      id: "ch09.ura_car",
+      set: "uranvaros",
+      at: "car",
+      label: "A kocsi",
+      steps: [
+        {
+          choice: [
+            { label: "Vissza a Jókai térre", steps: [{ move: { set: "square", spawn: "car" } }] },
+            { label: "Marad", steps: [] },
+          ],
+        },
+      ],
+    },
+    {
+      id: "ch09.ura_stop",
+      set: "uranvaros",
+      at: "stop",
+      label: "A megálló a város felé",
+      steps: [
+        {
+          if: flag("ch09_stop"),
+          then: ["A mai menetrend. Az ő péntekéhez a 2006-os kell, azt Kelemen doktornő kéri ki."],
+          else: [
+            "Vasvázas váró. A söröző pontosan szemben van, az úttest túloldalán.",
+            "A kifüggesztett menetrend a mai. Nyolc év alatt bármi változhatott rajta, és aki ma leolvassa, az a bíróságon semmit sem mond vele.",
+            { sfx: "phone" },
+            "Üzenetet küld Kelemennek: kérje ki a közlekedési vállalat irattárából a 2006. áprilisi menetrendet, pecséttel.",
+            { flag: "ch09_stop" },
+          ],
+        },
+      ],
+    },
+    {
+      id: "ch09.ura_poststop",
+      set: "uranvaros",
+      at: "poststop",
+      label: "A megálló a város felől",
+      steps: [
+        "Aki a belvárosból jön, itt száll le. A söröző ajtaja innen néhány tucat lépés.",
+        {
+          if: has("receipt"),
+          then: ["A csapos szerint negyed tíz után érkezett, busszal. Ennél az oszlopnál léphetett le."],
+        },
+      ],
+    },
+    {
+      id: "ch09.ura_shop",
+      set: "uranvaros",
+      at: "shop",
+      label: "Az élelmiszerbolt",
+      steps: [
+        "Az üvegben kézzel írt karton: NINCS HITEL. Alatta konzervek, tejeszacskók, egy láda krumpli.",
+        {
+          if: has("receipt"),
+          then: ["A szomszéd ajtó mögött valaki mégis hitelez. Csak a nevet fölírja, igazolványból."],
+        },
+      ],
+    },
+    {
+      id: "ch09.ura_tower",
+      set: "uranvaros",
+      at: "tower",
+      label: "A tízemeletes",
+      steps: [
+        "Sötétszürke toronyház, fehér erkélyekkel. A tetejéről ellátni a tévétoronyig.",
+        "A 2006-os aktában egyetlen uránvárosi tanú sincs. Ennyi ablak, és senki nem kopogott be egyik mögé sem.",
+      ],
+    },
+    {
+      id: "ch09.ura_bells",
+      set: "uranvaros",
+      at: "bells",
+      label: "A kaputábla",
+      steps: [
+        "Tizenkettes lépcsőház, emeletenként három csengő. A negyediknél, megfakulva, még ott a név: BARÁTH.",
+        "Nyolc éve itt tartott házkutatást. Iratokat keresett, meg egy könyvet. A könyv nem volt fönt.",
+        "A névtáblát azóta senki sem kaparta le. Vagy nem akarta.",
+      ],
+    },
+    {
+      id: "ch09.ura_art",
+      set: "uranvaros",
+      at: "bus_art",
+      label: "A festett busz",
+      steps: [
+        "A transzformátorház falára sablonnal fújt csuklós busz, alatta: URÁNVÁROS.",
+        "Aki itt nőtt fel, annak a város a busz másik végén kezdődik.",
+      ],
+    },
+    {
+      id: "ch09.ura_play",
+      set: "uranvaros",
+      at: "playground",
+      label: "A játszótér",
+      steps: [
+        "A városrész az ötvenes években épült, a mecseki uránbánya dolgozóinak. A bánya bezárt, a név maradt.",
+        "A padlécek pirosra mázolva, a hinták üresek.",
+      ],
+    },
+    {
+      id: "ch09.ura_woman",
+      set: "uranvaros",
+      at: "woman",
+      label: "Asszony a megállóban",
+      steps: [{ goto: "ura_woman" }],
+    },
+    {
+      id: "ch09.ura_oldman",
+      set: "uranvaros",
+      at: "oldman",
+      label: "A bácsi a padon",
+      steps: [
+        {
+          if: flag("ch09_sieved"),
+          then: [
+            { say: "Nem kellek a bíróságra? Na, még jó. Úgyis fáj a derekam.", who: "binder", name: "A bácsi a padon" },
+          ],
+          else: [{ goto: "ura_witness" }],
         },
       ],
     },
@@ -340,18 +481,82 @@ export const ch09: Chapter = {
   ],
 
   scripts: {
+    // -------------------------------------------------------------- Uránváros
+    ura_arrive: [
+      { view: "arrival" },
+      "Uránváros. A bányászok városrésze: tízemeletesek, alacsony tömbök, köztük játszóterek és kopasz fák.",
+      "Nyolc éve, egy péntek este Baráth Tibor itt ült egy sörözőben. Legalábbis egy blokk ezt mondja.",
+      "Itt is lakott. A nyomozó akkor egyszer járt erre, házkutatási paranccsal.",
+      { view: null },
+    ],
+
+    ura_woman: [
+      { say: "Buszt vár? Akkor várhat, most ment el.", who: "juror", name: "Asszony a megállóban" },
+      {
+        choice: [
+          {
+            label: "Itt lakott 2006-ban is?",
+            once: true,
+            steps: [
+              {
+                say: "Negyven éve itt lakom. A menetrendből is láttam már vagy százfélét.",
+                who: "juror",
+                name: "Asszony a megállóban",
+              },
+              {
+                say: "A régieket ki tenné el? Ráragasztják az újat, a többi szemét.",
+                who: "juror",
+                name: "Asszony a megállóban",
+              },
+              { goto: "ura_woman" },
+            ],
+          },
+          {
+            label: "Ismerte Baráth urat?",
+            once: true,
+            steps: [
+              { say: "A tizenkettőből? Látásból. Mindig köszönt.", who: "juror", name: "Asszony a megállóban" },
+              {
+                say: "Aztán benne volt az újságban, és a lépcsőházban mind azt mondták, sose köszönt. Én is mondtam.",
+                who: "juror",
+                name: "Asszony a megállóban",
+              },
+              "Amit az emberek a letartóztatás után emlékeznek, az már az újságból is van.",
+              { goto: "ura_woman" },
+            ],
+          },
+          { label: "Viszontlátásra", steps: [] },
+        ],
+      },
+    ],
+
+    ura_witness: [
+      "Kötött mellény, fehér bajusz, szemüveg. A pad a lépcsőházzal szemben áll, és láthatóan az övé.",
+      { say: "Maga az ügyvéd, aki a Tibiért jár? Hallom a boltban.", who: "binder", name: "A bácsi a padon" },
+      {
+        say: "Írjon föl tanúnak. Én mindent tudok arról az estéről. Szegény ember, segíteni kell rajta.",
+        who: "binder",
+        name: "A bácsi a padon",
+      },
+      "A védő leül mellé. A segíteni akaró tanútól jobban fél, mint a hallgatagtól.",
+      { puzzle: "ch09_witness" },
+      { say: "Jó, jó. Lehet, hogy összekevertem egy-két estét. Nyolc év.", who: "binder", name: "A bácsi a padon" },
+      "Nem írja föl tanúnak. Aki jót akar mondani, és rosszul mondja, azt az ügyész a saját tanújává teszi.",
+      { ev: "ch09_sieved" },
+      { flag: "ch09_sieved" },
+    ],
+
     // ---------------------------------------------------------------- the car
     car: [
       {
         choice: [
           {
             label: "Irány Uránváros",
-            if: not(beerDone),
+            if: not(estateDone),
             steps: [
               "Negyedóráig tart, mire parkolót talál. A söröző a városrész keleti szélén van, egy tömbház földszintjén, névtábla nélkül.",
-              { sfx: "door" },
-              { move: { set: "beerhall" } },
-              { if: no("ch09_beer"), then: [{ flag: "ch09_beer" }, { goto: "beer_arrive" }] },
+              { move: { set: "uranvaros", spawn: "car" } },
+              { if: no("ch09_ura"), then: [{ flag: "ch09_ura" }, { goto: "ura_arrive" }] },
             ],
           },
           {
@@ -763,6 +968,10 @@ export const ch09: Chapter = {
   },
 
   evidence: {
+    ch09_sieved: {
+      name: "A jóakaró tanú",
+      text: "A padon ülő uránvárosi bácsi rádiót, éjféli fizetést és taxit „tud”. Mindhármat papír vagy tanú dönti meg. Nem idézteti meg.",
+    },
     ch09_quiet: {
       name: "A postás éjszakája",
       text: "Sipos Ferenc: a redőnyt Weisz hatkor húzta le, éjfél utánig nem mozdult. Szemben, nyitott ablaknál ült éjfél utánig: redőnyt, csengőt nem hallott.",
@@ -798,6 +1007,55 @@ export const ch09: Chapter = {
   },
 
   puzzles: {
+    ch09_witness: {
+      kind: "present",
+      title: "A jóakaró tanú",
+      intro: "Segíteni akar. Körönként egy mondata nem igaz: jelölje meg, és mutassa fel, ami megdönti.",
+      speaker: "binder",
+      rounds: [
+        {
+          statements: [
+            "A Tibit látásból ismerem vagy húsz éve.",
+            "Azon a pénteken nyolckor már itthon volt, hallottam a rádióját.",
+            "Özvegyember, egyedül élt a negyediken.",
+          ],
+          lie: 1,
+          evidence: ["neighbor"],
+          broken: "„A postás látta a belvárosban? Kilenc után? Hát akkor valaki más rádiója szólt.”",
+          fail: "„Ebben mi kivetnivaló van? Ezt az egész lépcsőház tudja.”",
+        },
+        {
+          statements: [
+            "A söröző a megállóval szemben van, az út túloldalán.",
+            "Ott a Béla mindent fölír, aki adós marad.",
+            "Éjfél körül fizetett, a blokkját is láttam.",
+          ],
+          lie: 2,
+          evidence: ["ch07_slip"],
+          broken: "„Kilenc óra harmincnyolc? Akkor azt nem láttam. Csak gondoltam, hogy sokáig ült.”",
+          fail: "„Ezt ne vitassa, ezt mindenki tudja errefelé.”",
+        },
+        {
+          statements: [
+            "Buszra szállni nálunk mindenki a megállóban szokott.",
+            "A Tibi mindig taxival járt haza, jól keresett.",
+            "A fia néha meglátogatta vasárnap.",
+          ],
+          lie: 1,
+          evidence: ["ch02_bank"],
+          broken: "„Kezesség? Négymillió? Nohát. Akkor nem taxizott. Akkor gyalog járt, mint én.”",
+          fail: "„Uram, én láttam, amit láttam. Vagy legalább hallottam.”",
+        },
+      ],
+      hints: [
+        "Fiam, a jó szándék nem bizonyíték. Azt a mondatot keresse, amelyikre már van papírja vagy tanúja.",
+        "Az estét a postás mondja meg. A fizetés óráját a blokk. A pénzt a banki levél.",
+        "„Nyolckor itthon volt”: a postás. „Éjfélkor fizetett”: a sörözői blokk. „Taxival járt”: a banki felszólítás.",
+      ],
+      solution:
+        "Nyolckor nem lehetett otthon: kilenc után a belvárosban látták. Fizetni 21:38-kor fizetett, nem éjfélkor. Taxira pedig annak, akit a bank négymillióért szorongat, aligha futotta.",
+    },
+
     ch09_keys: {
       kind: "connect",
       title: "Tíz után",
@@ -1020,8 +1278,19 @@ export const ch09: Chapter = {
       when: not(flag("ch09_beer")),
       done: { ev: "receipt" },
     },
+    { text: "Menjen be a sörözőbe.", when: { all: [flag("ch09_ura"), no("ch09_beer")] }, done: flag("ch09_beer") },
     { text: "Kérdezze meg a csapost, mit jegyzett fel.", when: flag("ch09_beer"), done: { ev: "receipt" } },
     { text: "Induljon el a sörözőből: járja be az utat a kapuig.", when: { ev: "receipt" }, done: solvedRoute },
+    {
+      text: "Uránváros: nézze meg a sörözővel szemközti megállót.",
+      when: flag("ch09_ura"),
+      done: flag("ch09_stop"),
+    },
+    {
+      text: "Uránváros: hallgassa meg a padon ülő bácsit.",
+      when: flag("ch09_ura"),
+      done: flag("ch09_sieved"),
+    },
     { text: "Rakja sorba azt az estét a téri padon.", when: allGathered, done: flag("ch09_done") },
   ],
 };

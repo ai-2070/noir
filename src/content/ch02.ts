@@ -1,5 +1,9 @@
 /**
- * ch02 — The partner. County police headquarters, April 2006.
+ * ch02 — The partner. Széchenyi tér and county police headquarters, April 2006.
+ *
+ * It opens in the square, on the way in: a flower seller and a cab driver saw
+ * Friday's weather, and together with the damp coat in the shop it says when
+ * Weisz was out (compare). Nothing there is required to close the case.
  *
  * Baráth is heard as a witness first. Three threads, in any order, give the
  * detective something to hold him with: the neighbour across the street (a
@@ -28,31 +32,162 @@ const ready: Cond = {
 };
 const arrested: Cond = { flag: "ch02_arrested" };
 const traced: Cond = { all: [{ ev: "ch02_notebook" }, { ev: "ch02_passenger" }] };
+/** At headquarters. A save from before the square opened the chapter indoors. */
+const indoors: Cond = { any: [{ flag: "ch02_in" }, { not: { flag: "ch02_square" } }] };
+const interviewing: Cond = { all: [indoors, { not: arrested }] };
+/** Both witnesses to Friday's weather have been heard. */
+const weather: Cond = { all: [{ flag: "ch02_rain_am" }, { flag: "ch02_rain_night" }] };
 
 export const ch02: Chapter = {
   id: "ch02",
   title: "A társ",
   dateline: "Pécs, 2006. április 22., szombat",
-  set: "station",
+  set: "pecs_centre",
+  spawn: "car",
   player: "detective",
 
   intro: [
-    "A Baranya Megyei Rendőr-főkapitányságon szombat délután is ég a villany.",
-    "Emberölésben a megyei főkapitányság nyomoz. A Jókai téri halott is az övék, és a nyomozóra osztották.",
-    "Hajnali negyed öt óta talpon van. A kabátján még ott a bolt porszaga.",
-    "A padon a takarítónő ül, kendőben. Mellette a Ferencesek utcájának egyik lakója gyűrögeti a sapkáját.",
-    { say: "Megjött, fiam? Baráthot behoztuk. Ott ül a kettesben, és a kezét nézi.", who: "chief" },
-    {
-      say: "Egyelőre tanúként ül ott. Ezt maga se felejtse el, meg ő se: még semmit sem tudunk róla.",
-      who: "chief",
-    },
-    {
-      say: "Hallgassa meg. Aztán a többieket. A bolt iratait a szekrényre tettem. Aki társ, annak papírja is van.",
-      who: "chief",
-    },
+    { view: "arrival" },
+    "Pécs, Széchenyi tér. Az éjszakai eső után még sötétek a kövek, fölöttük a dzsámi zöld kupolája.",
+    "A Jókai tér innen néhány perc, a Ferencesek utcája felé. Ami pénteken ott történt, annak egy-egy darabját itt is láthatta valaki.",
+    "A kapitányságra menet megáll, és leteszi a kocsit a téren. A virágos kint van, a taxisok is.",
+    { view: null },
+    { flag: "ch02_square" },
   ],
 
   hotspots: [
+    // ================================================================ square ===
+    {
+      id: "ch02.sq_car",
+      set: "pecs_centre",
+      at: "car",
+      label: "A kocsija",
+      steps: [
+        {
+          choice: [
+            { label: "Irány a kapitányság", if: { not: indoors }, steps: [{ goto: "to_station" }] },
+            { label: "Vissza a kapitányságra", if: indoors, steps: [{ goto: "to_station" }] },
+            { label: "Még marad a téren", steps: [] },
+          ],
+        },
+      ],
+    },
+    {
+      id: "ch02.sq_florist",
+      set: "pecs_centre",
+      at: "florist",
+      label: "A virágárus",
+      steps: [{ if: { flag: "ch02_rain_am" }, then: [{ goto: "florist_menu" }], else: [{ goto: "florist_first" }] }],
+    },
+    {
+      id: "ch02.sq_taxi",
+      set: "pecs_centre",
+      at: "taxi",
+      label: "A taxis",
+      steps: [{ if: { flag: "ch02_rain_night" }, then: [{ goto: "taxi_menu" }], else: [{ goto: "taxi_first" }] }],
+    },
+    {
+      id: "ch02.sq_bench",
+      set: "pecs_centre",
+      at: "bench",
+      label: "A pad",
+      steps: [
+        {
+          if: { ev: "ch02_coat" },
+          then: ["A pad még nyirkos. A kabátról már tudja, amit tudni akart."],
+          else: [
+            {
+              if: weather,
+              then: [
+                "Leül a pad szélére. A virágos és a taxis két órát mond ugyanarról az egy napról.",
+                "A bolt fogasán pedig hajnalban még nyirkos volt a ballonkabát válla.",
+                { puzzle: "ch02_coat" },
+                { ev: "ch02_coat" },
+                "Weisz péntek délelőtt kint járt, nyitvatartás alatt. Valakit elkísért, vagy valamit elvitt.",
+                "Egy antikvárius nem zárja be a boltot reggel, csak nagyon fontos vevő kedvéért. Vagy nem vevő kedvéért.",
+              ],
+              else: [
+                "Leül egy percre. A boltban a fogason nyirkos kabát lógott; hogy mikor ázhatott el, ahhoz az eget kellene ismernie.",
+                {
+                  if: { not: { flag: "ch02_rain_am" } },
+                  then: ["Aki egész nap kint áll: a virágárus."],
+                },
+                { if: { not: { flag: "ch02_rain_night" } }, then: ["Aki éjjel is kint van: a taxis."] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "ch02.sq_mosque",
+      set: "pecs_centre",
+      at: "mosque",
+      label: "A dzsámi",
+      steps: [
+        "Gázi Kászim pasa dzsámija a XVI. századból, ma a belvárosi plébániatemplom. A kupola csúcsán a félhold fölött kereszt.",
+        "Aki itt nőtt fel, annak ez nem látványosság, hanem tájékozódás: a dombnak fölfelé, a templomtól lefelé.",
+      ],
+    },
+    {
+      id: "ch02.sq_column",
+      set: "pecs_centre",
+      at: "column",
+      label: "A Szentháromság-szobor",
+      steps: [
+        "Fehér kő, lépcsős talapzat, a tetején aranyozott sugárkoszorú. Az eső lemosta róla a galambokat.",
+        "A lépcsőjén ülni szoktak, várakozni. Pénteken délelőtt aligha ült itt bárki.",
+      ],
+    },
+    {
+      id: "ch02.sq_county",
+      set: "pecs_centre",
+      at: "county",
+      label: "A megyeháza",
+      steps: [
+        "A megyeháza. A sarkán kerek torony, piros kupolával, az alján kávéház, fehér előtetővel.",
+        "Odabent ilyenkor senki sincs. Szombaton a megye nem intéz semmit, a halottai annál inkább.",
+      ],
+    },
+    {
+      id: "ch02.sq_hall",
+      set: "pecs_centre",
+      at: "townhall",
+      label: "A toronyóra",
+      steps: [
+        "A városháza órája fél négy múlt öt perccel. A nyomozó ránéz a saját karórájára: egyezik.",
+        "Mielőtt más óráját elhiszi, a sajátját ellenőrzi. Régi szokás, sokszor megtérült.",
+      ],
+    },
+    {
+      id: "ch02.sq_fountain",
+      set: "pecs_centre",
+      at: "fountain",
+      label: "A Zsolnay-kút",
+      steps: [
+        "Ökörfejek, eozinmáz. A zöld arany színbe játszik, ahogy elmozdul előtte.",
+        "Egy tanú is így néz ki sokszor: ahonnan kérdezik, olyan színe van.",
+      ],
+    },
+    {
+      id: "ch02.sq_statue",
+      set: "pecs_centre",
+      at: "statue",
+      label: "Hunyadi lovasszobra",
+      steps: ["Hunyadi János lóháton, a keze a gyeplőn. A téren ő az egyetlen, aki biztosan itt volt péntek este."],
+    },
+    {
+      id: "ch02.sq_news",
+      set: "pecs_centre",
+      at: "news",
+      label: "Az újságos",
+      steps: [
+        "A szombati lap még semmit sem tud a Jókai térről. Mire megtudja, mindenki emlékezni fog valamire.",
+        "Ezért kell ma kérdezni, amíg az emberek azt mondják, amit láttak, nem azt, amit olvastak.",
+      ],
+    },
+
+    // =============================================================== station ===
     // ----------------------------------------------------------------- Baráth
     {
       id: "ch02.barath",
@@ -282,6 +417,12 @@ export const ch02: Chapter = {
               then: ["Még nem mehet. A könyv nincs meg, és a nőről még semmi biztosat nem tud."],
               else: ["Még nem mehet. Baráth ott ül a kettesben, és még semmit sem magyarázott meg."],
             },
+            {
+              choice: [
+                { label: "Kocsival a Széchenyi térre", steps: [{ goto: "to_square" }] },
+                { label: "Marad", steps: [] },
+              ],
+            },
           ],
         },
       ],
@@ -289,6 +430,8 @@ export const ch02: Chapter = {
   ],
 
   actors: [
+    { who: "lawyer", set: "pecs_centre", at: "florist", pose: "stand" },
+    { who: "aldana", set: "pecs_centre", at: "taxi", pose: "stand" },
     { who: "barath", set: "station", at: "barath", pose: "desk", when: { not: arrested } },
     { who: "chief", set: "station", at: "chief", pose: "stand" },
     { who: "policeman", set: "station", at: "policeman", pose: "desk" },
@@ -297,6 +440,128 @@ export const ch02: Chapter = {
   ],
 
   scripts: {
+    // ---------------------------------------------------------------- the square
+    to_station: [
+      { move: { set: "station" } },
+      {
+        if: { not: { any: [{ flag: "ch02_in" }, { flag: "ch02_sat" }, arrested] } },
+        then: [{ goto: "arrive_station" }],
+      },
+    ],
+    to_square: [{ move: { set: "pecs_centre", spawn: "car" } }],
+    arrive_station: [
+      { flag: "ch02_in" },
+      "A Baranya Megyei Rendőr-főkapitányságon szombat délután is ég a villany.",
+      "Emberölésben a megyei főkapitányság nyomoz. A Jókai téri halott is az övék, és a nyomozóra osztották.",
+      "Hajnali negyed öt óta talpon van. A kabátján még ott a bolt porszaga.",
+      "A padon a takarítónő ül, kendőben. Mellette a Ferencesek utcájának egyik lakója gyűrögeti a sapkáját.",
+      { say: "Megjött, fiam? Baráthot behoztuk. Ott ül a kettesben, és a kezét nézi.", who: "chief" },
+      {
+        say: "Egyelőre tanúként ül ott. Ezt maga se felejtse el, meg ő se: még semmit sem tudunk róla.",
+        who: "chief",
+      },
+      {
+        say: "Hallgassa meg. Aztán a többieket. A bolt iratait a szekrényre tettem. Aki társ, annak papírja is van.",
+        who: "chief",
+      },
+    ],
+    florist_first: [
+      { say: "Tulipán, nárcisz, uram? Szombat délután már olcsóbban adom.", who: "lawyer", name: "A virágárus" },
+      { say: "Rendőrségtől vagyok. Tegnap is itt árult?", who: "detective" },
+      { say: "Reggel héttől. Ha ég, ha esik.", who: "lawyer", name: "A virágárus" },
+      { say: "És esett?", who: "detective" },
+      {
+        say: "Kilenc után rákezdett, tizenegy előtt elállt. Tudom, mert a vödröket hordtam ki-be. Utána estig egy csepp sem.",
+        who: "lawyer",
+        name: "A virágárus",
+      },
+      { say: "Az antikváriust, Weisz urat látta?", who: "detective" },
+      {
+        say: "Az eső alatt. Vízért mentem a Jókai térre: a Ferencesek sarkán állt egy asszonnyal. Barna kabátban, ernyővel.",
+        who: "lawyer",
+        name: "A virágárus",
+      },
+      {
+        say: "Valamit nagyon óvott: az ernyőt afölé tartotta, a saját válla meg ázott.",
+        who: "lawyer",
+        name: "A virágárus",
+      },
+      { say: "Az asszony arcát látta?", who: "detective" },
+      { say: "Az ernyő eltakarta. Nem is néztem, mert jött a vevő.", who: "lawyer", name: "A virágárus" },
+      { flag: "ch02_rain_am" },
+      { goto: "florist_menu" },
+    ],
+    florist_menu: [
+      {
+        choice: [
+          {
+            label: "Baráth urat ismeri?",
+            once: true,
+            steps: [
+              {
+                say: "A társát? Szombatonként vesz egy szál szegfűt. A feleségének viszi, a temetőbe.",
+                who: "lawyer",
+                name: "A virágárus",
+              },
+              { say: "Ma nem jött.", who: "lawyer", name: "A virágárus" },
+              "A nyomozó tudja, miért. Nem mondja meg.",
+              { goto: "florist_menu" },
+            ],
+          },
+          { label: "Köszönöm, ennyi", steps: [] },
+        ],
+      },
+    ],
+    taxi_first: [
+      { say: "Hova lesz, főnök?", who: "aldana", name: "A taxis" },
+      { say: "Sehova. Az éjszaka is itt állt?", who: "detective" },
+      { say: "Este héttől reggel hatig. Hosszú műszak, rövid utak.", who: "aldana", name: "A taxis" },
+      { say: "Milyen idő volt?", who: "detective" },
+      {
+        say: "Száraz, egész este. Kettő körül kezdett szitálni. Lehúzott ablaknál bóbiskoltam, arra ébredtem.",
+        who: "aldana",
+        name: "A taxis",
+      },
+      { flag: "ch02_rain_night" },
+      { goto: "taxi_menu" },
+    ],
+    taxi_menu: [
+      {
+        choice: [
+          {
+            label: "Látott valamit a Ferencesek felől?",
+            once: true,
+            steps: [
+              {
+                say: "Uram, én az utast nézem, nem a sarkot. Onnan este nem jött senki taxiért.",
+                who: "aldana",
+                name: "A taxis",
+              },
+              { goto: "taxi_menu" },
+            ],
+          },
+          {
+            label: "Vitt valakit Uránvárosba?",
+            once: true,
+            steps: [
+              {
+                say: "Pénteken este? Két nénit a kórháztól. Középkorú urat egyet sem.",
+                who: "aldana",
+                name: "A taxis",
+              },
+              {
+                say: "Aki oda megy, buszra ül. Annyiért, amennyit én kérek, ott egy estét végig lehet inni.",
+                who: "aldana",
+                name: "A taxis",
+              },
+              { goto: "taxi_menu" },
+            ],
+          },
+          { label: "Jó műszakot", steps: [] },
+        ],
+      },
+    ],
+
     // ------------------------------------------------------------------ Baráth
     barath_first: [
       { card: { title: "A társ — kihallgatás", sub: "2006. április 22., délután" } },
@@ -803,6 +1068,10 @@ export const ch02: Chapter = {
     name_m: [
       "A notesz, a jegy, az enyvesbögre a japánpapír-csíkokkal. Egy könyvekhez értő nő nyoma.",
       {
+        if: { ev: "ch02_coat" },
+        then: ["És az asszony, akit a virágárus az ernyő alatt látott, péntek délelőtt. Talán ugyanaz."],
+      },
+      {
         prompt: "Ki az M. a főkönyvben?",
         choice: [
           {
@@ -858,6 +1127,7 @@ export const ch02: Chapter = {
             label: "Repülőjegy Isztambulba",
             steps: [{ sfx: "door" }, { end: true }],
           },
+          { label: "Előbb a Széchenyi térre", if: { not: { ev: "ch02_coat" } }, steps: [{ goto: "to_square" }] },
           { label: "Még körülnéz", steps: [] },
         ],
       },
@@ -897,6 +1167,10 @@ export const ch02: Chapter = {
       name: "Banki felszólítás",
       text: "Baráth kezességet vállalt a fia vállalkozásáért: 4 200 000 forint, határidő 2006. május 31. Weisz fiókjában találták.",
     },
+    ch02_coat: {
+      name: "A nedves kabát",
+      text: "Weisz ballonkabátja péntek délelőtt ázott el, kilenc és tizenegy között. A virágárus egy asszonnyal látta a Ferencesek sarkán.",
+    },
     ch02_ticket: {
       name: "Utazási nyugta",
       text: "Budapest–Isztambul, április 21., péntek. A jegyet Weisz Gábor fizette, készpénzben.",
@@ -912,6 +1186,42 @@ export const ch02: Chapter = {
   },
 
   puzzles: {
+    ch02_coat: {
+      kind: "compare",
+      title: "A nedves kabát",
+      intro: "Hajnalban még nyirkos volt Weisz kabátja. Jelölje meg a három sort, amelyből kiderül, mikor ázott el.",
+      docs: [
+        {
+          title: "A boltban, hajnalban",
+          style: "paper",
+          lines: [
+            { id: "k_coat", text: "A ballonkabát válla még nyirkos." },
+            { id: "k_lamp", text: "Az olvasólámpa a földön, kikapcsolva." },
+            { id: "k_door", text: "A redőny lent, a zár ép." },
+            { id: "k_body", text: "Weisz a létra tövében fekszik." },
+          ],
+        },
+        {
+          title: "A téren hallottak, péntekről",
+          style: "paper",
+          lines: [
+            { id: "r_am", text: "Kilenc után esett, tizenegy előtt elállt." },
+            { id: "r_day", text: "Utána estig egy csepp sem esett." },
+            { id: "r_night", text: "Hajnali kettő körül szitálni kezdett." },
+            { id: "r_umbrella", text: "Barna kabátban, ernyővel állt a sarkon." },
+          ],
+        },
+      ],
+      wrong: ["k_coat", "r_am", "r_day"],
+      fail: "Az éjszakai eső akkor esett, amikor Weisz már nem ment sehová. Mikor volt még kint, és mikor nem eshetett rá?",
+      hints: [
+        "Fiam, egy sor a kabátról, kettő az égről. Az egyik eső mellé azt is nézze meg, mikor nem esett.",
+        "Ha délután és este száraz volt, a kabát nem akkor ázott el. Éjjel pedig Weisz már nem járt kint.",
+        "Jelölje meg a nyirkos vállat, a délelőtti esőt, és azt, hogy utána estig nem esett.",
+      ],
+      solution:
+        "A váll nyirkos, tehát esőben járt. Délelőtt kilenc és tizenegy között esett, utána estig nem, éjjel pedig már nem élt, vagy a boltban volt. Péntek délelőtt ment ki.",
+    },
     ch02_clock: {
       kind: "clock",
       title: "A postás órája",
@@ -1047,12 +1357,12 @@ export const ch02: Chapter = {
   },
 
   objectives: [
-    { text: "Hallgassa meg Baráth Tibort a kettes szobában.", done: { flag: "ch02_alibi" }, when: { not: arrested } },
-    { text: "Kérdezze a postást a padon a veszekedésről.", when: { not: arrested }, done: { ev: "ch02_quarrel" } },
-    { text: "Kérdezze a postást, látta-e Baráthot este.", when: { not: arrested }, done: { ev: "neighbor" } },
+    { text: "Hallgassa meg Baráth Tibort a kettes szobában.", done: { flag: "ch02_alibi" }, when: interviewing },
+    { text: "Kérdezze a postást a padon a veszekedésről.", when: interviewing, done: { ev: "ch02_quarrel" } },
+    { text: "Kérdezze a postást, látta-e Baráthot este.", when: interviewing, done: { ev: "neighbor" } },
     {
       text: "Nézze át a bolt iratait a szekrényen.",
-      when: { not: arrested },
+      when: interviewing,
       done: { ev: "ch02_contract" },
     },
     { text: "Üljön vissza Baráthhoz, és szembesítse.", when: ready, done: arrested },
@@ -1061,6 +1371,22 @@ export const ch02: Chapter = {
       text: "Telefonáljon az utazási irodába a saját asztaláról.",
       when: { ev: "ch02_notebook" },
       done: { ev: "ch02_passenger" },
+    },
+    {
+      text: "Kérdezze meg a virágárust a Széchenyi téren a pénteki napról.",
+      when: { flag: "ch02_square" },
+      done: { flag: "ch02_rain_am" },
+    },
+    {
+      text: "Kérdezze meg a taxist a téren, milyen volt az éjszaka.",
+      when: { flag: "ch02_square" },
+      done: { flag: "ch02_rain_night" },
+    },
+    { text: "Üljön le a téri padra: mikor ázott el Weisz kabátja?", when: weather, done: { ev: "ch02_coat" } },
+    {
+      text: "Szálljon a kocsijába, és menjen be a kapitányságra.",
+      when: { all: [{ flag: "ch02_square" }, { ev: "ch02_coat" }] },
+      done: { any: [{ flag: "ch02_in" }, { flag: "ch02_sat" }] },
     },
     {
       text: "Induljon a lépcsőház felé: irány Isztambul.",

@@ -1,7 +1,8 @@
 /**
  * ch12 — Koda. The law office, the week before Christmas 2014. A parcel from
- * Tokyo. No puzzles: a few things to look at, then the book. The UI's end card
- * carries the struck-through line, the dedication and the greeting.
+ * Tokyo. No puzzles: a few things to look at, then the book, then home across
+ * Széchenyi tér under the Advent lights, where the case is closed. The UI's end
+ * card carries the struck-through line, the dedication and the greeting.
  */
 import type { Chapter, Cond } from "../core/types";
 
@@ -174,6 +175,64 @@ export const ch12: Chapter = {
         "Elfújja a gyertyát. A lámpát egy percig még égve hagyja.",
         "Nincs az asztalán akta. Nyolc év óta először nincs semmi, amitől ne tudna aludni.",
         "Lekapcsolja a lámpát.",
+        { flag: "ch12_out" },
+        { move: { set: "pecs_centre", variant: "advent", spawn: "home" } },
+        { view: "arrival" },
+        "Széchenyi tér. A burkolaton vékony hó, a koszorún mind a négy gyertya ég.",
+        "Nyolc éve autók álltak itt a dzsámi lábánál. Most cipőnyomok futnak keresztül-kasul a havon.",
+        "Nem siet. Ma este sehol sem várja olyasmi, ami ne várhatna.",
+        { view: null },
+      ],
+    },
+
+    // ----------------------------------------------------------------- the way home
+    {
+      id: "ch12.sq_tree",
+      set: "pecs_centre",
+      at: "tree",
+      label: "A karácsonyfa",
+      steps: [
+        "A fa alatt egy kisfiú számolja az égőket. Negyvennél elvéti, és elölről kezdi.",
+        "A védő nem segít neki. Aki elölről kezdi, az pontos akar lenni.",
+      ],
+    },
+    {
+      id: "ch12.sq_mosque",
+      set: "pecs_centre",
+      at: "mosque",
+      label: "A dzsámi",
+      steps: [
+        "Kivilágítva. A kupola csúcsán félhold és kereszt, egymás fölött: a város mindkettőt megtartotta.",
+        "Ami egyszer megtörtént egy házzal, azt nem lehet kitörölni belőle. Hozzáépíteni lehet.",
+      ],
+    },
+    {
+      id: "ch12.sq_wreath",
+      set: "pecs_centre",
+      at: "wreath",
+      label: "Az adventi koszorú",
+      steps: [
+        "Négy láng a hóesésben. Ma már mind a négy ég; három hete még csak egy égett.",
+        "Weiszre gondol, aki a boltban sosem gyújtott volna gyertyát: a papír miatt.",
+      ],
+    },
+    {
+      id: "ch12.sq_stall",
+      set: "pecs_centre",
+      at: "stall",
+      label: "A bódé",
+      steps: [
+        "Forralt bor, fahéj. Az asszony papírzacskóba méri a sült gesztenyét, és nem kérdez semmit.",
+        "Jólesik egyszer olyan embernek fizetni, akitől nem kell megtudnia, hol volt aznap este.",
+      ],
+    },
+    {
+      id: "ch12.sq_home",
+      set: "pecs_centre",
+      at: "home",
+      label: "Haza",
+      steps: [
+        "Felhajtja a gallérját, és elindul hazafelé.",
         {
           card: {
             title: "Az ügy lezárva.",
@@ -194,6 +253,15 @@ export const ch12: Chapter = {
 
   objectives: [
     { text: "Bontsa ki a csomagot az íróasztalon.", done: { flag: "ch12_opened" } },
-    { text: "Ha végzett, induljon haza: az iroda ajtaja.", when: { flag: "ch12_opened" }, done: { flag: "ch12_done" } },
+    {
+      text: "Ha végzett, induljon haza: az iroda ajtaja.",
+      when: { all: [{ flag: "ch12_opened" }, no("ch12_out")] },
+      done: { flag: "ch12_done" },
+    },
+    {
+      text: "Ha végzett a téren, induljon haza: a tér bal sarkán.",
+      when: { flag: "ch12_out" },
+      done: { flag: "ch12_done" },
+    },
   ],
 };

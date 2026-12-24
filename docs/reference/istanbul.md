@@ -52,19 +52,19 @@ chapter's first lines already speak of fried fish and a taxi.
 
 Each is at `https://commons.wikimedia.org/wiki/File:<title>`.
 
-| Title | Taken | Licence | What it gave |
-| --- | --- | --- | --- |
-| `Galata bridge 2006 3.JPG` | 2006-11 | CC BY-SA 2.5 | Two decks, red flag banners on the bascule towers, white ferry, the New Mosque at the bridge head |
-| `Istanbul fromGalata1.JPG` | 2006-07 | CC BY-SA 3.0 | The old city's hills and roofs across the water |
-| `Yenicami.7.2006.JPG` | 2006-07 | CC BY-SA 3.0 | The mosque's cream stone and dome cascade |
-| `Eminönü Istanbul (2834695887).jpg` | 2005-08 | CC BY-SA 2.0 | Yellow taxis, tram rails, simit shop sign |
-| `Eminönü Istanbul (2835535468).jpg` | 2005-08 | CC BY-SA 2.0 | White and blue trams, ferry pier with a red roof, ferry with a yellow, black-topped funnel and yellow masts, chain bollards, crowds |
-| `Galata Bridge Istanbul (2835541798).jpg` | 2005-08 | CC BY-SA 2.0 | Railing posts with round caps, anglers with very long rods, lamp posts |
-| `Golden Horn Istanbul (2835541248).jpg` | 2005-08 | CC BY-SA 2.0 | Ferries and flags on the inlet |
-| `Galata tower Istanbul (2842901416).jpg` | 2005-08 | CC BY-SA 2.0 | The tower's round shaft, galleries and dark conical cap above dense houses |
-| `Yeni Camii.JPG` | 2007-10 | CC BY-SA 3.0 | Lead domes, two very tall minarets with three galleries each, the low front wing |
-| `Galata Bridge and view of Karakoy.jpg` | 2007-09 | CC BY-SA 3.0 | The white towers with crescent banners, the lower deck |
-| `Yalnız balılçı.JPG` | 2007-02 | CC BY-SA 3.0 | Blue lattice railing, an angler with his bags |
+| Title                                     | Taken   | Licence      | What it gave                                                                                                                        |
+| ----------------------------------------- | ------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `Galata bridge 2006 3.JPG`                | 2006-11 | CC BY-SA 2.5 | Two decks, red flag banners on the bascule towers, white ferry, the New Mosque at the bridge head                                   |
+| `Istanbul fromGalata1.JPG`                | 2006-07 | CC BY-SA 3.0 | The old city's hills and roofs across the water                                                                                     |
+| `Yenicami.7.2006.JPG`                     | 2006-07 | CC BY-SA 3.0 | The mosque's cream stone and dome cascade                                                                                           |
+| `Eminönü Istanbul (2834695887).jpg`       | 2005-08 | CC BY-SA 2.0 | Yellow taxis, tram rails, simit shop sign                                                                                           |
+| `Eminönü Istanbul (2835535468).jpg`       | 2005-08 | CC BY-SA 2.0 | White and blue trams, ferry pier with a red roof, ferry with a yellow, black-topped funnel and yellow masts, chain bollards, crowds |
+| `Galata Bridge Istanbul (2835541798).jpg` | 2005-08 | CC BY-SA 2.0 | Railing posts with round caps, anglers with very long rods, lamp posts                                                              |
+| `Golden Horn Istanbul (2835541248).jpg`   | 2005-08 | CC BY-SA 2.0 | Ferries and flags on the inlet                                                                                                      |
+| `Galata tower Istanbul (2842901416).jpg`  | 2005-08 | CC BY-SA 2.0 | The tower's round shaft, galleries and dark conical cap above dense houses                                                          |
+| `Yeni Camii.JPG`                          | 2007-10 | CC BY-SA 3.0 | Lead domes, two very tall minarets with three galleries each, the low front wing                                                    |
+| `Galata Bridge and view of Karakoy.jpg`   | 2007-09 | CC BY-SA 3.0 | The white towers with crescent banners, the lower deck                                                                              |
+| `Yalnız balılçı.JPG`                      | 2007-02 | CC BY-SA 3.0 | Blue lattice railing, an angler with his bags                                                                                       |
 
 ### Written sources
 
