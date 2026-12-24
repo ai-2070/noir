@@ -199,6 +199,11 @@ PEOPLE = {
         shirt="grey6", tie="grey4", legs="blue0", hair=("parted", "ink1"), brows="ink2", glasses="grey4",
         pocket="grey6", skin="skin1", shoes="ink0", buttons="ink2", face=(1.02, 0.95),
     ),
+    "sato": spec(
+        hip=1.46, torso=1.09, sx=0.43, chest=(0.41, 0.24), waist=(0.30, 0.19), bulk=0.9, top="blue2", trim="blue1",
+        shirt="grey6", tie="ink2", legs="blue1", hair=("parted", "ink0"), brows="ink0", skin="skin1", shoes="ink0",
+        lanyard="red4", badge="grey6", buttons="ink2", belt="blue0", face=(0.95, 0.98),
+    ),
     "liaison": spec(
         **{**FEMALE, "hip": 1.46, "torso": 1.08}, top="blue2", trim="blue1", shirt="grey6", legs="blue1",
         hair=("bob", "wood6"), brows="wood3", lips="red4", lanyard="red4", badge="grey6", shoes="ink2",

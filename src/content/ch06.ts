@@ -1,6 +1,6 @@
 /**
- * Tokyo, August 2006: Ito's empty case, the Interpol copies, and Márta in a
- * teahouse behind Shibuya. OWNER: lane C4.
+ * Tokyo, August 2006: the crossing at Shibuya, Ito's empty case, the Interpol
+ * copies, and Márta in a teahouse behind it. OWNER: lane C4.
  */
 import type { Chapter, Cond, Step } from "../core/types";
 
@@ -8,6 +8,18 @@ const flag = (f: string): Cond => ({ flag: f });
 const met = flag("ch06_marta_met");
 const told: Cond = { ev: "marta_kept" };
 const solvedCase: Cond = { all: [{ an: "a4" }, told] };
+const itoMet = flag("ch06_ito_met");
+const officeSeen: Cond = { any: [flag("ch06_office_seen"), itoMet] };
+/** The way to the teahouse has been drawn, so it need not be asked again. */
+const routeKnown: Cond = { solved: "ch06_route" };
+/** The three things the square knows about the tall man. */
+const squareClues: Cond = { all: [{ ev: "ch06_matchbox" }, { ev: "ch06_ask_book" }, { ev: "ch06_ask_paper" }] };
+
+/** Whichever of the three comes last sets the detective to comparing them. */
+const compareIfReady: Step = {
+  if: { all: [squareClues, { not: { ev: "ch06_watch" } }] },
+  then: [{ goto: "compare" }],
+};
 
 /** Once her account is out, she hands over what she could not read alone. */
 const letter: Step[] = [
@@ -64,26 +76,27 @@ export const ch06: Chapter = {
   id: "ch06",
   title: "Tokió — az előleg gazdája",
   dateline: "2006 augusztusa",
-  set: "tokyo",
+  set: "tokyo_street",
   player: "detective",
   intro: [
+    { view: "arrival" },
     "Tokió augusztusban gőzfürdő. A kabócák úgy szólnak, mintha a villanyvezeték zúgna.",
     "A nyomozó Naritán száll le egyetlen bőrönddel. A váróban egy fiatalember tart magasba egy táblát a nevével.",
     "A vonat egy órán át visz a városba: rizsföld, raktár, lakótömb, aztán egyszerre csupa fény.",
     "A fiatalember közben egyszer sem telefonál. A kocsiban senki sem telefonál.",
+    "Sibujánál szállnak ki. Meleg eső esik; a téren ezer ernyő vár a zöld lámpára.",
+    { view: null },
     {
       say: "Sato vagyok, az Interpol japán nemzeti irodájától. A kérés Budapestről jött, a NEBEK-en keresztül.",
-      who: "liaison",
+      who: "sato",
     },
     {
       say: "Ito úr ma este fogadja. Ha névjegyet ad, vegye át két kézzel, olvassa el, és ne tegye zsebre.",
-      who: "liaison",
+      who: "sato",
     },
-    { say: "És ha kérhetem: ő nem gyanúsított. Ő panaszos.", who: "liaison" },
+    { say: "És ha kérhetem: ő nem gyanúsított. Ő panaszos.", who: "sato" },
     "Németül beszélnek; amikor kell, Sato japánra fordít. A nyomozó megjegyzi a szót: panaszos.",
-    { card: { title: "Marunoucsi", sub: "Este kilenc. Harmincegy fok." } },
-    "Ito úr irodája a Marunoucsi negyedben van, az íróasztalán egyetlen tárgy: egy üres, méretre készült bőrtok.",
-    "Egy könyvnek.",
+    { say: "A bőröndjét előreküldtem a szállodába. Ito úr kilencre vár; a taxi itt áll a tér szélén.", who: "sato" },
   ],
   hotspots: [
     // ------------------------------------------------------------- the office
@@ -159,7 +172,7 @@ export const ch06: Chapter = {
           then: [
             "A telefon mellett kézzel vezetett napló, az üzenetrögzítő hívásai is benne. Sato végighúzza az ujját a soron, és fordítja.",
             "„Április 22., szombat, 05:12. Hívó: Keller. Üzenet: »A régiséges halogat. Ma éjjel meglesz. Reggel jelentkezem.«”",
-            { say: "Reggel nem jelentkezett. Azóta sem.", who: "liaison" },
+            { say: "Reggel nem jelentkezett. Azóta sem.", who: "sato" },
             "Hajnali öt óra Tokióban. A nyomozót az érdekli, mennyit mutatott akkor a pécsi toronyóra.",
             { puzzle: "ch06_clock" },
             "Péntek este, tíz óra után tizenkét perccel. A bolt ilyenkor már rég zárva volt.",
@@ -182,9 +195,9 @@ export const ch06: Chapter = {
           else: [
             {
               say: "Amit Keller Ito úrnak elszámolt, azt Ito úr a feljelentéséhez csatolta. Itt van.",
-              who: "liaison",
+              who: "sato",
             },
-            { say: "Másolatok. Eredetit nem kap, az átvételt pedig aláírja.", who: "liaison" },
+            { say: "Másolatok. Eredetit nem kap, az átvételt pedig aláírja.", who: "sato" },
             { flag: "ch06_liaison_met" },
             { goto: "liaison_menu" },
           ],
@@ -287,8 +300,24 @@ export const ch06: Chapter = {
           then: [{ goto: "leave" }],
           else: [
             {
-              if: flag("ch06_ito_met"),
-              then: [{ if: met, then: [{ goto: "again" }], else: [{ goto: "seek" }] }],
+              if: itoMet,
+              then: [
+                {
+                  choice: [
+                    { label: "Le, és taxival vissza Sibujába.", steps: [{ goto: "to_square" }] },
+                    {
+                      label: "Egyenesen a teaházba.",
+                      if: routeKnown,
+                      steps: [
+                        { sfx: "footstep" },
+                        { move: { set: "tokyo", variant: "tea" } },
+                        "A sarkokat most már nem kell számolnia. A papírlámpás ég, a háziasszony félreáll.",
+                      ],
+                    },
+                    { label: "Még marad az irodában.", steps: [] },
+                  ],
+                },
+              ],
               else: ["Aki egy órát sem tölt a panaszossal, annak Tokióban nem lesz második meghívása."],
             },
           ],
@@ -301,6 +330,8 @@ export const ch06: Chapter = {
       set: "tokyo",
       at: "marta",
       label: "Márta",
+      // nobody finds her without the policeman's map
+      when: routeKnown,
       steps: [
         {
           if: told,
@@ -381,16 +412,214 @@ export const ch06: Chapter = {
           else: [
             {
               if: told,
-              then: ["Márta elmondta a magáét. Egy kérdés még az irodában vár: Keller papírjai.", { goto: "back" }],
-              else: [
+              then: ["Márta elmondta a magáét. Egy kérdés még az irodában vár: Keller papírjai."],
+            },
+            {
+              choice: [
+                { label: "Vissza Marunoucsiba.", steps: [{ goto: "back" }] },
                 {
-                  choice: [
-                    { label: "Vissza Marunoucsiba.", steps: [{ goto: "back" }] },
-                    { label: "Maradok.", steps: [] },
+                  label: "Ki a térre, Sibujába.",
+                  steps: [
+                    { sfx: "footstep" },
+                    { move: { set: "tokyo_street", spawn: "tea" } },
+                    "A Center utca torkolatánál lép ki a térre. A neon után a teaház csendje valószerűtlen.",
                   ],
                 },
+                { label: "Maradok.", steps: [] },
               ],
             },
+          ],
+        },
+      ],
+    },
+    // ------------------------------------------------------------- the square
+    // the taxi comes first: it is the way "what now?" takes toward the office
+    {
+      id: "ch06.st.taxi",
+      set: "tokyo_street",
+      at: "taxi",
+      label: "A taxi",
+      steps: [{ goto: "taxi" }],
+    },
+    {
+      id: "ch06.st.sato",
+      set: "tokyo_street",
+      at: "sato",
+      label: "Sato",
+      when: { not: officeSeen },
+      steps: [
+        "Sato ernyő nélkül áll a járda szélén, és úgy tesz, mintha nem esne.",
+        {
+          choice: [
+            {
+              label: "Miért itt szálltunk ki?",
+              steps: [
+                {
+                  say: "A szállodája két sarokra van. És ha valaki a vonattól követ minket, itt elveszíti.",
+                  who: "sato",
+                },
+                { say: "Vagy mi őt.", who: "detective" },
+                { say: "Igen. Ez a tér mindkettőre jó.", who: "sato" },
+              ],
+            },
+            { label: "Induljunk Ito úrhoz.", steps: [{ goto: "taxi" }] },
+            { label: "Előbb körülnézek.", steps: [] },
+          ],
+        },
+      ],
+    },
+    {
+      id: "ch06.st.koban",
+      set: "tokyo_street",
+      at: "koban_officer",
+      label: "A rendőr a sarki őrsnél",
+      steps: [
+        {
+          if: itoMet,
+          then: [
+            {
+              if: { flag: "ch06_koban_met" },
+              then: [],
+              else: [
+                "Fiatal rendőr, gyűrött ingnyak, hófehér kesztyű. Meghajol, és a térképre mutat, mielőtt bármit kérdeznének.",
+                { flag: "ch06_koban_met" },
+              ],
+            },
+            { goto: "koban_menu" },
+          ],
+          else: ["A fiatal rendőr a naplója fölé hajol, és japánul kérdez valamit. Sato nélkül ez nem fog menni."],
+        },
+      ],
+    },
+    {
+      id: "ch06.st.books",
+      set: "tokyo_street",
+      at: "bookseller",
+      label: "Az öreg könyvárus",
+      steps: [
+        {
+          if: { flag: "ch06_books_met" },
+          then: [],
+          else: [
+            "Az öreg a ponyva alatt ül, ölében nyitott könyv. A nyomozó németül köszön, és az öreg fölkapja a fejét.",
+            {
+              say: "Német filológiát tanultam, ötven éve. Azóta a boltban még senki sem kérdezett rá.",
+              who: "binder",
+              name: "Az öreg könyvárus",
+            },
+            { flag: "ch06_books_met" },
+          ],
+        },
+        { goto: "books_menu" },
+      ],
+    },
+    {
+      id: "ch06.st.paper",
+      set: "tokyo_street",
+      at: "paperseller",
+      label: "A papírárus",
+      steps: [
+        {
+          if: itoMet,
+          then: [
+            {
+              if: { flag: "ch06_paper_met" },
+              then: [],
+              else: [
+                "Kötényes idős asszony, hosszú ujjakkal. Sem németül, sem angolul nem felel, csak mosolyog.",
+                "A nyomozó tárcsázza Satót, és átnyújtja a telefont.",
+                { flag: "ch06_paper_met" },
+              ],
+            },
+            { goto: "paper_menu" },
+          ],
+          else: ["Kötényes idős asszony mosolyog, és japánul mond valamit az esőről. Vagy a papírról."],
+        },
+      ],
+    },
+    {
+      id: "ch06.st.booth",
+      set: "tokyo_street",
+      at: "booth",
+      label: "A telefonfülke",
+      steps: [
+        "Zöld kártyás telefon, a polcon viaszos karika, a küszöbnél elázott gyufaszálak. A seprű még nem járt erre.",
+        "Aki ide beáll, pont a papírbolt ajtaját látja, őt pedig senki sem nézi: hiszen telefonál.",
+      ],
+    },
+    {
+      id: "ch06.st.crossing",
+      set: "tokyo_street",
+      at: "crossing",
+      label: "A kereszteződés",
+      steps: [
+        "Zöldre vált a lámpa, és minden sarokról egyszerre indulnak. Átlósan is. Senki nem ér hozzá senkihez.",
+        "Mögöttük zöld csíkos vonat dübörög a hídon. Aki itt követ valakit, egy fázis alatt elveszíti. Vagy megtalálja.",
+      ],
+    },
+    {
+      id: "ch06.st.hachiko",
+      set: "tokyo_street",
+      at: "hachiko",
+      label: "A bronzkutya",
+      steps: [
+        "Ülő akita a talapzaton, körülötte mindenki vár valakire. Hacsikó: itt várta a gazdáját, majdnem tíz évig.",
+        "A gazda az egyetemen halt meg, és nem jött meg a vonattal. Az első szobrot a háborúban beolvasztották; ez a második.",
+        "A nyomozó a Ferencesek utcai boltra gondol: lehúzott redőny, és senki sem várja, hogy kinyissák.",
+      ],
+    },
+    {
+      id: "ch06.st.screen",
+      set: "tokyo_street",
+      at: "screen",
+      label: "Az óriás képernyő",
+      steps: [
+        "Időjárás, harmincegy fok. Aztán az autópályák: negyven kilométeres sor. Obonra mindenki hazaindul a halottaihoz.",
+        "Pécsen ilyenkor még senki sem gondol a temetőre. Az majd novemberben.",
+      ],
+    },
+    {
+      id: "ch06.st.ramen",
+      set: "tokyo_street",
+      at: "ramen",
+      label: "A levesbár",
+      steps: [
+        "Jegyautomata, hat szék, gőz. A nyomozó bedob egy ötszázast, és az első gombot nyomja meg. Csípős lesz.",
+        "A mellette ülő hivatalnok hangosan szürcsöl. Itt ez dicséret. A nyomozó egy tál alatt sem tanulja meg.",
+      ],
+    },
+    {
+      id: "ch06.st.umbrellas",
+      set: "tokyo_street",
+      at: "umbrellas",
+      label: "Az ernyőtartó",
+      steps: [
+        "Átlátszó ernyők, egyforma fehér nyéllel. Néhány száz jenért bármelyik sarkon kapni.",
+        "Aki nem akarja, hogy személyleírást adjanak róla, ilyet vesz: alóla mindent lát, róla meg csak az ernyő marad meg.",
+      ],
+    },
+    {
+      id: "ch06.st.pachinko",
+      set: "tokyo_street",
+      at: "pachinko",
+      label: "A pacsinkószalon",
+      steps: [
+        "Kinyílik az üvegajtó, és úgy csap ki a zaj, mint egy kazánházból. Odabent sorban ülnek, senki sem néz föl.",
+        "Az ajtó mellett két cserép fenyő: az új gépek tiszteletére. Aki két órára el akar tűnni, ide ül.",
+      ],
+    },
+    {
+      id: "ch06.st.arch",
+      set: "tokyo_street",
+      at: "arch",
+      label: "A Center utca torka",
+      steps: [
+        {
+          if: routeKnown,
+          then: [{ goto: "again" }],
+          else: [
+            "Karaoke, gyorsétterem, neon, amíg a szem ellát. Márta teaháza ennél csendesebb helyen lehet.",
+            "Aldana annyit tudott: Matsukaze, Sibuja mögött. Ehhez valaki kell, aki ismeri a sarkokat.",
           ],
         },
       ],
@@ -398,8 +627,12 @@ export const ch06: Chapter = {
   ],
   actors: [
     { who: "ito", set: "tokyo", at: "ito", pose: "desk" },
-    { who: "liaison", set: "tokyo", at: "liaison" },
+    { who: "sato", set: "tokyo", at: "liaison" },
     { who: "marta", set: "tokyo", at: "marta", pose: "sit" },
+    { who: "sato", set: "tokyo_street", at: "sato", when: { not: officeSeen } },
+    { who: "policeman", set: "tokyo_street", at: "koban_officer" },
+    { who: "binder", set: "tokyo_street", at: "bookseller" },
+    { who: "juror", set: "tokyo_street", at: "paperseller" },
   ],
   scripts: {
     ito_menu: [
@@ -422,7 +655,7 @@ export const ch06: Chapter = {
               "A papíron hivatalos illetékbélyeg. Rajta keresztül, hogy még egyszer ne lehessen felhasználni, aláírás zöld tintával.",
               "Nagy K, a szárát ferde vonás keresztezi.",
               "Osman füzetében, a kairói vendégkönyvben, Aldana kandallójában, és most a pénz papírján.",
-              { say: "Az összeget Keller úr vette át. Weisz úr neve nincs rajta.", who: "liaison" },
+              { say: "Az összeget Keller úr vette át. Weisz úr neve nincs rajta.", who: "sato" },
               { ev: "ito_advance" },
               { flag: "ch06_receipt" },
               { goto: "ito_menu" },
@@ -495,9 +728,9 @@ export const ch06: Chapter = {
             steps: [
               {
                 say: "Ito úr feljelentése nálunk landolt. A névről Budapesten is kiderült egy s más: két hamis cím, három útlevél.",
-                who: "liaison",
+                who: "sato",
               },
-              { say: "Elfogatóparancs nincs. Gyilkossággal senki nem gyanúsítja. Sikkasztással én.", who: "liaison" },
+              { say: "Elfogatóparancs nincs. Gyilkossággal senki nem gyanúsítja. Sikkasztással én.", who: "sato" },
               { goto: "liaison_menu" },
             ],
           },
@@ -507,9 +740,9 @@ export const ch06: Chapter = {
             steps: [
               {
                 say: "A reptéri adatok szerint három napja. Szállodát nem jelentett. Figyeljük, amennyire tudjuk.",
-                who: "liaison",
+                who: "sato",
               },
-              { say: "Ha a nőt keresi: ne vezesse egyenesen hozzá. Menjen gyalog, és nézzen hátra.", who: "liaison" },
+              { say: "Ha a nőt keresi: ne vezesse egyenesen hozzá. Menjen gyalog, és nézzen hátra.", who: "sato" },
               { goto: "liaison_menu" },
             ],
           },
@@ -517,13 +750,13 @@ export const ch06: Chapter = {
             label: "Miért segít ennyit?",
             once: true,
             steps: [
-              { say: "Mert kérték, szabályosan. Három példányban, pecséttel.", who: "liaison" },
+              { say: "Mert kérték, szabályosan. Három példányban, pecséttel.", who: "sato" },
               "Sato az órájára néz, aztán a nyakkendőjét lazítja meg fél ujjnyit.",
               {
                 say: "És mert a feljegyzés szerint Pécsett valakit már letartóztattak, a sikkasztó meg itt sétál.",
-                who: "liaison",
+                who: "sato",
               },
-              { say: "Nekem ez a két papír nem fér egy mappába. Magának?", who: "liaison" },
+              { say: "Nekem ez a két papír nem fér egy mappába. Magának?", who: "sato" },
               { say: "Még nem tudom.", who: "detective" },
               { goto: "liaison_menu" },
             ],
@@ -535,25 +768,239 @@ export const ch06: Chapter = {
     seek: [
       {
         choice: [
-          {
-            label: "Elindul a teaházat megkeresni.",
-            steps: [
-              "Matsukaze, Sibuja mögött. Aldana ennyit tudott, és Tokióban a legtöbb utcának nincs neve.",
-              "A sarki rendőrőrsön egy fiatal rendőr hosszan gondolkodik, aztán tollat vesz elő, és térképet rajzol. Sato telefonon fordít.",
-              { say: "Itt nem utcára mennek, uram. Sarkokra. Számolja őket.", who: "liaison" },
-              { puzzle: "ch06_route" },
-              { sfx: "footstep" },
-              { card: { title: "Matsukaze", sub: "Teaház Sibuja mögött" } },
-              { move: { set: "tokyo", variant: "tea" } },
-              "Egy teaház a Sibuja mögötti csendes utcában.",
-              "Papírlámpás, indigókék függöny, lépőkövek. A háziasszony meghajol, és kérdés nélkül félreáll.",
-              "A nyomozó a küszöbnél leveszi a cipőjét. A bal zokniján lyuk van; a háziasszony udvariasan nem látja.",
-              "Útközben háromszor nézett hátra. Háromszor csak hazafelé igyekvő öltönyösöket látott.",
-            ],
-          },
-          { label: "Még marad az irodában.", steps: [] },
+          { label: "Elindul a teaházat megkeresni.", steps: [{ goto: "seek_go" }] },
+          { label: "Még körülnéz.", steps: [] },
         ],
       },
+    ],
+    seek_go: [
+      "Matsukaze, Sibuja mögött. Aldana ennyit tudott, és Tokióban a legtöbb utcának nincs neve.",
+      "A sarki rendőrőrsön egy fiatal rendőr hosszan gondolkodik, aztán tollat vesz elő, és térképet rajzol. Sato telefonon fordít.",
+      { say: "Itt nem utcára mennek, uram. Sarkokra. Számolja őket.", who: "sato" },
+      { puzzle: "ch06_route" },
+      { sfx: "footstep" },
+      { card: { title: "Matsukaze", sub: "Teaház Sibuja mögött" } },
+      { move: { set: "tokyo", variant: "tea" } },
+      "Egy teaház a Sibuja mögötti csendes utcában.",
+      "Papírlámpás, indigókék függöny, lépőkövek. A háziasszony meghajol, és kérdés nélkül félreáll.",
+      "A nyomozó a küszöbnél leveszi a cipőjét. A bal zokniján lyuk van; a háziasszony udvariasan nem látja.",
+      "Útközben háromszor nézett hátra. Háromszor csak hazafelé igyekvő öltönyösöket látott.",
+    ],
+    taxi: [
+      "A taxi hátsó ajtaja magától nyílik ki. A sofőr fehér kesztyűt visel, a fejtámlákon horgolt csipke.",
+      {
+        if: officeSeen,
+        then: [
+          {
+            choice: [
+              {
+                label: "Vissza Marunoucsiba.",
+                steps: [{ sfx: "door" }, { move: { set: "tokyo", variant: "" } }],
+              },
+              { label: "Még marad a téren.", steps: [] },
+            ],
+          },
+        ],
+        else: [
+          {
+            choice: [
+              {
+                label: "Beszáll, irány Ito úr.",
+                steps: [
+                  { sfx: "door" },
+                  { card: { title: "Marunoucsi", sub: "Este kilenc. Harmincegy fok." } },
+                  { move: { set: "tokyo", variant: "" } },
+                  "Ito úr irodája a Marunoucsi negyedben van, az íróasztalán egyetlen tárgy: egy üres, méretre készült bőrtok.",
+                  "Egy könyvnek.",
+                  { flag: "ch06_office_seen" },
+                ],
+              },
+              { label: "Még körülnéz a téren.", steps: [] },
+            ],
+          },
+        ],
+      },
+    ],
+    to_square: [
+      { sfx: "footstep" },
+      { move: { set: "tokyo_street", spawn: "taxi" } },
+      {
+        if: { flag: "ch06_square_warned" },
+        then: [],
+        else: [
+          "Alig száll ki a taxiból, megszólal a telefonja.",
+          {
+            say: "Még valami. Keller három napja a városban van. Ha a nőt keresi, Sibujában keresi.",
+            who: "sato",
+            name: "Sato, telefonon",
+          },
+          {
+            say: "Mielőtt hozzá megy, nézzen körül: kérdezett-e itt valaki utána.",
+            who: "sato",
+            name: "Sato, telefonon",
+          },
+          { flag: "ch06_square_warned" },
+        ],
+      },
+    ],
+    koban_menu: [
+      {
+        choice: [
+          {
+            label: "Elindul a teaházat megkeresni.",
+            if: { all: [itoMet, { not: routeKnown }] },
+            steps: [{ goto: "seek_go" }],
+          },
+          {
+            label: "Belenéz a talált tárgyak naplójába.",
+            if: { all: [itoMet, { not: { ev: "ch06_matchbox" } }] },
+            steps: [
+              "Az őrs pultján vastag napló: ernyő, bérlet, egy gyerek fél szandálja. Sato a telefonban fordítja a friss sorokat.",
+              {
+                say: "Tegnapelőtt este, eső. A papírbolttal szemközti fülkében egy gyufásskatulya és tizennégy szál gyufa.",
+                who: "sato",
+                name: "Sato, telefonon",
+              },
+              {
+                say: "Egy takarítónő adta le. Nálunk mindent beírnak, azt is, ami szemét.",
+                who: "sato",
+                name: "Sato, telefonon",
+              },
+              "A rendőr átlátszó tasakot tesz a pultra. A skatulyán három fehér galamb.",
+              "Isztambulban már látta, aztán Aldana bárpultján. A szálak közt kettő el sem égett: kettétörve, ép fejjel.",
+              { if: { ev: "ch01_match" }, then: ["Ilyet borítékoltatott Pécsett, az udvari ajtó küszöbéről."] },
+              { if: { an: "a4" }, then: ["És ugyanez a három galamb ül egy pécsi panzió számlájának fejlécén."] },
+              { ev: "ch06_matchbox" },
+              compareIfReady,
+            ],
+          },
+          {
+            label: "Mit visznek be ide a legtöbben?",
+            once: true,
+            steps: [
+              {
+                say: "Azt mondja: ernyőt. Tegnap negyvenhetet. Pénztárcát is, abból meg semmi sem hiányzik.",
+                who: "sato",
+                name: "Sato, telefonon",
+              },
+              "A nyomozó elég régóta rendőr, hogy ezt kétszer is megkérdezze magában.",
+              { goto: "koban_menu" },
+            ],
+          },
+          { label: "Meghajol, és továbbmegy.", steps: [] },
+        ],
+      },
+    ],
+    books_menu: [
+      {
+        choice: [
+          {
+            label: "Kérdezett itt mostanában valami külföldi?",
+            if: { all: [itoMet, { not: { ev: "ch06_ask_book" } }] },
+            steps: [
+              {
+                say: "Egy magas úr. A bal halántékán fehér tincs. Teát kínáltam, bal kézzel vette el.",
+                who: "binder",
+                name: "Az öreg könyvárus",
+              },
+              {
+                say: "Azt mondta angolul: „Könyvkötő nőt keresek.” Külföldit, aki régi kötéseket javít.",
+                who: "binder",
+                name: "Az öreg könyvárus",
+              },
+              {
+                say: "Megmondtam, hogy Tokióban sok a könyvkötő, és mind japán.",
+                who: "binder",
+                name: "Az öreg könyvárus",
+              },
+              "Az öreg a pénztárfiókból cédulát vesz elő: telefonszám, alatta zöld tintával nagy K, a szárán ferde vonás.",
+              { say: "Fölhívta?", who: "detective" },
+              {
+                say: "Aki így keres egy asszonyt, annak nem szoktam segíteni.",
+                who: "binder",
+                name: "Az öreg könyvárus",
+              },
+              { ev: "ch06_ask_book" },
+              compareIfReady,
+            ],
+          },
+          {
+            label: "Sok a régi könyv errefelé?",
+            once: true,
+            steps: [
+              {
+                say: "A nagy antikváriumok Dzsinbócsóban vannak. Aki ott nem talál valamit, ide jön. Vagy sehova.",
+                who: "binder",
+                name: "Az öreg könyvárus",
+              },
+              {
+                say: "Verne Gyulát is tartok. Magyarul még sosem volt a kezemben.",
+                who: "binder",
+                name: "Az öreg könyvárus",
+              },
+              "A nyomozó nem mondja meg neki, mennyit érne egy bizonyos kötet. Vagy mibe került.",
+              { goto: "books_menu" },
+            ],
+          },
+          { label: "Viszontlátásra.", steps: [] },
+        ],
+      },
+    ],
+    paper_menu: [
+      {
+        choice: [
+          {
+            label: "Kereste valaki a boltban egy vevőjét?",
+            if: { all: [itoMet, { not: { ev: "ch06_ask_paper" } }] },
+            steps: [
+              "Sato a telefonban kérdez, az asszony hosszan felel, Sato röviden fordít.",
+              {
+                say: "Egy magas külföldi, két napja. Azt kérdezte: jár-e ide egy külföldi nő.",
+                who: "sato",
+                name: "Sato, telefonon",
+              },
+              { say: "Nem felelt neki. Idegennek nem beszél a vevőiről.", who: "sato", name: "Sato, telefonon" },
+              "A nyomozó leteszi a pultra az igazolványát. Az asszony sokáig olvassa, pedig magyarul van.",
+              "Aztán kinyitja a rendelőfüzetet. Két hete egy sor: a legvékonyabb eperháncs papírból egy ív.",
+              "Alatta új bejegyzés: még egy ív, péntekre.",
+              {
+                say: "Külföldi asszony, kontyban a haja. Nevet nem mondott, csak annyit: javításhoz kell.",
+                who: "sato",
+                name: "Sato, telefonon",
+              },
+              "Könyvkötők ilyennel foltozzák a szakadt lapot.",
+              { ev: "ch06_ask_paper" },
+              compareIfReady,
+            ],
+          },
+          {
+            label: "Mire jó ilyen vékony papír?",
+            once: true,
+            steps: [
+              {
+                say: "Búzakeményítővel ragasztják. Ha rosszul sikerült, vízzel le lehet venni, és újrakezdeni.",
+                who: "sato",
+                name: "Sato, telefonon",
+              },
+              "Az asszony a lámpa elé tart egy ívet. A rostokon átlátszik az eső.",
+              { goto: "paper_menu" },
+            ],
+          },
+          { label: "Meghajol, és kilép.", steps: [] },
+        ],
+      },
+    ],
+    compare: [
+      "A nyomozó megáll az eresz alatt, és sorba rakja magában, amit a tér tud a magas emberről.",
+      { puzzle: "ch06_watch" },
+      "Keller tudja, kit keres, csak azt nem, hogy hol lakik. De talált egy helyet, ahová a nő visszamegy.",
+      { sfx: "phone" },
+      {
+        say: "Szólok az őrsnek. Pénteken ránéznek a boltra. Ennél többet nem ígérhetek.",
+        who: "sato",
+        name: "Sato, telefonon",
+      },
+      { ev: "ch06_watch" },
     ],
     again: [
       {
@@ -566,7 +1013,7 @@ export const ch06: Chapter = {
               "A sarkokat most már nem kell számolnia. A papírlámpás ég, a háziasszony félreáll.",
             ],
           },
-          { label: "Még marad az irodában.", steps: [] },
+          { label: "Még a téren marad.", steps: [] },
         ],
       },
     ],
@@ -781,6 +1228,27 @@ export const ch06: Chapter = {
             ],
           },
           {
+            label: "A papírboltról kérdez.",
+            if: { ev: "ch06_watch" },
+            once: true,
+            steps: [
+              { say: "Ne menjen pénteken a papírboltba. A magas ember azt figyeli.", who: "detective" },
+              "Márta keze megáll a csésze fölött.",
+              { say: "Egy ívet rendeltem. Egyetlenegyet.", who: "marta" },
+              { say: "Egy ív. Könyvhöz kevés.", who: "detective" },
+              {
+                if: flag("ch06_letter_read"),
+                then: [{ say: "A levélhez kellett volna. Most már magánál van.", who: "marta" }],
+                else: [{ say: "Nem könyvhöz kell.", who: "marta" }],
+              },
+              {
+                say: "Jó, nem megyek. Az unokaöccs majd elhozza, ha az a férfi már nem áll ott. Vagy sehogy.",
+                who: "marta",
+              },
+              { goto: "marta_menu" },
+            ],
+          },
+          {
             label: "Volt még valami a kötet mellett?",
             if: { not: flag("ch06_letter_read") },
             steps: letter,
@@ -856,8 +1324,52 @@ export const ch06: Chapter = {
       name: "Márta telefonszáma",
       text: "Egy teaházi édesség papírján. „Magának szól, nem az Interpolnak.”",
     },
+    ch06_matchbox: {
+      name: "Skatulya a talált tárgyak közt",
+      text: "A sibujai papírbolttal szemközti telefonfülkéből: három galambos skatulya, tizennégy szál, köztük törött is.",
+    },
+    ch06_ask_book: {
+      name: "A könyvárus látogatója",
+      text: "Magas, fehér tincses férfi könyvkötő nőt keresett. A hátrahagyott cédulán zöld tintás, ferde vonású K.",
+    },
+    ch06_ask_paper: {
+      name: "A rendelőfüzet",
+      text: "Kontyos külföldi nő javítópapírt vett, és péntekre még egy ívet kért. A magas ember a boltban nem kapott választ.",
+    },
+    ch06_watch: {
+      name: "A papírbolt előtt",
+      text: "Keller Márta mesterségét ismeri, a címét nem. A papírboltot figyeli, ahová a nő pénteken visszamenne.",
+    },
   },
   puzzles: {
+    ch06_watch: {
+      kind: "connect",
+      title: "Mit tud a magas ember?",
+      intro: "Négy apróság a térről. Kösse mindegyikhez azt, amit bizonyít: se többet, se kevesebbet.",
+      left: [
+        "A könyvesboltban: „Könyvkötő nőt keresek.”",
+        "A cédulán zöld tintás K, ferde vonással",
+        "Egy fülkében tizennégy elhasznált gyufaszál",
+        "A rendelőfüzetben: még egy ív, péntekre",
+      ],
+      right: [
+        "A nő mesterségét tudja, a címét nem",
+        "Ugyanaz a kéz, mint Isztambulban és Kairóban",
+        "Sokáig állt egy helyben, és onnan figyelt",
+        "Pénteken a nő a boltba készül",
+        "Márta szállását már megtalálta",
+        "A magyar nyomozót követte idáig",
+      ],
+      pairs: [0, 1, 2, 3],
+      fail: "„Ez több, mint amit a holmi elbír. A védő szétszedné, fiam.”",
+      hints: [
+        "„Mindegyik csak annyit mond, amennyit mond. Aki tudja a címet, az nem kérdezősködik a boltokban, fiam.”",
+        "„A mondat arról szól, mit tud. A tinta arról, ki ő. A sok szál arról, meddig állt. A füzet arról, mikor.”",
+        "„Mesterség, kéz, várakozás, péntek. Szállásról és magáról egyik sem beszél.”",
+      ],
+      solution:
+        "A mondat szerint a mesterségét tudja, a címét nem. A K ugyanaz az ember. A sok szál hosszú várakozás. A füzet szerint a nő pénteken a boltba jön. A szállásáról és rólunk egyik sem mond semmit.",
+    },
     ch06_route: {
       kind: "route",
       title: "A rendőr térképe",
@@ -1046,13 +1558,24 @@ export const ch06: Chapter = {
     },
   },
   objectives: [
-    { text: "Hallgassa meg Ito urat.", done: flag("ch06_ito_met") },
-    { text: "Kérdezze Ito urat az előlegről.", when: flag("ch06_ito_met"), done: { ev: "ito_advance" } },
-    { text: "Nézze meg a hívásnaplót a titkárság asztalán.", when: flag("ch06_ito_met"), done: { ev: "ch06_call" } },
-    { text: "Vizsgálja át Keller számlamásolatait Sato asztalán.", when: flag("ch06_ito_met"), done: { an: "a4" } },
-    { text: "Induljon a lift felé, és keresse meg Márta teaházát.", when: flag("ch06_ito_met"), done: met },
+    { text: "Hallgassa meg Ito urat.", done: itoMet },
+    // with her across the table, she comes before the office papers
     { text: "Nyerje el Márta bizalmát.", when: met, done: told },
     { text: "Kérdezze meg Mártát, volt-e még valami a kötet mellett.", when: told, done: flag("ch06_letter_read") },
+    { text: "Kérdezze Ito urat az előlegről.", when: itoMet, done: { ev: "ito_advance" } },
+    { text: "Nézze meg a hívásnaplót a titkárság asztalán.", when: itoMet, done: { ev: "ch06_call" } },
+    { text: "Vizsgálja át Keller számlamásolatait Sato asztalán.", when: itoMet, done: { an: "a4" } },
+    {
+      text: "Nézzen körül a sibujai téren: kereste-e itt valaki Mártát.",
+      when: { all: [itoMet, { not: routeKnown }] },
+      done: squareClues,
+    },
+    {
+      text: "Kérdezze meg a sarki rendőrőrsön, merre van Márta teaháza.",
+      when: itoMet,
+      done: { any: [routeKnown, met] },
+    },
+    { text: "Keresse meg Mártát a teaházban.", when: routeKnown, done: met },
     {
       text: "Az irodában még várnak Keller számlái: a sikátor végén indulhat vissza.",
       when: { all: [told, { not: { an: "a4" } }] },

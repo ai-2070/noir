@@ -254,6 +254,7 @@ const HABITS: Partial<Record<CharacterId, Habit[]>> = {
     },
   ],
   liaison: [reads, glance(0.12, 0.5)],
+  sato: [reads, glance(0.2, 0.6)],
   prosecutor: [reads, handToFace(19, 2)],
   judge: [writes, glance(0.22, 0.22)],
   juror: [glance(0.35, 0.3), handiwork(2.2, 0.05)],

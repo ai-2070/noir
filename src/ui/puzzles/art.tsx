@@ -117,6 +117,7 @@ const LOOKS: Partial<Record<CharacterId, Look>> = {
   bartender: { hair: C.ink2, coat: C.grey6, shade: C.grey4, moustache: C.ink2, tie: C.ink1 },
   ito: { hair: C.ink1, coat: C.ink4, shade: C.ink3, glasses: true, tie: C.grey6 },
   liaison: { hair: C.wood3, coat: C.blue2, shade: C.blue1, tie: C.grey5 },
+  sato: { hair: C.ink1, coat: C.blue2, shade: C.blue1, tie: C.ink2 },
   prosecutor: { hair: C.ink3, coat: C.ink4, shade: C.ink3, glasses: true, tie: C.red3 },
   judge: { hair: C.grey4, coat: C.ink3, shade: C.ink2, glasses: true, old: true, tie: C.grey6 },
   juror: { hair: C.wood4, coat: C.grey2, shade: C.grey1 },

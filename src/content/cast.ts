@@ -24,6 +24,7 @@ export const NAMES: Record<CharacterId, string> = {
   lawyer: "Kelemen doktornő",
   ito: "Ito úr",
   liaison: "Interpol-összekötő",
+  sato: "Sato",
   prosecutor: "Ügyész",
   judge: "Bíró",
   juror: "Ülnök",

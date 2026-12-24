@@ -72,6 +72,7 @@ export const CHARACTER_IDS = [
   "lawyer",
   "ito", // Tokyo buyer
   "liaison", // Interpol liaison
+  "sato", // the Tokyo police contact
   "prosecutor",
   "judge",
   "juror",
