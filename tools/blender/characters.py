@@ -204,6 +204,31 @@ PEOPLE = {
         shirt="grey6", tie="ink2", legs="blue1", hair=("parted", "ink0"), brows="ink0", skin="skin1", shoes="ink0",
         lanyard="red4", badge="grey6", buttons="ink2", belt="blue0", face=(0.95, 0.98),
     ),
+    # people in the street: nobody in the case wears these faces
+    "cabbie": spec(
+        top="wood3", trim="wood2", shirt="blue4", legs="grey1", hat=("flatcap", "grey2", "grey1"), hair=("short", "ink1"),
+        brows="ink1", moustache=("thick", "ink1"), chest=(0.49, 0.28), waist=(0.40, 0.26), belly=0.04, shoes="ink2",
+    ),
+    "florist": spec(
+        **FEMALE, top="green2", trim="green3", shirt="grey5", skirt=(0.55, "wood3"), legs="grey2", apron="wood5",
+        hat=("headscarf", "brass2", "brass1"), hair=("tuft", "wood3"), brows="wood2", lips="red3", shoes="wood1",
+    ),
+    "oldman": spec(
+        top="grey4", trim="grey3", vest="wood3", open_front=False, legs="grey1", hair=("fringe", "grey5"),
+        brows="grey4", moustache=("walrus", "grey6"), stoop=0.08, torso=1.07, hip=1.40, shoes="wood1",
+    ),
+    "townman": spec(
+        top="blue1", trim="blue0", coat=(0.72, "blue1"), legs="ink4", hair=("parted", "wood2"), brows="wood1",
+        scarf="grey3", shoes="ink1",
+    ),
+    "townwoman": spec(
+        **FEMALE, top="red2", trim="red1", coat=(0.80, "red2"), legs="grey1", hair=("bob", "ink1"), brows="ink1",
+        scarf="grey5", lips="red3", shoes="ink1",
+    ),
+    "youth": spec(
+        hip=1.34, torso=1.02, sx=0.42, chest=(0.40, 0.23), waist=(0.29, 0.19), bulk=0.86, top="green3", trim="green2",
+        shirt="grey6", legs="blue1", hair=("curly", "wood2"), brows="wood2", skin="skin1", shoes="grey5",
+    ),
     "liaison": spec(
         **{**FEMALE, "hip": 1.46, "torso": 1.08}, top="blue2", trim="blue1", shirt="grey6", legs="blue1",
         hair=("bob", "wood6"), brows="wood3", lips="red4", lanyard="red4", badge="grey6", shoes="ink2",

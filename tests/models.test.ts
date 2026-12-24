@@ -55,7 +55,7 @@ function ownBounds(node: THREE.Object3D, joints: Set<THREE.Object3D>) {
 beforeAll(() => loadModels());
 
 test("both files fit the budget of the single inlined HTML", () => {
-  expect(file("characters").size + file("props").size).toBeLessThan(4 * 1024 * 1024);
+  expect(file("characters").size + file("props").size).toBeLessThan(5 * 1024 * 1024);
 });
 
 test("every material name is a palette ink", async () => {

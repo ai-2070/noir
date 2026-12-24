@@ -73,6 +73,13 @@ export const CHARACTER_IDS = [
   "ito", // Tokyo buyer
   "liaison", // Interpol liaison
   "sato", // the Tokyo police contact
+  // people in the street, so no passer-by wears a face from the case
+  "cabbie",
+  "florist",
+  "oldman",
+  "townman",
+  "townwoman",
+  "youth",
   "prosecutor",
   "judge",
   "juror",
