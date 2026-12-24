@@ -97,12 +97,14 @@ SHADE = {
 PEOPLE = {
     # The lead, 2006: long tan coat with a belt, dark fedora tipped low.
     "detective": spec(
-        top="wood6", trim="wood5", coat=(0.66, "wood6"), belt="wood4", tie="red3", collar_up=True,
+        top="wood6", trim="wood5", coat=(0.62, "wood6"), tie="red3", collar_up=True, epaulettes="wood5",
+        sx=0.54, chest=(0.53, 0.33), waist=(0.44, 0.29), bulk=1.1,
         hat=("fedora", "grey0", "wood3"), hair=("short", "wood1"), legs="ink4", shoes="wood1", buttons="wood2",
     ),
     # The same man in 2014: greyer, dark overcoat, hatless.
     "defender": spec(
-        top="grey1", trim="grey0", coat=(0.66, "grey1"), tie="blue1", scarf="blue2", hair=("receding", "grey3"),
+        top="grey1", trim="grey0", coat=(0.62, "grey1"), tie="blue1", scarf="blue2", hair=("receding", "grey3"),
+        sx=0.53, chest=(0.52, 0.33), waist=(0.44, 0.29), bulk=1.08,
         brows="grey1", beard=("stubble", "grey2"), legs="ink3", stoop=0.03, buttons="ink2", face=(0.97, 1.06),
     ),
     "chief": spec(
@@ -523,7 +525,9 @@ def tail(r):
                      (top_y, w0, d0, 0, o0)], n=10)
         for side in (-1, 1):
             b.tube(s["trim"] or col, (side * 0.11, top_y, d0 + 0.02), (side * 0.2, hem + 0.02, wz + 0.15), 0.03, 0.04, n=4)
-    if s["coat"]:
+    if s["coat"] and s["sex"] == "m":
+        drape(r, top_y, w0, d0, o0)
+    elif s["coat"]:
         hem, col = s["coat"]
         flare = 0.19
         rings = []
@@ -553,6 +557,23 @@ def tail(r):
         b.box(s["trim"] or col, (0, h - 0.06, z(h - 0.06) + 0.008), (0.3, 0.05, 0.02))
 
 
+def drape(r, top_y, w0, d0, o0):
+    """A man's long coat below the waist: straight sides, open over the trousers, a back vent."""
+    s, b, h = r.s, r.parts["tail"], r.hip
+    wx, wz = s["waist"]
+    hem, col = s["coat"]
+    trim = s["trim"] or col
+    # (y, half-width, half-depth, half-angle of the front opening)
+    steps = ((hem, wx + 0.045, wz + 0.085, 0.36), (hem + (h - hem) * 0.45, wx + 0.04, wz + 0.075, 0.30),
+             (h - 0.06, wx + 0.035, wz + 0.05, 0.14))
+    rings = [(y, rx, rz, 0, 0, gap, TAU - gap) for y, rx, rz, gap in steps]
+    rings.append((top_y, w0, d0, 0, o0, 0.03, TAU - 0.03))
+    b.arc(col, rings, 0, TAU, n=14, th=0.04, sq=0.72)
+    b.box(trim, (0, (hem + h - 0.3) / 2, -(wz + 0.075)), (0.035, h - 0.3 - hem, 0.03), rot=(0.02, 0, 0))
+    for side in (-1, 1):
+        b.box(trim, (side * (wx * 0.66), h - 0.12, wz + 0.055), (0.17, 0.05, 0.04), rot=(0, side * 0.4, 0))
+
+
 def legs(r, side, tag):
     s, h, k = r.s, r.hip, r.knee
     x = side * (0.18 if s["sex"] == "m" else 0.14)
@@ -562,6 +583,7 @@ def legs(r, side, tag):
     shin = r.parts[f"shin{tag}"]
     female_legs = s["sex"] == "f" and s["skirt"] is not None
     # a skirted lap takes the skirt colour, so a seated figure reads as one dress
+    man = s["sex"] == "m"
     tcol = s["skirt"][1] if s["skirt"] else (s["robe"][1] if s["robe"] else col)
     thigh.loft(
         tcol,
@@ -569,7 +591,7 @@ def legs(r, side, tag):
             (h + 0.11, 0.09 * w, 0.10 * w, x, 0),
             (h - 0.02, 0.163 * w, 0.175 * w, x, 0),
             (h - 0.30, 0.145 * w, 0.155 * w, x, 0),
-            (k + 0.04, 0.115 * w, 0.125 * w, x, 0),
+            (k + 0.04, (0.13 if man else 0.115) * w, (0.14 if man else 0.125) * w, x, 0),
             (k - 0.09, 0.075 * w, 0.08 * w, x, 0),
         ],
         n=8,
@@ -579,7 +601,7 @@ def legs(r, side, tag):
     shin.loft(
         col,
         [
-            (0.13, 0.082 * w * thin, 0.09 * w * thin, x, -0.01),
+            (0.11 if man else 0.13, (0.122 if man else 0.082) * w * thin, (0.14 if man else 0.09) * w * thin, x, -0.01),
             (k - 0.32, 0.115 * w * thin, 0.125 * w * thin, x, -0.022),
             (k - 0.02, 0.113 * w, 0.118 * w, x, 0),
             (k + 0.09, 0.07 * w, 0.075 * w, x, 0),
@@ -589,7 +611,7 @@ def legs(r, side, tag):
     )
     sh = s["shoes"]
     f = 0.9 if s["sex"] == "f" else 1.0
-    hw = 0.115 * f * min(w, 1.1)
+    hw = (0.135 if man else 0.115) * f * min(w, 1.05)
     # sole and heel, then a rounded upper with the toe lower than the ankle
     shin.cube(sh, hw * 2, 0.075, 0.13 * f, x, 0.0, -0.075)
     shin.prism_y("ink0", [(x - hw, 0.01), (x - hw, 0.24 * f), (x - hw * 0.62, 0.34 * f), (x + hw * 0.62, 0.34 * f),
@@ -621,7 +643,7 @@ def arms(r, side, tag):
     fore = r.parts[f"foreArm{tag}"]
     sx, sy, z = side * r.sx, r.sy, s["stoop"] * 0.6
     ey = sy - 0.52
-    ex = sx + side * SPLAY
+    ex = sx + side * (SPLAY * 0.6 if s["sex"] == "m" else SPLAY)
     wy = ey - 0.47
     wx = ex + side * 0.045
     upper.loft(
@@ -891,13 +913,13 @@ def hat(r, zc):
     if style == "fedora":
         # pivoted at the hairline and tipped forward over the eyes
         b.push(0, n + 0.445, zc - 0.035, rx=-0.04, rz=-0.05)
-        b.loft(col, [(0.0, 0.305, 0.318), (0.035, 0.32, 0.333)], n=12, caps=(True, False))
-        b.loft(col, [(0.035, 0.32, 0.333), (0.052, 0.24, 0.255)], n=12, caps=(False, False))
+        b.loft(col, [(0.0, 0.345, 0.36), (0.035, 0.362, 0.377)], n=12, caps=(True, False))
+        b.loft(col, [(0.035, 0.362, 0.377), (0.052, 0.24, 0.255)], n=12, caps=(False, False))
         b.loft(band, [(0.04, 0.243, 0.257), (0.125, 0.232, 0.245)], n=12, caps=(False, False))
-        b.loft(col, [(0.12, 0.228, 0.241), (0.25, 0.205, 0.215), (0.30, 0.165, 0.18)], n=12, caps=(False, True))
+        b.loft(col, [(0.12, 0.228, 0.241), (0.20, 0.21, 0.222), (0.24, 0.175, 0.19)], n=12, caps=(False, True))
         # the pinched, creased crown
         for side in (-1, 1):
-            b.taper(col, 0.29, 0.34, 0.09, 0.30, 0.055, 0.24, x0=side * 0.085, z0=-0.01)
+            b.taper(col, 0.23, 0.265, 0.09, 0.30, 0.055, 0.24, x0=side * 0.09, z0=-0.01)
         b.pop()
     elif style == "peaked":
         b.push(0, n + 0.45, zc - 0.028, rx=-0.05)

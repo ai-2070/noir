@@ -358,7 +358,7 @@ export function walk(f: Frame, phase: number, k: number, run: number) {
   f.hips[2] = c * 0.035 * k;
   f.torso[0] = (0.07 + run * 0.14) * k;
   f.head[0] = -0.04 * k;
-  f.tail[0] = (0.1 + run * 0.18 + Math.sin(phase * 2) * 0.05) * k;
+  f.tail[0] = (0.05 + run * 0.14 + Math.sin(phase * 2) * 0.015) * k;
   // highest as the legs pass, lowest at full stride
   f.lift = (Math.abs(c) - 0.6) * (0.14 + run * 0.06) * k;
 }
