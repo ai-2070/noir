@@ -43,7 +43,7 @@ export const ch09: Chapter = {
     "A sarkon a Jókai Antikvárium. Az ajtaján megsárgult kártya: ZÁRVA. Mellette ma kávézó van. Akkor még nem volt.",
     "A zsebében Baráth kulcsa. Még nem használja. A szobát este nyitja ki, amikor olyan sötét lesz, mint akkor.",
     "A kocsiban a 2006-os akta másolata, négy kötet. Benne van minden, amit akkor valaki megkérdezett.",
-    "Ma azt keresi, amire senki sem kérdezett rá: ki zárja a kaput, ki aludt az udvarban, ki hallotta a redőnyt, és ki itta meg azt a két korsót.",
+    "Ma azt keresi, amire akkor senki sem kérdezett rá rendesen: ki zárja a kaput, ki aludt az udvarban, ki hallotta a redőnyt, és ki itta meg azt a két korsót.",
     { say: "Kopogjon be mindenhová, fiam. És ne várja, hogy örüljenek magának.", who: "chief" },
     "Az öreg főnök ezt tegnap este mondta a telefonba, mielőtt letette. A nyomozó, aki most védő, leveszi a kabátját.",
     { flag: "ch09_started" },
@@ -419,7 +419,7 @@ export const ch09: Chapter = {
         say: "Igen. És csak azt kérdeztem, amit hallani akartam. Most mást kérdezek. Mi volt aznap a redőnnyel?",
         who: "defender",
       },
-      { say: "A redőnnyel? Semmi. Hatkor lehúzta Gábor, és reggelig meg se moccant.", who: "neighbor" },
+      { say: "A redőnnyel? Semmi. Hatkor lehúzta Gábor, és éjfélig, amíg ott ültem, meg se moccant.", who: "neighbor" },
       { say: "Honnan tudja?", who: "defender" },
       {
         say: "A szobám ablaka szemben van, és nyitva volt. Fájt a derekam, éjfél utánig ültem ott a rádióval.",
@@ -545,7 +545,7 @@ export const ch09: Chapter = {
       { ev: "ch09_hand" },
       { say: "Ezt a könyvet nem viszem el. Lefényképezem, maga pedig tegye borítékba.", who: "defender" },
       {
-        say: "Ragassza le, írja rá a nevét és a mai napot. Ne adja oda senkinek, csak a bíróságnak.",
+        say: "Ragassza le, írja rá a nevét és a mai napot. Ne adja oda senkinek, csak az ügyészségnek.",
         who: "defender",
       },
       { say: "Magának se?", who: "pensioner" },
@@ -567,7 +567,7 @@ export const ch09: Chapter = {
       },
       { say: "Reggel hatkor, kapunyitáskor ment el. Reggeli nélkül, pedig kifizette.", who: "pensioner" },
       { say: "Ezt miért nem mondta akkor?", who: "defender" },
-      { say: "Mert maguk Tibit kérdezték. Engem senki.", who: "pensioner" },
+      { say: "Mert akkor hazudtam. Maguk meg elhitték.", who: "pensioner" },
       "A rendőrök akkor még elöl voltak, a boltnál. A házat csak hétkor kezdték végigkérdezni. A hét órát ő maga hagyta jóvá.",
       "Szalvétára lerajzolja az udvart. Az udvari vendégszoba ajtaja hat lépésre van a bolt hátsó küszöbétől.",
       { ev: "ch09_night" },
@@ -727,8 +727,8 @@ export const ch09: Chapter = {
       { ev: "receipt" },
       { sfx: "camera" },
       "Lefényképezi a lapot meg a két órát. A csapos barna borítékba csúsztatja a füzetet, leragasztja, és ráírja a dátumot.",
-      { say: "Ezt ne tegye a kályhába. A bíróság le fogja foglalni.", who: "defender" },
-      { say: "A bíróság. Na, ez egyszer legalább nem a hitelt kéri rajtam számon.", who: "barkeep" },
+      { say: "Ezt ne tegye a kályhába. Az ügyészség le fogja foglalni.", who: "defender" },
+      { say: "Az ügyészség. Na, ez egyszer legalább nem a hitelt kéri rajtam számon.", who: "barkeep" },
       nudge,
     ],
 
@@ -749,7 +749,7 @@ export const ch09: Chapter = {
       "A téri padon ül, az ölében a jegyzettömb. Papírja van elég. Most sorrend kell.",
       { puzzle: "ch09_timeline" },
       "Este tíz után az udvarba kapukulcs nélkül nem lehetett bejutni. Az udvarban aznap éjjel aludt valaki, aki nem volt lakó.",
-      "Az utcai redőny hatkor lement, és nem mozdult többet. A vendég fiókjában meg maradt egy kulcs. Hogy mit nyit, még nem tudja.",
+      "Az utcai redőny hatkor lement, és éjfél utánig nem mozdult. A vendég fiókjában meg maradt egy kulcs. Hogy mit nyit, még nem tudja.",
       "Ez még nem ítélet. Hogy a támadó az udvar felől jött-e, arra a szoba felel. Hogy Baráth odaérhetett-e tízig, arra a stopper.",
       "Baráth hazudott arról, hol volt. És a jelentés, amely ebből gyilkost csinált, a nyomozó aláírásával ment az ügyészségre.",
       "Sokáig nézi a saját nevét az akta borítóján.",
@@ -765,7 +765,7 @@ export const ch09: Chapter = {
   evidence: {
     ch09_quiet: {
       name: "A postás éjszakája",
-      text: "Sipos Ferenc: a redőnyt Weisz hatkor húzta le, reggelig nem mozdult. Szemben, nyitott ablaknál ült éjfél utánig: redőnyt, csengőt nem hallott.",
+      text: "Sipos Ferenc: a redőnyt Weisz hatkor húzta le, éjfél utánig nem mozdult. Szemben, nyitott ablaknál ült éjfél utánig: redőnyt, csengőt nem hallott.",
     },
     ch09_key: {
       name: "Kulcs a vendég fiókjából",
@@ -832,7 +832,7 @@ export const ch09: Chapter = {
           statements: [
             "Harminc éve adok ki szobát ebben az udvarban.",
             "Azon az áprilisi héten nálam külföldi nem aludt.",
-            "A rendőr akkor csak azt kérdezte, hallottam-e kiabálást.",
+            "Áprilisban a rendőr csak azt kérdezte, hallottam-e kiabálást.",
             "Aki nálam alszik, azt beírom.",
           ],
           lie: 1,

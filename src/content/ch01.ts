@@ -399,7 +399,7 @@ export const ch01: Chapter = {
       "A kulcsa zsinóron lóg a nyakában, és a kezével fogja, mintha elvehetnék.",
       { say: "Az orvos úr mondta, hogy üljek le. Azóta ülök.", who: "cleaner" },
       {
-        say: "Szombaton korán jövök, hogy nyitásra kész legyen. Felhúztam a redőnyt, kinyitottam a saját kulcsommal.",
+        say: "Szombatonként hajnalban jövök, hétkor már a piacon kell lennem. Felhúztam a redőnyt, kinyitottam a saját kulcsommal.",
         who: "cleaner",
       },
       { say: "Sötét volt. Szóltam, hogy jó reggelt. Azt hittem, elaludt.", who: "cleaner" },
@@ -865,7 +865,7 @@ export const ch01: Chapter = {
         "Fejléc, előleg, közvetítő, jelentkezik, a kötetet neki, a többi pénz és Ito.",
       ],
       solution:
-        "Fejléc, előleg, közvetítő, „jelentkezik”, „a kötetet neki adja át”, a többi pénz és az aláírás. Vagyis: a japán vevő valakit küld a könyvért, és az az ember előlegpénzzel jár.",
+        "Fejléc, előleg, közvetítő, „jelentkezik”, „a kötetet neki adja át”, a többi pénz és az aláírás. Vagyis: a japán vevő valakit küld a könyvért, és annál az embernél lesz az előleg.",
     },
     ch01_report: {
       kind: "compare",

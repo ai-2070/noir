@@ -25,7 +25,7 @@ export const ch12: Chapter = {
 
   intro: [
     "Advent. A Mecsek felől hó szállingózik, az irodában gyertya ég, a macska a radiátornak dőlve alszik.",
-    "Márta a tárgyalás után visszarepült Tokióba. A kötetet a bíróság neki adta ki, Baráth Tibor hozzájárulásával.",
+    "Márta a tárgyalás után visszarepült Tokióba. A kötetet a bíróság megőrzésre neki adta ki. Azóta Weisz örököse, egy unokahúga, írásban Mártának ajándékozta.",
     "Hetekkel később csomag érkezik az ügyvédi irodába.",
     "Barna papír, tokiói bélyegek.",
   ],
@@ -73,7 +73,7 @@ export const ch12: Chapter = {
         "Már kabátban van, a sálja félig a nyakán. Éppen a laptopját csukja be.",
         "„A kártalanítási igényt januárban adjuk be” – mondja. „Addig maga egyetlen aktát sem nyit ki.”",
         "Az ajtóból még visszaszól: „Boldog karácsonyt, főnök.”",
-        "Régen szólították így utoljára úgy, hogy jólesett.",
+        "Rég nem esett ennyire jól, hogy valaki így szólítja.",
       ],
     },
     {
@@ -141,7 +141,7 @@ export const ch12: Chapter = {
       steps: [
         { sfx: "click" },
         "„…a pécsi emberölés ügyében körözött külföldi férfi elfogásáról a hatóságok egyelőre nem adtak hírt.”",
-        "Lekapcsolja. A térképen sok a város, és Kellernek a legtöbben volt már dolga.",
+        "Lekapcsolja. A térképen sok a város, és Kellernek a legtöbbjében volt már dolga.",
       ],
     },
     {

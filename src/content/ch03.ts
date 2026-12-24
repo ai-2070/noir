@@ -875,12 +875,12 @@ export const ch03: Chapter = {
       paint: paintStall,
       targets: STALL_TARGETS,
       hints: [
-        "Fiam, a rendetlenség nem bizonyíték. A rendben a kivétel az: ami idegen a helyétől.",
+        "Fiam, a rendetlenség nem bizonyíték. A rendben a kivétel az: ami nem oda való.",
         "A füzetben minden sor fekete, egy kivételével. A tűn egy cédula dátumot visel. A sarokban doboz hever.",
         "A nyitott füzet zöld sora, a tűre szúrt nyugta, és a jobb alsó sarokban a három galambos gyufásdoboz.",
       ],
       solution:
-        "Az idegen a helyétől a gyufásdoboz: nem török. A más tinta a zöld bejegyzés, ferde vonású K-val. A szombati a tűre szúrt nyugta. Aki a gyufát itt hagyta, az írt a füzetbe.",
+        "Ami nem oda való: a gyufásdoboz, mert nem török. A más tinta a zöld bejegyzés, ferde vonású K-val. A szombati a tűre szúrt nyugta. Aki a gyufát itt hagyta, az írt a füzetbe.",
     },
 
     ch03_editions: {

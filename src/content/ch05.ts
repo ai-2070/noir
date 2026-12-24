@@ -12,7 +12,7 @@ const armed: Cond = { all: [{ ev: "green_ink" }, { ev: "ch05_late" }, { ev: "ch0
 /** What the photograph hands over, once. */
 const photo: Step[] = [
   "A bárpulton ezüstkeretes fénykép: Aldana júniusi Verne-estje. Poharak, nevetés, szivarfüst.",
-  "A nyomozó az aktatáskájából elővesz egy borítékot: a temetés fotóit. Weiszet május 5-én temették.",
+  "A nyomozó az aktatáskájából elővesz egy borítékot: a temetés fotóit. Weiszt május 5-én temették.",
   "„A temetésre mindenki elmegy, aki kíváncsi” – mondta az öreg. Azóta a rendőrségi fényképész a sírkertbe is kimegy.",
   { puzzle: "ch05_photo" },
   { sfx: "camera" },
@@ -25,7 +25,7 @@ const photo: Step[] = [
   "Keller ott volt a temetésen.",
   { an: "a3" },
   { ev: "funeral_photo" },
-  "Mit keres egy könyvügynök egy pécsi temetőben? Nem Weiszet gyászolja. Azt várja, hogy valaki megjelenjen.",
+  "Mit keres egy könyvügynök egy pécsi temetőben? Nem Weiszt gyászolja. Azt várja, hogy valaki megjelenjen.",
   "A tükör sarkában a szemközti fal órája is látszik. Természetesen fordítva.",
 ];
 
@@ -535,7 +535,8 @@ export const ch05: Chapter = {
               { say: "Ezt a magas úr hagyta itt a júniusi estén.", who: "bartender" },
               { say: "Három galamb.", who: "detective" },
               { ev: "ch05_matches" },
-              "A nyomozó zsebre teszi. Valahol a világon van egy hely, ahol ezt a három galambot osztogatják.",
+              "A nyomozó borítékba teszi, átvételi elismervényt ír, és aláíratja a mixerrel.",
+              "Valahol a világon van egy hely, ahol ezt a három galambot osztogatják.",
               { goto: "bar_menu" },
             ],
           },

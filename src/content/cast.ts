@@ -3,7 +3,7 @@ import type { CharacterId } from "../core/types";
 
 export const NAMES: Record<CharacterId, string> = {
   detective: "Nyomozó",
-  defender: "Védő",
+  defender: "Ügyvéd",
   chief: "Az öreg főnök",
   barath: "Baráth Tibor",
   weisz: "Weisz Gábor",

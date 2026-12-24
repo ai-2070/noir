@@ -335,7 +335,7 @@ export const ch08: Chapter = {
             label: "Mit tud róla?",
             once: true,
             steps: [
-              "„Ötvenkilenc éves. A börtön könyvtárát vezeti. Fegyelmije nem volt, látogatója alig.”",
+              "„Ötvenkilenc éves. A börtön könyvtárában dolgozik. Fegyelmije nem volt, látogatója alig.”",
               "„Kegyelmi kérvényt soha nem adott be. Azt mondja, kegyelmet a bűnös kér.”",
               { goto: "kelemen_talk" },
             ],
@@ -654,7 +654,7 @@ export const ch08: Chapter = {
     },
     ch08_gaps: {
       name: "Az ítélet három hézaga",
-      text: "Semmi nem bizonyítja, hogy Baráth aznap este bement a boltba, hogy a kötetért ment vissza, és hogy ő rántotta meg a létrát.",
+      text: "Semmi nem bizonyítja, hogy Baráth aznap este bement a boltba, hogy a vitát folytatni ment vissza, és hogy ő rántotta meg a létrát.",
     },
   },
 
@@ -673,7 +673,7 @@ export const ch08: Chapter = {
             { id: "j2", text: "Aznap délután veszekedtek." },
             { id: "j3", text: "Az estéjéről valótlant állított." },
             { id: "j4", text: "Este a saját kulcsával bement a boltba." },
-            { id: "j5", text: "A vádlott a kötetért ment vissza." },
+            { id: "j5", text: "A vádlott a vitát folytatni ment vissza." },
             { id: "j6", text: "Dulakodás közben ő rántotta meg a létrát." },
           ],
         },
@@ -697,10 +697,10 @@ export const ch08: Chapter = {
       hints: [
         "Fiam, a kulcs a zsebben még nem kulcs a zárban.",
         "A szerződés meg a postás megáll. Ami aznap este a boltban történt, arra egy irat sincs.",
-        "Jelölje: saját kulccsal bement; a kötetért ment vissza; ő rántotta meg a létrát. A többi megáll.",
+        "Jelölje: saját kulccsal bement; a vitát folytatni ment vissza; ő rántotta meg a létrát. A többi megáll.",
       ],
       solution:
-        "A szerződés, a postás és az alibi megáll. De hogy a saját kulcsával bement, a kötetért ment vissza, és ő rántotta meg a létrát: egyik mögött sincs irat. Ez a történet, nem a bizonyíték.",
+        "A szerződés, a postás és az alibi megáll. De hogy a saját kulcsával bement, a vitát folytatni ment vissza, és ő rántotta meg a létrát: egyik mögött sincs irat. Ez a történet, nem a bizonyíték.",
     },
     ch08_anomalies: {
       kind: "connect",

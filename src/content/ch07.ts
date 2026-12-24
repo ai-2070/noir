@@ -41,6 +41,8 @@ export const ch07: Chapter = {
   intro: [
     { card: { title: "Pécs — a tárgyalás, 2006 ősze", sub: "Baranya Megyei Bíróság" } },
     "A nyomozó a folyosón ül, kezében a négy várossal teli akta.",
+    "A tárgyalás előtt még elküldte az őrmestert a Három Galambba. A panziós azt mondta, külföldi nem aludt nála.",
+    "A vendégkönyv lapját az őrmester azért lemásolta. A másolat a negyedik kötet végére került.",
     "Az első napon a vádlottat hallgatták ki. A nyomozó nem volt bent: aki még nem vallott, az nem ülhet a teremben.",
     "A veszekedést Baráth beismerte, a bántalmazást tagadta. Az estéjéről megint mást mondott, mint tavasszal.",
     "Ma a tanúk következnek. A sorban a harmadik a nyomozó.",
@@ -58,7 +60,7 @@ export const ch07: Chapter = {
         "Négy kötet. Az elején Pécs, a végén idegen nyelvek: török, arab, spanyol, japán.",
         "A pecsétek, a fax, a fénykép, a panziószámla.",
         "Egyik sem Baráthról szól.",
-        "Mind a négy be van fűzve. Mind a négy mellett ceruzás megjegyzés az ügyészségről: „Hitelesítetlen külföldi irat.”",
+        "Mind a négy be van fűzve. Mind a négy mellett ceruzás megjegyzés az ügyészségtől: „Hitelesítetlen külföldi irat.”",
         "A jogsegélykérelem Kairóba és Tokióba még nyáron elment. Válasz egyikre sem érkezett.",
         { flag: "ch07_file" },
       ],
@@ -428,7 +430,7 @@ export const ch07: Chapter = {
 
     // ------------------------------------------------------------- testimony
     enter: [
-      "„Tanú!” – szól ki a törvényszolga. A nyomozó megigazítja a kabátját, és bemegy.",
+      "„Tanú!” – szól ki a teremőr. A nyomozó megigazítja a kabátját, és bemegy.",
       { sfx: "door" },
       { flag: "ch07_in" },
       { move: { set: "court", variant: "2006", spawn: "witness_in" } },
@@ -451,7 +453,7 @@ export const ch07: Chapter = {
       { puzzle: "ch07_chain" },
       "A három mondat egymás mellé kerül a jegyzőkönyvben. Kerek. A nyomozó hallja, milyen kerek.",
       {
-        say: "Még valami. Az áldozat levele, április nyolcadikáról. Eredeti, saját kezű. A tanú hozta haza.",
+        say: "Még valami. Az áldozat levele, április nyolcadikáról. Eredeti, saját kezű, összeillesztve. A tanú hozta haza.",
         who: "prosecutor",
       },
       "Az elnök az ügyész indítványára felolvassa, lassan: „Tibornak egy szót se: most bármit eladna.”",
@@ -528,7 +530,7 @@ export const ch07: Chapter = {
         who: "judge",
       },
       { say: "Ezért tizenkét év börtönre ítéli, és hét évre eltiltja a közügyek gyakorlásától.", who: "judge" },
-      "A nyereségvágyból elkövetett minősítést a tanács nem látja bizonyítottnak: a kötet nem került a vádlotthoz.",
+      "A nyereségvágyból elkövetett minősítést a tanács nem látja bizonyítottnak: nincs adat arra, hogy a vádlott haszonért ölt.",
       "A blokk név nélkül, hónapok múltán került elő, és ellentmond a korábbi vallomásnak. A bíróság hiteltelennek tartja.",
       "A külföldi iratok hitelesítetlenek. A bíróság mellőzi őket.",
       "A levél viszont a vád irata maradt: eredeti, a tanú hozta haza. A négy városból ennyi jutott be az ítéletbe.",

@@ -313,12 +313,12 @@ it exports `canonChanges`.
   the low shelf's edge; no minute of death; one smeared, unidentifiable mark on
   the lamp switch, and none of Baráth's prints on the lamp.
 - **The box in Cairo** opens with KISLANY, Weisz's name for Márta.
-- **Climax.** Each of the three tests is followed by a one-round proof
-  (`ch10_p1`–`ch10_p3`) in which the player chooses the evidence.
+- **Climax.** The first and third tests are each followed by a puzzle in which
+  the player weighs the evidence (`ch10_p1`, `ch10_p3`).
 
 ## Facts added by the puzzle pass (they bind like the rulings above)
 
-- **Buses, Friday 21 April 2006.** Out: 21:05 from the church, 21:16 in
+- **Buses, Friday 21 April 2006.** Out: 21:08 from the church, 21:19 in
   Uránváros. Back from the stop opposite the beer hall: 21:31, then not before
   22:01; 11 minutes' ride and 3 on foot to the gate. So after paying at 21:38 the
   walk (22:04) was the fastest way there is (`ch10_timetable`). The defence
@@ -331,5 +331,21 @@ it exports `canonChanges`.
 - **A witness testifies to facts.** In 2006 the detective is asked what happened,
   where Baráth was and what he stood to gain; the inferences are the court's.
   His original letter from Márta is the one paper from abroad the court uses.
-- **The judge on the ladder** (ch11) leaves the bench and stands at the ladder's
-  foot (flags `ch11_judge_down`, `_up`, `_off`); the engine cannot show a climb.
+- **The judge on the ladder** (ch11) leaves the bench, stands at the ladder's
+  foot, climbs it and comes down (flags `ch11_judge_down`, `_up`, `_off`).
+- **The guesthouse in 2006.** Before the trial the sergeant asked; the pensioner
+  said no foreigner had slept there, and he copied the register page anyway. In
+  August the only paper is the bill in Keller's accounts.
+- **The judgment's reasons.** Profit motive is dropped because nothing shows he
+  killed for gain; the court infers that he went back to continue the quarrel.
+- **The letter.** Márta hands over the pieces in Tokyo against a written receipt.
+- **The shutter** is vouched for until after midnight only, when Sipos left the
+  window. **After ten** the caretaker asked the whole house: nobody let anyone in.
+- **Foreign papers in ch11.** A certified copy of the hotel's fax and its machine
+  log, the Turkish border record, the face expert, and the handwriting expert,
+  whose samples include the Cairo register.
+- **Procedure in February 2014.** No court is seised yet: the motion goes to the
+  prosecutor, who does the seizing.
+- **The book afterwards.** The court releases it to Márta for safekeeping;
+  Weisz's heir, a niece, then gives it to her in writing.
+- **The detective in ch11** is a witness, not counsel; his name plate is „Ügyvéd”.

@@ -64,8 +64,8 @@ export const T = {
     ch07: "Tokióban Márta elmondta: Weisz maga bízta rá a kötetet megőrzésre. Ito előlegét Keller vette fel, és Keller a gyilkosság éjjelén Pécsett aludt. Most ősz van: Baráth Tibor bíróság elé áll.",
     ch08: "A bíróság tizenkét év börtönre ítélte Baráth Tibort, és az ítélet jogerős lett. A négy nem illeszkedő részlet azóta sem hagyja nyugodni a nyomozót. Nyolc év telt el: ő ma már ügyvéd.",
     ch09: "Az egykori nyomozó ma ügyvéd, és Kelemen doktornővel Baráth Tibor perújítását készíti elő. Baráthtól megkapta a bolt kulcsát. Most Pécsett azt keresi, amire 2006-ban senki sem kérdezett rá.",
-    ch10: "Nappal előkerült a kapuzárás rendje, a panzió vendégkönyve, a söröző följegyzése és a vendég fiókjából egy cédula nélküli kulcs. Most éjszaka van: a védő a boltban próbálja újra összerakni azt az estét.",
-    ch11: "Az éjszakai próbák ellentmondanak a vádnak: a létráról látszik az utcai ajtó, a polc már üres volt, és Baráth nem érhetett a kapuhoz zárás előtt. Elrendelték a perújítást: kezdődik a második tárgyalás.",
+    ch10: "Nappal előkerült a kapuzárás rendje, a panzió vendégkönyve, a söröző följegyzése és a vendég fiókjából egy cédula nélküli kulcs. Most éjszaka van: az ügyvéd a boltban próbálja újra összerakni azt az estét.",
+    ch11: "Az éjszakai próbák ellentmondanak a vádnak: a létráról látszik az utcai ajtó, a Verne helye már üres volt, és Baráth nem érhetett a kapuhoz zárás előtt. Elrendelték a perújítást: kezdődik a második tárgyalás.",
     ch12: "A törvényszék felmentette Baráth Tibort. Hetekkel később, advent idején csomag érkezik Tokióból az irodába.",
   },
 

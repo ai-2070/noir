@@ -195,7 +195,7 @@ export const ch10: Chapter = {
     "A védő leteszi a földre az aktát, a helyszíni fotókat, egy mérőszalagot és egy zseblámpát.",
     "A zseblámpa fénye végigfut a könyvgerinceken. Azóta itt senki nem nyúlt semmihez, csak a por dolgozott.",
     "Amit egy ügyvéd egyedül, éjjel lát egy zárt boltban, az a bíróság előtt nem bizonyíték.",
-    "Arra jó, hogy megtudja, mit kérjen. Ha a szoba neki ad igazat, reggel indítványozzák a bizonyítási kísérletet a helyszínen.",
+    "Arra jó, hogy megtudja, mit kérjen. Ha a szoba neki ad igazat, reggel beírják az indítványba a bizonyítási kísérletet.",
     "Az indítványt Kelemen doktornő jegyzi, a hajdani nyomozót pedig tanúként hallgatják majd meg.",
     "Tehát először magát kell meggyőznie. Azt az embert, aki nyolc éve ezt az aktát összerakta.",
     "Az öreg főnök hangja a fülében van, pedig nem telefonál senki.",
@@ -288,7 +288,7 @@ export const ch10: Chapter = {
             "A főkönyv nehéz, vászonhátú. A pulton a helyére igazítja, és az utolsó lapnál nyitja ki.",
             "„M. — Isztambul? — péntek este.” Alatta: „¥ — előleg, Ito, Tokió.”",
             "Akkor azt olvasta ki belőle, hogy Weisz titkol valamit a társa elől. Titkolt is.",
-            "Most már tudja, ki az az M.: a nő, aki tizenkilenc évesen elszakított itt egy előzéklapot, és mégsem küldték el.",
+            "Ma már azt is tudja, ki volt neki M.: a nő, aki tizenkilenc évesen elszakított itt egy előzéklapot, és mégsem küldték el.",
             "A „péntek este” a közvetítő: akkorra ígérte magát. Ezért kellett a könyvnek már reggel elmennie.",
             "A bolt papírjai között pedig nincs elismervény az előlegről. Se Weisz aláírása, se bélyegző. A pénz sosem ért ide.",
             "A számot a név kedvéért írta be: ha baj éri, legyen leírva, ki küldet a könyvért.",
@@ -477,7 +477,10 @@ export const ch10: Chapter = {
           say: "Megint én vagyok az ügyész, fiam. Este küldte: „Vidd el.” Akkor estig a polcon volt a könyv, nem?",
           who: "chief",
         },
-        { puzzle: "ch10_p2" },
+        {
+          say: "Nem, főnök. Reggel elment Mártával, délután ő már Törökországban volt. A fax az estéről szól, nem a polcról.",
+          who: "defender",
+        },
         { ev: "empty_shelf" },
         "Ha a polc már üres volt… akkor Weisz miért állt mégis a létrán, éjjel?",
         "Mert hallotta, hogy valaki az üres helyet keresi majd.",
@@ -596,7 +599,7 @@ export const ch10: Chapter = {
         "Amit most lejátszik, az nem ítélet. Az az egyetlen sorrend, amelyben a szoba minden tárgya a helyére kerül.",
         "Keller, a közvetítő, aznap érkezik Pécsre Ito úr előlegével a zsebében.",
         "A kötetet jött átvenni — a saját jutalékáért.",
-        "Reggel maga adta Márta kezébe a kötetet, és útnak indította. De ennyivel nem érte be.",
+        "Csakhogy Weisz már reggel Márta kezébe adta a kötetet, és útnak indította.",
         "Weisz azonban aznap este faxol Mártának: vidd el.",
         "Az antikvárius megérezte, hogy a vevő mögött álló közvetítő nem az, akinek mondja magát —",
         "a jutalék mellé a kötetet is el akarta tüntetni, s az előleggel együtt eltűnni.",
@@ -701,7 +704,7 @@ export const ch10: Chapter = {
         "csak épp senki sem kérdezte meg a szobát.",
         "A nyolc év minden napjából egy kicsi az övé is. Ezt a szoba nem mondja ki, de nem is tagadja.",
         "A védő összeszedi a fotókat, a mérőszalagot, a zseblámpát. A létrát a polcnál hagyja: a bíróságnak így kell.",
-        "Az ablakon túl pirkad. Van mit megírni, mire kinyit a bíróság.",
+        "Az ablakon túl pirkad. Van mit megírni, mire kinyit az ügyészség.",
         { flag: "ch10_done" },
         { end: true },
       ],
@@ -812,8 +815,8 @@ export const ch10: Chapter = {
       "ezért hazudta az otthonlétet: szégyellte, hogy a veszekedés után leitta magát.",
       "És az Interpol-számla: Keller panziója — az udvarra nyíló épületben.",
       "Kelemen doktornő még délután átküldte a 2006-os menetrendet a közlekedési vállalat irattárából.",
-      "Befelé, a sörözővel szemközti megállóból: 21:31, aztán csak 22:01. Kifelé, a templomtól: 21:05, Uránvárosban 21:16.",
-      "A 21:05-ös egybevág a csapos negyed tízével. A befelé menőt meg jobb most végiggondolni, mielőtt az ügyész hozza szóba.",
+      "Befelé, a sörözővel szemközti megállóból: 21:31, aztán csak 22:01. Kifelé, a templomtól: 21:08, Uránvárosban 21:19.",
+      "A 21:08-as egybevág a csapos negyed tízével. A befelé menőt meg jobb most végiggondolni, mielőtt az ügyész hozza szóba.",
       { ev: "ch10_timetable" },
       { puzzle: "ch10_clock" },
       "Baráth legkorábban 22:04-re ért volna oda.",
@@ -825,10 +828,10 @@ export const ch10: Chapter = {
       "A panzió ablaka sötét. Aki onnan jött, annak nem kellett átjutnia a kapun: az ajtaja az udvarra nyílik.",
       "És a dolognak van egy másik fele is. Aki tíz után a hátsó ajtót kívülről zárta be, az az udvarban maradt.",
       "Ott alszik, vagy ott reked reggelig. Baráthnak ott nem volt ágya, a kapuhoz kulcsa sem, az utcai ajtóhoz viszont igen.",
-      "Csakhogy az utcai redőny egész éjjel nem mozdult.",
+      "Csakhogy az utcai redőny éjfél utánig nem mozdult.",
       { say: "Ezt a füzetet most le kell adnom valahol?", who: "caretaker" },
       {
-        say: "Reggel lefényképezzük, és megkérjük a bíróságot, hogy foglalja le. Addig ne adja ki a kezéből.",
+        say: "Reggel lefényképezzük, és kérjük az ügyészséget, hogy foglalja le. Addig ne adja ki a kezéből.",
         who: "defender",
       },
       "A képviselő a füzetet a kabátja alá gombolja, és úgy tartja, mint aki csecsemőt visz.",
@@ -847,7 +850,7 @@ export const ch10: Chapter = {
     },
     ch10_timetable: {
       name: "A 2006-os buszmenetrend",
-      text: "Kifelé: 21:05 a templomtól, 21:16 Uránvárosban. Befelé: 21:31, majd csak 22:01; a menetidő 11 perc, a megállótól a kapu még 3 perc.",
+      text: "Kifelé: 21:08 a templomtól, 21:19 Uránvárosban. Befelé: 21:31, majd csak 22:01; a menetidő 11 perc, a megállótól a kapu még 3 perc.",
     },
     ch10_barkeep: {
       name: "A csapos nyilatkozata",
@@ -862,8 +865,8 @@ export const ch10: Chapter = {
       text: "A létra tetejéről az utcai ajtó, a csengő és a redőny teljesen látható. Az udvari ajtót a polcsor eltakarja.",
     },
     empty_shelf: {
-      name: "A polc már üres volt",
-      text: "A gyilkosság éjjelén a legfelső polcon nem volt kötet: Márta még pénteken elvitte. Weisz az üres helyet mutatta fel valakinek.",
+      name: "A Verne helye már üres volt",
+      text: "A gyilkosság éjjelén a legfelső polcon a Verne helye üres volt: Márta még pénteken elvitte a kötetet. Weisz az üres helyet mutatta fel valakinek.",
     },
     walk: {
       name: "A séta stopperrel",
@@ -951,7 +954,7 @@ export const ch10: Chapter = {
         "Semmi nem volt ott. A könyvet Márta már pénteken elvitte.",
       ],
       solution:
-        "Semmi. Weisz a kötetet péntek reggel Mártának adta, és délután már Törökországban járt vele. A tettes üres polcot talált.",
+        "Semmi. Weisz a kötetet péntek reggel Mártának adta, és délután már Törökországban járt vele. A tettes a Verne helyét találta üresen.",
     },
 
     ch10_clock: {
@@ -1022,33 +1025,6 @@ export const ch10: Chapter = {
       ],
       solution:
         "A harmadik mondat hamis: kulccsal sem jöhetett be senki az utcáról észrevétlenül. Sipos Ferenc a nyitott ablaknál ült éjfél utánig, se redőnyt, se csengőt nem hallott.",
-    },
-
-    ch10_p2: {
-      kind: "present",
-      title: "Mivel bizonyítja? – a könyv",
-      intro: "Az ügyész a fax órájába kapaszkodna. Jelölje meg a hamis mondatot, és mutassa fel, ami megdönti.",
-      speaker: "chief",
-      rounds: [
-        {
-          statements: [
-            "A fax 19:42-kor ment el Pécsről Kairóba.",
-            "A könyv akkor még a polcon állt: azért írta, hogy „Vidd el.”",
-            "A kairói szállóban a fax Márta érkezéséig várt.",
-          ],
-          lie: 1,
-          evidence: ["marta_kept", "entry_stamp"],
-          broken: "„Márta péntek délután már Törökországban volt. A kötet reggel vele ment el; este a polc üres volt.”",
-          fail: "„A fax az estéről szól. Mutasson valamit arról, mikor hagyta el a könyv a várost.”",
-        },
-      ],
-      hints: [
-        "Fiam, a fax nem a polcról beszél. Azt nézze, mikor indult el a könyv.",
-        "Márta elmondta, mikor kapta a kezébe. A határon pedig pecsétet kapott.",
-        "A második mondat hamis. Márta vallomását vagy a beutazó pecsétjét mutassa.",
-      ],
-      solution:
-        "A második hamis. A könyv már reggel elment Mártával, délután ő Törökországban volt. A „Vidd el” nem azt jelenti, hogy a kötet még a polcon állt.",
     },
 
     ch10_p3: {

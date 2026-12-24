@@ -54,7 +54,7 @@ export const ch04: Chapter = {
       steps: [
         {
           if: { solved: "ch04_register" },
-          then: ["A zöld sor ugyanott áll, két nappal korábbra keltezve. A tinta nem lett idősebb tőle."],
+          then: ["A zöld sor ugyanott áll, napokkal korábbra keltezve. A tinta nem lett idősebb tőle."],
           else: [
             {
               if: { flag: "ch04_met" },
