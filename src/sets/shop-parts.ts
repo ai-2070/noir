@@ -126,11 +126,11 @@ export function bookWall(k: Kit, { w, seed, d = 0.6, gap, dusty }: BookWallOpts)
 }
 
 /** Weisz's brass reading lamp, standing where somebody put it, switched off. */
-export function readingLamp(k: Kit) {
+export function readingLamp(k: Kit, shade: THREE.Material = toon(C.green3, { side: THREE.DoubleSide })) {
   k.cyl(0.24, 0.28, 0.07, 0, 0, 0, toon(C.brass1), 10);
   k.cyl(0.035, 0.035, 0.62, 0, 0.07, 0, toon(C.brass2), 6);
   k.add(new THREE.BoxGeometry(0.07, 0.07, 0.36), 0, 0.68, 0.14, toon(C.brass2), { rot: [-0.35, 0, 0] });
-  k.cyl(0.14, 0.3, 0.3, 0, 0.62, 0.34, toon(C.green3, { side: THREE.DoubleSide }), 10);
+  k.cyl(0.14, 0.3, 0.3, 0, 0.62, 0.34, shade, 10);
   k.cyl(0.11, 0.11, 0.05, 0, 0.6, 0.34, toon(C.grey5), 8);
 }
 

@@ -6,6 +6,7 @@
 import { C } from "../engine/palette";
 import { drawPixelText, textWidth } from "../engine/pixelFont";
 import { cached, line, makeCanvas, pick, rect, rng, speckle, toTexture } from "../engine/textures";
+import { drawSignText, signTextWidth } from "./signs";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -423,10 +424,10 @@ export function fasciaTexture(text: string, fg: string, bg: string) {
 }
 
 export function signTexture(text: string, fg: string, bg: string) {
-  return surface(`sq-sign-${text}-${bg}`, (textWidth(text) + 8) / U, 13 / U, false, (ctx, W, H) => {
+  return surface(`sq-sign-${text}-${bg}`, (signTextWidth(text) + 8) / U, 13 / U, false, (ctx, W, H) => {
     rect(ctx, 0, 0, W, H, C.ink1);
     rect(ctx, 1, 1, W - 2, H - 2, bg);
-    drawPixelText(ctx, text, 4, 5, fg);
+    drawSignText(ctx, text, 4, 5, fg);
   });
 }
 
@@ -581,12 +582,12 @@ export function pigeonSignTexture() {
 
 /** The framed house rules by the gate. */
 export function houseRulesTexture() {
-  return surface("sq-rules", 35 / U, 28 / U, false, (ctx, W, H) => {
+  return surface("sq-rules", 38 / U, 28 / U, false, (ctx, W, H) => {
     rect(ctx, 0, 0, W, H, C.wood2);
     rect(ctx, 1, 1, W - 2, H - 2, C.grey6);
-    drawPixelText(ctx, "HÁZIREND", 2, 5, C.ink2);
-    rect(ctx, 4, 12, 24, 1, C.grey3);
-    rect(ctx, 4, 14, 20, 1, C.grey3);
+    drawSignText(ctx, "HÁZIREND", 2, 5, C.ink2);
+    rect(ctx, 4, 12, 28, 1, C.grey3);
+    rect(ctx, 4, 14, 22, 1, C.grey3);
     drawPixelText(ctx, "22:00", 3, 18, C.red3);
     // the stamp of the general meeting
     for (let a = 0; a < 14; a++)
@@ -608,9 +609,9 @@ export function chalkboardTexture() {
   return surface("sq-chalk", 25 / U, 30 / U, false, (ctx, W, H) => {
     rect(ctx, 0, 0, W, H, C.wood5);
     rect(ctx, 2, 2, W - 4, H - 4, C.ink2);
-    drawPixelText(ctx, "KÁVÉ", 5, 7, C.grey6);
-    drawPixelText(ctx, "350", 7, 14, C.grey4);
-    drawPixelText(ctx, "TEA", 7, 22, C.blue4);
+    drawSignText(ctx, "KÁVÉ", 4, 5, C.grey6);
+    drawPixelText(ctx, "350", 7, 12, C.grey4);
+    drawPixelText(ctx, "TEA", 7, 19, C.blue4);
   });
 }
 

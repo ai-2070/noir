@@ -9,12 +9,14 @@ import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
 import { grainTexture } from "../engine/textures";
-import { doorPlateTexture, linoTexture, numberTexture, prisonWallTexture, rulesTexture } from "./prison-textures";
+import { linoTexture, prisonWallTexture, rulesTexture } from "./prison-textures";
 import * as P from "./props";
+import { plateTexture, signPlate } from "./signs";
 import { shell, T } from "./shell";
 
 const X = 9; // half width
 const BACK = -8;
+const WINDOW = { x: 3.6, w: 2.3, y0: 2.45, y1: 4.4 };
 
 export const buildPrison: SetBuilder = () => {
   const k = new Kit();
@@ -27,32 +29,42 @@ export const buildPrison: SetBuilder = () => {
   const wood = flat(grainTexture("mid"));
 
   floor(-X, X, BACK - T, 3, flat(linoTexture()), 4);
-  backWall(-X, X, BACK, wall);
+  for (const s of [-1, 1]) {
+    const hole = { a: s * WINDOW.x - WINDOW.w / 2, b: s * WINDOW.x + WINDOW.w / 2, y0: WINDOW.y0, y1: WINDOW.y1 };
+    backWall(Math.min(0, s * X), Math.max(0, s * X), BACK, wall, hole);
+  }
   sideWall(-X - T / 2, BACK - T, 3, wall);
   sideWall(X + T / 2, BACK - T, 3, wall);
   frontRail(-X, X, 3);
 
-  // ---- the two high windows: pale winter sky behind iron
+  // ---- the two high windows: real openings, pale winter sky behind iron
   for (const x of [-3.6, 3.6]) {
-    k.box(2.5, 0.14, 0.34, x, 2.62, BACK + 0.14, steelLt);
-    k.box(2.4, 1.5, 0.06, x, 2.76, BACK + 0.02, iron);
-    k.panel(2.16, 1.28, x, 3.5, BACK + 0.07, glow(C.blue4, 0.85));
-    k.panel(2.16, 0.4, x, 3.06, BACK + 0.075, glow(C.blue3, 0.8));
-    for (let i = 0; i < 6; i++) k.box(0.07, 1.4, 0.07, x - 0.9 + i * 0.36, 2.8, BACK + 0.16, iron);
-    k.box(2.3, 0.07, 0.07, x, 3.55, BACK + 0.17, iron);
-    k.light({
-      kind: "spot",
-      pos: [x, 4.3, BACK + 0.5],
-      target: new THREE.Vector3(x * 0.55, 0, -3.2),
-      color: "#9fbde0",
-      intensity: 20,
-      distance: 13,
-      decay: 1,
-      angle: 0.55,
-    });
+    const h = WINDOW.y1 - WINDOW.y0;
+    k.box(2.6, 0.14, 0.34, x, WINDOW.y0 - 0.14, BACK + 0.14, steelLt);
+    k.box(2.6, 0.12, 0.2, x, WINDOW.y1, BACK + 0.05, steelLt);
+    for (const s of [-1.21, 1.21]) k.box(0.14, h, 0.2, x + s, WINDOW.y0, BACK + 0.05, steelLt);
+    k.panel(2.3, h, x, WINDOW.y0 + h / 2, BACK - 0.45, glow(C.blue4, 0.85));
+    k.panel(2.3, 0.5, x, WINDOW.y0 + 0.25, BACK - 0.44, glow(C.blue3, 0.8));
+    for (let i = 0; i < 3; i++) k.box(0.13, h, 0.09, x - 0.56 + i * 0.56, WINDOW.y0, BACK + 0.04, iron);
     k.push(x, 0, BACK + 0.3);
     P.radiator(k, 2.2);
     k.pop();
+  }
+  // the low winter sun, through both sets of bars and across the room
+  {
+    const dir = new THREE.Vector3(0.24, -0.34, 0.91).normalize();
+    const through = new THREE.Vector3(0, 3.5, BACK);
+    k.lights.push({
+      kind: "spot",
+      pos: through.clone().addScaledVector(dir, -22),
+      target: through.clone().addScaledVector(dir, 8),
+      color: "#a8c4ff",
+      intensity: 30,
+      distance: 0,
+      decay: 0,
+      angle: 0.24,
+      shadow: true,
+    });
   }
 
   // ---- the steel door the inmates come through
@@ -66,12 +78,15 @@ export const buildPrison: SetBuilder = () => {
   }
   k.box(0.14, 0.4, 0.1, 0.72, 1.35, BACK + 0.16, toon(C.brass1));
   k.push(0, 3.55, BACK + 0.1);
-  P.framed(k, doorPlateTexture(), 2.125, 1);
+  signPlate(k, plateTexture("BESZÉLŐ", C.ink1, C.grey5, C.ink2));
   k.pop();
 
   // ---- wall furniture: rules, clock, strip light, camera, intercom
   k.push(6.6, 1.75, BACK + 0.06);
   P.framed(k, rulesTexture(), 2.5, 2.5);
+  k.pop();
+  k.push(6.6, 3.45, BACK + 0.12);
+  signPlate(k, plateTexture("HÁZIREND", C.red2, C.grey6, C.wood3));
   k.pop();
   k.push(-6.2, 3.6, BACK + 0.02);
   P.wallClock(k);
@@ -80,7 +95,7 @@ export const buildPrison: SetBuilder = () => {
     k.box(0.9, 0.1, 0.14, x, 4.2, BACK + 0.1, steelLt);
     k.box(0.8, 0.07, 0.08, x, 4.13, BACK + 0.13, glow(C.blue5, 1.5), { cast: false });
   }
-  k.light({ kind: "point", pos: [1.85, 3.9, BACK + 0.8], color: "#c9dbe6", intensity: 3, distance: 6, decay: 1.5 });
+  k.light({ kind: "point", pos: [1.85, 3.9, BACK + 0.8], color: "#c9dbe6", intensity: 3, distance: 5, decay: 1.5 });
   k.box(0.34, 0.24, 0.4, 8.4, 3.9, BACK + 0.24, iron, { rot: [0.35, -0.5, 0] });
   k.box(0.06, 0.06, 0.02, 8.3, 3.96, BACK + 0.48, glow(C.red5, 2.4), { cast: false });
   k.box(0.42, 0.6, 0.12, 1.75, 1.7, BACK + 0.08, steelLt);
@@ -116,7 +131,11 @@ export const buildPrison: SetBuilder = () => {
   for (const x of [-3.65, 3.65]) stool(x, -1.9);
   // the line one does not cross, and the station numbers
   k.decal(11, 0.14, 0, 0.012, -1.0, toon(C.brass2));
-  [-3.65, 0, 3.65].forEach((x, i) => k.panel(0.56, 0.75, x, 0.55, cz + 0.56, flat(numberTexture(i + 1))));
+  [-3.65, 0, 3.65].forEach((x, i) => {
+    k.push(x, 0.75, cz + 0.52);
+    signPlate(k, plateTexture(String(i + 1), C.ink1, C.grey5));
+    k.pop();
+  });
   // what people leave on the counter
   k.box(0.5, 0.04, 0.36, -3.4, 1.44, -3.0, toon(C.grey5), { rot: [0, 0.3, 0] });
   k.box(0.04, 0.03, 0.34, -3.0, 1.45, -3.0, toon(C.blue2), { rot: [0, -0.4, 0] });
@@ -126,11 +145,12 @@ export const buildPrison: SetBuilder = () => {
   // ---- visitors' lockers on the left, a bench, a coat
   for (let i = 0; i < 4; i++) {
     const z = -1.5 + i * 0.86;
-    k.box(0.8, 2.6, 0.82, -X + 0.42, 0, z, steel);
-    k.box(0.05, 2.4, 0.74, -X + 0.84, 0.1, z, steelLt);
+    k.box(0.8, 2.6, 0.82, -X + 0.42, 0, z, toon(C.green2));
+    k.box(0.05, 2.4, 0.74, -X + 0.84, 0.1, z, toon(C.green3));
     k.box(0.06, 0.2, 0.08, -X + 0.88, 1.3, z + 0.24, toon(C.brass2));
-    k.push(-X + 0.9, 1.75, z - 0.05, Math.PI / 2);
-    k.panel(0.34, 0.45, 0, 0.22, 0, flat(numberTexture(i + 4)));
+    // the number stands on top, where the camera can read it
+    k.push(-X + 0.55, 2.6, z - 0.2);
+    signPlate(k, plateTexture(String(i + 4), C.ink1, C.grey4));
     k.pop();
   }
   k.collide(-X + 0.45, -0.2, 0.9, 3.6);
@@ -161,7 +181,7 @@ export const buildPrison: SetBuilder = () => {
   k.collide(0, 0, 1.9, 1.1);
   k.pop();
 
-  k.push(-7.9, 0, 2.2);
+  k.push(8.2, 0, 2.2);
   P.pottedPlant(k, 7);
   k.pop();
 
@@ -169,19 +189,20 @@ export const buildPrison: SetBuilder = () => {
   k.box(0.03, 0.7, 0.03, 0, 3.9, -3.2, iron, { cast: false });
   k.cyl(0.14, 0.5, 0.34, 0, 3.58, -3.2, toon(C.green2), 10, { cast: false });
   k.sphere(0.1, 0, 3.56, -3.2, glow(C.light, 2.6), { cast: false });
+  // its pool is the one warm place in the room, and it is his
   k.light({
     kind: "point",
-    pos: [0, 3.4, -3.0],
-    color: "#ffd59a",
-    intensity: 13,
-    distance: 10,
+    pos: [0, 3.3, -3.6],
+    color: "#ffc070",
+    intensity: 22,
+    distance: 9,
     decay: 1.6,
     shadow: true,
     flicker: "bulb",
   });
 
   // warm spill on the visitors' side, so the two halves of the room part company
-  k.light({ kind: "point", pos: [0.6, 3.8, 0.4], color: "#ffcf8a", intensity: 7, distance: 7, decay: 1.5 });
+  k.light({ kind: "point", pos: [0.6, 3.8, 0.4], color: "#7f8fd0", intensity: 3, distance: 7, decay: 1.5 });
 
   // a cold strip over the lockers, or they vanish into the wall
   k.light({ kind: "point", pos: [-7.4, 3.3, 0.2], color: "#9fbde0", intensity: 4, distance: 5, decay: 1.5 });
@@ -207,8 +228,9 @@ export const buildPrison: SetBuilder = () => {
     windows: [],
     spawns: { default: { x: 1.8, z: 1.2, yaw: Math.PI } },
     cameraBounds: { minX: -1.2, maxX: 1.2, minZ: -4.6, maxZ: -3.2 },
+    occluders: [{ pos: new THREE.Vector3(0, 10, BACK - 0.35), size: new THREE.Vector3(2 * X + 1.5, 10.8, 0.7) }],
     ambience: "prison",
-    fill: { sky: "#5c6a92", ground: "#2e212c", intensity: 3.1 },
+    fill: { sky: "#5a70ac", ground: "#3a2430", intensity: 3.1 },
     dust: [{ min: new THREE.Vector3(-5, 0.8, -7.4), max: new THREE.Vector3(5, 3.6, -3.8), count: 26, color: C.blue3 }],
   };
 };

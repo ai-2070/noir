@@ -18,10 +18,29 @@ import {
   receptionWallTexture,
   rugTexture,
 } from "../engine/textures";
-import { officeCat, parcel, desktopThings, archiveBoxes, frontDoor, christmas, deskPlate } from "./office-parts";
-import { calendarTexture2014, diplomaTexture, plaqueTexture } from "./office-textures";
+import {
+  adventWreath,
+  archiveBoxes,
+  christmas,
+  credenza,
+  deskPlate,
+  desktopThings,
+  doorWreath,
+  festiveTray,
+  firJug,
+  frontDoor,
+  garland,
+  lowTable,
+  officeCat,
+  parcel,
+  settee,
+  snowyWindow,
+  tileStove,
+} from "./office-parts";
+import { calendarTexture2014, diplomaTexture } from "./office-textures";
 import * as P from "./props";
 import { shell, T } from "./shell";
+import { plateTexture, signPlate } from "./signs";
 
 const FRONT = 3; // z of the cut front edge of every room
 
@@ -37,6 +56,12 @@ export const buildOffice: SetBuilder = (variant) => {
   const cat = officeCat();
   const at = (id: string, _label: string, x: number, y: number, z: number, reach?: number) =>
     k.spot(id, x, y, z, { reach });
+  // at Advent it snows outside; the rest of the year the engine's rainy city shows
+  const snow: ReturnType<typeof snowyWindow>[] = [];
+  const outside = (center: THREE.Vector3, w: number, h: number, seed: number) => {
+    if (koda) snow.push(snowyWindow(w, h, center, seed));
+    else windows.push({ center, w, h, seed });
+  };
 
   const mats = {
     ...base,
@@ -94,7 +119,19 @@ export const buildOffice: SetBuilder = (variant) => {
     k.box(3.96, 0.26, 0.2, 11, 3.46, zf + 0.17, toon(C.grey3));
     for (let i = 0; i < 4; i++) k.box(3.98, 0.02, 0.21, 11, 3.48 + i * 0.06, zf + 0.17, toon(C.grey1), { cast: false });
     for (const x of [9.6, 12.4]) k.box(0.02, 1.6, 0.02, x, 1.9, zf + 0.22, toon(C.grey1), { cast: false });
-    windows.push({ center: new THREE.Vector3(11, 2.65, zf - T - 0.4), w: 4.8, h: 3.2, seed: 1 });
+    outside(new THREE.Vector3(11, 2.65, zf - T - 0.4), 4.8, 3.2, 1);
+    if (koda) {
+      // snow lying on the ledge outside
+      k.box(3.9, 0.07, 0.55, 11, 1.4, zf - 0.42, toon(C.blue5, { emissive: C.blue0 }), { cast: false });
+      for (const [x, w] of [
+        [9.7, 0.9],
+        [11.6, 1.4],
+      ] as const)
+        k.box(w, 0.06, 0.34, x, 1.47, zf - 0.48, toon(C.grey6, { emissive: C.blue0 }), { cast: false });
+      k.push(11, 1.46, zf + 0.3);
+      garland(k, 4.0);
+      k.pop();
+    }
     at("window", "Window", 11, 3.1, -11.6);
 
     k.push(11, 0, -11.62);
@@ -261,7 +298,7 @@ export const buildOffice: SetBuilder = (variant) => {
       kind: "point",
       pos: new THREE.Vector3(12.5, 3.6, -13.6),
       color: "#ff4d7d",
-      intensity: 5,
+      intensity: koda ? 1.5 : 5,
       distance: 9,
       decay: 1.4,
       flicker: "neon",
@@ -279,7 +316,7 @@ export const buildOffice: SetBuilder = (variant) => {
     k.box(2.4, 0.14, 0.14, 1.1, 3.58, zf + 0.04, mats.trim);
     k.box(0.12, 2.1, 0.1, 1.1, 1.5, zf - 0.3, mats.trim);
     k.box(2.2, 0.1, 0.1, 1.1, 2.5, zf - 0.3, mats.trim);
-    windows.push({ center: new THREE.Vector3(1.1, 2.55, zf - T - 0.4), w: 3.0, h: 2.8, seed: 2 });
+    outside(new THREE.Vector3(1.1, 2.55, zf - T - 0.4), 3.0, 2.8, 2);
     at("window2", "Window", 1.1, 2.9, -9.6);
     lights.push({
       kind: "point",
@@ -306,6 +343,19 @@ export const buildOffice: SetBuilder = (variant) => {
     k.pop();
     k.collide(-3.2, zf + 0.2, 2.4, 0.4);
     at("door", "Door", -3.2, 2.6, -9.6);
+    for (const [line, y] of [
+      ["ÜGYVÉD", 2.8],
+      ["IRODA", 1.75],
+    ] as const) {
+      k.push(-3.2, y, zf + 0.16);
+      signPlate(k, plateTexture(line, C.ink1, C.grey5, C.grey2));
+      k.pop();
+    }
+    if (koda) {
+      k.push(-3.2, 1.15, zf + 0.32);
+      doorWreath(k);
+      k.pop();
+    }
     k.push(-3.2, 4.15, zf);
     P.wallClock(k);
     k.pop();
@@ -332,11 +382,22 @@ export const buildOffice: SetBuilder = (variant) => {
     k.push(-10.1, 1.75, zf);
     P.framed(k, calendarTexture2014(koda ? "DEC" : "FEBR"), 1.5, 2.25);
     k.pop();
-    at("calendar", "Calendar", -10.1, 3.2, -9.6);
-    // the new board
-    k.push(-7.4, 1.5, zf);
-    P.framed(k, plaqueTexture(), 4.125, 3);
+    k.push(-10.1, 3.25, zf + 0.06);
+    signPlate(k, plateTexture(koda ? "DEC" : "FEBR", C.grey6, C.blue1));
     k.pop();
+    at("calendar", "Calendar", -10.1, 3.2, -9.6);
+    // the new board: a brass line of the draft's words to each rail
+    k.box(4.3, 3.1, 0.06, -7.4, 1.35, zf + 0.03, toon(C.brass0));
+    k.box(4.1, 2.9, 0.04, -7.4, 1.45, zf + 0.07, toon(C.ink2));
+    for (const [line, y, ink] of [
+      ["ÜGYVÉDI IRODA", 3.6, C.brass3],
+      ["VÉDELEM", 2.55, C.grey6],
+      ["BÜNTETŐÜGYEKBEN", 1.5, C.grey6],
+    ] as const) {
+      k.push(-7.5, y, zf + 0.09);
+      signPlate(k, plateTexture(line, ink, C.ink2, C.brass1));
+      k.pop();
+    }
     at("plaque", "Plaque", -7.4, 3.0, -9.5);
 
     k.push(-11.15, 0, -9.3);
@@ -489,10 +550,104 @@ export const buildOffice: SetBuilder = (variant) => {
     for (let i = 0; i < 4; i++) k.decal(0.5, 0.05, -17, 0.014, -1.4 + i * 0.13, toon(C.grey0));
   }
 
+  // ======================================================================
+  // The front: a stove, a place for the client to wait, and in December
+  // the wreath
+  // ======================================================================
+  k.push(5.0, 0, -7.4, 0.35);
+  tileStove(k);
+  k.pop();
+  lights.push({
+    kind: "point",
+    pos: new THREE.Vector3(5.5, 1.0, -6.1),
+    color: "#ff9148",
+    intensity: 8,
+    distance: 6,
+    decay: 1.5,
+    flicker: "bulb",
+  });
+  k.decal(4.6, 3.8, 5.75, 0.011, 0.9, toon("#ffffff", { map: rugTexture(4.6, 3.8, "navy") }));
+  k.push(4.1, 0, 1.0, Math.PI / 2);
+  settee(k);
+  k.pop();
+  k.push(6.3, 0, 1.0);
+  lowTable(k, 1.5, 2.2);
+  k.pop();
+  const tableTop = 0.72;
+  if (koda) {
+    k.push(6.3, tableTop, 0.45);
+    adventWreath(k);
+    k.pop();
+    k.push(6.3, tableTop, 1.55, Math.PI / 2);
+    festiveTray(k);
+    k.pop();
+    k.push(13.9, 0, 1.9);
+    firJug(k);
+    k.pop();
+    lights.push({
+      kind: "point",
+      pos: new THREE.Vector3(6.4, 1.9, 0.6),
+      color: "#ffb45a",
+      intensity: 8,
+      distance: 7,
+      decay: 1.5,
+      flicker: "bulb",
+    });
+  } else {
+    // work spread out where a client would sit
+    k.prop("openBook", 6.2, tableTop, 0.5, 0.3);
+    k.push(6.35, tableTop, 1.5, -0.2);
+    P.paperStack(k, 5);
+    k.pop();
+    k.push(13.9, 0, 1.9, -0.4);
+    archiveBoxes(k);
+    k.pop();
+    lights.push({
+      kind: "point",
+      pos: new THREE.Vector3(6.2, 2.2, 1.0),
+      color: "#ffcf8a",
+      intensity: 4,
+      distance: 6,
+      decay: 1.5,
+    });
+  }
+  k.push(10.9, 0, 2.5);
+  credenza(k, 3.6);
+  k.pop();
+  k.prop("globe", 9.6, 1.05, 2.5, 0.4, { scale: 0.6 });
+  k.prop("bookStack", 12.2, 1.05, 2.5, -0.3);
+
+  // and the outer room's own corner for waiting
+  k.push(-10.0, 0, 0.6, Math.PI / 2 - 0.3);
+  P.armchair(k);
+  k.pop();
+  k.push(-7.0, 0, 1.0, -Math.PI / 2 + 0.3);
+  P.armchair(k);
+  k.pop();
+  k.push(-8.5, 0, 1.0);
+  lowTable(k, 1.2, 1.2);
+  k.pop();
+  if (koda) {
+    k.push(-8.5, 0.72, 1.0);
+    adventWreath(k);
+    k.pop();
+    lights.push({
+      kind: "point",
+      pos: new THREE.Vector3(-8.5, 1.9, 1.0),
+      color: "#ffb45a",
+      intensity: 6,
+      distance: 6,
+      decay: 1.5,
+      flicker: "bulb",
+    });
+  } else {
+    k.prop("openBook", -8.5, 0.72, 1.0, -0.2);
+  }
+
   k.spot("exit", -3.5, 1.6, 1.2);
 
   const group = k.build();
-  group.add(cat.group);
+  group.add(cat.group, ...snow.flatMap((s) => s.meshes));
   if (koda) {
     lights.push({
       kind: "point",
@@ -507,14 +662,19 @@ export const buildOffice: SetBuilder = (variant) => {
 
   return {
     group,
-    animate: cat.animate,
+    animate: (t) => {
+      cat.animate(t);
+      for (const s of snow) s.animate(t);
+    },
     colliders: k.colliders,
     spots: k.spots,
     lights,
     windows,
     spawns: { default: { x: 10.2, z: -0.4, yaw: Math.PI } },
     ambience: "office",
-    fill: { sky: "#6b76a8", ground: "#3a2730", intensity: 4.1 },
+    fill: koda
+      ? { sky: "#7a719c", ground: "#4e2c26", intensity: 4.4 }
+      : { sky: "#6b76a8", ground: "#3a2730", intensity: 4.1 },
     occluders: [{ pos: new THREE.Vector3(11.35, 10, -12.35), size: new THREE.Vector3(17.5, 10.8, 0.7) }],
     dust: [
       { min: new THREE.Vector3(9.2, 0.4, -11.6), max: new THREE.Vector3(12.8, 3.6, -5.1), count: 36, color: C.blue3 },

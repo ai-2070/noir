@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { C } from "../engine/palette";
 import { drawPixelText, textWidth } from "../engine/pixelFont";
 import { cached, line, makeCanvas, rect, rng, speckle, toTexture, WALL_H } from "../engine/textures";
+import { drawSignText, signTextWidth } from "./signs";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -392,12 +393,12 @@ export function mapTexture() {
 /** White enamel plate with the word for the courtyard and an arrow. */
 export function yardSignTexture() {
   return cached("shop-yard-sign", () => {
-    const W = textWidth("UDVAR") + 14;
+    const W = signTextWidth("UDVAR") + 14;
     const H = 11;
     const { canvas, ctx } = makeCanvas(W, H);
     rect(ctx, 0, 0, W, H, C.blue0);
     rect(ctx, 1, 1, W - 2, H - 2, C.grey6);
-    drawPixelText(ctx, "UDVAR", 3, 3, C.blue0);
+    drawSignText(ctx, "UDVAR", 3, 3, C.blue0);
     const x = W - 9;
     rect(ctx, x, 5, 6, 1, C.red3);
     rect(ctx, x + 3, 3, 1, 5, C.red3);

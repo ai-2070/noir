@@ -10,7 +10,6 @@ import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
 import { plankTexture, rugTexture, WALL_H } from "../engine/textures";
 import * as B from "./bazaar-parts";
-import { boardTexture } from "./bazaar-textures";
 import * as H from "./hotel-parts";
 import {
   barWallTexture,
@@ -23,6 +22,7 @@ import {
 } from "./hotel-textures";
 import * as P from "./props";
 import { shell, T } from "./shell";
+import { plateTexture, signPlate } from "./signs";
 
 const FRONT = 3;
 const G: [number, number] = [1.5, 1.5];
@@ -45,16 +45,10 @@ function shutterWindow(k: Kit, x: number, zFace: number, open = 0.5) {
   }
 }
 
-/** Boards lean toward the camera so the small glyphs stay legible. */
-function sign(k: Kit, text: string, x: number, y: number, z: number, fg?: string, bg?: string) {
-  const tex = boardTexture(text, fg, bg);
-  const w = (tex.image as HTMLCanvasElement).width / 16;
-  k.push(x, y, z + 0.3);
-  k.add(new THREE.BoxGeometry(w + 0.1, 13 / 16 + 0.1, 0.06), 0, -0.05, -0.044, toon(C.wood1), { rot: [-0.85, 0, 0] });
-  k.add(new THREE.PlaneGeometry(w, 13 / 16), 0, 0, 0, toon("#ffffff", { map: tex, emissive: C.ink2 }), {
-    rot: [-0.85, 0, 0],
-    cast: false,
-  });
+/** A plate leant back toward the camera, centred on y. */
+function sign(k: Kit, text: string, x: number, y: number, z: number, fg: string, bg: string) {
+  k.push(x, y - 0.22, z);
+  signPlate(k, plateTexture(text, fg, bg, C.brass1));
   k.pop();
 }
 
@@ -199,7 +193,9 @@ function lobby(): SetDef {
     [9.3, -0.2, Math.PI / 2],
     [12.5, -0.2, -Math.PI / 2],
   ]) {
-    B.propOr(k, "armchair", x, 0, z, ry, () => P.armchair(k), { collide: false });
+    k.push(x, 0, z, ry);
+    H.caneChair(k, C.green3);
+    k.pop();
     k.collide(x, z, 1.5, 1.7);
   }
   H.barrelTable(k, 10.9, -0.2);
@@ -371,7 +367,7 @@ function room(): SetDef {
   k.decal(5.4, 3.6, 0.6, 0.012, -2.6, toon("#ffffff", { map: rugTexture(5.4, 3.6, "navy") }));
   // a reading corner nobody has used since
   k.push(3.6, 0, 0.3, -Math.PI / 2 - 0.3);
-  P.armchair(k);
+  H.caneChair(k, C.green3);
   k.pop();
   k.collide(3.6, 0.3, 1.7, 1.7);
   H.barrelTable(k, 1.7, 1.2);

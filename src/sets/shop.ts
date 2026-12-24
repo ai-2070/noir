@@ -28,6 +28,7 @@ import * as THREE from "three";
 import type { SetBuilder, SetDef } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
+import { propMeshes, type PropId } from "../engine/models";
 import { C } from "../engine/palette";
 import { grainTexture, rng, rugTexture } from "../engine/textures";
 import * as P from "./props";
@@ -235,7 +236,8 @@ export const buildShop: SetBuilder = (variant) => {
   // =====================================================================
   k.decal(2.6, 5.8, -3.05, 0.01, -5.6, toon("#ffffff", { map: rugTexture(2.6, 5.8, "oxblood") }));
   // found lying on its side with the shade whole: laid down, not knocked over
-  const lamp = buildLamp();
+  // put back, its green glass holds a little of the light
+  const lamp = buildLamp(night && !bare);
   if (bare) lamp.position.set(BARE_LAMP.x, 0, BARE_LAMP.z);
   else {
     lamp.position.set(-0.6, 0.3, -4.75);
@@ -288,7 +290,7 @@ export const buildShop: SetBuilder = (variant) => {
   // =====================================================================
   // The ladder against the divider
   // =====================================================================
-  const ladder = buildLadder();
+  const ladder = buildLadder(night && !bare);
   k.push(DIV.x, 0, BACK, DIV.angle);
   if (bare) {
     // tipped back against the end of the dividing bookcase, far from the gap
@@ -310,7 +312,7 @@ export const buildShop: SetBuilder = (variant) => {
       [-1.01, 0.48],
     ]) {
       const p = onDivider(off, 0, LADDER_S + along);
-      k.box(0.17, 0.006, 0.17, p.x, 0.016, p.z, toon(C.wood5), { rot: [0, DIV.angle, 0], cast: false });
+      k.box(0.19, 0.006, 0.19, p.x, 0.016, p.z, toon(C.wood7), { rot: [0, DIV.angle, 0], cast: false });
     }
   }
   // where its feet scraped the boards
@@ -409,7 +411,11 @@ export const buildShop: SetBuilder = (variant) => {
   k.collide(-7.8, -2.75, 0.7, 0.6);
 
   k.prop("armchair", -7.55, 0, 1.45, 2.1, { collide: true });
-  k.prop("floorLamp", -8.45, 0, 0.45, 0, { collide: true });
+  if (night)
+    unlitProp(k.push(-8.45, 0, 0.45), "floorLamp")
+      .collide(0, 0, 1, 1)
+      .pop();
+  else k.prop("floorLamp", -8.45, 0, 0.45, 0, { collide: true });
   k.box(1.9, 0.1, 1.1, -0.2, 0.7, 1.35, paint.grain, { worldUV: [1.5, 1.5] });
   for (const x of [-1.05, 0.65]) for (const z of [0.9, 1.8]) k.box(0.1, 0.7, 0.1, x, 0, z, toon(C.wood2));
   k.prop("bookStack", -0.75, 0.8, 1.2, 0.3);
@@ -547,18 +553,19 @@ export const buildShop: SetBuilder = (variant) => {
   // Light
   // =====================================================================
   const moon = new THREE.Vector3((WINDOW.x0 + WINDOW.x1) / 2, 2.35, BACK);
-  const dir = new THREE.Vector3(0.52, -0.5, 0.69).normalize();
+  // at night the moon is low and lays the window, cross-bars and all, across the floor to the chalk
+  const dir = (night ? new THREE.Vector3(0.6, -0.36, 0.71) : new THREE.Vector3(0.52, -0.5, 0.69)).normalize();
   k.lights.push({
     kind: "spot",
     pos: moon.clone().addScaledVector(dir, -24),
     target: moon.clone().addScaledVector(dir, 8),
-    color: night ? "#a8c4f0" : "#8fa8e0",
-    intensity: night ? 17 : 6,
+    color: night ? "#78a0ff" : "#8fa8e0",
+    intensity: night ? 30 : 6,
     distance: 0,
     decay: 0,
     angle: 0.17,
     shadow: true,
-    cookie: "blinds",
+    cookie: night ? undefined : "blinds",
   });
   if (!night) {
     k.lights.push({
@@ -605,31 +612,33 @@ export const buildShop: SetBuilder = (variant) => {
     k.light({ kind: "point", pos: [DOOR_X, 3.6, -7.6], color: "#c9dbe6", intensity: 9, distance: 8, decay: 1.4 });
     k.light({ kind: "point", pos: [-1.0, 4.4, -1.4], color: "#e8d2ae", intensity: 8, distance: 9, decay: 1.4 });
   } else {
-    // the flashlight's hard white cone across the floor and up the ladder
+    // The torch's hard cone, and the second shadow of the set: it throws the
+    // ladder's shadow up the books. The spot's shadow camera starts 10 units
+    // out, so the source sits far back along the beam, beyond the cut front.
+    // Until the room is put back it picks out the bare squares on the floor;
+    // afterwards it takes in the ladder, the lamp and the chalk together.
+    const aim = bare ? onDivider(-1.4, 0, LADDER_S) : onDivider(-1.4, 0.9, LADDER_S - 0.2);
     k.lights.push({
       kind: "spot",
-      pos: new THREE.Vector3(-0.2, 1.4, 0.6),
-      target: new THREE.Vector3(2.0, 0.6, -5.4),
-      color: "#e8ecff",
-      intensity: 30,
-      distance: 15,
-      decay: 1.1,
-      angle: 0.36,
+      pos: aim.clone().addScaledVector(new THREE.Vector3(-0.75, 0.34, 0.57).normalize(), 15),
+      target: aim,
+      color: "#ffe9c4",
+      intensity: bare ? 2.6 : 3.4,
+      distance: 0,
+      decay: 0,
+      angle: bare ? 0.085 : 0.16,
+      shadow: true,
     });
-    k.light({ kind: "point", pos: [-5.6, 3.0, -8.8], color: "#5f86d8", intensity: 9, distance: 8, decay: 1.4 });
-    k.light({ kind: "point", pos: [-2.9, 3.4, -9.0], color: "#6f8fd8", intensity: 4, distance: 5, decay: 1.4 });
-    k.light({ kind: "point", pos: [0.4, 3.2, -6.6], color: "#7f98d0", intensity: 4, distance: 7, decay: 1.4 });
-    k.light({ kind: "point", pos: [7.7, 3.2, -8.8], color: "#5f86d8", intensity: 6, distance: 7, decay: 1.4 });
-    k.light({ kind: "point", pos: [-7.0, 3.6, 0.0], color: "#4a5ea8", intensity: 7, distance: 9, decay: 1.4 });
-    k.light({ kind: "point", pos: [-2.4, 4.0, -2.6], color: "#7488c8", intensity: 7, distance: 9, decay: 1.4 });
-    k.light({
-      kind: "point",
-      pos: [DOOR_X + 0.6, 3.8, -7.4],
-      color: "#c9dbe6",
-      intensity: 9,
-      distance: 6.5,
-      decay: 1.5,
-    });
+    k.light({ kind: "point", pos: [-5.6, 3.0, -8.8], color: "#5f86d8", intensity: 11, distance: 8, decay: 1.4 });
+    k.light({ kind: "point", pos: [-2.9, 3.4, -9.0], color: "#6f8fd8", intensity: 6, distance: 5, decay: 1.4 });
+    k.light({ kind: "point", pos: [0.4, 3.2, -8.2], color: "#7f98d0", intensity: 5, distance: 6, decay: 1.4 });
+    k.light({ kind: "point", pos: [7.7, 3.2, -8.8], color: "#5f86d8", intensity: 8, distance: 7, decay: 1.4 });
+    k.light({ kind: "point", pos: [-7.0, 3.6, -0.6], color: "#4a5ea8", intensity: 11, distance: 9, decay: 1.4 });
+    k.light({ kind: "point", pos: [-2.4, 4.0, -2.0], color: "#7488c8", intensity: 9, distance: 9, decay: 1.4 });
+    k.light({ kind: "point", pos: [4.6, 3.6, 0.6], color: "#5f74c0", intensity: 8, distance: 8, decay: 1.4 });
+    // what is put back catches the light: the green glass of the lamp by the chalk
+    if (!bare)
+      k.light({ kind: "point", pos: [-1.0, 1.5, -4.4], color: "#a8ffd0", intensity: 3, distance: 2.6, decay: 1.2 });
   }
 
   // =====================================================================
@@ -681,7 +690,7 @@ export const buildShop: SetBuilder = (variant) => {
     cameraBounds: { minX: -1.2, maxX: 1.2, minZ: -6.4, maxZ: -3.4 },
     ambience: night ? "night" : "rain",
     fill: night
-      ? { sky: "#5578b8", ground: "#332a5c", intensity: 5.2 }
+      ? { sky: "#5c80c4", ground: "#3f3470", intensity: 7.2 }
       : { sky: "#6e79a6", ground: "#3a2830", intensity: 3.7 },
     occluders: [{ pos: new THREE.Vector3(0, 10, BACK - 0.35), size: new THREE.Vector3(20.5, 10.8, 0.7) }],
     dust: night
@@ -694,16 +703,36 @@ export const buildShop: SetBuilder = (variant) => {
   };
 };
 
-function buildLamp() {
-  const k = new Kit();
-  readingLamp(k);
-  return k.build();
+/** A prop with its bulbs out: the shop has had no power for eight years. */
+function unlitProp(k: Kit, id: PropId) {
+  for (const m of propMeshes(id) ?? []) {
+    const dead = m.material instanceof THREE.MeshBasicMaterial ? toon(C.grey1) : m.material;
+    k.add(m.geometry.clone(), 0, 0, 0, dead);
+  }
+  return k;
 }
 
-/** Its own group, so it can be tipped out of true. */
-function buildLadder() {
+function buildLamp(lit: boolean) {
   const k = new Kit();
-  k.prop("ladder", 0, 0, 0);
+  readingLamp(k, lit ? toon(C.green4, { side: THREE.DoubleSide, emissive: C.green2 }) : undefined);
+  const g = k.build();
+  if (lit) g.scale.setScalar(1.3);
+  return g;
+}
+
+/**
+ * Its own group, so it can be tipped out of true. Standing where it belongs it
+ * is drawn a step paler, so it stands off the spines behind it at a glance.
+ */
+function buildLadder(lit: boolean) {
+  const k = new Kit();
+  if (!lit) return k.prop("ladder", 0, 0, 0).build();
+  const rail = toon(C.wood7, { emissive: C.wood1 });
+  const step = toon(C.skin1, { emissive: C.wood1 });
+  for (const m of propMeshes("ladder") ?? []) {
+    const colour = (m.material as THREE.MeshToonMaterial).color.getHexString();
+    k.add(m.geometry.clone(), 0, 0, 0, `#${colour}` === C.wood7 ? step : rail);
+  }
   return k.build();
 }
 
@@ -820,7 +849,7 @@ function buildDivider(night: boolean) {
   k.pop();
   // the white enamel plate on its bracket: the way to the yard is behind these books
   {
-    const w = 33 / 16;
+    const w = 35 / 16;
     const x = -0.55 - w / 2;
     // tipped back a little, so it reads from below the camera and from the ladder alike
     k.push(x, 3.5, 1.0, -DIV.angle);
@@ -829,7 +858,8 @@ function buildDivider(night: boolean) {
     const plate = toon("#ffffff", { map: yardSignTexture(), emissive: C.ink3 });
     k.panel(w, 11 / 16, 0, Math.sin(0.8) * 0.035, Math.cos(0.8) * 0.035, plate, { rot: tilt });
     k.pop();
-    k.box(w + 0.2, 0.05, 0.05, x + 0.06, 3.86, 0.8, toon(C.ink4));
+    // the rail runs behind the plate, or it strikes an accent through the U
+    k.box(w + 0.2, 0.05, 0.05, x + 0.06, 3.86, 0.55, toon(C.ink4));
   }
 
   // overflow along the top: bundles, folios, a globe

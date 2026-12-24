@@ -13,6 +13,7 @@ import { rng } from "../engine/textures";
 import * as T from "./beerhall-textures";
 import * as P from "./props";
 import { shell } from "./shell";
+import { plateTexture, signPlate } from "./signs";
 
 const WHITE = "#ffffff";
 
@@ -35,11 +36,11 @@ export const buildBeerhall: SetBuilder = () => {
   sideWall(10, -8, 3, walls);
   frontRail(-10, 10, 3);
 
-  /** A lettered board, leant back so the camera reads it square on. */
-  const board = (map: THREE.Texture, x: number, y: number, z: number, lean = -0.7) => {
-    const img = map.image as HTMLCanvasElement;
-    // a touch taller than true, so no row of a letter is dropped at this angle
-    k.panel(img.width / 16, (img.height / 16) * 1.2, x, y, z, flat(map, true), { rot: [lean, 0, 0] });
+  /** A printed notice on its own tipped plate; y is its bottom edge. */
+  const notice = (lines: string[], fg: string, bg: string, edge: string, x: number, y: number, z: number) => {
+    k.push(x, y, z);
+    signPlate(k, plateTexture(lines, fg, bg, edge));
+    k.pop();
   };
 
   // ----------------------------------------------------------------------
@@ -147,16 +148,11 @@ export const buildBeerhall: SetBuilder = () => {
   // The walls: boards, calendar, television, the notice about smoking
   // ----------------------------------------------------------------------
   {
-    board(T.boardTexture("smoke", ["DOHÁNYOZNI", "TILOS"], C.red3, C.grey6, C.red2), 0.45, 3.9, -7.6);
-    board(T.boardTexture("credit", ["HITEL", "NINCS!"], C.ink2, C.grey6, C.wood1), -2.75, 4.1, -7.45);
-    board(
-      T.boardTexture("prices", ["KORSÓ 320", "POHÁR 230", "FELES 290"], C.grey6, C.ink3, C.wood4),
-      0.45,
-      1.4,
-      -7.4,
-      -0.6,
-    );
+    notice(["DOHÁNYOZNI", "TILOS"], C.red3, C.grey6, C.red2, 0.45, 3.45, -7.95);
+    notice(["HITEL", "NINCS!"], C.ink2, C.grey6, C.wood1, -2.75, 3.65, -7.95);
+    notice(["KORSÓ 320", "POHÁR 230", "FELES 290"], C.grey6, C.ink3, C.wood4, 0.45, 0.75, -7.9);
     k.panel(1.4, 2, -8.55, 2.9, -7.97, flat(T.calendarTexture()));
+    notice(["2014"], C.red3, C.grey6, C.grey4, -8.55, 2.2, -7.95);
     // television on a bracket in the corner
     k.box(0.1, 0.1, 0.8, 9.1, 2.95, -7.6, toon(C.ink3));
     k.box(1.9, 1.4, 0.9, 9.0, 3.05, -7.4, toon(C.ink4), { rot: [0.18, -0.25, 0] });

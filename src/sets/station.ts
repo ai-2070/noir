@@ -10,17 +10,15 @@ import type { SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
-import { textWidth } from "../engine/pixelFont";
-import { paperTexture, signTexture } from "../engine/textures";
+import { paperTexture } from "../engine/textures";
 import { extra } from "./court-people";
 import * as CT from "./court-textures";
 import * as P from "./props";
 import { shell, T } from "./shell";
+import { plateTexture, signPlate } from "./signs";
 import * as X from "./station-textures";
 
 const FRONT = 3;
-/** 1 / cos(camera pitch): an upright sign loses this much height on screen. */
-const SIGN_STRETCH = 1.75;
 const tex = (map: THREE.Texture) => toon("#ffffff", { map });
 
 export const buildStation: SetBuilder = (variant) => {
@@ -30,9 +28,6 @@ export const buildStation: SetBuilder = (variant) => {
   const office = tex(X.stationWall("office"));
   const room = tex(X.stationWall("room"));
   const paper = tex(paperTexture(12));
-  // signs: 16 texels per unit across, stretched upward against the camera pitch so rows stay whole
-  const sign = (text: string, fg: string, bg: string) =>
-    P.framed(k, signTexture(text, fg, bg, 2), (textWidth(text) + 6) / 16, (11 / 16) * SIGN_STRETCH);
   const smoke = new THREE.Vector3();
   const sheet = (x: number, y: number, z: number, turn: number, w = 0.36, d = 0.46) =>
     k.decal(w, d, x, y, z, paper, { rot: [0, 0, turn] });
@@ -314,6 +309,10 @@ export const buildStation: SetBuilder = (variant) => {
       rot: [0, -Math.PI / 2, 0],
       cast: false,
     });
+    // the side wall is seen edge-on, so the month also stands out from it
+    k.push(11.45, 3.75, -5.9);
+    signPlate(k, plateTexture(party ? "NOV" : "ÁPR", C.grey6, C.blue1));
+    k.pop();
     k.spot("calendar", 11.5, 2.8, -6.0, { reach: 2.6 });
 
     // the witnesses' bench along the right wall
@@ -338,12 +337,9 @@ export const buildStation: SetBuilder = (variant) => {
     }
     k.box(1.0, 0.1, 0.1, -1.4, 1.25, 2.6, toon(C.wood4));
     k.decal(2.0, 1.4, -0.75, 0.014, 2.0, toon(C.ink3));
-    k.push(0.4, 1.7, 2.62);
     // the exit sign stands in the unlit front of the room, so it carries its own light
-    const exit = new THREE.MeshBasicMaterial({ map: signTexture("KIJÁRAT", C.grey6, C.green2, 2) });
-    exit.color.setScalar(1.6);
-    sign("KIJÁRAT", C.grey6, C.green2);
-    k.panel((textWidth("KIJÁRAT") + 6) / 16, (11 / 16) * SIGN_STRETCH, 0, ((11 / 16) * SIGN_STRETCH) / 2, 0.045, exit);
+    k.push(0.4, 1.35, 2.62);
+    signPlate(k, plateTexture("KIJÁRAT", C.grey6, C.green2, C.grey5), { lit: true });
     k.pop();
     k.spot("exit", -0.75, 1.6, 2.0, { reach: 2.4 });
     // a potted rubber plant and stacked files where the corner would be empty
@@ -419,9 +415,7 @@ function celebration(k: Kit) {
     }
   }
   k.push(4.2, 3.35, -9.55);
-  const banner = signTexture("GRATULÁLUNK!", C.red3, C.grey6, 2);
-  const w = (textWidth("GRATULÁLUNK!") + 6) / 16;
-  P.framed(k, banner, w, (11 / 16) * SIGN_STRETCH);
+  signPlate(k, plateTexture("GRATULÁLUNK!", C.red3, C.grey6, C.red2));
   k.pop();
   // a cake on the evidence table, where the books were shoved aside
   k.cyl(0.52, 0.52, 0.06, 7.4, 1.45, -4.45, toon(C.grey4), 12);

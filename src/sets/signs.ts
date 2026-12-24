@@ -1,0 +1,88 @@
+/**
+ * Lettering that survives the camera. The font is five texels tall, so a face
+ * seen at the camera's 56 degrees loses rows (a B turns into an R). These
+ * plates are tipped back to face the lens: one texel, one art pixel.
+ */
+import * as THREE from "three";
+import type { Kit } from "../engine/kit";
+import { toon } from "../engine/materials";
+import { C } from "../engine/palette";
+import { drawPixelText } from "../engine/pixelFont";
+import { cached, makeCanvas, rect, toTexture } from "../engine/textures";
+
+/** How far a plate leans back. A little short of the pitch, to stay near the wall. */
+const TILT = 0.85;
+
+/** K, M, N, V and W in three texels read as other letters: here they get room. */
+const WIDE: Record<string, string[]> = {
+  K: ["1001", "1010", "1100", "1010", "1001"],
+  M: ["10001", "11011", "10101", "10001", "10001"],
+  N: ["10001", "11001", "10101", "10011", "10001"],
+  V: ["10001", "10001", "01010", "01010", "00100"],
+  W: ["10001", "10001", "10101", "11011", "10001"],
+};
+
+const advance = (c: string) => (WIDE[c]?.[0]!.length ?? 3) + 1;
+
+export function signTextWidth(text: string) {
+  return [...text].reduce((sum, c) => sum + advance(c), -1);
+}
+
+/** The 3x5 font with the wide letters; `y` is the top of the capitals. */
+export function drawSignText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string) {
+  for (const c of text) {
+    const rows = WIDE[c];
+    if (!rows) drawPixelText(ctx, c, x, y, color);
+    else
+      for (const [dy, row] of rows.entries()) {
+        for (const [dx, on] of [...row].entries()) if (on === "1") rect(ctx, x + dx, y + dy, 1, 1, color);
+      }
+    x += advance(c);
+  }
+}
+
+/**
+ * Capitals on a bordered plate, one line or several. A line is eleven texels
+ * high: two rows above the letters are kept for accents, clear of the edge.
+ */
+export function plateTexture(text: string | string[], fg: string, bg: string, edge: string = C.ink1) {
+  const lines = typeof text === "string" ? [text] : text;
+  return cached(`sign-${lines.join("/")}-${fg}-${bg}-${edge}`, () => {
+    const widest = Math.max(...lines.map(signTextWidth));
+    const W = widest + 4;
+    const H = 11 + (lines.length - 1) * 9;
+    const { canvas, ctx } = makeCanvas(W, H);
+    rect(ctx, 0, 0, W, H, edge);
+    rect(ctx, 1, 1, W - 2, H - 2, bg);
+    for (const [i, line] of lines.entries()) {
+      drawSignText(ctx, line, 2 + Math.floor((widest - signTextWidth(line)) / 2), 4 + i * 9, fg);
+    }
+    return toTexture(canvas, false);
+  });
+}
+
+/**
+ * Hangs a plate in the kit's current frame: origin at the middle of its bottom
+ * edge, on the face it is fixed to. A `lit` plate carries its own light, for
+ * signs that must be found in an unlit corner.
+ */
+export function signPlate(k: Kit, tex: THREE.Texture, opts: { lit?: boolean; scale?: number } = {}) {
+  const img = tex.image as { width: number; height: number };
+  const scale = opts.scale ?? 1;
+  const w = (img.width / 16) * 1.04 * scale;
+  const h = (img.height / 16) * 1.04 * scale;
+  const y = (h / 2) * Math.cos(TILT) + 0.02;
+  const z = (h / 2) * Math.sin(TILT) + 0.05;
+  const rot: [number, number, number] = [-TILT, 0, 0];
+  k.add(new THREE.BoxGeometry(w + 0.06, h + 0.06, 0.04), 0, y, z, toon(C.ink1), { rot });
+  let face: THREE.Material = toon("#ffffff", { map: tex, emissive: C.ink3 });
+  if (opts.lit) {
+    const own = new THREE.MeshBasicMaterial({ map: tex });
+    own.color.setScalar(1.5);
+    face = own;
+  }
+  k.add(new THREE.PlaneGeometry(w, h), 0, y + Math.sin(TILT) * 0.026, z + Math.cos(TILT) * 0.026, face, {
+    rot,
+    cast: false,
+  });
+}

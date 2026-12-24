@@ -24,6 +24,37 @@ export function barrelChair(k: Kit, x: number, z: number, rotY: number) {
   k.collide(x, z, 1, 1);
 }
 
+/**
+ * A cane planter's chair, front toward +Z: open legs, a horseshoe of slats and a
+ * pale rail that reads as a chair from above, a cushion in its own colour.
+ */
+export function caneChair(k: Kit, cushion: string) {
+  const frame = wood("mid");
+  const cane = toon(C.wood6);
+  const rail = toon(C.wood7);
+  for (const x of [-0.62, 0.62]) {
+    k.box(0.13, 0.62, 0.13, x, 0, 0.55, frame);
+    k.box(0.13, 0.62, 0.13, x * 0.85, 0, -0.55, frame);
+    // the arm's front post
+    k.box(0.11, 0.62, 0.11, x * 1.12, 0.74, 0.55, frame);
+    k.box(0.2, 0.09, 1.0, x * 1.12, 1.36, 0.12, rail);
+  }
+  k.box(1.4, 0.12, 1.3, 0, 0.62, 0, cane);
+  k.box(1.1, 0.2, 1.0, 0, 0.74, 0.1, toon(cushion));
+  k.box(1.12, 0.03, 0.08, 0, 0.93, 0.56, toon(C.brass2), { cast: false });
+  // the rounded back: slats on a half circle, capped by a bent rail
+  const R = 0.72;
+  for (let i = 0; i <= 6; i++) {
+    const a = Math.PI / 2 + (i / 6) * Math.PI;
+    const x = Math.sin(a) * R;
+    const z = Math.cos(a) * R * 0.8 - 0.12;
+    const top = 1.45 + Math.sin((i / 6) * Math.PI) * 0.45;
+    k.box(0.09, top - 0.74, 0.07, x, 0.74, z, cane, { rot: [0, a, 0] });
+    k.box(0.4, 0.1, 0.16, x, top, z, rail, { rot: [0, a, 0] });
+  }
+  k.box(0.74, 0.55, 0.18, 0, 0.94, -0.46, toon(cushion), { rot: [-0.18, 0, 0] });
+}
+
 /** A stool-height barrel used as a table. */
 export function barrelTable(k: Kit, x: number, z: number) {
   k.cyl(0.42, 0.34, 0.45, x, 0, z, wood("mid"), 12);

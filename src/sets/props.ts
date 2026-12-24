@@ -5,7 +5,6 @@ import { C } from "../engine/palette";
 import {
   booksTexture,
   clockTexture,
-  doorGlassTexture,
   grainTexture,
   matchbookTexture,
   paperTexture,
@@ -13,6 +12,7 @@ import {
   signTexture,
   typewriterTexture,
 } from "../engine/textures";
+import { doorSignTexture } from "./office-textures";
 
 /**
  * Prop library. Every prop is authored in its own frame: origin on the floor
@@ -428,19 +428,41 @@ export function waterCooler(k: Kit) {
   k.collide(0, 0, 0.9, 0.9);
 }
 
+/**
+ * A pointed leaf along +Z from the origin: it climbs to its widest and falls to
+ * the tip, folded on the midrib so the two halves shade apart.
+ */
+function blade(len: number, width: number, rise: number, droop: number) {
+  const base = [0, 0, 0];
+  const left = [-width / 2, rise - 0.04, len * 0.55];
+  const rib = [0, rise + 0.04, len * 0.55];
+  const right = [width / 2, rise - 0.04, len * 0.55];
+  const tip = [0, rise - droop, len];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute([base, left, rib, base, rib, right, left, tip, rib, rib, tip, right].flat(), 3),
+  );
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Separate long leaves with floor showing between them, in three tiers. */
 export function pottedPlant(k: Kit, seed = 1) {
   k.cyl(0.46, 0.34, 0.8, 0, 0, 0, toon(C.red3), 10);
   k.cyl(0.5, 0.5, 0.1, 0, 0.75, 0, toon(C.red2), 10);
   k.cyl(0.42, 0.42, 0.02, 0, 0.82, 0, toon(C.wood1), 10);
-  k.cyl(0.05, 0.08, 1.3, 0.02, 0.8, 0, toon(C.wood3), 5);
-  const leaves = [C.green2, C.green3, C.green4, C.green3, C.green5];
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.4 + seed;
-    const r = 0.25 + (i % 3) * 0.12;
-    const y = 1.5 + (i % 4) * 0.28;
-    k.sphere(0.32 + (i % 2) * 0.08, Math.cos(a) * r, y, Math.sin(a) * r, toon(leaves[i % leaves.length]), {
-      squash: [1.3, 0.55, 1],
-    });
+  k.cyl(0.05, 0.08, 0.75, 0, 0.8, 0, toon(C.green2), 5);
+  const tiers = [
+    { y: 0.95, len: 1.05, width: 0.34, rise: 0.55, droop: 0.45, color: C.green3 },
+    { y: 1.2, len: 0.9, width: 0.3, rise: 0.75, droop: 0.3, color: C.green4 },
+    { y: 1.45, len: 0.65, width: 0.26, rise: 0.8, droop: 0.1, color: C.green5 },
+  ];
+  for (let i = 0; i < 13; i++) {
+    const t = tiers[i % 3]!;
+    const scale = 0.9 + ((i * 7 + seed) % 5) * 0.05;
+    const mat = toon(t.color, { side: THREE.DoubleSide });
+    k.add(blade(t.len * scale, t.width, t.rise * scale, t.droop), 0, t.y, 0, mat, { rot: [0, i * 2.4 + seed, 0] });
   }
   k.collide(0, 0, 0.9, 0.9);
 }
@@ -497,7 +519,7 @@ export function door(k: Kit) {
     0,
     2.05,
     0.02,
-    toon("#ffffff", { map: doorGlassTexture(), emissive: C.blue0, emissiveIntensity: 0.5 }),
+    toon("#ffffff", { map: doorSignTexture(), emissive: C.blue0, emissiveIntensity: 0.5 }),
   );
   k.box(1.5, 0.9, 0.04, 0, 0.6, 0.02, wood.dark(), { worldUV: G() });
   k.box(1.9, 0.3, 0.04, 0, 0.05, 0.03, M.brassDk());

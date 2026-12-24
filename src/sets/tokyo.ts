@@ -8,9 +8,10 @@ import type { SetBuilder, SetDef } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
-import { paperTexture, plankTexture } from "../engine/textures";
+import { paperTexture, plankTexture, rng } from "../engine/textures";
 import * as P from "./props";
 import { shell, T } from "./shell";
+import { plateTexture, signPlate } from "./signs";
 import * as X from "./tokyo-textures";
 import * as V from "./villa-kit";
 
@@ -20,6 +21,60 @@ const tex = (map: THREE.Texture) => toon("#ffffff", { map });
 // ---------------------------------------------------------------------------
 // Marunouchi
 // ---------------------------------------------------------------------------
+
+/**
+ * The lift at the cut edge of the floor: steel doors slid half back under a lit
+ * sign, the warm light of the car spilling in between them.
+ */
+function lift(k: Kit, x: number, z: number) {
+  const steel = toon(C.grey3);
+  const groove = toon(C.grey2);
+  const brass = toon(C.brass2);
+  // the car's light lying on the floor, and the chequer plate of the threshold
+  k.decal(2.1, 1.5, x, 0.014, z - 0.7, toon(C.wood7, { emissive: C.wood1 }));
+  k.decal(1.7, 1.0, x, 0.02, z - 0.5, toon(C.skin1, { emissive: C.wood2 }));
+  k.box(2.1, 0.06, 0.5, x, 0, z, toon(C.grey4), { cast: false });
+  for (let i = 0; i < 9; i++)
+    k.decal(0.1, 0.34, x - 0.92 + i * 0.23, 0.065, z, groove, { rot: [0, i % 2 ? 0.7 : -0.7, 0] });
+  k.box(2.1, 0.07, 0.07, x, 0, z - 0.29, brass, { cast: false });
+  for (const s of [-1, 1]) {
+    // a door leaf, its ribs, and the jamb it slides into
+    const door = x + s * 1.55;
+    k.box(1.0, 1.55, 0.2, door, 0, z, steel);
+    k.box(1.02, 0.07, 0.24, door, 1.55, z, toon(C.grey5));
+    for (const dx of [-0.3, 0, 0.3]) k.box(0.07, 1.4, 0.02, door + dx, 0.08, z + 0.11, groove, { cast: false });
+    k.box(0.09, 1.55, 0.24, x + s * 1.04, 0, z, toon(C.grey5));
+    k.box(0.34, 2.05, 0.34, x + s * 2.22, 0, z, toon(C.grey2));
+    k.box(0.4, 0.09, 0.4, x + s * 2.22, 2.05, z, brass);
+  }
+  // the sign on the left door, and the arrow and call button on the right
+  k.push(x - 1.55, 0.7, z + 0.13);
+  signPlate(k, plateTexture("LIFT", C.grey6, C.ink2));
+  k.pop();
+  const lamp = glow(C.neonTeal, 1.4);
+  for (let i = 0; i < 3; i++)
+    k.box(0.42 - i * 0.16, 0.02, 0.09, x + 2.22, 2.15, z + 0.1 - i * 0.1, lamp, { cast: false });
+  k.box(0.14, 0.24, 0.04, x + 2.22, 0.85, z + 0.19, lamp, { cast: false });
+  k.collide(x - 1.55, z, 1.0, 0.3);
+  k.collide(x + 1.55, z, 1.0, 0.3);
+  k.light({ kind: "point", pos: [x, 1.6, z + 0.1], color: "#ffd59a", intensity: 7, distance: 4.5, decay: 1.5 });
+}
+
+/** A tall paper lamp in a black frame: the lattice keeps it from reading as a blob. */
+function paperLamp(k: Kit) {
+  const frame = toon(C.ink2);
+  k.box(0.86, 0.12, 0.86, 0, 0, 0, frame);
+  for (const x of [-0.31, 0.31]) for (const z of [-0.31, 0.31]) k.box(0.09, 2.5, 0.09, x, 0.12, z, frame);
+  k.box(0.54, 1.9, 0.54, 0, 0.55, 0, glow("#d99a5a", 0.95), { cast: false });
+  for (const y of [0.5, 1.12, 1.76, 2.42]) {
+    k.box(0.64, 0.07, 0.04, 0, y, 0.3, frame, { cast: false });
+    for (const x of [-0.3, 0.3]) k.box(0.04, 0.07, 0.64, x, y, 0, frame, { cast: false });
+  }
+  k.box(0.05, 1.9, 0.03, 0, 0.55, 0.29, frame, { cast: false });
+  k.box(0.8, 0.09, 0.8, 0, 2.55, 0, frame);
+  k.box(0.46, 0.04, 0.46, 0, 2.64, 0, toon(C.wood5, { emissive: C.wood2 }), { cast: false });
+  return new THREE.Vector3(0, 1.9, 0.3);
+}
 
 function officeSet(): SetDef {
   const k = new Kit();
@@ -253,25 +308,16 @@ function officeSet(): SetDef {
   k.push(8.5, 3.5, zb);
   P.wallClock(k);
   k.pop();
-  // the genkan strip by the lift: a darker stone and the door frame
-  k.decal(3.0, 1.2, -7.6, 0.012, 1.95, toon(C.grey1));
-  k.decal(2.7, 0.9, -7.6, 0.016, 1.95, toon(C.ink4));
-  k.box(3.6, 0.04, 0.34, -7.6, 0, FRONT - 0.28, toon(C.grey3), { cast: false });
-  k.box(0.06, 0.05, 0.34, -7.6, 0, FRONT - 0.28, toon(C.ink2), { cast: false });
-  for (const x of [-9.55, -5.65]) {
-    k.box(0.34, 1.3, 0.34, x, 0, FRONT - 0.28, toon(C.grey2));
-    k.box(0.4, 0.1, 0.4, x, 1.3, FRONT - 0.28, toon(C.grey4));
-  }
-  k.box(0.12, 0.2, 0.04, -5.65, 0.9, FRONT - 0.08, glow(C.neonTeal, 1.3), { cast: false });
+  lift(k, -7.6, FRONT - 0.3);
   k.spot("exit", -7.6, 1.3, 1.9, { reach: 2.9 });
 
   k.push(9.2, 0, -0.7);
-  const reading = P.floorLamp(k);
+  const reading = paperLamp(k);
   k.light({
     kind: "point",
     pos: [reading.x, reading.y, reading.z + 0.2],
     color: "#ffc27a",
-    intensity: 8,
+    intensity: 11,
     distance: 7,
     decay: 1.6,
   });
@@ -379,19 +425,48 @@ function teaSet(): SetDef {
   k.windows.push({ center: new THREE.Vector3(-8.25, 3.6, zb - T - 0.4), w: 5.4, h: 2.4, seed: 5 });
 
   // ------------------------------------------------------------- the alley
-  // stepping stones up to the noren, wet on top
-  for (const [x, z, r, a] of [
-    [-10.2, 0.9, 0.62, 0.2],
-    [-9.0, 0.1, 0.55, 1.1],
-    [-7.8, -0.5, 0.6, 2.3],
-    [-6.6, -1.2, 0.52, 0.7],
-    [-5.3, -1.5, 0.62, 1.7],
-  ]) {
-    k.push(x, 0, z, a);
-    k.cyl(r, r + 0.07, 0.07, 0, 0, 0, toon(C.grey1), 7);
-    k.cyl(r * 0.78, r * 0.86, 0.04, -0.05, 0.06, -0.04, toon(C.grey2), 7);
-    k.box(r * 0.6, 0.01, 0.07, -0.1, 0.1, -r * 0.3, toon(C.blue2), { cast: false });
-    k.pop();
+  // stepping stones up to the noren: rough granite, each its own shape, bedded
+  // in the earth with a dark joint round it and moss in the lee
+  {
+    const top = tex(X.stone());
+    const side = toon(C.grey1);
+    const bed = toon(C.ink1);
+    const r = rng(17);
+    for (const [x, z, size] of [
+      [-10.2, 0.9, 0.72],
+      [-9.0, 0.1, 0.62],
+      [-7.8, -0.5, 0.7],
+      [-6.6, -1.2, 0.6],
+      [-5.3, -1.5, 0.68],
+    ] as const) {
+      const sides = 8;
+      const reach = Array.from({ length: sides }, () => 0.72 + r() * 0.42);
+      const a = r() * Math.PI;
+      const slab = (scale: number, h: number) => {
+        const g = new THREE.CylinderGeometry(size * scale, size * scale, h, sides);
+        const pos = g.getAttribute("position");
+        for (let i = 0; i < pos.count; i++) {
+          const px = pos.getX(i);
+          const pz = pos.getZ(i);
+          if (Math.hypot(px, pz) < 0.01) continue;
+          const n = (Math.round((Math.atan2(px, pz) / (Math.PI * 2)) * sides) + sides) % sides;
+          pos.setX(i, px * reach[n]! * 1.12);
+          pos.setZ(i, pz * reach[n]! * 0.9);
+        }
+        g.computeVertexNormals();
+        return g;
+      };
+      k.add(slab(1.14, 0.02), x, 0.012, z, bed, { rot: [0, a, 0], cast: false });
+      k.add(slab(1, 0.16), x, 0.08, z, side, { rot: [0, a, 0] });
+      k.add(slab(0.9, 0.04), x, 0.175, z, top, { rot: [0, a, 0], worldUV: [2, 2] });
+      for (let i = 0; i < 7; i++) {
+        const b = 2.6 + r() * 1.9;
+        k.sphere(0.07 + r() * 0.06, x + Math.sin(b) * size, 0.04, z + Math.cos(b) * size * 0.85, toon(C.green3), {
+          squash: [1.3, 0.5, 1],
+          cast: false,
+        });
+      }
+    }
   }
   // stone lantern
   {
@@ -481,6 +556,67 @@ function teaSet(): SetDef {
     true,
   );
   for (let i = 0; i < 6; i++) k.decal(0.08, 0.9, -11.0 + i * 0.16, 0.014, -2.4, toon(C.ink1));
+  // the near end of the lane: a shop's standing lantern, a bench under the
+  // wall, puddles that hold the light, pots by the step
+  {
+    const x = -7.3;
+    const z = 1.65;
+    k.box(0.66, 0.1, 0.66, x, 0, z, V.wood.dark());
+    k.box(0.5, 1.0, 0.5, x, 0.18, z, glow("#ffb866", 1.05), { cast: false });
+    for (const dx of [-0.27, 0.27])
+      for (const dz of [-0.27, 0.27]) k.box(0.07, 1.2, 0.07, x + dx, 0, z + dz, V.wood.dark(), { cast: false });
+    k.box(0.68, 0.08, 0.68, x, 1.2, z, V.wood.dark(), { cast: false });
+    for (const y of [0.52, 0.85]) k.box(0.52, 0.04, 0.02, x, y, z + 0.26, toon(C.wood2), { cast: false });
+    k.collide(x, z, 0.7, 0.7);
+    k.light({
+      kind: "point",
+      pos: [x, 1.7, z + 0.2],
+      color: "#ffb060",
+      intensity: 30,
+      distance: 7,
+      decay: 1.5,
+      flicker: "bulb",
+      seed: 9,
+    });
+  }
+  for (const [x, z, w, d] of [
+    [-8.6, 1.5, 1.3, 0.55],
+    [-6.1, 0.6, 0.9, 0.42],
+    [-9.9, -1.2, 0.8, 0.5],
+    [-6.0, 2.3, 0.6, 0.34],
+  ] as const) {
+    // ragged water, not a disc: a few overlapping sheets and two glints
+    for (const [dx, dz, sw, sd] of [
+      [0, 0, 0.8, 0.55],
+      [0.32, 0.12, 0.55, 0.4],
+      [-0.34, -0.1, 0.45, 0.45],
+      [0.1, -0.24, 0.5, 0.3],
+      [-0.14, 0.26, 0.4, 0.28],
+    ] as const)
+      k.decal(w * sw, d * sd * 1.4, x + dx * w, 0.02, z + dz * d, toon(C.blue0));
+    k.decal(w * 0.28, 0.07, x - w * 0.12, 0.028, z - d * 0.16, toon(C.blue3, { emissive: C.blue0 }));
+    k.decal(w * 0.12, 0.07, x + w * 0.2, 0.028, z + d * 0.14, toon(C.brass2, { emissive: C.brass0 }));
+  }
+  // a red-felted bench and an umbrella left to drip
+  k.box(2.2, 0.12, 0.7, -10.6, 0.55, 2.0, V.wood.mid(), { worldUV: [1.5, 1.5] });
+  k.box(1.9, 0.05, 0.72, -10.6, 0.67, 2.0, toon(C.red3), { cast: false });
+  for (const x of [-11.55, -9.65]) k.box(0.16, 0.55, 0.62, x, 0, 2.0, V.wood.dark());
+  k.collide(-10.6, 2.0, 2.2, 0.7);
+  for (const [x, z, s] of [
+    [-4.85, 1.2, 1],
+    [-4.8, 2.1, 0.7],
+  ] as const) {
+    k.cyl(0.3 * s, 0.22 * s, 0.45 * s, x, 0, z, toon(C.blue2), 9);
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.4;
+      k.box(0.07, 0.5 * s, 0.14, x + Math.cos(a) * 0.14 * s, 0.4 * s, z + Math.sin(a) * 0.14 * s, toon(C.green4), {
+        rot: [Math.sin(a) * 0.5, -a, -Math.cos(a) * 0.5],
+      });
+    }
+    k.collide(x, z, 0.5 * s, 0.5 * s);
+  }
+  k.light({ kind: "point", pos: [-9.0, 4.0, 1.4], color: "#6a86d8", intensity: 9, distance: 8, decay: 1.3 });
+
   // Obon paper lanterns on a sagging wire, each on its own pivot so they stir
   const lanterns: THREE.Group[] = [];
   for (let i = 0; i < 5; i++) {
@@ -513,18 +649,24 @@ function teaSet(): SetDef {
   k.pop();
   k.spot("gate", -10.2, 1.3, 2.0, { reach: 2.9 });
 
-  // the noren and its paper lantern; hung clear of the lintel and turned to the camera
-  for (let i = 0; i < 3; i++) {
-    const z = -2.75 + i * 1.15;
+  // the noren on its bamboo pole beside the doorway, turned to the lane, and
+  // tipped back so the character reads
+  {
+    const x = -5.65;
+    const z = -3.5;
+    const tilt = 0.75;
     k.add(
-      new THREE.PlaneGeometry(0.85, 1.55),
-      -4.95,
-      2.5,
+      new THREE.PlaneGeometry(2.6, 1.69),
+      x,
+      2.55,
       z,
       toon("#ffffff", { map: X.noren(), emissive: C.blue0, side: THREE.DoubleSide }),
-      { rot: [-0.35, -0.55, 0] },
+      { rot: [-tilt, 0, 0] },
     );
-    k.box(0.95, 0.09, 0.09, -4.95, 3.28, z - 0.2, V.wood.dark(), { rot: [0, -0.55, 0] });
+    const top = 2.55 + Math.cos(tilt) * 0.87;
+    k.box(3.0, 0.1, 0.1, x + 0.15, top - 0.05, z - Math.sin(tilt) * 0.87, toon(C.brass1));
+    k.box(0.14, top, 0.14, x - 1.42, 0, z - 0.7, V.wood.dark());
+    k.collide(x - 1.42, z - 0.7, 0.2, 0.2);
   }
   k.box(0.6, 0.08, 0.08, -4.7, 3.2, 0.6, V.wood.dark());
   k.cyl(0.26, 0.26, 0.7, -4.95, 2.35, 0.6, toon(C.red4, { emissive: C.red3, emissiveIntensity: 1.3 }), 10);
@@ -752,7 +894,7 @@ function teaSet(): SetDef {
     spawns: { default: { x: -9.6, z: 0.9, yaw: Math.PI * 0.65 } },
     cameraBounds: { minX: -3.5, maxX: 3.5, minZ: -4.8, maxZ: -2.8 },
     ambience: "tokyo",
-    fill: { sky: "#3f527e", ground: "#22172a", intensity: 2.6 },
+    fill: { sky: "#4a619a", ground: "#2a1e36", intensity: 3.2 },
     smoke: [steam],
     dust: [{ min: new THREE.Vector3(0, 0.6, -6), max: new THREE.Vector3(8, 3, -1), count: 14, color: C.wood6 }],
     heightAt: (x, z) => (x > MAT.x0 && x < MAT.x1 && z > MAT.z0 && z < MAT.z1 ? MAT.h : 0),

@@ -4,7 +4,6 @@
  * over the bar.
  */
 import { C } from "../engine/palette";
-import { drawPixelText, textWidth } from "../engine/pixelFont";
 import { cached, line, makeCanvas, pick, rect, rng, speckle, toTexture, WALL_H } from "../engine/textures";
 
 type Ctx = CanvasRenderingContext2D;
@@ -107,17 +106,6 @@ export function estateTexture(w: number, h: number) {
   });
 }
 
-/** A card or board with lines of lettering, centred. */
-export function boardTexture(key: string, lines: string[], fg: string, bg: string, edge: string) {
-  const width = Math.max(...lines.map((l) => textWidth(l))) + 8;
-  const height = lines.length * 9 + 5;
-  return surface(`bh-board-${key}`, width / U, height / U, false, (ctx, W, H) => {
-    rect(ctx, 0, 0, W, H, edge);
-    rect(ctx, 1, 1, W - 2, H - 2, bg);
-    lines.forEach((l, i) => drawPixelText(ctx, l, Math.floor((W - textWidth(l)) / 2), 5 + i * 9, fg));
-  });
-}
-
 /** The clock over the bar, stopped at the time the chapter reads it. */
 export function barClockTexture() {
   return surface("bh-clock", 1.5, 1.5, false, (ctx, W, H) => {
@@ -147,7 +135,6 @@ export function calendarTexture() {
     rect(ctx, 0, 0, W, H, C.grey6);
     rect(ctx, 1, 1, W - 2, 12, C.blue4);
     for (let x = 1; x < W - 1; x++) rect(ctx, x, 9 + Math.round(Math.sin(x * 0.4) * 2), 1, 5, C.green3);
-    drawPixelText(ctx, "2014", 3, 16, C.red3);
     for (let y = 23; y < H - 2; y += 3) for (let x = 2; x < W - 2; x += 3) rect(ctx, x, y, 2, 1, C.grey2);
   });
 }

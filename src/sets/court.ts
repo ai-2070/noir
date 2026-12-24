@@ -17,7 +17,6 @@ import type { SetBuilder, SetDef } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
-import { textWidth } from "../engine/pixelFont";
 import { rig } from "../engine/rig";
 import { paperTexture } from "../engine/textures";
 import { buildHall } from "./court-hall";
@@ -25,6 +24,7 @@ import { buildKitchen } from "./court-kitchen";
 import { extra } from "./court-people";
 import * as X from "./court-textures";
 import * as P from "./props";
+import { plateTexture, signPlate } from "./signs";
 import { shell, T } from "./shell";
 
 const FRONT = 3;
@@ -508,9 +508,14 @@ function reconstruction(k: Kit) {
     d.box(0.08, 1.65, 0.08, 0, 1.64, 0, toon(C.wood5));
     d.sphere(0.09, 0.68, 1.35, 0.12, toon(C.brass2));
     const card = bell ? "UTCA" : "UDVAR";
-    for (const s of [-1, 1]) {
-      d.push(0, 0.75, s * 0.075, s < 0 ? Math.PI : 0);
-      d.panel((textWidth(card) + 6) / 16, 1.3, 0, 0, 0, tex(X.doorPlate(card)));
+    // turned to the camera whichever way the door hangs: on the leaf, or over the lintel
+    d.push(0, yaw ? 3.5 : 0.75, yaw ? 0 : 0.1, -yaw);
+    signPlate(d, plateTexture(card, C.brass3, C.ink2, C.brass1));
+    d.pop();
+    if (bell) {
+      // and on the far face, for whoever looks down from the ladder
+      d.push(0, 0.75, -0.1, Math.PI);
+      signPlate(d, plateTexture(card, C.brass3, C.ink2, C.brass1));
       d.pop();
     }
     if (bell) {

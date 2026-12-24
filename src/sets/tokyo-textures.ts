@@ -205,22 +205,58 @@ export function calligraphy() {
   });
 }
 
-/** Indigo noren with a white round crest, slit in three. */
+/** The character for tea, brushed eleven texels square. */
+const TEA = [
+  "...#...#...",
+  "###########",
+  "...#...#...",
+  ".....#.....",
+  "....#.#....",
+  "..##...##..",
+  "##.#####.##",
+  ".....#.....",
+  "...#.#.#...",
+  "..#..#..#..",
+  ".....#.....",
+];
+
+/**
+ * The doorway curtain: indigo, slit in three, the tea character in a white
+ * ring. 40 x 26 texels, hung so that one texel is one art pixel.
+ */
 export function noren() {
   return cached("tokyo-noren", () => {
-    const { canvas, ctx } = makeCanvas(16, 28);
-    rect(ctx, 0, 0, 16, 28, C.blue1);
-    rect(ctx, 0, 0, 16, 2, C.blue0);
-    rect(ctx, 0, 0, 1, 28, C.blue0);
-    rect(ctx, 15, 0, 1, 28, C.blue0);
-    for (let y = -4; y <= 4; y++)
-      for (let x = -4; x <= 4; x++) {
-        const d = Math.hypot(x, y);
-        if (d <= 4.2 && d > 2.8) rect(ctx, 8 + x, 12 + y, 1, 1, C.grey6);
+    const W = 40;
+    const H = 26;
+    const { canvas, ctx } = makeCanvas(W, H);
+    rect(ctx, 0, 0, W, H, C.blue1);
+    rect(ctx, 0, 0, W, 3, C.blue0);
+    rect(ctx, 0, H - 1, W, 1, C.blue2);
+    for (const x of [8, 31]) rect(ctx, x, 6, 1, H - 6, C.ink2);
+    const cx = 20;
+    const cy = 14;
+    for (let y = 3; y < H; y++)
+      for (let x = 9; x < 31; x++) {
+        const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+        if (d <= 11 && d > 9.2) rect(ctx, x, y, 1, 1, C.grey5);
       }
-    line(ctx, 8, 10, 8, 14, C.grey6);
-    line(ctx, 6, 12, 10, 12, C.grey6);
+    for (const [y, row] of TEA.entries()) {
+      for (const [x, on] of [...row].entries()) if (on === "#") rect(ctx, cx - 6 + x, cy - 5 + y, 1, 1, C.grey6);
+    }
     return toTexture(canvas, false);
+  });
+}
+
+/** The top of a stepping stone: speckled granite. */
+export function stone() {
+  return cached("tokyo-stone", () => {
+    const { canvas, ctx } = makeCanvas(32, 32);
+    const r = rng(79);
+    rect(ctx, 0, 0, 32, 32, C.grey2);
+    speckle(ctx, 32, 32, r, [C.grey1, C.grey3], 0.3);
+    for (let i = 0; i < 9; i++) rect(ctx, Math.floor(r() * 30), Math.floor(r() * 31), 2, 1, C.grey4);
+    for (let i = 0; i < 5; i++) rect(ctx, Math.floor(r() * 29), Math.floor(r() * 31), 3, 1, C.green3);
+    return toTexture(canvas);
   });
 }
 

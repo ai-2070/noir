@@ -133,7 +133,7 @@ export const buildSquare: SetBuilder = (variant) => {
       k.box(1.5, 0.12, 0.24, x, 6.6, -5.9, toon(C.grey5));
     }
     sign("KÁVÉZÓ", C.grey6, C.green2, -2.1, 3.15, -5.3, T.fasciaTexture);
-    sign("ANTIKVÁRIUM", C.brass3, C.green2, 2.5, 3.15, -5.3, T.fasciaTexture);
+    sign("ANTIKVÁRIUM", C.brass3, C.green2, 2.15, 3.15, -5.3, T.fasciaTexture);
     // pilasters at the two corners
     for (const x of [x0 + 0.14, x1 - 0.14]) k.box(0.28, h - 0.2, 0.18, x, 0, -5.93, toon(C.grey4));
     // doorsteps, a boot scraper, flower pots either side
@@ -327,7 +327,7 @@ export const buildSquare: SetBuilder = (variant) => {
     S.gateLeaf(k, 1.45);
     k.pop();
     // the house rules, framed beside the gate and leaning into the light
-    k.panel(35 / 16, 28 / 16, -5.7, 1.55, -0.45, flat(T.houseRulesTexture(), true), { rot: [-0.8, 0, 0] });
+    k.panel(38 / 16, (28 / 16) * 1.12, -5.7, 1.55, -0.45, flat(T.houseRulesTexture(), true), { rot: [-0.85, 0, 0] });
     // post boxes and the bell board
     k.box(0.9, 0.7, 0.14, -11.2, 1.3, -1.17, toon(C.wood2));
     for (let i = 0; i < 6; i++)
@@ -468,7 +468,7 @@ export const buildSquare: SetBuilder = (variant) => {
       k.cyl(0.11, 0.11, 0.02, x + 0.16, 1.18, z + 0.1, toon(C.grey5), 9);
     }
     k.box(0.22, 0.3, 0.16, -3.62, 1.18, -3.85, toon(C.red4));
-    k.panel(25 / 16, 30 / 16, -3.7, 1.2, -2.8, flat(T.chalkboardTexture()), { rot: [-0.7, 0, 0] });
+    k.panel(25 / 16, (30 / 16) * 1.12, -3.7, 1.4, -2.8, flat(T.chalkboardTexture()), { rot: [-0.85, 0, 0] });
     for (const dx of [-0.6, 0.6]) k.box(0.08, 1.3, 0.08, -3.75 + dx, 0, -3.15, toon(C.wood3), { rot: [-0.2, 0, 0] });
     k.collide(-3.75, -3.05, 1.5, 0.6);
 

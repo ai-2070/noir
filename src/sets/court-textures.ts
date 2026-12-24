@@ -1,7 +1,7 @@
 /** Procedural textures of the county court. OWNER: lane C2. */
 import * as THREE from "three";
 import { C } from "../engine/palette";
-import { drawPixelText, textWidth } from "../engine/pixelFont";
+import { drawPixelText } from "../engine/pixelFont";
 import { cached, line, makeCanvas, rect, rng, speckle, toTexture, WALL_H, TPU } from "../engine/textures";
 
 const WH = Math.round(WALL_H * TPU);
@@ -121,26 +121,11 @@ export function hearingList() {
     const r = rng(317);
     rect(ctx, 0, 0, W, H, C.grey5);
     rect(ctx, 0, 0, W, 1, C.grey6);
-    drawPixelText(ctx, "B.55", 8, 4, C.ink2);
-    rect(ctx, 3, 11, 24, 1, C.ink4);
     for (let i = 0; i < 7; i++) {
       rect(ctx, 3, 14 + i * 3, 4, 1, C.grey1);
       rect(ctx, 9, 14 + i * 3, 10 + Math.floor(r() * 9), 1, C.grey2);
     }
     rect(ctx, 14, 0, 2, 2, C.red4);
-    return toTexture(canvas, false);
-  });
-}
-
-/** Painted board over a door. */
-export function doorPlate(text: string) {
-  return cached("ct-plate-" + text, () => {
-    const W = textWidth(text) + 6;
-    const H = 11;
-    const { canvas, ctx } = makeCanvas(W, H);
-    rect(ctx, 0, 0, W, H, C.brass1);
-    rect(ctx, 1, 1, W - 2, H - 2, C.ink2);
-    drawPixelText(ctx, text, 3, 4, C.brass3);
     return toTexture(canvas, false);
   });
 }

@@ -9,11 +9,11 @@ import type { SetDef } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
-import { textWidth } from "../engine/pixelFont";
 import { paperTexture } from "../engine/textures";
 import { extra } from "./court-people";
 import * as X from "./court-textures";
 import * as P from "./props";
+import { plateTexture, signPlate } from "./signs";
 import { shell, T } from "./shell";
 
 const FRONT = 3;
@@ -27,8 +27,7 @@ export function buildHall(variant: string): SetDef {
   const oak = toon(C.wood3);
   const oakDk = toon(C.wood2);
   const oakLt = toon(C.wood4);
-  // stretched upward against the camera pitch, so the letter rows stay whole
-  const plate = (text: string) => P.framed(k, X.doorPlate(text), (textWidth(text) + 6) / 16, (11 / 16) * 1.75);
+  const plate = (text: string) => signPlate(k, plateTexture(text, C.brass3, C.ink2, C.brass1));
 
   floor(-10 - T, 10 + T, -5 - T, FRONT, tex(X.terrazzo()), 2);
   const win = { y0: 1.4, y1: 4.2 };
@@ -84,6 +83,9 @@ export function buildHall(variant: string): SetDef {
   k.pop();
   k.box(1.95, 2.45, 0.06, 2.75, 1.35, -4.97, oakDk);
   k.add(new THREE.PlaneGeometry(1.875, 2.375), 2.75, 2.57, -4.92, tex(X.hearingList()), { cast: false });
+  k.push(2.75, 2.95, -4.9);
+  plate("B.55");
+  k.pop();
   k.spot("hall_notice", 2.75, 2.2, -4.5, { reach: 2.8 });
 
   // benches against the back wall and the side walls
