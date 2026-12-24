@@ -108,7 +108,7 @@ export const buildPrison: SetBuilder = () => {
   }
   // stools behind the counter and the two side stations in front of it
   const stool = (x: number, z: number) => {
-    k.cyl(0.34, 0.34, 0.12, x, 0.88, z, toon(C.grey2), 10);
+    k.cyl(0.34, 0.34, 0.12, x, 0.88, z, toon(C.wood3), 10);
     k.cyl(0.07, 0.07, 0.88, x, 0, z, iron, 6);
     k.cyl(0.3, 0.34, 0.07, x, 0, z, iron, 10);
   };
@@ -180,6 +180,9 @@ export const buildPrison: SetBuilder = () => {
     flicker: "bulb",
   });
 
+  // warm spill on the visitors' side, so the two halves of the room part company
+  k.light({ kind: "point", pos: [0.6, 3.8, 0.4], color: "#ffcf8a", intensity: 7, distance: 7, decay: 1.5 });
+
   // a cold strip over the lockers, or they vanish into the wall
   k.light({ kind: "point", pos: [-7.4, 3.3, 0.2], color: "#9fbde0", intensity: 4, distance: 5, decay: 1.5 });
 
@@ -205,7 +208,7 @@ export const buildPrison: SetBuilder = () => {
     spawns: { default: { x: 1.8, z: 1.2, yaw: Math.PI } },
     cameraBounds: { minX: -1.2, maxX: 1.2, minZ: -4.6, maxZ: -3.2 },
     ambience: "prison",
-    fill: { sky: "#56627f", ground: "#2a1f2c", intensity: 3 },
+    fill: { sky: "#5c6a92", ground: "#2e212c", intensity: 3.1 },
     dust: [{ min: new THREE.Vector3(-5, 0.8, -7.4), max: new THREE.Vector3(5, 3.6, -3.8), count: 26, color: C.blue3 }],
   };
 };

@@ -19,7 +19,8 @@ export function parquetTexture() {
   return cached("shop-parquet", () => {
     const S = 32;
     const { canvas, ctx } = makeCanvas(S, S);
-    const tones = [C.wood3, C.wood3, C.wood4, C.wood2, C.wood3];
+    // close tones and a soft joint: the floor is the ground people read against
+    const tones = [C.wood3, C.wood3, C.wood4, C.wood3, C.wood3];
     for (let x = 0; x < S; x++) {
       const col = Math.floor(x / 8);
       const lx = x % 8;
@@ -27,9 +28,9 @@ export function parquetTexture() {
         const run = (y + (col % 2 ? 8 - lx : lx)) % S;
         const plank = Math.floor(run / 4);
         const tone = tones[(plank * 7 + col * 3) % tones.length];
-        rect(ctx, x, y, 1, 1, run % 4 === 0 ? C.wood1 : tone);
+        rect(ctx, x, y, 1, 1, run % 4 === 0 ? C.wood2 : tone);
       }
-      if (lx === 0) rect(ctx, x, 0, 1, S, C.wood1);
+      if (lx === 0) rect(ctx, x, 0, 1, S, C.wood2);
     }
     speckle(ctx, S, S, rng(5), [C.wood2, C.wood4], 0.03);
     return toTexture(canvas);

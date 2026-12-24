@@ -381,6 +381,47 @@ export function shopFacadeTexture(night: boolean) {
 }
 
 /** A shop's signboard; hung tilted toward the camera so the lettering reads. */
+/** A 5 x 7 face for the two shop fronts: the 3 x 5 one blurs M, N and K at this size. */
+const FASCIA: Record<string, string[]> = {
+  A: [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+  E: ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
+  I: ["###", ".#.", ".#.", ".#.", ".#.", ".#.", "###"],
+  K: ["#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"],
+  M: ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"],
+  N: ["#...#", "##..#", "##..#", "#.#.#", "#..##", "#..##", "#...#"],
+  O: [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+  R: ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
+  T: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+  U: ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+  V: ["#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.."],
+  Z: ["#####", "....#", "...#.", "..#..", ".#...", "#....", "#####"],
+};
+const ACCENTED: Record<string, string> = { Á: "A", É: "E", Ó: "O" };
+
+/** A shop fascia in the 5 x 7 face; accented capitals carry their stroke above. */
+export function fasciaTexture(text: string, fg: string, bg: string) {
+  const letters = [...text].map((c) => ({ glyph: FASCIA[ACCENTED[c] ?? c]!, accent: c in ACCENTED }));
+  const width = letters.reduce((n, l) => n + l.glyph[0]!.length + 1, -1);
+  return surface(`sq-fascia-${text}-${bg}`, (width + 8) / U, 13 / U, false, (ctx, W, H) => {
+    rect(ctx, 0, 0, W, H, C.ink1);
+    rect(ctx, 1, 1, W - 2, H - 2, bg);
+    let x = 4;
+    for (const { glyph, accent } of letters) {
+      glyph.forEach((row, y) => {
+        [...row].forEach((dot, i) => {
+          if (dot === "#") rect(ctx, x + i, 4 + y, 1, 1, fg);
+        });
+      });
+      if (accent) {
+        // two texels wide, or the stroke vanishes and the word is misspelt
+        rect(ctx, x + 3, 1, 2, 1, fg);
+        rect(ctx, x + 2, 2, 2, 1, fg);
+      }
+      x += glyph[0]!.length + 1;
+    }
+  });
+}
+
 export function signTexture(text: string, fg: string, bg: string) {
   return surface(`sq-sign-${text}-${bg}`, (textWidth(text) + 8) / U, 13 / U, false, (ctx, W, H) => {
     rect(ctx, 0, 0, W, H, C.ink1);

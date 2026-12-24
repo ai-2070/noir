@@ -140,8 +140,10 @@ export function buildKitchen(_variant: string): SetDef {
     shadow: true,
     flicker: "bulb",
   });
-  k.light({ kind: "point", pos: [1.2, 3.0, -5.2], color: "#6585ad", intensity: 6, distance: 8, decay: 1.4 });
-  k.light({ kind: "point", pos: [-4.6, 3.0, 0.6], color: "#95b3cf", intensity: 3, distance: 8, decay: 1.4 });
+  k.light({ kind: "point", pos: [1.2, 3.0, -5.0], color: "#6585ad", intensity: 12, distance: 9, decay: 1.4 });
+  // moon and street light from the left, the hall's lamp from the right
+  k.light({ kind: "point", pos: [-4.6, 3.4, 0.6], color: "#95b3cf", intensity: 9, distance: 9, decay: 1.4 });
+  k.light({ kind: "point", pos: [4.6, 3.2, 0.4], color: "#c9783f", intensity: 6, distance: 7, decay: 1.5 });
 
   // a sideboard with the radio, the coat over a hook, the hat
   k.push(5.45, 0, -1.6, -Math.PI / 2);
@@ -161,7 +163,10 @@ export function buildKitchen(_variant: string): SetDef {
   k.push(-5.2, 0, -3.8);
   P.pottedPlant(k, 3);
   k.pop();
-  k.decal(1.8, 1.0, 3.2, 0.014, 2.2, toon(C.ink3));
+  // the doormat
+  k.decal(1.8, 1.0, 3.2, 0.014, 2.2, toon(C.wood6));
+  k.decal(1.5, 0.74, 3.2, 0.016, 2.2, toon(C.wood4));
+  for (let i = 0; i < 4; i++) k.decal(1.3, 0.06, 3.2, 0.018, 1.97 + i * 0.16, toon(C.wood5));
   k.spot("exit", 3.2, 1.2, 2.2, { reach: 2.4 });
 
   return {
@@ -173,6 +178,7 @@ export function buildKitchen(_variant: string): SetDef {
     spawns: { default: { x: 0.2, z: 0.8, yaw: Math.PI } },
     cameraBounds: { minX: -0.8, maxX: 0.8, minZ: -3.6, maxZ: -2.6 },
     ambience: "office",
+    fill: { sky: "#5c6a9a", ground: "#33222a", intensity: 4 },
     smoke: [smoke],
     dust: [
       { min: new THREE.Vector3(-1.8, 1.6, -3.2), max: new THREE.Vector3(2, 3.6, -0.6), count: 22, color: C.brass2 },

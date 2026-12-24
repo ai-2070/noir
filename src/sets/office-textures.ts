@@ -53,7 +53,9 @@ export function diplomaTexture() {
     const { canvas, ctx } = makeCanvas(W, H);
     rect(ctx, 0, 0, W, H, C.brass1);
     rect(ctx, 1, 1, W - 2, H - 2, C.grey5);
-    centred(ctx, "OKLEVÉL", W, 6, C.ink2);
+    // ruled lines, no word: at this size and angle a 3 x 5 title reads misspelt
+    rect(ctx, 9, 4, W - 18, 3, C.ink2);
+    for (const y of [10, 13]) rect(ctx, 5, y, W - 10, 1, C.grey3);
     for (const y of [17, 20]) rect(ctx, 4, y, W - 15, 1, C.grey3);
     rect(ctx, W - 9, H - 8, 5, 5, C.red3);
     rect(ctx, W - 8, H - 7, 3, 3, C.red4);

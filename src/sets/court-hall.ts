@@ -42,13 +42,15 @@ export function buildHall(variant: string): SetDef {
   frontRail(-10, 10, FRONT);
 
   for (const [cx, seed] of [
-    [-6.2, 17],
-    [6.2, 19],
+    [-6.2, 4],
+    [6.2, 5],
   ]) {
     k.box(2.6, 0.16, 0.45, cx, 1.26, -4.9, oakLt);
     for (const x of [cx - 1.2, cx, cx + 1.2]) k.box(0.1, 2.8, 0.1, x, 1.4, -5.02, oakDk);
     for (const y of [2.5, 3.4, 4.15]) k.box(2.45, 0.09, 0.09, cx, y, -5.04, oakDk);
-    k.windows.push({ center: new THREE.Vector3(cx, 2.8, -5 - T - 0.4), w: 3.0, h: 3.2, seed });
+    k.panel(2.5, 3.1, cx, 2.7, -5.28, X.daylight(X.mecsekDay(seed)));
+    // grey light falling from the glass onto the floor and whoever sits there
+    k.light({ kind: "point", pos: [cx, 3.4, -3.2], color: "#95b3cf", intensity: 8, distance: 7.5, decay: 1.4 });
     k.push(cx, 0, -4.72);
     P.radiator(k, 2.2);
     k.pop();
@@ -143,9 +145,12 @@ export function buildHall(variant: string): SetDef {
     k.light({ kind: "point", pos: [at.x, at.y, at.z], color: "#ffc27a", intensity: 6, distance: 7, decay: 1.6 });
     k.pop();
   }
-  k.light({ kind: "point", pos: [0, 4.6, 0], color: "#e8d2ae", intensity: 7, distance: 11, decay: 1.4, shadow: true });
-  k.light({ kind: "point", pos: [-8.4, 3.8, 0.4], color: "#95b3cf", intensity: 4, distance: 8, decay: 1.4 });
-  k.light({ kind: "point", pos: [8.4, 3.8, 0.4], color: "#6585ad", intensity: 4, distance: 8, decay: 1.4 });
+  k.light({ kind: "point", pos: [0, 4.6, 0], color: "#f2d5a8", intensity: 11, distance: 11, decay: 1.4, shadow: true });
+  k.light({ kind: "point", pos: [-6.4, 3.8, 0.4], color: "#c9b48f", intensity: 7, distance: 9, decay: 1.4 });
+  k.light({ kind: "point", pos: [6.4, 3.8, 0.4], color: "#95b3cf", intensity: 7, distance: 9, decay: 1.4 });
+  // two more pools along the runner, from lamps hung above the frame
+  for (const x of [-4.4, 4.4])
+    k.light({ kind: "point", pos: [x, 3.5, -0.2], color: "#ffd59a", intensity: 7, distance: 6.5, decay: 1.5 });
 
   // the stairs down
   for (const x of [-1.4, 1.4]) {
@@ -161,8 +166,9 @@ export function buildHall(variant: string): SetDef {
     lights: k.lights,
     windows: k.windows,
     spawns: { default: { x: -0.4, z: 0.4, yaw: Math.PI } },
-    cameraBounds: { minX: -3, maxX: 3, minZ: -5, maxZ: -3 },
+    cameraBounds: { minX: -3, maxX: 3, minZ: -2.4, maxZ: -2 },
     ambience: "court",
+    fill: { sky: "#8089ab", ground: "#3d2a2a", intensity: 3.8 },
     dust: [{ min: new THREE.Vector3(-7, 0.5, -4), max: new THREE.Vector3(7, 3.5, 0), count: 30, color: C.blue3 }],
   };
 }

@@ -1,4 +1,5 @@
 /** Procedural textures of the county court. OWNER: lane C2. */
+import * as THREE from "three";
 import { C } from "../engine/palette";
 import { drawPixelText, textWidth } from "../engine/pixelFont";
 import { cached, line, makeCanvas, rect, rng, speckle, toTexture, WALL_H, TPU } from "../engine/textures";
@@ -36,7 +37,7 @@ export function courtWall() {
 export function parquet() {
   return cached("ct-parquet", () => {
     const { canvas, ctx } = makeCanvas(32, 32);
-    const tones = [C.wood2, C.wood3, C.wood3, C.wood4];
+    const tones = [C.wood3, C.wood3, C.wood4, C.wood3];
     const r = rng(307);
     const shade = Array.from({ length: 64 }, () => Math.floor(r() * tones.length));
     for (let y = 0; y < 32; y++)
@@ -47,7 +48,7 @@ export function parquet() {
         const v = (y + u) % 32;
         const plank = Math.floor(v / 4);
         const joint = v % 4 === 0 || x % 8 === 0;
-        rect(ctx, x, y, 1, 1, joint ? C.wood1 : tones[shade[col * 8 + plank]]);
+        rect(ctx, x, y, 1, 1, joint ? C.wood2 : tones[shade[col * 8 + plank]]);
       }
     return toTexture(canvas);
   });
@@ -202,5 +203,73 @@ export function terrazzo() {
       rect(ctx, at, 0, 1, 32, C.ink3);
     }
     return toTexture(canvas);
+  });
+}
+
+/** Unlit and slightly over-bright, so a window reads as the light source. */
+export const daylight = (map: THREE.Texture) =>
+  new THREE.MeshBasicMaterial({ map, color: new THREE.Color().setScalar(1.25) });
+
+/**
+ * A grey Pécs November through a tall window: overcast sky, the Mecsek with the
+ * TV tower on its ridge, tiled roofs and a half-bare tree. Also used by day in
+ * the police building.
+ */
+export function mecsekDay(seed: number, W = 40, spring = false) {
+  return cached(`ct-mecsek-${seed}-${W}-${spring}`, () => {
+    const H = 52;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const r = rng(347 + seed);
+    rect(ctx, 0, 0, W, H, C.blue5);
+    rect(ctx, 0, 0, W, 6, C.blue4);
+    for (let i = 0; i < 5; i++)
+      rect(ctx, Math.floor(r() * (W - 10)), 4 + Math.floor(r() * 10), 9 + Math.floor(r() * 8), 2, C.grey6);
+    // the ridge, rising toward one side
+    const west = seed % 2 === 0;
+    for (let x = 0; x < W; x++) {
+      const t = west ? x / W : 1 - x / W;
+      const y = Math.round(27 - 9 * t + Math.sin((x + seed) / 5) * 1.5);
+      rect(ctx, x, y, 1, H - y, C.blue3);
+      rect(ctx, x, y + 5, 1, H - y - 5, r() < 0.3 ? C.green4 : C.green3);
+    }
+    // the TV tower on the Misina
+    if (west) {
+      rect(ctx, W - 10, 6, 1, 16, C.blue2);
+      rect(ctx, W - 12, 11, 5, 3, C.blue2);
+      rect(ctx, W - 11, 10, 3, 1, C.blue2);
+    }
+    // roofs below, with chimneys
+    let x = 0;
+    while (x < W) {
+      const w = 9 + Math.floor(r() * 8);
+      const y = 34 + Math.floor(r() * 7);
+      rect(ctx, x, y, w, 7, r() < 0.5 ? C.red3 : "#8c4b2a");
+      rect(ctx, x, y, w, 1, C.red4);
+      rect(ctx, x + 2, y - 3, 2, 3, C.grey2);
+      rect(ctx, x, y + 7, w, H - y - 7, r() < 0.5 ? C.grey5 : C.wood7);
+      for (let wx = x + 2; wx < x + w - 2; wx += 4) rect(ctx, wx, y + 10, 2, 4, C.blue1);
+      x += w + 1;
+    }
+    // a plane tree, losing its leaves or just getting them
+    const tx = west ? 6 : W - 7;
+    line(ctx, tx, H, tx, 30, C.wood2);
+    for (const [dx, dy] of [
+      [-6, -7],
+      [5, -9],
+      [-3, -13],
+      [7, -3],
+      [-7, 1],
+    ])
+      line(ctx, tx, 36, tx + dx, 36 + dy, C.wood2);
+    for (let i = 0; i < 46; i++)
+      rect(
+        ctx,
+        tx - 8 + Math.floor(r() * 16),
+        22 + Math.floor(r() * 17),
+        2,
+        1,
+        r() < 0.5 ? (spring ? C.green5 : C.brass2) : spring ? C.green4 : "#a8603a",
+      );
+    return toTexture(canvas, false);
   });
 }

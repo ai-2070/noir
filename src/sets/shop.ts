@@ -552,7 +552,7 @@ export const buildShop: SetBuilder = (variant) => {
     pos: moon.clone().addScaledVector(dir, -24),
     target: moon.clone().addScaledVector(dir, 8),
     color: night ? "#a8c4f0" : "#8fa8e0",
-    intensity: night ? 17 : 3.5,
+    intensity: night ? 17 : 6,
     distance: 0,
     decay: 0,
     angle: 0.17,
@@ -600,6 +600,9 @@ export const buildShop: SetBuilder = (variant) => {
     k.light({ kind: "point", pos: [-4.6, 3.0, -9.0], color: "#8f9ee0", intensity: 5, distance: 6, decay: 1.4 });
     k.light({ kind: "point", pos: [1.0, 4.3, -5.0], color: "#ffc98a", intensity: 4.5, distance: 6, decay: 1.5 });
     k.light({ kind: "point", pos: [7.7, 3.0, -9.0], color: "#7f9bd0", intensity: 3, distance: 5, decay: 1.4 });
+    // daylight spilling in at the street door, and the middle of the floor
+    k.light({ kind: "point", pos: [DOOR_X, 3.6, -7.6], color: "#c9dbe6", intensity: 9, distance: 8, decay: 1.4 });
+    k.light({ kind: "point", pos: [-1.0, 4.4, -1.4], color: "#e8d2ae", intensity: 8, distance: 9, decay: 1.4 });
   } else {
     // the flashlight's hard white cone across the floor and up the ladder
     k.lights.push({
@@ -618,6 +621,14 @@ export const buildShop: SetBuilder = (variant) => {
     k.light({ kind: "point", pos: [7.7, 3.2, -8.8], color: "#5f86d8", intensity: 6, distance: 7, decay: 1.4 });
     k.light({ kind: "point", pos: [-7.0, 3.6, 0.0], color: "#4a5ea8", intensity: 7, distance: 9, decay: 1.4 });
     k.light({ kind: "point", pos: [-2.4, 4.0, -2.6], color: "#7488c8", intensity: 7, distance: 9, decay: 1.4 });
+    k.light({
+      kind: "point",
+      pos: [DOOR_X + 0.6, 3.8, -7.4],
+      color: "#c9dbe6",
+      intensity: 9,
+      distance: 6.5,
+      decay: 1.5,
+    });
   }
 
   // =====================================================================
@@ -670,7 +681,7 @@ export const buildShop: SetBuilder = (variant) => {
     ambience: night ? "night" : "rain",
     fill: night
       ? { sky: "#5578b8", ground: "#332a5c", intensity: 5.2 }
-      : { sky: "#55618c", ground: "#2c1d26", intensity: 3.1 },
+      : { sky: "#6e79a6", ground: "#3a2830", intensity: 3.7 },
     occluders: [{ pos: new THREE.Vector3(0, 10, BACK - 0.35), size: new THREE.Vector3(20.5, 10.8, 0.7) }],
     dust: night
       ? [

@@ -15,6 +15,7 @@ import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
 import { NO_OUTLINE } from "../engine/PixelRenderer";
 import { rng } from "../engine/textures";
+import { extra } from "./court-people";
 import * as P from "./props";
 import { shell } from "./shell";
 import * as S from "./square-parts";
@@ -36,10 +37,19 @@ export const buildSquare: SetBuilder = (variant) => {
   };
 
   /** A lettered board, leant back so the camera reads it square on. */
-  const sign = (text: string, fg: string, bg: string, x: number, y: number, z: number) => {
-    const map = T.signTexture(text, fg, bg);
+  const sign = (
+    text: string,
+    fg: string,
+    bg: string,
+    x: number,
+    y: number,
+    z: number,
+    face: typeof T.signTexture = T.signTexture,
+  ) => {
+    const map = face(text, fg, bg);
     const img = map.image as HTMLCanvasElement;
-    k.panel(img.width / 16, img.height / 16, x, y, z, flat(map, true), { rot: [-0.85, 0, 0] });
+    // a touch taller than true, so no row of a letter is dropped at this angle
+    k.panel(img.width / 16, (img.height / 16) * 1.15, x, y, z, flat(map, true), { rot: [-0.85, 0, 0] });
   };
 
   /** A pitched roof whose eave is at the front (z0, height y) and rises `rise` to z1. */
@@ -118,8 +128,8 @@ export const buildSquare: SetBuilder = (variant) => {
       k.box(1.5, 0.12, 0.3, x, 4.34, -5.88, toon(C.grey6));
       k.box(1.5, 0.12, 0.24, x, 6.6, -5.9, toon(C.grey5));
     }
-    sign("KÁVÉZÓ", C.grey6, C.green2, -2.1, 3.2, -5.6);
-    sign("ANTIKVÁRIUM", C.brass3, C.green2, 2.5, 3.2, -5.6);
+    sign("KÁVÉZÓ", C.grey6, C.green2, -2.1, 3.15, -5.3, T.fasciaTexture);
+    sign("ANTIKVÁRIUM", C.brass3, C.green2, 2.5, 3.15, -5.3, T.fasciaTexture);
     // pilasters at the two corners
     for (const x of [x0 + 0.14, x1 - 0.14]) k.box(0.28, h - 0.2, 0.18, x, 0, -5.93, toon(C.grey4));
     // doorsteps, a boot scraper, flower pots either side
@@ -454,9 +464,9 @@ export const buildSquare: SetBuilder = (variant) => {
       k.cyl(0.11, 0.11, 0.02, x + 0.16, 1.18, z + 0.1, toon(C.grey5), 9);
     }
     k.box(0.22, 0.3, 0.16, -3.62, 1.18, -3.85, toon(C.red4));
-    k.panel(25 / 16, 30 / 16, -4.3, 0.95, -2.8, flat(T.chalkboardTexture()), { rot: [-0.7, 0, 0] });
-    for (const dx of [-0.6, 0.6]) k.box(0.08, 1.3, 0.08, -4.35 + dx, 0, -3.15, toon(C.wood3), { rot: [-0.2, 0, 0] });
-    k.collide(-4.35, -3.05, 1.5, 0.6);
+    k.panel(25 / 16, 30 / 16, -3.7, 1.2, -2.8, flat(T.chalkboardTexture()), { rot: [-0.7, 0, 0] });
+    for (const dx of [-0.6, 0.6]) k.box(0.08, 1.3, 0.08, -3.75 + dx, 0, -3.15, toon(C.wood3), { rot: [-0.2, 0, 0] });
+    k.collide(-3.75, -3.05, 1.5, 0.6);
 
     // planters, bollards at the mouth of the street, the carved stone
     for (const x of [6.6, 7.8, 9.0, 10.2]) {
@@ -479,7 +489,7 @@ export const buildSquare: SetBuilder = (variant) => {
     for (const [x, z] of [
       [10.4, -3.2],
       [5.6, -4.6],
-      [13.4, -4.6],
+      [17.2, -4.6],
     ]) {
       k.push(x, 0, z);
       S.lantern(k, night);
@@ -504,6 +514,21 @@ export const buildSquare: SetBuilder = (variant) => {
       S.pigeon(k, turn);
       k.pop();
     }
+  }
+
+  // ======================================================================
+  // Passers-by: the square is never empty
+  // ======================================================================
+  if (!night) {
+    const stroll = (who: Parameters<typeof extra>[1]["who"], x: number, z: number, yaw: number, head = 0) => {
+      extra(k, { who, x, z, yaw, head, pose: "stand" });
+      k.collide(x, z, 0.7, 0.7);
+    };
+    stroll("cleaner", 12.6, -2.9, -1.2, 0.3);
+    stroll("juror", 8.9, -9.6, 0.2);
+    stroll("coroner", 7.4, -13.4, 3.0);
+    // somebody over a coffee
+    extra(k, { who: "pensioner", x: -1.55, z: -4.1, yaw: Math.PI / 2 - 0.4, pose: "sit" });
   }
 
   // ======================================================================
@@ -580,13 +605,14 @@ export const buildSquare: SetBuilder = (variant) => {
   // ======================================================================
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const aim = v(-2, 0, -5);
-  const from = (night ? v(-0.35, 0.72, 0.6) : v(0.5, 0.68, 0.54)).normalize();
+  // by day a low February sun from the south-east side, so everything throws a long shadow
+  const from = (night ? v(-0.35, 0.72, 0.6) : v(0.74, 0.47, 0.34)).normalize();
   k.lights.push({
     kind: "spot",
     pos: aim.clone().addScaledVector(from, 42),
     target: aim,
-    color: night ? "#9fbde0" : "#ffd29a",
-    intensity: night ? 1.1 : 2.3,
+    color: night ? "#7f9fe0" : "#ffcb8c",
+    intensity: night ? 0.65 : 3.0,
     distance: 0,
     decay: 0,
     angle: 0.56,
@@ -596,7 +622,7 @@ export const buildSquare: SetBuilder = (variant) => {
     for (const [x, z, seed] of [
       [10.4, -3.0, 1],
       [5.6, -4.3, 2],
-      [13.4, -4.3, 3],
+      [17.2, -4.3, 3],
       [-21.2, 0.9, 4],
     ]) {
       k.lights.push({
@@ -610,6 +636,8 @@ export const buildSquare: SetBuilder = (variant) => {
         seed,
       });
     }
+    // the lamp left burning in the antiquarian's window, thrown out across the paving
+    k.lights.push({ kind: "point", pos: v(1.8, 2.2, -4.7), color: "#ffc27a", intensity: 8, distance: 7, decay: 1.5 });
     // over the back door, the gate arch, and the pension's lit window
     k.lights.push({
       kind: "point",
@@ -661,8 +689,8 @@ export const buildSquare: SetBuilder = (variant) => {
     cameraBounds: { minX: -12.5, maxX: 4.5, minZ: -7, maxZ: -4.4 },
     ambience: night ? "night" : "square",
     fill: night
-      ? { sky: "#3f4c7a", ground: "#22182c", intensity: 2.7 }
-      : { sky: "#a9b6e0", ground: "#6c5246", intensity: 3.1 },
+      ? { sky: "#33427a", ground: "#1e1630", intensity: 2.0 }
+      : { sky: "#9691b8", ground: "#5e4446", intensity: 2.5 },
     smoke: night ? [] : [v(-0.54, 1.4, -4.0)],
     animate: (t) => {
       glints.forEach((m, i) => {

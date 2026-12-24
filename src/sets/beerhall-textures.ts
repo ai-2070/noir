@@ -52,9 +52,9 @@ export function linoTexture() {
     for (let y = 0; y < H / 8; y++) {
       for (let x = 0; x < W / 8; x++) {
         const dark = (x + y) % 2 === 0;
-        rect(ctx, x * 8, y * 8, 8, 8, dark ? C.wood3 : C.wood5);
+        rect(ctx, x * 8, y * 8, 8, 8, dark ? C.wood3 : C.wood4);
         for (let i = 0; i < 5; i++)
-          rect(ctx, x * 8 + Math.floor(r() * 8), y * 8 + Math.floor(r() * 8), 1, 1, dark ? C.wood4 : C.wood6);
+          rect(ctx, x * 8 + Math.floor(r() * 8), y * 8 + Math.floor(r() * 8), 1, 1, dark ? C.wood4 : C.wood5);
       }
     }
     for (let i = 0; i < 24; i++) {

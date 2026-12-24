@@ -17,6 +17,8 @@ import type { SetBuilder, SetDef } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
+import { textWidth } from "../engine/pixelFont";
+import { rig } from "../engine/rig";
 import { paperTexture } from "../engine/textures";
 import { buildHall } from "./court-hall";
 import { buildKitchen } from "./court-kitchen";
@@ -69,8 +71,8 @@ function buildChamber(retrial: boolean): SetDef {
 
   // tall windows with grey November (or retrial) light behind them
   for (const [cx, seed] of [
-    [-6.5, 11],
-    [6.5, 13],
+    [-6.5, 2],
+    [6.5, 3],
   ]) {
     k.box(2.4, 0.16, 0.4, cx, 1.36, -9.9, oakLt);
     for (const x of [cx - 1.1, cx, cx + 1.1]) k.box(0.12, 2.75, 0.12, x, 1.45, -10.02, oakDk);
@@ -80,7 +82,7 @@ function buildChamber(retrial: boolean): SetDef {
       for (let i = 0; i < 3; i++)
         k.box(0.16, 3.0, 0.14 + (i % 2) * 0.08, cx + s * (1.2 + i * 0.16), 1.3, -9.86, toon(i % 2 ? C.red1 : C.red0));
     k.box(3.3, 0.22, 0.24, cx, 4.3, -9.86, toon(C.brass1));
-    k.windows.push({ center: new THREE.Vector3(cx, 2.85, -10 - T - 0.4), w: 2.8, h: 3.2, seed });
+    k.panel(2.3, 3.1, cx, 2.75, -10.28, X.daylight(X.mecsekDay(seed)));
   }
 
   // the arms of the Republic and two flags
@@ -330,8 +332,10 @@ function buildChamber(retrial: boolean): SetDef {
   k.pop();
 
   const markers = retrial ? reconstruction(k) : undefined;
-  if (retrial)
+  if (retrial) {
     k.light({ kind: "point", pos: [2.4, 3.8, -0.6], color: "#ffd59a", intensity: 7, distance: 8, decay: 1.5 });
+    k.light({ kind: "point", pos: [5.4, 4.0, 1.2], color: "#e8d2ae", intensity: 6, distance: 8, decay: 1.4 });
+  }
 
   // --------------------------------------------------- daylight
   const winC = new THREE.Vector3(6.5, 2.85, -10);
@@ -340,23 +344,32 @@ function buildChamber(retrial: boolean): SetDef {
     kind: "spot",
     pos: winC.clone().addScaledVector(dir, -24),
     target: winC.clone().addScaledVector(dir, 8),
-    color: "#9fbde0",
-    intensity: 11,
+    color: "#c9dbe6",
+    intensity: 3.2,
     distance: 0,
     decay: 0,
     angle: 0.13,
     shadow: true,
   });
-  k.light({ kind: "point", pos: [-6.5, 3.6, -8.6], color: "#6585ad", intensity: 5, distance: 9, decay: 1.4 });
-  k.light({ kind: "point", pos: [0, 5.0, -6.0], color: "#e8d2ae", intensity: 5, distance: 10, decay: 1.4 });
-  k.light({ kind: "point", pos: [-5.5, 4.4, 0.6], color: "#95b3cf", intensity: 4.5, distance: 9, decay: 1.4 });
-  k.light({ kind: "point", pos: [5.5, 4.4, 0.6], color: "#c9b48f", intensity: 4.5, distance: 9, decay: 1.4 });
+  for (const x of [-6.5, 6.5])
+    k.light({ kind: "point", pos: [x, 3.6, -8.4], color: "#95b3cf", intensity: 9, distance: 9, decay: 1.4 });
+  k.light({ kind: "point", pos: [0, 5.0, -6.0], color: "#f2d5a8", intensity: 8, distance: 10, decay: 1.4 });
+  // the two parties' tables, and the middle of the floor
+  for (const x of [-6.2, 6.2])
+    k.light({ kind: "point", pos: [x, 3.4, -4.2], color: "#ffd59a", intensity: 6, distance: 6, decay: 1.4 });
+  k.light({ kind: "point", pos: [-5.5, 4.4, 0.6], color: "#95b3cf", intensity: 6, distance: 9, decay: 1.4 });
+  k.light({ kind: "point", pos: [5.5, 4.4, 0.6], color: "#c9b48f", intensity: 6, distance: 9, decay: 1.4 });
 
   const group = k.build();
   if (markers) group.add(...Object.values(markers));
+  // The play camera looks in through the fourth wall, so it is only there while
+  // somebody looks out from the ladder; without it the view ends in the void.
+  const fourth = retrial ? fourthWall() : undefined;
+  if (fourth) group.add(fourth);
 
   return {
     group,
+    animate: fourth ? () => (fourth.visible = rig.view !== null) : undefined,
     colliders: k.colliders,
     spots: k.spots,
     lights: k.lights,
@@ -367,6 +380,7 @@ function buildChamber(retrial: boolean): SetDef {
     },
     cameraBounds: { minX: -3.4, maxX: 3.4, minZ: -6.8, maxZ: -3.6 },
     ambience: "court",
+    fill: { sky: "#8089ab", ground: "#3d2a2a", intensity: 3.8 },
     heightAt: (x, z) => (Math.abs(x) <= 5 && z <= -7.3 ? DAIS : 0),
     views: retrial
       ? {
@@ -381,6 +395,47 @@ function buildChamber(retrial: boolean): SetDef {
     occluders: [{ pos: new THREE.Vector3(6.5, 10, -10.35), size: new THREE.Vector3(14, 10.8, 0.7) }],
     dust: [{ min: new THREE.Vector3(1.5, 0.5, -8), max: new THREE.Vector3(6.5, 3.8, -3), count: 30, color: C.blue3 }],
   };
+}
+
+/** The courtroom's entrance wall, behind the rebuilt street door. */
+function fourthWall() {
+  const k = new Kit();
+  const { wall, cap } = shell(k);
+  wall(-11 - T, 11 + T, FRONT, FRONT + T, tex(X.courtWall()));
+  cap(-11 - T, 11 + T, FRONT, FRONT + T);
+  const oakDk = toon(C.wood2);
+  const oakLt = toon(C.wood4);
+  // the double doors of the chamber, with their plate
+  for (const s of [-1, 1]) {
+    k.box(1.25, 3.5, 0.14, 7.4 + s * 0.66, 0, FRONT - 0.07, oakDk);
+    for (const [y, h] of [
+      [0.35, 1.15],
+      [1.8, 1.45],
+    ])
+      k.box(0.85, h, 0.06, 7.4 + s * 0.66, y, FRONT - 0.17, oakLt);
+    k.sphere(0.09, 7.4 + s * 0.16, 1.6, FRONT - 0.24, toon(C.brass2));
+  }
+  k.box(3.0, 0.24, 0.26, 7.4, 3.5, FRONT - 0.13, oakLt);
+  for (const [x, seed] of [
+    [-7.0, 5],
+    [-3.0, 6],
+    [1.2, 7],
+  ]) {
+    k.push(x, 2.75, FRONT - 0.04, Math.PI);
+    P.framed(k, X.portrait(seed), 1.125, 1.375);
+    k.pop();
+  }
+  k.push(4.9, 3.1, FRONT - 0.04, Math.PI);
+  P.wallClock(k);
+  k.pop();
+  for (const x of [-5.0, 2.9]) {
+    k.push(x, 3.0, FRONT, Math.PI);
+    P.sconce(k);
+    k.pop();
+  }
+  const group = k.build();
+  group.visible = false;
+  return group;
 }
 
 /**
@@ -398,6 +453,8 @@ function reconstruction(k: Kit) {
   k.prop("shelfUnit", 3.0, 0, -5.2, 0, { collide: true });
   k.prop("ladder", 0.4, 0, -4.05, 0, { collide: true });
   k.prop("shelfUnit", -2.55, 0, -3.95, Math.PI / 2, { collide: true });
+  k.prop("bookStack", -2.55, 3.95, -4.6, 0.3);
+  k.prop("bookStack", -2.55, 3.95, -3.3, -0.5);
   k.prop("shopCounter", -3.0, 0, -0.5, 0, { collide: true });
   k.prop("ledger", -2.5, 1.6, -0.45, 0.2);
   k.prop("bookStack", -3.9, 1.6, -0.6, 0.4);
@@ -448,6 +505,12 @@ function reconstruction(k: Kit) {
     d.box(1.72, 0.14, 0.1, 0, 1.5, 0, toon(C.wood5));
     d.box(0.08, 1.65, 0.08, 0, 1.64, 0, toon(C.wood5));
     d.sphere(0.09, 0.68, 1.35, 0.12, toon(C.brass2));
+    const card = bell ? "UTCA" : "UDVAR";
+    for (const s of [-1, 1]) {
+      d.push(0, 0.75, s * 0.075, s < 0 ? Math.PI : 0);
+      d.panel((textWidth(card) + 6) / 16, 1.3, 0, 0, 0, tex(X.doorPlate(card)));
+      d.pop();
+    }
     if (bell) {
       d.cyl(0.06, 0.2, 0.24, -0.6, 2.95, 0.2, toon(C.brass3), 8);
       d.sphere(0.05, -0.6, 2.9, 0.2, glow(C.light, 1.6), { cast: false });

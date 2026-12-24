@@ -12,6 +12,8 @@ import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
 import { textWidth } from "../engine/pixelFont";
 import { paperTexture, signTexture } from "../engine/textures";
+import { extra } from "./court-people";
+import * as CT from "./court-textures";
 import * as P from "./props";
 import { shell, T } from "./shell";
 import * as X from "./station-textures";
@@ -153,7 +155,8 @@ export const buildStation: SetBuilder = (variant) => {
     k.box(3.6, 0.08, 0.08, 4.2, 2.85, zw - 0.05, mats.trim);
     k.box(3.8, 0.24, 0.2, 4.2, 3.75, zw + 0.14, toon(C.grey3));
     for (let i = 0; i < 3; i++) k.box(3.8, 0.02, 0.21, 4.2, 3.78 + i * 0.07, zw + 0.15, toon(C.grey1), { cast: false });
-    k.windows.push({ center: new THREE.Vector3(4.2, 2.85, zw - T - 0.4), w: 4.4, h: 3.0, seed: 6 });
+    // April morning over the rooftops; the same view goes brown by the verdict
+    k.panel(3.8, 3.2, 4.2, 2.75, zw - 0.3, CT.daylight(CT.mecsekDay(party ? 3 : 2, 62, !party)));
     k.spot("window", 4.2, 2.6, -9.4, { reach: 3.0 });
     k.push(4.2, 0, -9.62);
     P.radiator(k, 3.0);
@@ -354,6 +357,8 @@ export const buildStation: SetBuilder = (variant) => {
     k.pop();
   }
 
+  if (party) celebration(k);
+
   // ---------------------------------------------------------------- daylight
   const winC = new THREE.Vector3(4.2, 2.85, -10);
   const dir = new THREE.Vector3(-0.42, -Math.sin(0.46), Math.cos(0.46)).normalize();
@@ -373,7 +378,12 @@ export const buildStation: SetBuilder = (variant) => {
   k.light({ kind: "point", pos: [10.2, 3.6, 0], color: "#ffc27a", intensity: 6, distance: 8, decay: 1.6 });
   k.light({ kind: "point", pos: [1.0, 4.4, -1.2], color: "#ffcf8a", intensity: 6, distance: 10, decay: 1.4 });
   k.light({ kind: "point", pos: [6.0, 4.4, -6.5], color: "#c9b48f", intensity: 4, distance: 8, decay: 1.4 });
-  k.light({ kind: "point", pos: [-8.6, 4.2, -0.4], color: "#95b3cf", intensity: 4, distance: 9, decay: 1.4 });
+  k.light({ kind: "point", pos: [-8.6, 4.2, -0.4], color: "#95b3cf", intensity: 6, distance: 9, decay: 1.4 });
+  // the floor between the desks, so nobody stands in the dark
+  k.light({ kind: "point", pos: [4.5, 4.2, 0.2], color: "#e8d2ae", intensity: 6, distance: 8, decay: 1.4 });
+  if (party)
+    for (const x of [0.2, 6.6])
+      k.light({ kind: "point", pos: [x, 3.8, -3.6], color: "#ffc27a", intensity: 9, distance: 8, decay: 1.4 });
 
   return {
     group: k.build(),
@@ -384,8 +394,47 @@ export const buildStation: SetBuilder = (variant) => {
     spawns: { default: { x: party ? 0.5 : 2.5, z: party ? -0.2 : -0.4, yaw: Math.PI } },
     cameraBounds: { minX: -4.6, maxX: 4.6, minZ: -6.4, maxZ: -3.4 },
     ambience: "station",
+    fill: { sky: "#6c76a4", ground: "#362830", intensity: 3.8 },
     occluders: [{ pos: new THREE.Vector3(4.5, 10, -10.35), size: new THREE.Vector3(16, 10.8, 0.7) }],
     dust: [{ min: new THREE.Vector3(1.0, 0.5, -9), max: new THREE.Vector3(6, 3.5, -4), count: 26, color: C.blue3 }],
     smoke: [smoke],
   };
 };
+
+/** The verdict afternoon: a banner, paper bunting, a cake and colleagues. */
+function celebration(k: Kit) {
+  const colours = [C.red4, C.brass3, C.green4, C.blue4];
+  // two swags of bunting across the back of the office
+  for (const [x0, x1] of [
+    [-2.6, 2.2],
+    [6.2, 11.6],
+  ]) {
+    const n = Math.round((x1 - x0) / 0.42);
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const y = 4.35 - Math.sin(t * Math.PI) * 0.45;
+      const x = x0 + (x1 - x0) * t;
+      k.box(0.44, 0.05, 0.05, x, y, -9.62, toon(C.grey5), { cast: false });
+      k.cyl(0.19, 0.01, 0.48, x, y - 0.46, -9.6, toon(colours[i % colours.length]), 3, { cast: false });
+    }
+  }
+  k.push(4.2, 3.35, -9.55);
+  const banner = signTexture("GRATULÁLUNK!", C.red3, C.grey6, 2);
+  const w = (textWidth("GRATULÁLUNK!") + 6) / 16;
+  P.framed(k, banner, w, (11 / 16) * SIGN_STRETCH);
+  k.pop();
+  // a cake on the evidence table, where the books were shoved aside
+  k.cyl(0.52, 0.52, 0.06, 7.4, 1.45, -4.45, toon(C.grey4), 12);
+  k.cyl(0.42, 0.42, 0.26, 7.4, 1.51, -4.45, toon(C.wood6), 12);
+  k.cyl(0.43, 0.43, 0.08, 7.4, 1.77, -4.45, toon(C.grey6), 12);
+  for (let i = 0; i < 6; i++)
+    k.sphere(0.06, 7.4 + Math.sin(i) * 0.26, 1.89, -4.45 + Math.cos(i) * 0.26, toon(C.red4), { cast: false });
+  // colleagues who came in for a glass
+  const guest = (who: Parameters<typeof extra>[1]["who"], x: number, z: number, yaw: number, head = 0) => {
+    extra(k, { who, x, z, yaw, head, pose: "stand" });
+    k.collide(x, z, 0.8, 0.8);
+  };
+  guest("sergeant", 0.6, -3.5, 1.2, -0.2);
+  guest("coroner", 5.6, -4.7, -0.7, 0.2);
+  guest("caretaker", 6.3, -2.4, -1.9);
+}

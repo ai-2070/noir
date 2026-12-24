@@ -38,7 +38,8 @@ export const buildBeerhall: SetBuilder = () => {
   /** A lettered board, leant back so the camera reads it square on. */
   const board = (map: THREE.Texture, x: number, y: number, z: number, lean = -0.7) => {
     const img = map.image as HTMLCanvasElement;
-    k.panel(img.width / 16, img.height / 16, x, y, z, flat(map, true), { rot: [lean, 0, 0] });
+    // a touch taller than true, so no row of a letter is dropped at this angle
+    k.panel(img.width / 16, (img.height / 16) * 1.2, x, y, z, flat(map, true), { rot: [lean, 0, 0] });
   };
 
   // ----------------------------------------------------------------------
@@ -146,16 +147,16 @@ export const buildBeerhall: SetBuilder = () => {
   // The walls: boards, calendar, television, the notice about smoking
   // ----------------------------------------------------------------------
   {
-    board(T.boardTexture("smoke", ["DOHÁNYOZNI", "TILOS"], C.red3, C.grey6, C.red2), -8.1, 2.6, -7.3);
-    board(T.boardTexture("credit", ["HITEL NINCS!"], C.ink2, C.grey6, C.wood1), 0.4, 4.15, -7.6);
+    board(T.boardTexture("smoke", ["DOHÁNYOZNI", "TILOS"], C.red3, C.grey6, C.red2), 0.45, 3.9, -7.6);
+    board(T.boardTexture("credit", ["HITEL", "NINCS!"], C.ink2, C.grey6, C.wood1), -2.75, 4.1, -7.45);
     board(
       T.boardTexture("prices", ["KORSÓ 320", "POHÁR 230", "FELES 290"], C.grey6, C.ink3, C.wood4),
-      0.9,
-      2.0,
+      0.45,
+      1.4,
       -7.4,
-      -0.5,
+      -0.6,
     );
-    k.panel(1.4, 2, -1.15, 2.3, -7.97, flat(T.calendarTexture()));
+    k.panel(1.4, 2, -8.55, 2.9, -7.97, flat(T.calendarTexture()));
     // television on a bracket in the corner
     k.box(0.1, 0.1, 0.8, 9.1, 2.95, -7.6, toon(C.ink3));
     k.box(1.9, 1.4, 0.9, 9.0, 3.05, -7.4, toon(C.ink4), { rot: [0.18, -0.25, 0] });
@@ -191,7 +192,14 @@ export const buildBeerhall: SetBuilder = () => {
   // ----------------------------------------------------------------------
   const cloth = (x: number, z: number, tone: string, mugs: [number, number][], seed: number) => {
     k.cyl(1.0, 1.0, 0.1, x, 1.18, z, mid, 14);
-    k.cyl(1.02, 1.02, 0.03, x, 1.27, z, toon(tone), 14);
+    k.cyl(0.94, 0.94, 0.02, x, 1.275, z, toon(C.wood4), 14);
+    const turn: [number, number, number] = [0, 0.6 + seed * 0.2, 0];
+    k.box(1.22, 0.012, 1.22, x, 1.29, z, toon(tone), { rot: turn, cast: false });
+    for (const [w, d] of [
+      [1.22, 0.08],
+      [0.08, 1.22],
+    ])
+      k.box(w, 0.006, d, x, 1.302, z, toon(C.grey5), { rot: turn, cast: false });
     k.cyl(0.11, 0.14, 1.12, x, 0.06, z, toon(C.ink3), 8);
     k.cyl(0.55, 0.6, 0.08, x, 0, z, toon(C.ink3), 10);
     k.collide(x, z, 1.7, 1.7);
@@ -301,8 +309,8 @@ export const buildBeerhall: SetBuilder = () => {
       kind: "point",
       pos: v(x, y - 0.35, z),
       color: "#ffc885",
-      intensity: i === 0 ? 12 : 8,
-      distance: 10,
+      intensity: i === 0 ? 15 : 11,
+      distance: 8,
       decay: 1.5,
       shadow: i === 0,
     });
@@ -330,7 +338,7 @@ export const buildBeerhall: SetBuilder = () => {
     spawns: { default: { x: -8.0, z: 1.3, yaw: Math.PI * 0.75 } },
     cameraBounds: { minX: -1.6, maxX: 1.6, minZ: -4.1, maxZ: -3.6 },
     ambience: "beerhall",
-    fill: { sky: "#66709c", ground: "#402a34", intensity: 3 },
+    fill: { sky: "#55609a", ground: "#32222e", intensity: 2.5 },
     dust: [{ min: v(3, 1.2, -7.5), max: v(8, 3.6, -3.5), count: 45, color: C.skin1 }],
   };
 };

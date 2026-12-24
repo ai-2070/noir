@@ -108,6 +108,13 @@ export const buildOffice: SetBuilder = (variant) => {
     P.executiveDesk(k);
     k.pop();
     const top = 1.56;
+    // a lighter edge and a leather blotter, so the dark desk reads as a desk
+    k.box(5.24, 0.05, 0.09, 11, top - 0.04, -4.7, toon(C.wood5), { cast: false });
+    for (const x of [8.4, 13.6]) k.box(0.09, 0.05, 2.6, x, top - 0.04, -6, toon(C.wood4), { cast: false });
+    k.box(2.3, 0.02, 1.25, 11.05, top, -5.65, toon(C.green3), { cast: false });
+    for (const sx of [-1, 1]) k.box(0.18, 0.026, 1.25, 11.05 + sx * 1.06, top, -5.65, toon(C.wood2), { cast: false });
+    k.decal(0.5, 0.66, 10.6, top + 0.03, -5.7, toon(C.grey5), { rot: [0, 0, 0.14] });
+    k.decal(0.5, 0.66, 11.55, top + 0.032, -5.6, toon(C.grey6), { rot: [0, 0, -0.22] });
     k.push(9.2, top, -6.7, 0.15);
     const bulb = P.bankerLamp(k);
     const bulbW = k.here(bulb.x, bulb.y, bulb.z);
@@ -116,12 +123,19 @@ export const buildOffice: SetBuilder = (variant) => {
       kind: "point",
       pos: bulbW,
       color: "#ffd59a",
-      intensity: 14,
-      distance: 11,
+      intensity: 17,
+      distance: 12,
       decay: 1.6,
       shadow: true,
       flicker: "bulb",
     });
+    // what the lamp throws back off the ceiling: the client side of the desk,
+    // where the lawyer stands, so a dark overcoat still reads
+    k.light({ kind: "point", pos: [10.6, 4.4, -1.6], color: "#f2d5a8", intensity: 11, distance: 9.5, decay: 1.4 });
+    // cool fill along the filing wall
+    k.light({ kind: "point", pos: [5.2, 4.2, -7.6], color: "#95b3cf", intensity: 7, distance: 8, decay: 1.4 });
+    // and the reading corner's share of it
+    k.light({ kind: "point", pos: [16.8, 3.4, -7.4], color: "#c9783f", intensity: 6, distance: 7, decay: 1.5 });
     at("lamp", "Desk lamp", 9.2, 2.5, -6.7);
 
     // 2014: a laptop where the typewriter stood, coffee where the ashtray was
@@ -219,9 +233,9 @@ export const buildOffice: SetBuilder = (variant) => {
       kind: "point",
       pos: k.here(fl.x, fl.y, fl.z),
       color: "#ffc27a",
-      intensity: 11,
-      distance: 9,
-      decay: 1.7,
+      intensity: 14,
+      distance: 10,
+      decay: 1.6,
       flicker: "bulb",
     });
     k.pop();
@@ -235,7 +249,7 @@ export const buildOffice: SetBuilder = (variant) => {
       pos: winC.clone().addScaledVector(dir, -24),
       target: winC.clone().addScaledVector(dir, 8),
       color: "#9fbde0",
-      intensity: 9,
+      intensity: 14,
       distance: 0,
       decay: 0,
       angle: 0.18,
@@ -500,6 +514,7 @@ export const buildOffice: SetBuilder = (variant) => {
     windows,
     spawns: { default: { x: 10.2, z: -0.4, yaw: Math.PI } },
     ambience: "office",
+    fill: { sky: "#6b76a8", ground: "#3a2730", intensity: 4.1 },
     occluders: [{ pos: new THREE.Vector3(11.35, 10, -12.35), size: new THREE.Vector3(17.5, 10.8, 0.7) }],
     dust: [
       { min: new THREE.Vector3(9.2, 0.4, -11.6), max: new THREE.Vector3(12.8, 3.6, -5.1), count: 36, color: C.blue3 },
