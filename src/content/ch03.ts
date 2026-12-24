@@ -1,5 +1,9 @@
 /**
- * ch03 — Istanbul, the Grand Bazaar, May 2006.
+ * ch03 — Istanbul, May 2006: the Eminönü waterfront and the Grand Bazaar.
+ *
+ * The detective arrives on the quay below the bazaar and walks up. Once Osman
+ * has talked, the tall man is followed back down to the bridge head, where an
+ * eager simit seller is a lesson in what a witness is worth (compare).
  *
  * Threads, in any order once Osman's stall is found: the border officer's entry
  * record (clock), Osman and his counter (search), the bookbinder's press
@@ -33,22 +37,165 @@ export const ch03: Chapter = {
   id: "ch03",
   title: "Isztambul — a Fedett Bazár",
   dateline: "2006 májusa",
-  set: "bazaar",
+  set: "istanbul_street",
   player: "detective",
 
   intro: [
+    { view: "arrival" },
     "2006 májusa.",
     "Isztambul meleg, a levegőben kávé, sült hal és kipufogógáz szaga. A nyomozó inge már a taxiban a hátára tapad.",
+    "A sofőr Eminönünél megáll, és a domb felé bök. A bazárig ilyenkor gyalog gyorsabb.",
+    "Előtte az Aranyszarv-öböl és a Galata híd, a korlátnál sorban a horgászok. A túlparton kúpos torony áll ki a háztetők közül.",
+    { view: null },
+    { flag: "ch03_ashore" },
     "Az utaslisták szerint Márta április 21-én, pénteken repült ide. Azóta senki nem hallott róla.",
     "Az öreg főnök a reptéri buszig kísérte. „Ahová a nő ment, fiam, oda ment a könyv is.”",
     "Weisz noteszében egyetlen isztambuli név áll: Osman. Mellette ennyi: „Kapalı Çarşı, könyvek”.",
     "A Nuruosmaniye-kapu mögött kezdődik a Fedett Bazár: hatvanegynéhány utca, több ezer bolt, egyetlen keresett ember.",
-    "Odabent festett boltívek, réz, szőnyeg, lámpások. Valahol üvegpoharak csörögnek egy tálcán.",
     "A nyomozó zsebében két dolog lapul: a magyar igazolványa és egy fénymásolat a főkönyv utolsó lapjáról.",
     "„M. — Isztambul? — péntek este.” A kérdőjel miatt jött ide.",
   ],
 
   hotspots: [
+    // ------------------------------------------------------------- the waterfront
+    {
+      id: "ch03.way",
+      set: "istanbul_street",
+      at: "bazaar_way",
+      label: "Föl a bazárba",
+      steps: [
+        {
+          if: { flag: "ch03_inside" },
+          then: [{ move: { set: "bazaar" } }],
+          else: [
+            "Negyedóra kaptató Mahmutpaşa boltjai között, ruhaállványok és teherhordók hátán tornyosuló bálák közt.",
+            { flag: "ch03_inside" },
+            { move: { set: "bazaar" } },
+            "Odabent festett boltívek, réz, szőnyeg, lámpások. Valahol üvegpoharak csörögnek egy tálcán.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "ch03.simit",
+      set: "istanbul_street",
+      at: "simit",
+      label: "A szimitárus",
+      steps: [
+        {
+          if: { flag: "ch03_quay" },
+          then: [{ goto: "simit_after" }],
+          else: [
+            {
+              if: { all: [{ flag: "ch03_confessed" }, { ev: "entry_stamp" }] },
+              then: [{ goto: "witness" }],
+              else: [{ goto: "simit_shop" }],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "ch03.seed",
+      set: "istanbul_street",
+      at: "seed",
+      label: "A galambeledel-árus",
+      steps: [{ goto: "seed_talk" }],
+    },
+    {
+      id: "ch03.fisher",
+      set: "istanbul_street",
+      at: "fisher",
+      label: "Az öreg horgász",
+      steps: [{ goto: "fisher_talk" }],
+    },
+    {
+      id: "ch03.mosque",
+      set: "istanbul_street",
+      at: "mosque",
+      label: "Az Új mecset",
+      steps: [
+        "Yeni Cami, azaz Új mecset. Több mint háromszáz éve nem új: 1665-ben adták át.",
+        "Kupola kupola hátán, két karcsú minaret. A lépcsőn emberek ülnek, lábuknál galambok, fejük fölött sirályok.",
+      ],
+    },
+    {
+      id: "ch03.bridge",
+      set: "istanbul_street",
+      at: "bridge",
+      label: "A Galata híd",
+      steps: [
+        "Két emelet: fönt villamos, autó és horgászbot botnál, lent halsütők és teázók. A villamos alatt az egész híd megremeg.",
+        "A mostani híd 1994 óta áll. A régi, amely pontonokon úszott a vízen, leégett, és elvontatták.",
+      ],
+    },
+    {
+      id: "ch03.tower",
+      set: "istanbul_street",
+      at: "tower",
+      label: "A torony a túlparton",
+      steps: [
+        "A Galata-torony. Genovaiak rakták hatszáz évnél is régebben, a tetejéről sokáig tűzőrök lesték a várost.",
+        "Onnan az egész öböl belátható. A nyomozó most egyetlen embert szeretne látni belőle.",
+      ],
+    },
+    {
+      id: "ch03.grill",
+      set: "istanbul_street",
+      at: "grill",
+      label: "A halsütő",
+      steps: [
+        "Faszén fölött sül a makréla, a füst egyenesen a nyomozó ingébe megy. Ez volt az a sült hal, amit már a taxiban érzett.",
+        "Fél kenyér, egy szelet hal, hagyma, papírba csavarva. Az árus nem kérdez semmit, csak citromot nyom rá.",
+      ],
+    },
+    {
+      id: "ch03.iskele",
+      set: "istanbul_street",
+      at: "iskele",
+      label: "A hajómenetrend",
+      steps: [
+        "Eminönü móló. Üsküdar, Kadıköy: a járatok sűrűn követik egymást, a pénztárnál jegy helyett zsetont adnak.",
+        "Húsz perc, és az ember egy másik földrészen száll partra. El lehet tűnni innen útlevél nélkül is.",
+      ],
+    },
+    {
+      id: "ch03.taxi",
+      set: "istanbul_street",
+      at: "taxi",
+      label: "A sárga taksi",
+      steps: [
+        "Sárga taksik sorban, mind egyforma, mindegyikben ugyanaz a fáradt sofőr. A reptér innen annyi, amennyit a forgalom enged.",
+        {
+          if: { ev: "entry_stamp" },
+          then: [
+            "Aki péntek este hat körül száll le, a bazárt már aligha találja nyitva. Márta leghamarabb szombat reggel juthatott oda.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "ch03.rabbit",
+      set: "istanbul_street",
+      at: "rabbit",
+      label: "A jósnyúl",
+      steps: [
+        "Fehér nyúl ül a tálcán, előtte összehajtott cédulák. Egy líráért az orrával kiválaszt egyet.",
+        {
+          choice: [
+            {
+              label: "Fizet a nyúlnak",
+              steps: [
+                "A nyúl sokáig szaglászik, aztán kitol egy rózsaszín cédulát: „Sabır acıdır, meyvesi tatlıdır.”",
+                "A gazdája németre fordítja: a türelem keserű, a gyümölcse édes. Az ügyész ezt nem venné fel bizonyítéknak.",
+              ],
+            },
+            { label: "Továbbmegy", steps: [] },
+          ],
+        },
+      ],
+    },
+
     // ------------------------------------------------------------------ teaman
     {
       id: "ch03.teaman",
@@ -247,13 +394,23 @@ export const ch03: Chapter = {
       steps: [
         {
           if: { all: [{ flag: "ch03_a1" }, { ev: "matches" }, { ev: "sold_other" }, { ev: "entry_stamp" }] },
-          then: [{ goto: "leave" }],
+          then: [
+            {
+              if: { flag: "ch03_quay" },
+              then: [{ goto: "leave" }],
+              else: [
+                "A magas úr hajtókáján szezámmag volt. Aki szimitet árul a hídfőnél, az talán emlékszik rá.",
+                { goto: "gate_out" },
+              ],
+            },
+          ],
           else: [
             {
               if: { flag: "ch03_found" },
               then: ["Még nem mehet. A nő nyoma itt még nincs a végén."],
               else: ["Még nem mehet. Előbb meg kell találnia Osmant. A teás talán segít."],
             },
+            { goto: "gate_out" },
           ],
         },
       ],
@@ -265,9 +422,187 @@ export const ch03: Chapter = {
     { who: "officer", set: "bazaar", at: "officer", pose: "desk" },
     { who: "osman", set: "bazaar", at: "osman", pose: "sit" },
     { who: "binder", set: "bazaar", at: "binder", pose: "lean" },
+    { who: "neighbor", set: "istanbul_street", at: "simit", pose: "stand" },
+    { who: "cleaner", set: "istanbul_street", at: "seed", pose: "stand" },
+    { who: "caretaker", set: "istanbul_street", at: "fisher", pose: "sit" },
   ],
 
   scripts: {
+    // -------------------------------------------------------------- waterfront
+    gate_out: [
+      {
+        choice: [
+          { label: "Lemegy a partra", steps: [{ move: { set: "istanbul_street", spawn: "bazaar_way" } }] },
+          { label: "Marad a bazárban", steps: [] },
+        ],
+      },
+    ],
+
+    simit_shop: [
+      "Piros üvegkocsi, benne gúlában a szezámos karikák. Az árus már nyúl is a papírért, mielőtt a nyomozó megszólalna.",
+      {
+        choice: [
+          {
+            label: "Vesz egy szimitet",
+            steps: [
+              { say: "Friss! Reggeli, déli, esti, mind friss. Fél líra.", who: "neighbor", name: "A szimitárus" },
+              "Még meleg. A szezámmag fele a nyomozó hajtókáján köt ki, és ott is marad egész délelőtt.",
+              { goto: "simit_shop" },
+            ],
+          },
+          {
+            label: "A magyar nőről kérdez",
+            once: true,
+            steps: [
+              {
+                say: "Magyar nő? Persze hogy láttam. Szőke volt? Barna? Mondja csak, és én megmondom.",
+                who: "neighbor",
+                name: "A szimitárus",
+              },
+              "Aki így felel, az bármire emlékszik. Kérdezni akkor érdemes, ha van mire, és tudni kell, hogyan.",
+              { goto: "simit_shop" },
+            ],
+          },
+          { label: "Elég ennyi", steps: [] },
+        ],
+      },
+    ],
+
+    witness: [
+      "Aki a hídfőtől gyalog megy a bazárba, a piros kocsi előtt megy el. Ha a magas úr erre jött, itt is elment.",
+      { say: "Magas európai? Hétfőn? Bey, hétfőn sok volt.", who: "neighbor", name: "A szimitárus" },
+      "A nyomozó nem ír le senkit. Csak azt kérdezi: ki volt hétfőn az, akire emlékszik?",
+      {
+        say: "Egy hosszú ember. Télikabátban, ilyen melegben. Vett egy szimitet, és megállt rágyújtani. A gyufája eltört.",
+        who: "neighbor",
+        name: "A szimitárus",
+      },
+      "Idáig magától mondta. Innen a nyomozó kérdez rosszul, készakarva: meg akarja tudni, mennyit ér a többi.",
+      "„Bajusza volt, ugye?” „Volt, nagy.” „Fiatal volt, igaz?” „Nem az. Érett.”",
+      "„Piros esernyője is volt?” „Piros, bey.”",
+      "„Látta itt a nőt is?” „Péntek délben. Itt ette a szimitjét.” „És a férfi hová ment?” „A jegyárus szerint a bazárba.”",
+      "A nyomozó mindent leír, a kérdéssel együtt. A noteszben most sok mondat áll, és nem mind ér ugyanannyit.",
+      { puzzle: "ch03_witness" },
+      { ev: "ch03_simit" },
+      "Ami magától jött, vagy a sugallat ellenére, az megáll. A többi a kérdező szava, tévedés, vagy másé.",
+      { flag: "ch03_quay" },
+    ],
+
+    simit_after: [
+      {
+        say: "Még valami, bey? Kérdezzen bátran, amit kérdez, arra emlékezni fogok.",
+        who: "neighbor",
+        name: "A szimitárus",
+      },
+      "A nyomozó megköszöni. Pontosan ettől tart.",
+    ],
+
+    seed_talk: [
+      "Alacsony asszony fejkendőben, előtte bádogtányérok sorban, bennük búza. A galambok úgy várnak, mint akik előre fizettek.",
+      {
+        choice: [
+          {
+            label: "Vesz egy tányér magot",
+            steps: [
+              "A nyomozó szétszórja. A tér egy percre csupa szárny, és az asszony elégedetten bólint.",
+              { say: "Egy tányér a madaraknak, egy jókívánság magának.", who: "cleaner", name: "A galambeledel-árus" },
+              { goto: "seed_talk" },
+            ],
+          },
+          {
+            label: "A magyar nőről kérdez",
+            if: { not: { ev: "ch03_sunday" } },
+            steps: [
+              {
+                if: { flag: "ch03_confessed" },
+                then: [
+                  "A nyomozó nem ír le senkit. Azt kérdezi: a hétvégén látott-e olyat, aki ült itt, és nem etetett.",
+                  {
+                    say: "Aki nem etet, az kevés. Vasárnap délután egy asszony ült a lépcsőn. Idegen. Csöndes.",
+                    who: "cleaner",
+                    name: "A galambeledel-árus",
+                  },
+                  {
+                    say: "A táskáját két karral tartotta, mint más a gyereket. Magot nem vett. Nem is kínáltam.",
+                    who: "cleaner",
+                    name: "A galambeledel-árus",
+                  },
+                  "Osman szerint Márta egyszer sem tette le a táskát. A nyomozó ezt írja fel: lehetett ő.",
+                  { ev: "ch03_sunday" },
+                ],
+                else: [
+                  {
+                    say: "Arcot nem nézek, bey. Kezet nézek: ad-e pénzt, vagy nem.",
+                    who: "cleaner",
+                    name: "A galambeledel-árus",
+                  },
+                ],
+              },
+              { goto: "seed_talk" },
+            ],
+          },
+          { label: "Elég ennyi", steps: [] },
+        ],
+      },
+    ],
+
+    fisher_talk: [
+      "Halasládán ül, vödrében ujjnyi halak. A zsinórt két ujja közt tartja, és nem néz rá.",
+      {
+        choice: [
+          {
+            label: "Mit fog?",
+            once: true,
+            steps: [
+              {
+                say: "Isztavrit. Kicsi, de sok. Aki itt nagyra vár, éhen marad.",
+                who: "caretaker",
+                name: "Az öreg horgász",
+              },
+              { goto: "fisher_talk" },
+            ],
+          },
+          {
+            label: "A vízről",
+            once: true,
+            steps: [
+              {
+                say: "A Boszporuszban fönt a Fekete-tenger folyik lefelé, lent a Márvány-tenger megy visszafelé.",
+                who: "caretaker",
+                name: "Az öreg horgász",
+              },
+              {
+                say: "Aki csak a tetejét nézi, rosszul mondja meg, merre viszi a víz, ami belekerült.",
+                who: "caretaker",
+                name: "Az öreg horgász",
+              },
+              "A nyomozó ezt nem írja fel. Aztán mégis.",
+              { goto: "fisher_talk" },
+            ],
+          },
+          {
+            label: "A magas úrról",
+            once: true,
+            if: { flag: "ch03_confessed" },
+            steps: [
+              {
+                say: "Én a zsinórt nézem. A szimitárus nézi az embereket. Látni sokat lát, ha hagyják.",
+                who: "caretaker",
+                name: "Az öreg horgász",
+              },
+              {
+                say: "Csak ne mondja meg neki, mit látott. Mert megköszöni, és attól fogva látta.",
+                who: "caretaker",
+                name: "Az öreg horgász",
+              },
+              { goto: "fisher_talk" },
+            ],
+          },
+          { label: "Elég ennyi", steps: [] },
+        ],
+      },
+    ],
+
     // ------------------------------------------------------------------ teaman
     teaman_first: [
       "A teás három láncon függő tálcát lóbál, és meg sem áll. A poharak nem koccannak össze.",
@@ -592,6 +927,10 @@ export const ch03: Chapter = {
       { say: "Azt mondta, megváltozott a terv. Vett egy rongyos francia zsebkönyvet. Száz dollárért.", who: "osman" },
       { say: "Én meg megmondtam neki: Kairó. A szállót nem mondtam. Az Isten látja, azt nem mondtam.", who: "osman" },
       "Hétfő. Gábor addigra három napja halott volt. Vagy még pénteken küldte, vagy a magas úr hazudott.",
+      {
+        say: "A hajtókáján szezámmag volt. Aki a hídfőtől gyalog jön föl ide, az reggel útközben szimitet eszik.",
+        who: "osman",
+      },
       { ev: "ch03_windsor" },
       { flag: "ch03_confessed" },
     ],
@@ -790,6 +1129,14 @@ export const ch03: Chapter = {
   },
 
   evidence: {
+    ch03_simit: {
+      name: "A szimitárus tanúsága",
+      text: "Eminönü, hétfő: hosszú, nem fiatal ember télikabátban, a gyufája eltört. A többi nem tanúság: sugallat, tévedés, hallomás.",
+    },
+    ch03_sunday: {
+      name: "Asszony a mecset lépcsőjén",
+      text: "Vasárnap délután csöndes, idegen asszony ült az Új mecset lépcsőjén, táskáját két karral tartva. Lehetett Márta.",
+    },
     sold_other: {
       name: "Márta egy másik Vernét adott el",
       text: "Isztambul: Márta eladott egy MÁSIK Vernét útiköltségre. A sajátját, egy későbbi kiadást. A magas úr ezt nem látta.",
@@ -837,6 +1184,47 @@ export const ch03: Chapter = {
   },
 
   puzzles: {
+    ch03_witness: {
+      kind: "compare",
+      title: "Mit ér a tanú?",
+      intro:
+        "Jelölje meg, ami nem kerülhet az aktába: amit a kérdés adott a tanú szájába, amit mástól hallott, és ami nem történhetett meg.",
+      docs: [
+        {
+          title: "A nyomozó jegyzete",
+          style: "paper",
+          lines: [
+            { id: "w_who", text: "Ki állt meg hétfőn? „Egy hosszú ember.”" },
+            { id: "w_coat", text: "Mit viselt? „Télikabátot. Melegben!”" },
+            { id: "w_match", text: "Mivel gyújtott rá? „Gyufával. Eltört.”" },
+            { id: "w_must", text: "Bajusza volt, ugye? „Volt, nagy.”" },
+            { id: "w_young", text: "Fiatal volt, igaz? „Nem az. Érett.”" },
+            { id: "w_umbrella", text: "Piros esernyője is volt? „Piros, bey.”" },
+            { id: "w_woman", text: "Látta a nőt is? „Péntek délben. Evett.”" },
+            { id: "w_where", text: "Hová ment? „Jegyárus szerint a bazárba.”" },
+          ],
+        },
+        {
+          title: "Amit biztosan tud",
+          style: "ledger",
+          lines: [
+            { id: "f_entry", text: "Márta belépett: pénteken, 17:50." },
+            { id: "f_osman", text: "Szombat reggel: Márta Osmannál." },
+            { id: "f_tall", text: "Hétfő: a magas úr a bazárban." },
+          ],
+        },
+      ],
+      wrong: ["w_must", "w_umbrella", "w_woman", "w_where"],
+      fail: "„Fiam, ne azt nézze, mit mondott. Azt nézze, honnan vette: magától, a maga szájából, vagy máséból.”",
+      hints: [
+        "Fiam, háromféle rossz válasz van: amit maga adott a szájába, amit mástól hallott, és ami nem történhetett meg.",
+        "Az „ugye” és az „is” sugall. De aki a sugallatnak ellentmond, annak azt a szavát elteheti.",
+        "Jelölje meg a nagy bajuszt, a piros esernyőt, a péntek delet és a jegyárus szavát.",
+      ],
+      solution:
+        "A bajuszra és az esernyőre csak rábólintott. Péntek délben a nő még nem ért ide. A jegyárus szava hallomás. Megmarad: hosszú, érett ember, télikabát, törött gyufa. A „nem fiatal” a sugallat ellenére jött, ezért erős.",
+    },
+
     ch03_route: {
       kind: "route",
       title: "Út Osmanhoz",
@@ -1040,6 +1428,11 @@ export const ch03: Chapter = {
   },
 
   objectives: [
+    {
+      text: "Induljon a bazárba: a hídfőtől balra, föl a Mahmutpaşa utcán.",
+      when: { flag: "ch03_ashore" },
+      done: { flag: "ch03_inside" },
+    },
     { text: "Kérdezze meg a teást, hol ül Osman.", done: { flag: "ch03_found" } },
     { text: "A rendőrőrsön ellenőrizze Márta beléptetését.", done: { ev: "entry_stamp" } },
     {
@@ -1073,6 +1466,15 @@ export const ch03: Chapter = {
       when: { all: [{ flag: "ch03_ordered" }, { ev: "entry_stamp" }] },
       done: { flag: "ch03_a1" },
     },
-    { text: "Induljon Kairóba a bazár kapujánál.", when: { flag: "ch03_a1" }, done: { flag: "ch03_done" } },
+    {
+      text: "Menjen le Eminönübe: a hídfőnél hátha emlékeznek a magas úrra.",
+      when: { all: [{ flag: "ch03_confessed" }, { ev: "entry_stamp" }] },
+      done: { flag: "ch03_quay" },
+    },
+    {
+      text: "Induljon Kairóba a bazár kapujánál.",
+      when: { all: [{ flag: "ch03_a1" }, { flag: "ch03_quay" }] },
+      done: { flag: "ch03_done" },
+    },
   ],
 };

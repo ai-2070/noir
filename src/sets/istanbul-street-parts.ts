@@ -1,0 +1,531 @@
+/**
+ * Primitive-built pieces of the Eminönü quay: the New Mosque, the Galata
+ * Bridge, the city ferry and small boats, the street sellers' carts and tables,
+ * a taxi, gulls and pigeons.
+ */
+import * as THREE from "three";
+import type { CharacterId } from "../core/types";
+import { Kit } from "../engine/kit";
+import { glow, toon } from "../engine/materials";
+import { makeCharacter } from "../engine/models";
+import { C } from "../engine/palette";
+import { rng } from "../engine/textures";
+import { flagTexture } from "./bazaar-textures";
+import { signPlate } from "./signs";
+import * as T from "./istanbul-street-textures";
+
+const WHITE = "#ffffff";
+const flat = (map: THREE.Texture, emissive?: string) => toon(WHITE, { map, emissive });
+
+/** A vertical strip facing the camera, its texture repeated every `unit` along it. */
+function strip(k: Kit, tex: THREE.Texture, unit: number, w: number, h: number, x: number, y: number, z: number) {
+  const g = new THREE.PlaneGeometry(w, h);
+  const uv = g.getAttribute("uv") as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (w / unit));
+  k.add(g, x, y, z, flat(tex, C.ink4), { cast: false });
+}
+
+/** A dome: the upper half of a sphere, ribbed with lead, with its finial. */
+function dome(k: Kit, r: number, x: number, y: number, z: number, finial = true) {
+  const g = new THREE.SphereGeometry(r, 18, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  const uv = g.getAttribute("uv") as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * Math.max(1, Math.round(r * 0.9)));
+  k.add(g, x, y, z, flat(T.leadTexture()));
+  k.cyl(r * 1.04, r * 1.04, 0.12, x, y - 0.06, z, toon(C.grey4), 18);
+  if (!finial) return;
+  k.cyl(0.03, 0.05, r * 0.3 + 0.2, x, y + r - 0.05, z, toon(C.brass2), 5);
+  k.sphere(0.07 + r * 0.02, x, y + r + 0.1, z, toon(C.brass3));
+}
+
+// ---------------------------------------------------------------------------
+// People at a distance
+// ---------------------------------------------------------------------------
+
+/**
+ * A standing rig posed once and merged, like court-people's extras but scaled:
+ * the people out on the bridge are further off than the set's own.
+ */
+export function figure(
+  k: Kit,
+  who: CharacterId,
+  x: number,
+  y: number,
+  z: number,
+  yaw: number,
+  scale: number,
+  arms = 0,
+) {
+  const rig = makeCharacter(who);
+  for (const s of ["L", "R"] as const) {
+    if (!arms) break;
+    rig.joints[`upperArm${s}`]?.rotation.set(-arms * 0.5, 0, 0);
+    rig.joints[`foreArm${s}`]?.rotation.set(-arms, 0, 0);
+  }
+  rig.root.position.set(x, y, z);
+  rig.root.rotation.y = yaw;
+  rig.root.scale.setScalar(scale);
+  rig.root.updateMatrixWorld(true);
+  rig.root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+    const g = new THREE.BufferGeometry();
+    for (const name of ["position", "normal", "uv"]) {
+      const a = mesh.geometry.getAttribute(name);
+      if (!a) continue;
+      const data = new Float32Array(a.count * a.itemSize);
+      for (let i = 0; i < a.count; i++)
+        for (let c = 0; c < a.itemSize; c++) data[i * a.itemSize + c] = a.getComponent(i, c);
+      g.setAttribute(name, new THREE.BufferAttribute(data, a.itemSize));
+    }
+    g.setIndex(mesh.geometry.index);
+    k.add(g.applyMatrix4(mesh.matrixWorld), 0, 0, 0, mesh.material);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Yeni Cami
+// ---------------------------------------------------------------------------
+
+/** One slender minaret with its three galleries and pointed lead cap. */
+function minaret(k: Kit, x: number, z: number) {
+  const stone = flat(T.ashlarTexture());
+  k.box(0.9, 3.4, 0.9, x, 0, z, stone, { worldUV: [4, 4] });
+  k.cyl(0.3, 0.36, 7.4, x, 3.4, z, toon(C.grey5), 10);
+  for (const y of [5.3, 7.4, 9.3]) {
+    k.cyl(0.55, 0.32, 0.3, x, y - 0.3, z, toon(C.grey4), 10);
+    k.cyl(0.57, 0.57, 0.08, x, y, z, toon(C.grey5), 10);
+    k.cyl(0.54, 0.54, 0.3, x, y + 0.08, z, toon(C.grey3, { side: THREE.DoubleSide }), 10);
+  }
+  k.cyl(0.02, 0.34, 2.3, x, 10.8, z, toon(C.blue1), 10);
+  k.cyl(0.03, 0.03, 0.6, x, 13.0, z, toon(C.brass2), 4);
+  k.sphere(0.1, x, 13.3, z, toon(C.brass3));
+}
+
+/** The New Mosque from the quay: steps, forecourt wall, the cascade of domes. */
+export function newMosque(k: Kit, x0: number, x1: number) {
+  const w = x1 - x0;
+  const cx = (x0 + x1) / 2;
+  const stone = flat(T.ashlarTexture());
+  const ashlar = { worldUV: [4, 4] as [number, number] };
+  // three shallow steps up from the paving
+  for (let i = 0; i < 3; i++)
+    k.box(w - 0.8 + (2 - i) * 0.3, 0.14, 0.42, cx, i * 0.14, -8.55 - i * 0.4, toon(i % 2 ? C.grey3 : C.grey4));
+  // the forecourt wall and its little domes
+  k.box(w, 3.1, 0.5, cx, 0, -9.95, stone, ashlar);
+  k.panel(w - 1.0, 3.1, cx, 1.55, -9.69, flat(T.mosqueWallTexture(w - 1.0, 3.1), C.ink3));
+  k.box(w + 0.1, 0.16, 0.7, cx, 3.1, -9.95, toon(C.grey5));
+  for (let i = 0; i < 9; i++) {
+    const x = x0 + 0.95 + i * ((w - 1.9) / 8);
+    k.cyl(0.46, 0.5, 0.22, x, 3.26, -10.35, toon(C.grey4), 10);
+    dome(k, i === 4 ? 0.62 : 0.46, x, 3.5, -10.35, i % 2 === 0);
+  }
+  // the prayer hall, stepping up
+  k.box(w - 1.6, 3.9, 3.2, cx, 0, -13.1, stone, ashlar);
+  for (let i = 0; i < 7; i++) {
+    const x = cx - 3.3 + i * 1.1;
+    k.box(0.36, 0.62, 0.05, x, 3.0, -11.47, toon(C.blue0));
+    k.sphere(0.18, x, 3.62, -11.48, toon(C.blue0), { squash: [1, 1, 0.2] });
+  }
+  k.box(6.6, 0.9, 2.6, cx, 3.9, -13.1, stone, ashlar);
+  // half domes: one toward the court, one to either side
+  dome(k, 1.45, cx, 4.3, -11.85);
+  for (const s of [-1, 1]) {
+    dome(k, 1.15, cx + s * 2.7, 4.3, -12.4);
+    dome(k, 0.6, cx + s * 3.9, 3.9, -11.8);
+    // weight turrets at the corners
+    for (const z of [-12.1, -14.2]) {
+      k.cyl(0.42, 0.46, 1.9, cx + s * 2.2, 4.0, z, toon(C.grey5), 8);
+      dome(k, 0.46, cx + s * 2.2, 5.92, z);
+    }
+  }
+  // drum with its ring of windows, and the great dome
+  k.cyl(2.05, 2.15, 0.9, cx, 4.8, -13.3, toon(C.grey5), 18);
+  for (let i = -4; i <= 4; i++) {
+    const a = i * 0.32;
+    k.box(0.22, 0.45, 0.08, cx + Math.sin(a) * 2.12, 5.0, -13.3 + Math.cos(a) * 2.12, toon(C.blue0), {
+      rot: [0, a, 0],
+    });
+  }
+  dome(k, 2.0, cx, 5.72, -13.3);
+  minaret(k, x0 + 0.5, -10.5);
+  minaret(k, x1 - 0.5, -10.5);
+  k.collide(cx, -12.0, w, 6.6);
+}
+
+// ---------------------------------------------------------------------------
+// The Galata Bridge
+// ---------------------------------------------------------------------------
+
+export const DECK_Y = 2.25;
+
+/**
+ * Two decks over the inlet, running north from Eminönü: restaurants below,
+ * railing, lamps and tram rails above, and the white towers of the bascule.
+ */
+export function galataBridge(k: Kit, x0: number, x1: number) {
+  const w = x1 - x0;
+  const cx = (x0 + x1) / 2;
+  for (let x = x0 + 2.6; x < x1; x += 5.2) {
+    k.box(1.0, 0.8, 2.6, x, -0.45, -13.0, toon(C.grey3));
+    k.box(1.1, 0.14, 2.7, x, -0.14, -13.0, toon(C.grey1));
+  }
+  // lower deck and its restaurants
+  k.box(w, 0.2, 2.9, cx, 0.25, -13.0, toon(C.grey3));
+  strip(k, T.diningTexture(), 8, w, 1.5, cx, 1.2, -11.85);
+  k.box(w, 1.5, 0.2, cx, 0.45, -13.9, toon(C.wood1));
+  for (let x = x0 + 0.4; x < x1; x += 2) k.box(0.1, 1.5, 0.1, x, 0.45, -11.62, toon(C.grey4));
+  k.box(w, 0.06, 0.06, cx, 0.95, -11.55, toon(C.grey5), { cast: false });
+  // upper deck: slab, pierced fascia, roadway and rails
+  k.box(w, 0.3, 3.0, cx, DECK_Y - 0.3, -13.05, toon(C.grey3));
+  strip(k, T.fasciaTexture(), 4, w, 0.5, cx, DECK_Y - 0.22, -11.53);
+  k.decal(w, 1.5, cx, DECK_Y + 0.006, -13.25, toon(C.grey1));
+  for (const z of [-13.65, -13.05]) k.box(w, 0.02, 0.07, cx, DECK_Y, z, toon(C.grey4), { cast: false });
+  // the front railing: capped posts and a lattice
+  const rail = toon(C.blue3);
+  k.box(w, 0.09, 0.12, cx, DECK_Y + 0.72, -11.6, rail);
+  k.box(w, 0.05, 0.08, cx, DECK_Y + 0.12, -11.6, rail, { cast: false });
+  for (let x = x0 + 0.2; x < x1; x += 1.25) {
+    k.box(0.16, 0.82, 0.16, x, DECK_Y, -11.6, rail);
+    k.sphere(0.11, x, DECK_Y + 0.9, -11.6, toon(C.grey5));
+    for (const s of [-1, 1])
+      k.box(0.055, 0.76, 0.05, x + 0.62, DECK_Y + 0.07, -11.6, rail, { rot: [0, 0, s * 0.95], cast: false });
+  }
+  k.box(w, 0.08, 0.08, cx, DECK_Y + 0.66, -14.5, rail);
+  for (let x = x0 + 0.2; x < x1; x += 1.25) k.box(0.1, 0.7, 0.1, x, DECK_Y, -14.5, rail, { cast: false });
+  for (let x = x0 + 3; x < x1; x += 6.4) {
+    k.box(0.1, 2.9, 0.1, x, DECK_Y, -14.3, toon(C.grey4));
+    k.box(0.7, 0.07, 0.07, x + 0.3, DECK_Y + 2.9, -14.3, toon(C.grey4));
+    k.box(0.28, 0.14, 0.2, x + 0.66, DECK_Y + 2.8, -14.3, toon(C.grey6));
+  }
+}
+
+/** The bascule's towers, in pairs across the deck, hung with red flags. */
+export function bridgeTowers(k: Kit, x: number) {
+  const white = toon(C.grey5);
+  for (const [z, foot] of [
+    [-11.15, -0.45],
+    [-14.75, DECK_Y - 0.3],
+  ] as const) {
+    const h = DECK_Y + 2.7 - foot;
+    k.box(1.35, h, 0.75, x, foot, z, white);
+    k.box(1.55, 0.18, 0.95, x, foot + h, z, toon(C.grey4));
+    k.box(0.9, 0.42, 0.55, x, foot + h + 0.18, z, white);
+    if (z > -12) {
+      k.box(2.1, 0.35, 1.2, x, -0.45, z, toon(C.grey3));
+      k.panel(1.1, 1.55, x, DECK_Y + 1.62, z + 0.39, flat(T.bannerTexture(), C.red1));
+      k.box(0.5, 0.8, 0.02, x, 0.55, z + 0.39, toon(C.blue0));
+      k.sphere(0.25, x, 1.35, z + 0.39, toon(C.blue0), { squash: [1, 1, 0.1] });
+    }
+  }
+}
+
+/** An angler's rod, leant out over the rail; the line goes in `lines`. */
+export function rod(k: Kit, lines: Kit, x: number, hue: string) {
+  const len = 1.9;
+  const tilt = 0.95;
+  k.box(0.055, len, 0.055, x, DECK_Y + 1.0, -11.55, toon(hue), { rot: [tilt, 0, 0], cast: false });
+  // box() turns about its middle, so the tip is half a length each way from there
+  const mid = DECK_Y + 1.0 + len / 2;
+  const tipY = mid + (Math.cos(tilt) * len) / 2;
+  const tipZ = -11.55 + (Math.sin(tilt) * len) / 2;
+  lines.box(0.03, tipY + 0.35, 0.03, x, -0.35, tipZ, toon(C.blue4), { cast: false });
+  return tipZ;
+}
+
+/** A tram of the T1 line, as it ran across the bridge from 2005. */
+export function tram() {
+  const k = new Kit();
+  const white = toon(C.grey6, { emissive: C.ink3 });
+  const blue = toon(C.blue2);
+  const pane = toon(C.blue0);
+  for (const x of [-1.9, 1.9]) {
+    k.box(3.5, 0.3, 1.0, x, 0.02, 0, toon(C.ink3));
+    k.box(3.7, 0.42, 1.12, x, 0.26, 0, white);
+    k.box(3.72, 0.16, 1.14, x, 0.56, 0, blue);
+    k.box(3.64, 0.55, 1.08, x, 0.72, 0, pane);
+    for (let i = -1; i <= 2; i++) k.box(0.09, 0.55, 1.12, x + i * 0.9 - 0.45, 0.72, 0, white);
+    k.box(3.7, 0.3, 1.1, x, 1.26, 0, white);
+    k.box(2.0, 0.16, 0.8, x, 1.56, 0, toon(C.grey3));
+  }
+  k.box(0.36, 1.2, 0.9, 0, 0.32, 0, toon(C.ink4));
+  for (const s of [-1, 1]) k.sphere(0.07, s * 3.74, 0.45, 0.4, glow(C.light, 1.3));
+  k.box(0.05, 0.9, 0.05, 1.9, 1.7, 0, toon(C.ink3), { rot: [0, 0, 0.5], cast: false });
+  return k.build();
+}
+
+export function car(k: Kit, x: number, y: number, z: number, hue: string, turn = 0) {
+  k.push(x, y, z, turn);
+  k.box(2.5, 0.42, 1.05, 0, 0.2, 0, toon(hue));
+  k.box(1.4, 0.36, 1.0, -0.12, 0.62, 0, toon(C.blue0));
+  k.box(1.2, 0.1, 1.02, -0.12, 0.98, 0, toon(hue));
+  for (const dx of [-0.8, 0.8])
+    for (const dz of [-0.5, 0.5]) k.cyl(0.24, 0.24, 0.18, dx, 0.14, dz, toon(C.ink2), 9, { rot: [Math.PI / 2, 0, 0] });
+  k.pop();
+}
+
+// ---------------------------------------------------------------------------
+// Boats
+// ---------------------------------------------------------------------------
+
+/** A white city ferry with an ochre funnel, origin at the waterline amidships. */
+export function ferry() {
+  const k = new Kit();
+  const white = toon(C.grey6, { emissive: C.ink2 });
+  const pane = toon(C.blue0);
+  const L = 10;
+  k.box(L, 0.36, 2.5, 0, -0.3, 0, toon(C.red2));
+  k.box(L + 0.1, 0.16, 2.56, 0, 0.04, 0, toon(C.ink2));
+  k.box(L, 0.75, 2.5, 0, 0.18, 0, white);
+  for (const s of [-1, 1]) {
+    // bow and stern, each a square turned to a point
+    k.box(1.76, 0.75, 1.76, (s * L) / 2, 0.18, 0, white, { rot: [0, Math.PI / 4, 0] });
+    k.box(1.74, 0.36, 1.74, (s * L) / 2, -0.3, 0, toon(C.red2), { rot: [0, Math.PI / 4, 0] });
+  }
+  for (let i = 0; i < 17; i++) k.box(0.2, 0.2, 0.04, -4.6 + i * 0.57, 0.46, 1.27, pane);
+  k.box(L + 1.2, 0.1, 2.6, 0, 0.93, 0, toon(C.grey4));
+  // saloon deck
+  k.box(8.2, 1.0, 2.0, 0, 1.03, 0, white);
+  for (let i = 0; i < 14; i++) k.box(0.38, 0.5, 0.04, -3.7 + i * 0.57, 1.33, 1.01, pane);
+  k.box(9.4, 0.1, 2.5, 0, 2.03, 0, toon(C.grey4));
+  // benches out on the top deck
+  for (const x of [-4.2, -1.45, -0.75, 3.55, 4.25]) {
+    k.box(0.3, 0.2, 1.8, x, 2.13, 0, toon(C.wood5));
+    k.box(0.07, 0.2, 1.8, x - 0.16, 2.23, 0, toon(C.wood4));
+  }
+  for (let x = -4.6; x <= 4.6; x += 0.46) {
+    k.box(0.05, 0.42, 0.05, x, 2.13, 1.22, white, { cast: false });
+    k.box(0.05, 0.42, 0.05, x, 1.03, 1.3, white, { cast: false });
+  }
+  k.box(9.3, 0.06, 0.06, 0, 2.55, 1.22, toon(C.wood5), { cast: false });
+  k.box(10, 0.06, 0.06, 0, 1.45, 1.3, toon(C.wood5), { cast: false });
+  // wheelhouse, funnel and masts
+  k.box(1.7, 0.85, 1.5, -2.9, 2.13, 0, white);
+  k.box(1.5, 0.34, 0.04, -2.9, 2.55, 0.77, pane);
+  k.box(1.95, 0.12, 1.75, -2.9, 2.98, 0, toon(C.grey3));
+  k.box(3.2, 0.5, 1.4, 1.4, 2.13, 0, white);
+  k.cyl(0.55, 0.64, 1.35, 0.7, 2.63, 0, toon(C.brass2), 14);
+  k.cyl(0.58, 0.58, 0.42, 0.7, 3.98, 0, toon(C.ink2), 14);
+  k.cyl(0.6, 0.6, 0.1, 0.7, 3.5, 0, toon(C.ink3), 14);
+  k.box(0.1, 0.42, 0.04, 0.7, 2.95, 0.66, toon(C.ink2), { rot: [0, 0, 0.6] });
+  k.box(0.1, 0.42, 0.04, 0.7, 2.95, 0.66, toon(C.ink2), { rot: [0, 0, -0.6] });
+  for (const x of [-3.9, 3.9]) {
+    k.box(0.08, 2.8, 0.08, x, 2.13, 0, toon(C.brass2));
+    k.box(0.8, 0.05, 0.05, x, 4.4, 0, toon(C.brass2), { cast: false });
+  }
+  for (const x of [-4.2, -1.2, 2.2, 4.2]) {
+    k.add(new THREE.TorusGeometry(0.19, 0.065, 5, 10), x, 2.3, 1.28, toon(C.red5), { cast: false });
+  }
+  k.box(0.05, 1.1, 0.05, 5.0, 0.95, 0.3, toon(C.grey5));
+  k.panel(0.95, 0.62, 5.52, 1.72, 0.3, toon(WHITE, { map: flagTexture(), emissive: C.red1, side: THREE.DoubleSide }));
+  // mooring tyres along the side
+  for (let x = -4; x <= 4; x += 2)
+    k.add(new THREE.TorusGeometry(0.2, 0.09, 5, 9), x + 0.4, 0.3, 1.33, toon(C.ink2), { cast: false });
+  return k.build();
+}
+
+/** A small wooden boat with a blue gunwale. */
+export function kayik(hue: string) {
+  const k = new Kit();
+  k.box(2.0, 0.34, 0.85, 0, -0.14, 0, toon(C.wood4));
+  for (const s of [-1, 1]) {
+    k.box(0.6, 0.34, 0.6, s * 1.0, -0.14, 0, toon(C.wood4), { rot: [0, Math.PI / 4, 0] });
+    k.box(2.05, 0.12, 0.1, 0, 0.18, s * 0.42, toon(hue));
+  }
+  k.box(1.7, 0.02, 0.6, 0, 0.21, 0, toon(C.wood2));
+  for (const x of [-0.5, 0.45]) k.box(0.18, 0.07, 0.8, x, 0.24, 0, toon(C.wood6));
+  k.box(1.7, 0.05, 0.05, 0.1, 0.3, 0.1, toon(C.wood5), { rot: [0, 0.35, 0], cast: false });
+  return k.build();
+}
+
+// ---------------------------------------------------------------------------
+// On the quay
+// ---------------------------------------------------------------------------
+
+/** Black iron bollards with a chain slung between, along the water's edge. */
+export function chainFence(k: Kit, x0: number, x1: number, z: number) {
+  const iron = toon(C.ink3);
+  const n = Math.max(1, Math.round((x1 - x0) / 2.1));
+  const step = (x1 - x0) / n;
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + i * step;
+    k.cyl(0.11, 0.16, 0.62, x, 0, z, iron, 7);
+    k.sphere(0.14, x, 0.68, z, iron);
+    if (i === n) break;
+    for (const s of [0, 1])
+      k.box(step / 2 + 0.04, 0.05, 0.05, x + step * (0.25 + s * 0.5), 0.34, z, toon(C.ink5), {
+        rot: [0, 0, s ? 0.19 : -0.19],
+        cast: false,
+      });
+  }
+}
+
+/** The red glazed cart of a simit seller, rings stacked behind the glass. */
+export function simitCart(k: Kit, sign: THREE.Texture) {
+  const red = toon(C.red4);
+  k.box(1.8, 0.55, 0.95, 0, 0.5, 0, red);
+  k.box(1.84, 0.1, 0.99, 0, 1.05, 0, toon(C.grey5));
+  for (const x of [-0.86, 0.86]) for (const z of [-0.42, 0.42]) k.box(0.07, 0.95, 0.07, x, 1.15, z, red);
+  k.box(1.9, 0.12, 1.05, 0, 2.1, 0, red);
+  const r = rng(61);
+  for (let row = 0; row < 3; row++)
+    for (let i = 0; i < 5 - row; i++) {
+      const x = -0.62 + i * 0.31 + row * 0.15;
+      k.add(
+        new THREE.TorusGeometry(0.12, 0.045, 5, 10),
+        x,
+        1.22 + row * 0.17,
+        0.1 - row * 0.07 + r() * 0.04,
+        toon(r() < 0.5 ? C.wood6 : C.wood5),
+        { rot: [-1.0, 0, 0] },
+      );
+    }
+  for (const x of [-0.65, 0.65]) {
+    k.cyl(0.34, 0.34, 0.12, x, 0.04, 0.5, toon(C.ink2), 12, { rot: [Math.PI / 2, 0, 0] });
+    k.cyl(0.1, 0.1, 0.14, x, 0.3, 0.52, toon(C.grey4), 6, { rot: [Math.PI / 2, 0, 0] });
+  }
+  k.box(0.6, 0.06, 0.06, 1.18, 0.95, 0.4, toon(C.grey4));
+  k.push(0, 2.2, 0.35);
+  signPlate(k, sign, { scale: 1 / 1.04 });
+  k.pop();
+  k.collide(0, 0, 2.0, 1.2);
+}
+
+/** A charcoal grill under a striped umbrella, mackerel on the rack. */
+export function grillCart(k: Kit, sign: THREE.Texture) {
+  const steel = toon(C.grey3);
+  k.box(2.3, 0.75, 1.0, 0, 0.4, 0, steel);
+  k.box(2.36, 0.08, 1.06, 0, 1.15, 0, toon(C.grey5));
+  k.box(1.3, 0.05, 0.8, -0.35, 1.23, 0, toon(C.ink2));
+  for (let i = 0; i < 8; i++)
+    k.box(0.07, 0.04, 0.05, -0.9 + i * 0.16, 1.27, ((i * 5) % 3) * 0.2 - 0.2, glow(C.red5, 1.5), { cast: false });
+  for (let i = 0; i < 5; i++) {
+    k.sphere(0.1, -0.85 + i * 0.25, 1.36, 0.02, toon(i % 2 ? C.blue3 : C.grey4), { squash: [0.75, 0.4, 2.4] });
+    k.box(0.14, 0.02, 0.08, -0.85 + i * 0.25, 1.34, -0.27, toon(C.blue2), { cast: false });
+  }
+  for (let i = 0; i < 6; i++)
+    k.sphere(0.13, 0.55 + (i % 3) * 0.24, 1.3 + Math.floor(i / 3) * 0.13, -0.15, toon(C.wood7), {
+      squash: [1, 0.7, 1.5],
+    });
+  for (const [x, c] of [
+    [0.6, C.dusk1],
+    [0.8, C.grey6],
+    [1.0, C.green5],
+  ] as const)
+    k.sphere(0.11, x, 1.3, 0.3, toon(c));
+  for (const x of [-0.85, 0.85]) k.cyl(0.3, 0.3, 0.12, x, 0.05, 0.52, toon(C.ink2), 10, { rot: [Math.PI / 2, 0, 0] });
+  k.box(0.08, 1.9, 0.08, 1.05, 1.2, -0.45, toon(C.grey4));
+  // a shallow striped umbrella, wedge by wedge
+  for (let i = 0; i < 10; i++) {
+    const wedge = new THREE.ConeGeometry(1.05, 0.5, 2, 1, true, (i / 10) * Math.PI * 2, Math.PI / 5);
+    k.add(wedge, 1.05, 3.1, -0.45, toon(i % 2 ? C.red4 : C.grey5, { side: THREE.DoubleSide }));
+  }
+  k.sphere(0.08, 1.05, 3.4, -0.45, toon(C.brass2));
+  k.push(-0.2, 0.55, 0.52);
+  signPlate(k, sign, { scale: 1 / 1.04 });
+  k.pop();
+  k.collide(0, 0, 2.4, 1.2);
+}
+
+/** A low table and two stools no higher than a child's. */
+export function lowTable(k: Kit, seed: number) {
+  const r = rng(seed);
+  k.cyl(0.46, 0.46, 0.07, 0, 0.62, 0, toon(C.wood5), 10);
+  k.cyl(0.07, 0.12, 0.62, 0, 0, 0, toon(C.wood3), 6);
+  for (const s of [-1, 1]) {
+    k.box(0.45, 0.1, 0.45, s * 0.8, 0.36, (r() - 0.5) * 0.3, toon(r() < 0.5 ? C.blue2 : C.green3));
+    for (const dx of [-0.16, 0.16]) k.box(0.06, 0.36, 0.3, s * 0.8 + dx, 0, 0, toon(C.wood3));
+  }
+  k.sphere(0.09, 0.12, 0.74, 0.06, toon(C.wood7), { squash: [1.5, 0.8, 1] });
+  k.cyl(0.05, 0.04, 0.16, -0.14, 0.69, -0.08, toon(C.grey5), 7);
+  k.collide(0, 0, 2.0, 0.9);
+}
+
+/** The bird-seed seller's folding table: a sack and rows of shallow tin bowls. */
+export function seedTable(k: Kit) {
+  k.box(1.5, 0.07, 0.7, 0, 0.82, 0, toon(C.wood5));
+  for (const s of [-1, 1]) k.box(0.08, 0.9, 0.08, s * 0.55, 0, 0, toon(C.wood3), { rot: [0, 0, s * 0.35] });
+  for (let i = 0; i < 8; i++) {
+    const x = -0.56 + (i % 4) * 0.37;
+    const z = i < 4 ? -0.17 : 0.17;
+    k.cyl(0.14, 0.1, 0.08, x, 0.89, z, toon(C.grey4), 9);
+    k.cyl(0.11, 0.11, 0.03, x, 0.96, z, toon(i % 3 ? C.brass2 : C.brass3), 9);
+  }
+  k.cyl(0.3, 0.36, 0.6, 1.1, 0, 0.1, toon(C.wood6), 9);
+  k.cyl(0.02, 0.26, 0.18, 1.1, 0.6, 0.1, toon(C.brass2), 9);
+  k.collide(0.2, 0, 2.2, 0.8);
+}
+
+/** A white rabbit on a tray of folded fortunes. */
+export function rabbitTable(k: Kit) {
+  k.box(1.3, 0.08, 0.75, 0, 0.85, 0, toon(C.green3));
+  for (const s of [-1, 1]) k.box(0.08, 0.95, 0.08, s * 0.45, 0, 0, toon(C.wood3), { rot: [0, 0, s * 0.3] });
+  const r = rng(12);
+  for (let i = 0; i < 24; i++)
+    k.box(
+      0.09,
+      0.03,
+      0.17,
+      0.0 + (i % 8) * 0.075,
+      0.93 + Math.floor(i / 16) * 0.03,
+      -0.18 + Math.floor(i / 8) * 0.17,
+      toon([C.grey6, C.neonPinkLt, C.brass3, C.blue4][Math.floor(r() * 4)]!),
+      { rot: [0, (r() - 0.5) * 0.3, 0] },
+    );
+  const fur = toon(C.grey6, { emissive: C.ink2 });
+  k.sphere(0.2, -0.36, 1.1, 0, fur, { squash: [1.2, 1, 1] });
+  k.sphere(0.13, -0.19, 1.3, 0.1, fur);
+  for (const dz of [-0.06, 0.06]) k.box(0.07, 0.3, 0.04, -0.23, 1.36, 0.08 + dz, fur, { rot: [dz * 3, 0, 0.25] });
+  k.sphere(0.025, -0.1, 1.33, 0.19, toon(C.red5));
+  k.sphere(0.07, -0.6, 1.1, 0, fur);
+  k.collide(0, 0, 1.4, 0.8);
+}
+
+/** A yellow Istanbul taxi, nose toward +X. */
+export function taxi(k: Kit) {
+  const yellow = toon(C.brass3, { emissive: C.wood1 });
+  const pane = toon(C.blue0);
+  k.box(3.9, 0.55, 1.75, 0, 0.36, 0, yellow);
+  k.box(3.96, 0.12, 1.81, 0, 0.36, 0, toon(C.ink3));
+  k.box(2.1, 0.55, 1.62, -0.25, 0.91, 0, pane);
+  for (const x of [-1.28, -0.35, 0.78]) k.box(0.1, 0.55, 1.66, x, 0.91, 0, yellow);
+  k.box(1.85, 0.12, 1.66, -0.3, 1.46, 0, yellow);
+  k.box(0.7, 0.04, 0.9, 1.55, 0.91, 0, toon(C.brass2));
+  for (const dx of [-1.25, 1.25])
+    for (const dz of [-0.82, 0.82]) {
+      k.cyl(0.38, 0.38, 0.22, dx, 0, dz, toon(C.ink2), 12, { rot: [Math.PI / 2, 0, 0] });
+      k.cyl(0.16, 0.16, 0.24, dx, 0.22, dz, toon(C.grey4), 8, { rot: [Math.PI / 2, 0, 0] });
+    }
+  for (const dz of [-0.6, 0.6]) {
+    k.box(0.06, 0.16, 0.3, 1.97, 0.6, dz, toon(C.grey6));
+    k.box(0.06, 0.16, 0.3, -1.97, 0.6, dz, toon(C.red4));
+  }
+  // the roof lamp
+  k.box(0.7, 0.24, 0.36, -0.3, 1.58, 0, glow(C.brass3, 0.9));
+  k.box(0.74, 0.06, 0.4, -0.3, 1.82, 0, toon(C.ink2));
+  k.collide(0, 0, 4.2, 2.0);
+}
+
+// ---------------------------------------------------------------------------
+// Birds
+// ---------------------------------------------------------------------------
+
+/** A gull: body plus two wings that the set flaps. */
+export function gull() {
+  const root = new THREE.Group();
+  const white = toon(C.grey6, { emissive: C.ink4 });
+  const body = new Kit();
+  body.sphere(0.13, 0, 0, 0, white, { squash: [1.9, 0.8, 0.9], cast: false });
+  body.sphere(0.075, 0.25, 0.04, 0, white, { cast: false });
+  body.box(0.1, 0.03, 0.035, 0.35, 0.01, 0, toon(C.brass2), { cast: false });
+  body.box(0.16, 0.03, 0.12, -0.3, 0, 0, toon(C.grey3), { cast: false });
+  root.add(body.build());
+  const wings = [-1, 1].map((s) => {
+    const k = new Kit();
+    k.box(0.22, 0.035, 0.45, 0, 0, s * 0.3, white, { cast: false });
+    k.box(0.15, 0.03, 0.26, -0.05, 0, s * 0.64, toon(C.grey3), { cast: false });
+    const g = k.build();
+    root.add(g);
+    return g;
+  });
+  return { root, flap: (a: number) => wings.forEach((w, i) => (w.rotation.x = (i ? -1 : 1) * a)) };
+}
