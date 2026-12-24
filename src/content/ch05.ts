@@ -1,6 +1,8 @@
 /**
  * Buenos Aires, July 2006: Señor Aldana trades what he knows for proof that the
- * visitor knows Verne, then has to be caught in three lies. OWNER: lane C4.
+ * visitor knows Verne, then has to be caught in three lies. The chapter starts
+ * in the square before the Recoleta cemetery; his house is a door off it. Two
+ * people there saw the woman and the man who followed her. OWNER: lane C4.
  */
 import type { Chapter, Cond, Step } from "../core/types";
 import { paintPhotos, PHOTO_H, PHOTO_TARGETS, PHOTO_W } from "../sets/villa-photo";
@@ -8,6 +10,261 @@ import { paintPhotos, PHOTO_H, PHOTO_TARGETS, PHOTO_W } from "../sets/villa-phot
 const flag = (f: string): Cond => ({ flag: f });
 const read: Cond = { all: [flag("ch05_map"), flag("ch05_book")] };
 const armed: Cond = { all: [{ ev: "green_ink" }, { ev: "ch05_late" }, { ev: "ch05_bartender" }] };
+
+const heard: Cond = { all: [flag("ch05_kiosk"), flag("ch05_florist")] };
+const weighed: Cond = { solved: "ch05_witness" };
+
+/** Through the gate and into the house; the host's welcome is said once. */
+const enter: Step[] = [
+  { sfx: "door" },
+  { move: { set: "villa" } },
+  {
+    if: { any: [flag("ch05_inside"), flag("ch05_met")] },
+    then: [],
+    else: [
+      "A ház előcsarnokában régi papír, bőr és narancshéj szaga. A falakon keretben hajójegyek, egy sem Aldana nevére szól.",
+      "A házigazda ősz, vékony, sötétzöld bársonyzakóban. A mellényzsebéből egy nagyító nyele kandikál ki.",
+      { say: "Jöjjön be. Kint tél van, bent pedig Verne.", who: "aldana" },
+      {
+        say: "Maga az a magyar nyomozó. A cipője elárulta: gyűjtők nem hordanak ilyen praktikus cipőt.",
+        who: "aldana",
+      },
+      "Németül beszél, lassan és pontosan. A nyomozó ugyanígy: ez most mindkettőjüknek kapóra jön.",
+      { flag: "ch05_inside" },
+    ],
+  },
+];
+
+/** Out to the square: by day until the truth is told, by lamplight after. */
+const leaveHouse = (variant: "" | "evening"): Step => ({ move: { set: "buenos_street", variant, spawn: "gate" } });
+
+const kiosk = (say: string): Step => ({ say, who: "neighbor", name: "Az újságárus" });
+const florist = (say: string): Step => ({ say, who: "juror", name: "A virágárusnő" });
+const driver = (say: string): Step => ({ say, who: "caretaker", name: "A taxisofőr" });
+const ask = (say: string): Step => ({ say, who: "detective" });
+
+/** What can be looked at in the square. */
+const square: Chapter["hotspots"] = [
+  {
+    id: "ch05.house_door",
+    set: "buenos_street",
+    at: "villa_door",
+    label: "Aldana kapuja",
+    steps: enter,
+  },
+  {
+    id: "ch05.kiosk",
+    set: "buenos_street",
+    at: "kiosk",
+    label: "Az újságárus",
+    steps: [
+      {
+        if: flag("ch05_kiosk"),
+        then: [kiosk("Amit láttam, elmondtam. Amit gondolok, azt is, ingyen.")],
+        else: [
+          "Az újságárus zöld vasbódéból árul. A nyomozó megmutatja neki a hölgy útlevélfotójának másolatát.",
+          kiosk("Hat évig dolgoztam Hamburgban, beszélhet németül. A hölgyet láttam, igen. És nem csak őt."),
+          ask("Kit még?"),
+          kiosk("Júniusban, este, egy magas úr állt a túloldalon. Magasabb volt nálam egy fejjel."),
+          kiosk("Gyufát gyújtott, öngyújtót nem. Reggel törött szálakat sepertem a helyén."),
+          kiosk("A hölgy férje volt, az biztos. Látszott rajta."),
+          kiosk("Újságot nem vett, a zsalus ház kapuját nézte. A hölgy észre sem vette."),
+          kiosk("Két este is ott állt, zárásig. A kabátja alatt biztosan fegyver volt."),
+          "A nyomozó mindent leír. A magáét is, az újságárusét is, egyelőre egy oszlopba.",
+          { flag: "ch05_kiosk" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "ch05.florist",
+    set: "buenos_street",
+    at: "florist",
+    label: "A virágárusnő",
+    steps: [
+      {
+        if: flag("ch05_florist"),
+        then: [florist("Fehér szegfű volt. Azt nem sokan kérik egy szálat.")],
+        else: [
+          "A virágárusnő nagyanyja volgai német volt. Ennyi németség az unokára is ragadt.",
+          florist("Ez a nő? Hetekig ült a padon a nagy fa alatt, ölében a táskával."),
+          florist("Pénz volt benne, azért szorította. A zsalus ház ablakait figyelte."),
+          florist("Egy délután bement a kapun. Kifelé a csuklójával törölte a szemét."),
+          florist("A szerelme halt meg, attól sírt. Az ilyet látni."),
+          florist("Aztán vett egy fehér szegfűt, és letette a temető oszlopa mellé."),
+          florist("Azóta nem láttam. A kapus szerint rég elutazott."),
+          "A nyomozó átnéz az oszlopok felé. A szegfűt azóta elsöpörték.",
+          { flag: "ch05_florist" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "ch05.taxi",
+    set: "buenos_street",
+    at: "taxi",
+    label: "A taxisofőr",
+    steps: [
+      {
+        if: flag("ch05_truth"),
+        then: [
+          {
+            if: weighed,
+            then: [{ goto: "leave" }],
+            else: [
+              driver("A tokiói gép éjfél előtt indul, señor. Ráérünk. Az óra úgyis jár."),
+              ask("Előbb még megkérdezek két embert a téren."),
+            ],
+          },
+        ],
+        else: [
+          driver("Németül beszél? Akkor ma se mondja hangosan: a németek vertek ki minket, tizenegyesekkel."),
+          driver("A zsalus házba megy? Aldana úr. Elmondtam már: a bolond, aki egy könyvért átrepüli az óceánt."),
+          "A sofőr leállítja a motort, az órát viszont nem.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "ch05.bench",
+    set: "buenos_street",
+    at: "bench",
+    label: "A pad a nagy fa alatt",
+    steps: [
+      {
+        if: weighed,
+        then: [
+          "Innen a téren át látni a zsalus házat. Aki itt ül, nem akar közelebb menni, amíg nincs otthon a gazda.",
+        ],
+        else: [
+          {
+            if: heard,
+            then: [
+              "A nyomozó leül oda, ahol a hölgy ült, és a térdén kinyitja a noteszt. Két tanú, egy oszlop.",
+              { puzzle: "ch05_witness" },
+              { ev: "ch05_watch" },
+              "Aki két este egy kaput néz, az nem könyvet keres. Embert.",
+              "A táskában pedig aligha pénz volt. A fax szerint Weisz a kötetet adta a kezébe.",
+            ],
+            else: [
+              "Kopott pad a gumifa alatt. A téren át idelátszanak Aldana zsalui.",
+              "Aki itt üldögél, az vár valakit. Vagy azt akarja, hogy ezt higgyék róla.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "ch05.portico",
+    set: "buenos_street",
+    at: "portico",
+    label: "A temető kapuja",
+    steps: [
+      "Négy dór oszlop, mögöttük vasrács. A homlokzaton: REQUIESCANT IN PACE. Nyugodjanak békében.",
+      "Weiszt május ötödikén temették el Pécsett. Az ő nyugalmával az ügy még nem végzett.",
+      "Az a fajta mondat, amit az élők íratnak ki. A nyomozó még nem látott ügyet, amely ettől lezárult volna.",
+    ],
+  },
+  {
+    id: "ch05.church",
+    set: "buenos_street",
+    at: "church",
+    label: "A Pilar-templom",
+    steps: [
+      "Fehérre meszelt templom, a toronysüvegen kék-fehér csempék. Régebbi, mint a város legtöbb háza.",
+      "Az órája Londonban készült. Fogg is onnan indult; Aldana bizonyára számon tartja.",
+      "A rácskapu zárva. A nyomozó úgysem gyónni jött.",
+    ],
+  },
+  {
+    id: "ch05.gomero",
+    set: "buenos_street",
+    at: "gomero",
+    label: "A nagy gumifa",
+    steps: [
+      "Gumifa, akkora, mint egy ház. A vízszintes ágai alá mankókat állítottak, különben letörnének.",
+      "Aldana harminc évig várt egy könyvre. A fa láthatóan jóval régebben vár itt valamire.",
+    ],
+  },
+  {
+    id: "ch05.street_clock",
+    set: "buenos_street",
+    at: "street_clock",
+    label: "Az utcai óra",
+    steps: [
+      {
+        if: flag("ch05_truth"),
+        then: ["Hét óra is elmúlt. Pécsett éjfél után jár, az öreg most biztosan nem alszik, csak azt mondja."],
+        else: [
+          "Öt perc múlva öt. Pécsett mindjárt este tíz.",
+          "Az öreg ilyenkor teszi le a poharát, és azt mondja: holnap is lesz nyomozás.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "ch05.books",
+    set: "buenos_street",
+    at: "books",
+    label: "A könyvárus standja",
+    steps: [
+      "Használt könyvek a ponyva alatt. Egy ládában „La vuelta al mundo en ochenta días”, puha kötésben.",
+      "A könyvárus ötven pesót sem kérne érte. Aldana nem válogat ládából: amit ő keres, az nem kerül oda.",
+      "Egy gerincen friss, ügyetlen ragasztás. Egy könyvkötő ezt szebben csinálta volna.",
+    ],
+  },
+  {
+    id: "ch05.dogs",
+    set: "buenos_street",
+    at: "dogs",
+    label: "A kutyasétáltató",
+    steps: [
+      "Négy póráz egy kézben. Buenos Airesben a kutyasétáltatás rendes foglalkozás.",
+      "A kutyák minden idegent megszaglásznak. Kár, hogy vallomást egyik sem tehet.",
+    ],
+  },
+  {
+    id: "ch05.flag",
+    set: "buenos_street",
+    at: "flag",
+    label: "A megfakult zászló",
+    steps: [
+      "Égszínkék-fehér zászló egy póznán. A világbajnokság nekik június végén véget ért, a zászló maradt.",
+      "Van, aki nem szívesen ismeri el, hogy valaminek vége. A nyomozó otthon is tud ilyet.",
+    ],
+  },
+  {
+    id: "ch05.cafe",
+    set: "buenos_street",
+    at: "cafe",
+    label: "A kávéház terasza",
+    steps: [
+      "Becsukott napernyők, márványlapú asztalok. Júliusban csak az ül ki, aki nem fél a huzattól.",
+      "Egy kávé a gumifa alatt annyiba kerül, hogy a gazdaságin külön indoklást kérnének hozzá.",
+    ],
+  },
+  {
+    id: "ch05.busstop",
+    set: "buenos_street",
+    at: "busstop",
+    label: "A 60-as megállója",
+    steps: [
+      "A 60-as busz a Constitución pályaudvartól a Tigre deltájáig jár.",
+      "Aki a végéig ül rajta, csónakok között találja magát. A nő nem erre ment: ő nem eltűnni akart.",
+    ],
+  },
+  {
+    id: "ch05.phonebox",
+    set: "buenos_street",
+    at: "phonebox",
+    label: "A telefonfülke",
+    steps: [
+      "Piros fülke, londoni szabású. A készüléken kártyanyílás, mellette karcolt számok.",
+      "A hölgy Kairóból egy Buenos Aires-i számot hívott. Valahol ezen a környéken sokáig csöngött egy telefon.",
+    ],
+  },
+];
 
 /** What the photograph hands over, once. */
 const photo: Step[] = [
@@ -46,23 +303,23 @@ export const ch05: Chapter = {
   id: "ch05",
   title: "Buenos Aires — a gyűjtő villája",
   dateline: "2006 júliusa",
-  set: "villa",
+  set: "buenos_street",
   player: "detective",
   intro: [
     "Buenos Airesben július van, vagyis tél. A nyomozó a kairói kemence után most felhajtja a gallérját.",
     "A nő nyoma ide vezet. És aki ezen a földrészen Vernét mond, az Aldanát is mond.",
-    "A taxi a recoletai temető magas fala mellett kanyarodik el, aztán megáll egy csendes utcában.",
+    { view: "arrival" },
+    "A taxi a recoletai temető magas fala mellett kanyarodik el, aztán megáll a kapu előtti téren.",
     "Recoleta, kovácsoltvas kapuk, könyvtárszoba, amelyben egy kisváros elférne.",
+    "Fehér dór oszlopok, mögöttük kripták kupolái. Mellettük meszelt templom, a tornyán kék-fehér csempe.",
+    "A tér szélén akkora gumifa, hogy az ágait mankók tartják. Egy erkélyen még lóg a kifakult zászló.",
     "A sofőr nem kér útbaigazítást. Itt mindenki tudja, hol lakik a bolond, aki egy könyvért átrepüli az óceánt.",
     "Repülőjegy, szálloda, taxi: a számlák a belső zsebben. A gazdaságin minden tételnél fel fognak szisszenni.",
+    { view: null },
     "A kapu két szárnya nyitva. Valaki számított a látogatóra.",
-    "A ház előcsarnokában régi papír, bőr és narancshéj szaga. A falakon keretben hajójegyek, egy sem Aldana nevére szól.",
-    "A házigazda ősz, vékony, sötétzöld bársonyzakóban. A mellényzsebéből egy nagyító nyele kandikál ki.",
-    { say: "Jöjjön be. Kint tél van, bent pedig Verne.", who: "aldana" },
-    { say: "Maga az a magyar nyomozó. A cipője elárulta: gyűjtők nem hordanak ilyen praktikus cipőt.", who: "aldana" },
-    "Németül beszél, lassan és pontosan. A nyomozó ugyanígy: ez most mindkettőjüknek kapóra jön.",
   ],
   hotspots: [
+    ...square,
     {
       id: "ch05.aldana",
       set: "villa",
@@ -359,8 +616,23 @@ export const ch05: Chapter = {
       steps: [
         {
           if: flag("ch05_truth"),
-          then: [{ goto: "leave" }],
-          else: ["A kapu nyitva. De a könyvtárban és a bárpultnál még maradtak megválaszolatlan kérdések."],
+          then: [
+            leaveHouse("evening"),
+            {
+              if: flag("ch05_out"),
+              then: [],
+              else: ["Odakint közben esett egy keveset, aztán meggyújtották a lámpákat.", { flag: "ch05_out" }],
+            },
+          ],
+          else: [
+            "A kapu nyitva. De a könyvtárban és a bárpultnál még maradtak megválaszolatlan kérdések.",
+            {
+              choice: [
+                { label: "Kimegyek egy percre a térre.", steps: [leaveHouse("")] },
+                { label: "Még maradok.", steps: [] },
+              ],
+            },
+          ],
         },
       ],
     },
@@ -369,6 +641,9 @@ export const ch05: Chapter = {
     { who: "aldana", set: "villa", at: "aldana_lib", when: { not: flag("ch05_passed") } },
     { who: "aldana", set: "villa", at: "aldana_bar", pose: "lean", when: flag("ch05_passed") },
     { who: "bartender", set: "villa", at: "bartender" },
+    { who: "neighbor", set: "buenos_street", at: "kiosk" },
+    { who: "juror", set: "buenos_street", at: "florist" },
+    { who: "caretaker", set: "buenos_street", at: "taxi" },
   ],
   scripts: {
     aldana_intro: [
@@ -779,7 +1054,7 @@ export const ch05: Chapter = {
       "A kagyló koppan. Az öreg nem mondta, hogy nincs igaza.",
     ],
     leave: [
-      "A kapunál a mixer siet utána: Magyarországról keresik, telefonon.",
+      "A mixer siet utána a kapuból: Magyarországról keresik, telefonon.",
       { sfx: "phone" },
       { say: "Fiam, itthon a társ ül, a vád meg kerek. Mit keres maga még a világ másik felén?", who: "chief" },
       { say: "A könyvet.", who: "detective" },
@@ -827,12 +1102,60 @@ export const ch05: Chapter = {
       name: "Matsukaze teaház",
       text: "Aldana egy barátnőjének teaháza Sibuja mögött. Ide küldte Mártát – és ezt a címet Keller is megkapta.",
     },
+    ch05_watch: {
+      name: "A figyelő a túloldalon",
+      text: "Az újságárus: júniusban egy magas úr két este Aldana kapuját nézte, gyufával gyújtott rá. A virágárusnő: a hölgy kifelé jövet a csuklójával törölte a szemét.",
+    },
     ch05_letter: {
       name: "Weisz márciusi levele",
       text: "„Ha egyszer egy barátom bekopog hozzád, ne kérdezd, mit hoz. Adj neki széket és egy pohár vizet.” (2006. március, Aldanának)",
     },
   },
   puzzles: {
+    ch05_witness: {
+      kind: "compare",
+      title: "Két tanú a téren",
+      intro: "A védő majd megkérdezi: látta, vagy csak gondolja? Jelöljön meg mindent, amit a tanú nem maga látott.",
+      docs: [
+        {
+          title: "Az újságárus",
+          style: "paper",
+          lines: [
+            { id: "k1", text: "Júniusban, este, a túloldalon állt." },
+            { id: "k2", text: "Magasabb volt nálam egy fejjel." },
+            { id: "k3", text: "Gyufát gyújtott, öngyújtót nem." },
+            { id: "k4", text: "A hölgy férje volt, az biztos." },
+            { id: "k5", text: "Újságot nem vett, a kaput nézte." },
+            { id: "k6", text: "A hölgy észre sem vette." },
+            { id: "k7", text: "Két este is ott állt, zárásig." },
+            { id: "k8", text: "A kabátja alatt biztosan fegyver volt." },
+          ],
+        },
+        {
+          title: "A virágárusnő",
+          style: "paper",
+          lines: [
+            { id: "v1", text: "Hetekig ült a padon, ölében a táskával." },
+            { id: "v2", text: "A táskában pénz volt, azért szorította." },
+            { id: "v3", text: "A zsalus ház ablakait figyelte." },
+            { id: "v4", text: "Egy délután bement a kapun." },
+            { id: "v5", text: "Kifelé a csuklójával törölte a szemét." },
+            { id: "v6", text: "A szerelme halt meg, attól sírt." },
+            { id: "v7", text: "Vett egy fehér szegfűt." },
+            { id: "v8", text: "A kapus szerint rég elutazott." },
+          ],
+        },
+      ],
+      wrong: ["k4", "k6", "k8", "v2", "v6", "v8"],
+      fail: "„Fiam, a tanú arról beszélhet, amit maga látott. A többit hagyja meg az ügyésznek.”",
+      hints: [
+        "„Kétféle mondat van egy vallomásban, fiam: amit a tanú látott, és amit hozzágondolt.”",
+        "„Senki nem lát a táskába, a kabát alá, se a más fejébe. És amit a kapus mondott, azt a kapus mondja.”",
+        "„Húzza ki a férjet, a fegyvert, a pénzt, a szerelmet, a kapus hírét, és hogy a nő nem vette észre.”",
+      ],
+      solution:
+        "Férj, fegyver, pénz, szerelem: találgatás. Hogy a nő nem vette észre, azt senki sem láthatta. A kapus híre másodkézből való. Marad: egy magas úr két este a kaput nézte, és a nő a szemét törölte.",
+    },
     ch05_route: {
       kind: "order",
       title: "A hölgy és az árnyéka",
@@ -990,7 +1313,7 @@ export const ch05: Chapter = {
     },
   },
   objectives: [
-    { text: "Beszéljen Señor Aldanával a könyvtárban.", done: flag("ch05_met") },
+    { text: "Beszéljen Señor Aldanával. A háza a tér bal oldalán áll.", done: flag("ch05_met") },
     {
       text: "Olvasson utána: a térkép a kandalló fölött és a nyitott kötet a pulpituson.",
       when: flag("ch05_met"),
@@ -1015,6 +1338,12 @@ export const ch05: Chapter = {
       when: { all: [armed, flag("ch05_keller")] },
       done: flag("ch05_truth"),
     },
-    { text: "Induljon tovább a vaskapun.", when: flag("ch05_truth"), done: flag("ch05_done") },
+    { text: "Kérdezze meg a téren az újságárust és a virágárusnőt.", when: flag("ch05_truth"), done: heard },
+    { text: "Vesse össze a két vallomást a padon, a nagy fa alatt.", when: heard, done: weighed },
+    {
+      text: "Induljon tovább: a taxi a téren vár.",
+      when: { all: [flag("ch05_truth"), weighed] },
+      done: flag("ch05_done"),
+    },
   ],
 };

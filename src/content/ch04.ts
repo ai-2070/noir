@@ -1,7 +1,12 @@
 /**
- * ch04 — Cairo, Hotel Windsor, June 2006.
+ * ch04 — Cairo, Alfi Bey Street and the Hotel Windsor, June 2006.
  *
- * Threads, in any order after the first word with the receptionist: the guest
+ * The chapter opens in the street (set cairo_street); the hotel is through its
+ * door. Out of doors, optional: a shoe shiner, a kiosk telephone and a
+ * bookseller show how the tall man, told only the city, found the Windsor
+ * (connect puzzle ch04_seventh at the coffee house).
+ *
+ * Indoor threads, in any order after the first word with the receptionist: the guest
  * and key books (compare), the old porter's memory (order), the barman's torn
  * cover sheet (assemble). Then the receptionist is confronted (present), the
  * fax is printed again, its time is verified against an independent clock
@@ -30,20 +35,160 @@ export const ch04: Chapter = {
   id: "ch04",
   title: "Kairó — Hotel Windsor",
   dateline: "2006 júniusa",
-  set: "hotel",
+  set: "cairo_street",
   player: "detective",
 
   intro: [
     "2006 júniusa.",
     "A nyár eleji hőség ólmos.",
-    "A taxi az Opera téri dudaszóból az Alfi Bej utcába kanyarodik, és megáll egy porszínű ház előtt. Fölötte: Hotel Windsor.",
-    "A ház valaha egy királyi fürdő része volt, aztán brit tisztek klubja. A bútorok, úgy tetszik, azóta sem mozdultak.",
-    "Odabent mahagónipult, kulcstábla, zsinóros telefonközpont. A ventilátor úgy forog, mint aki nem hisz a saját munkájában.",
+    { view: "arrival" },
+    "Por, dudaszó, parabolaantennák a tetőkön. A sárga párában minaretek állnak, fölöttük a Citadella mecsetjének kupolája.",
+    "A fekete-fehér taxi az Alfi Bej utca sarkán teszi le: innen beljebb autó nem járhat.",
+    "Néhány lépés gyalog, és ott a porszínű ház: üvegezett vas előtető, zöld rácsos kapu. Fölötte: Hotel Windsor.",
     "Márta hat héttel korábban járt itt. Osman annyit mondott: a portán üzenet várta Pécsről.",
     "A magas úrnak Osman csak a várost mondta meg, a szállót nem. A kérdés az, hogy ennyi elég volt-e neki.",
+    { view: null },
   ],
 
   hotspots: [
+    // ------------------------------------------------------------- the street
+    {
+      id: "ch04.door",
+      set: "cairo_street",
+      at: "hotel_door",
+      label: "A Hotel Windsor kapuja",
+      steps: [
+        { move: { set: "hotel", variant: "", spawn: "default" } },
+        {
+          if: { flag: "ch04_inside" },
+          then: [],
+          else: [
+            "A ház valaha egy királyi fürdő része volt, aztán brit tisztek klubja. A bútorok, úgy tetszik, azóta sem mozdultak.",
+            "Odabent mahagónipult, kulcstábla, zsinóros telefonközpont. A ventilátor úgy forog, mint aki nem hisz a saját munkájában.",
+            { flag: "ch04_inside" },
+          ],
+        },
+      ],
+    },
+    {
+      id: "ch04.shine",
+      set: "cairo_street",
+      at: "shine",
+      label: "A cipőtisztító",
+      steps: [{ if: { flag: "ch04_shinemet" }, then: [{ goto: "shine_talk" }], else: [{ goto: "shine_first" }] }],
+    },
+    {
+      id: "ch04.kiosk",
+      set: "cairo_street",
+      at: "kiosk",
+      label: "A bódés és a telefonja",
+      steps: [{ if: { flag: "ch04_kioskmet" }, then: [{ goto: "kiosk_talk" }], else: [{ goto: "kiosk_first" }] }],
+    },
+    {
+      id: "ch04.books",
+      set: "cairo_street",
+      at: "books",
+      label: "A könyvárus",
+      steps: [{ if: { flag: "ch04_bookmet" }, then: [{ goto: "book_talk" }], else: [{ goto: "book_first" }] }],
+    },
+    {
+      id: "ch04.think",
+      set: "cairo_street",
+      at: "cafe",
+      label: "Egy asztal a kávéháznál",
+      steps: [
+        {
+          if: { solved: "ch04_seventh" },
+          then: ["A tea kihűlt. Hat áthúzott név és egy bekarikázott: a magas úr módszeres, nem mindentudó."],
+          else: [
+            {
+              if: { all: [{ ev: "ch04_shine" }, { ev: "ch04_calls" }, { ev: "ch04_list" }, { ev: "ch04_phrase" }] },
+              then: [
+                "A nyomozó leül, és maga elé teríti, amit az utcán hallott. A pincér kérdés nélkül teát hoz, mentával.",
+                { puzzle: "ch04_seventh" },
+                { ev: "ch04_how" },
+                "Senki nem árulta el. Osman igazat mondott, és ez nem ért semmit: egy útikönyvnek és egy telefonnak a város is elég.",
+                "Telefon Buenos Airesben is van.",
+              ],
+              else: [
+                "Egy üres asztal, rajta félbehagyott ostábla. A szomszédban két öreg nem néz föl a teájából.",
+                "Itt jól lehetne gondolkodni. Előbb legyen min: az utcán még nem hallott eleget.",
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "ch04.plate",
+      set: "cairo_street",
+      at: "plate",
+      label: "A kapu felirata",
+      steps: [
+        "Fent világos tábla arab betűkkel, alatta zöld alapon arany felirat: WINDSOR HOTEL.",
+        "Ezt a két sort kereste vasárnap késő este egy asszony, egy bőrönddel meg egy táskával.",
+      ],
+    },
+    {
+      id: "ch04.pile",
+      set: "cairo_street",
+      at: "pile",
+      label: "A könyvek az asztalon",
+      steps: [
+        "Arab regények, angol nyelvkönyvek, sárga keretes magazinok. Legfelül egy rongyos francia Verne.",
+        "Az árus tíz fontot kér érte, és maga sem hiszi, hogy megkapja.",
+        "A nyomozó mindegyiknek megnézi a gerincét. Hetek óta nem tud úgy elmenni egy könyvesasztal mellett, hogy ne nézze.",
+      ],
+    },
+    {
+      id: "ch04.cart",
+      set: "cairo_street",
+      at: "cart",
+      label: "A dinnyés kordé",
+      steps: [
+        "Egy szamár, mögötte egy kordényi görögdinnye. A tetején egy felvágva, hogy lássa mindenki, milyen piros.",
+        { say: "Dinnye! Piros, mint a hajnal! Megvágom, uram, megmutatom!", who: "pensioner", name: "A dinnyeárus" },
+        "A szamár a sarkon túli forgalmat nézi, a gazdája a nyomozót. Egyik sincs meglepve.",
+      ],
+    },
+    {
+      id: "ch04.juice",
+      set: "cairo_street",
+      at: "juice",
+      label: "A cukornádprés",
+      steps: [
+        "A prés nyikorog, a nádból zöldes lé csorog egy vastag falú pohárba. Egy font a pohár.",
+        {
+          if: { flag: "ch04_a2" },
+          then: [
+            "A csapvíztől a főnök eltiltotta. A cukornád leve nem csapvíz. A nyomozó ezt jogi álláspontként fenntartja.",
+          ],
+          else: ["Hideg, édes, és pontosan addig tart, amíg az árus visszaveszi a poharat."],
+        },
+      ],
+    },
+    {
+      id: "ch04.taxi",
+      set: "cairo_street",
+      at: "taxi",
+      label: "A fekete-fehér taxik",
+      steps: [
+        {
+          if: { all: [{ flag: "ch04_a2" }, { ev: "fax" }, { ev: "ch04_aldana" }] },
+          then: [{ goto: "leave_taxi" }],
+          else: [
+            "Fekete karosszéria, fehér sárvédők, tetőcsomagtartó. A sofőr nyitott ajtónál szunyókál.",
+            {
+              say: "Repülőtér, mister? Piramisok? Nagyon olcsó. Holnap még olcsóbb.",
+              who: "teaboy",
+              name: "A taxisofőr",
+            },
+            "Kedden hajnalban Márta egy ilyenbe ült be. Hogy onnan hová, az még odabent van valahol.",
+          ],
+        },
+      ],
+    },
+
     // --------------------------------------------------------------- reception
     {
       id: "ch04.reception",
@@ -268,13 +413,7 @@ export const ch04: Chapter = {
         {
           if: { all: [{ flag: "ch04_a2" }, { ev: "fax" }, { ev: "ch04_aldana" }] },
           then: [{ goto: "leave" }],
-          else: [
-            {
-              if: { flag: "ch04_a2" },
-              then: ["Még nem mehet. A 21-es szobában Márta hagyhatott valamit, ami megmondja, merre ment."],
-              else: ["Még nem mehet. A portán várt üzenetet látnia kell, mégpedig a saját szemével."],
-            },
-          ],
+          else: [{ move: { set: "cairo_street", variant: "", spawn: "door" } }],
         },
       ],
     },
@@ -357,6 +496,9 @@ export const ch04: Chapter = {
     { who: "receptionist", set: "hotel", at: "reception", pose: "stand" },
     { who: "oldclerk", set: "hotel", at: "porter", pose: "sit" },
     { who: "bartender", set: "hotel", at: "bar", pose: "stand" },
+    { who: "caretaker", set: "cairo_street", at: "shine", pose: "sit" },
+    { who: "binder", set: "cairo_street", at: "kiosk", pose: "stand" },
+    { who: "neighbor", set: "cairo_street", at: "books", pose: "stand" },
   ],
 
   scripts: {
@@ -397,6 +539,22 @@ export const ch04: Chapter = {
                 label: "A magas úrról",
                 once: true,
                 steps: [{ goto: "hany_keller" }],
+              },
+              {
+                label: "A szerda délelőtti telefonról",
+                if: { ev: "ch04_calls" },
+                once: true,
+                steps: [
+                  {
+                    say: "Telefon? Igen. Egy úr a magyar hölgyet kérte. Mondtam, kedden elutazott.",
+                    who: "receptionist",
+                  },
+                  {
+                    say: "Azt kérdezte, hová. A reptérre, mondtam, és azt hittem, ezzel vége. Délben itt állt a pultnál.",
+                    who: "receptionist",
+                  },
+                  { goto: "hany_talk" },
+                ],
               },
               {
                 label: "A szobáról",
@@ -790,13 +948,245 @@ export const ch04: Chapter = {
               { end: true },
             ],
           },
+          { label: "Ki az utcára", steps: [{ move: { set: "cairo_street", variant: "", spawn: "door" } }] },
           { label: "Még körülnéz", steps: [] },
+        ],
+      },
+    ],
+    leave_taxi: [
+      "A kulcs már a pulton. Argentína. Egy név, egy körzetszám, és Márta, aki spanyolul tanul köszönni.",
+      "A magas úr nem látta a tömböt. Most először talán nem a nyomozó kullog mögötte.",
+      {
+        choice: [
+          {
+            label: "Indulás Buenos Airesbe",
+            steps: [
+              "Abu Sami a kapuból kiabál utána, sámli nélkül, ami ritka látvány.",
+              { say: "Effendi. Ha megtalálja a hölgyet, mondja meg neki: a liftet megjavították.", who: "oldclerk" },
+              { stamp: "KAIRÓ" },
+              { end: true },
+            ],
+          },
+          { label: "Még körülnéz", steps: [] },
+        ],
+      },
+    ],
+
+    // ------------------------------------------------------------ shoe shiner
+    shine_first: [
+      "A kapu mellett, rézszegekkel kivert ládánál ül a cipőtisztító. Előbb a nyomozó cipőjét nézi meg, az arcát csak utána.",
+      {
+        say: "Cipő, bey? Por ellen nincs orvosság. De öt percre elfelejtjük.",
+        who: "caretaker",
+        name: "A cipőtisztító",
+      },
+      { flag: "ch04_shinemet" },
+      { goto: "shine_talk" },
+    ],
+    shine_talk: [
+      {
+        choice: [
+          {
+            label: "Megtisztíttatja a cipőjét",
+            if: { not: { ev: "ch04_shine" } },
+            steps: [
+              "A nyomozó fölteszi a lábát a ládára. A kefe ütemre jár, és a férfi beszélni kezd, mert némán dolgozni illetlenség.",
+              {
+                say: "Ült itt előbb is európai. Magas, kabátban, pedig már akkor is meleg volt. Szerdán reggel: szerdán fizetem a helypénzt.",
+                who: "caretaker",
+                name: "A cipőtisztító",
+              },
+              {
+                say: "A cipője poros, a sarka kifelé félretaposva. Abban a sarokban sok út volt, bey.",
+                who: "caretaker",
+                name: "A cipőtisztító",
+              },
+              {
+                say: "Rá akart gyújtani. Az első gyufa eltört, a második is, a harmadiknál káromkodott.",
+                who: "caretaker",
+                name: "A cipőtisztító",
+              },
+              {
+                say: "Aztán megkérdezte, hol lehet telefonálni. Nem azt, hogy hol a Windsor. Azt, hogy hol a telefon.",
+                who: "caretaker",
+                name: "A cipőtisztító",
+              },
+              { say: "A bódéhoz küldtem. Annak szürke készüléke van.", who: "caretaker", name: "A cipőtisztító" },
+              "A magas úr itt ült, a Windsor kapujától két lépésre. És nem a Windsort kereste.",
+              { ev: "ch04_shine" },
+              { goto: "shine_talk" },
+            ],
+          },
+          {
+            label: "A magyar hölgyről",
+            once: true,
+            steps: [
+              {
+                say: "Vászoncipőben járt. Abból nem lehet megélni, bey, de az ember megjegyzi, ki nem ad neki munkát.",
+                who: "caretaker",
+                name: "A cipőtisztító",
+              },
+              {
+                say: "Hétfőn délután ott állt a könyvesnél, és sokáig lapozott. Kérdezze azt. Ő a vevőire emlékszik.",
+                who: "caretaker",
+                name: "A cipőtisztító",
+              },
+              { goto: "shine_talk" },
+            ],
+          },
+          { label: "Elég ennyi", steps: [] },
+        ],
+      },
+    ],
+
+    // ------------------------------------------------------------------ kiosk
+    kiosk_first: [
+      "A zöld bódé pultján szürke telefon, mellette érmés konzervdoboz, cigaretta, gyufa, napraforgómag papírtölcsérben.",
+      { say: "Telefon? Helyiben egy font, külföldre drága. Mit óhajt?", who: "binder", name: "A bódés" },
+      { flag: "ch04_kioskmet" },
+      { goto: "kiosk_talk" },
+    ],
+    kiosk_talk: [
+      {
+        choice: [
+          {
+            label: "A magas úr hívásairól",
+            if: { all: [{ ev: "ch04_shine" }, { not: { ev: "ch04_calls" } }] },
+            steps: [
+              {
+                say: "A kabátos? Szerdán, még dél előtt. Kisimított a pulton egy lapot, útikönyvből tépte, és tárcsázni kezdett.",
+                who: "binder",
+                name: "A bódés",
+              },
+              {
+                say: "Hat hívás, egyik rövidebb, mint a másik. Két mondat angolul, köszönöm, letesz. Mindegyik után húzott egyet a papíron.",
+                who: "binder",
+                name: "A bódés",
+              },
+              { say: "A hetedik hosszú volt. A végén azt mondta: „Kedden? És hová?”", who: "binder", name: "A bódés" },
+              {
+                say: "Aztán sokáig nem szólt. Letette, fizetett, és nem tárcsázott többet.",
+                who: "binder",
+                name: "A bódés",
+              },
+              { ev: "ch04_calls" },
+              { goto: "kiosk_talk" },
+            ],
+          },
+          {
+            label: "A kitépett lapról",
+            if: { all: [{ ev: "ch04_calls" }, { not: { ev: "ch04_list" } }] },
+            steps: [
+              "A bódés a gyufásdobozok alól gyűrött lapot húz elő.",
+              {
+                say: "Itt hagyta. A hátára írom, ki tartozik a cigarettáért, azért van még meg.",
+                who: "binder",
+                name: "A bódés",
+              },
+              "Belvárosi szállók, betűrendben, hét név. Hat áthúzva zöld tintával. A hetedik, az utolsó, bekarikázva: Windsor.",
+              { ev: "ch04_list" },
+              { goto: "kiosk_talk" },
+            ],
+          },
+          {
+            label: "Gyufát vesz",
+            once: true,
+            steps: [
+              "Egy doboz, huszonöt piaszter. A nyomozó kivesz egy szálat, és meghúzza: elsőre ég.",
+              {
+                say: "Jó gyufa. Aki ebből kettőt eltör egymás után, az a sajátját hozta.",
+                who: "binder",
+                name: "A bódés",
+              },
+              { goto: "kiosk_talk" },
+            ],
+          },
+          { label: "Elég ennyi", steps: [] },
+        ],
+      },
+    ],
+
+    // ------------------------------------------------------------- bookseller
+    book_first: [
+      "A könyvárus egy pillantással besorolja a nyomozót: nem vevő, de nem is turista.",
+      {
+        say: "Arab, francia, angol. Az apám az Azbakíja kerítésénél árulta őket. Délutánonként itt rakom ki: itt többen állnak meg.",
+        who: "neighbor",
+        name: "A könyvárus",
+      },
+      { flag: "ch04_bookmet" },
+      { goto: "book_talk" },
+    ],
+    book_talk: [
+      {
+        choice: [
+          {
+            label: "A magyar hölgyről",
+            once: true,
+            steps: [
+              "A nyomozó megmutatja Márta fényképét. Az árus a könyveire néz, mintha azok jobban emlékeznének.",
+              {
+                say: "Hétfőn délután. Egy kis spanyol–angol társalgót vett, öreget, kopottat.",
+                who: "neighbor",
+                name: "A könyvárus",
+              },
+              {
+                say: "Mielőtt fizetett, belenézett a gerincébe, és azt mondta: „Ezt rosszul ragasztották.” Mintha a könyvnek fájna.",
+                who: "neighbor",
+                name: "A könyvárus",
+              },
+              {
+                say: "Szóltam, hogy az első ív hiányzik, a köszönések. Azt felelte, nem baj, majd megkérdezi valakitől.",
+                who: "neighbor",
+                name: "A könyvárus",
+              },
+              {
+                if: { ev: "ch04_memo" },
+                then: ["Valakitől: a hajnali taxinál, Abu Samitól. Spanyolul, hogy köszönöm."],
+                else: ["Aki spanyolul akar köszönni, az nem nyaralni készül oda."],
+              },
+              {
+                say: "Szerdán délután jött egy magas úr. Nem köszönt. Húszdollárost tett a könyvekre: mit adott el magának a magyar nő?",
+                who: "neighbor",
+                name: "A könyvárus",
+              },
+              {
+                say: "Azt feleltem, semmit. Igaz is volt: a hölgy vett. Visszavette a pénzét, és ment a következő asztalhoz.",
+                who: "neighbor",
+                name: "A könyvárus",
+              },
+              "Azt kereste, mit ad el Márta. A spanyol társalgóról semmit sem tudott meg, mert rosszul kérdezett.",
+              { ev: "ch04_phrase" },
+              { goto: "book_talk" },
+            ],
+          },
+          { label: "Elég ennyi", steps: [] },
         ],
       },
     ],
   },
 
   evidence: {
+    ch04_shine: {
+      name: "A cipőtisztító vendége",
+      text: "Április 26., szerda reggel: magas, kabátos európai, poros, félretaposott sarkú cipőben. Két gyufát eltört, és nem a Windsort kereste, hanem telefont.",
+    },
+    ch04_calls: {
+      name: "Hét hívás a bódéból",
+      text: "Szerdán dél előtt hat rövid és egy hosszú hívás. A hetedik végén: „Kedden? És hová?” Utána nem tárcsázott többet.",
+    },
+    ch04_list: {
+      name: "A kitépett szállólista",
+      text: "Útikönyv lapja: hét belvárosi szálló betűrendben. Hat áthúzva zöld tintával, a hetedik, a Windsor, bekarikázva.",
+    },
+    ch04_phrase: {
+      name: "A spanyol társalgó",
+      text: "Márta hétfőn kis spanyol társalgót vett, hiányzó első ívvel. A magas úr azt kérdezte az árustól, mit adott el neki a nő. Semmit.",
+    },
+    ch04_how: {
+      name: "Hogyan talált a Windsorra",
+      text: "Osman csak a várost mondta meg. A magas úr betűrendben végighívta a szállókat. Mire belépett a kapun, tudta, hogy Márta már elutazott.",
+    },
     ch04_greenk: {
       name: "K. a vendégkönyvben",
       text: "„04.22. — K. — 19-es.” Zöld tinta, a K szárát ferde vonás keresztezi, mint Osmannál. A 04.25-i és a 04.26-i sor között áll: visszakeltezték.",
@@ -848,6 +1238,36 @@ export const ch04: Chapter = {
   },
 
   puzzles: {
+    ch04_seventh: {
+      kind: "connect",
+      title: "A hetedik hívás",
+      intro:
+        "Mi következik abból, amit az utcán hallott? Minden tényhez azt tegye, ami belőle folyik, ne azt, amit szeretne.",
+      left: [
+        "Szerdán a Windsor kapuja mellett telefont keresett",
+        "Hat rövid hívás, hat áthúzott név, betűrendben",
+        "A hetedik hosszú volt: „Kedden? És hová?”",
+        "Márta társalgót vett; ő csak azt kérdezte, mit adott el",
+      ],
+      right: [
+        "Nem tudta, melyik szállóba ment a nő: Osman igazat mondott",
+        "Sorban végighívta a listát, míg a W-hez ért",
+        "Mire belépett a kapun, tudta, hogy a nő már nincs ott",
+        "Hogy spanyol földre készül, azt itt nem tudhatta meg",
+        "Osman a szálló nevét is elárulta neki",
+        "A nővel még aznap szemtől szemben beszélt",
+      ],
+      pairs: [0, 1, 2, 3],
+      fail: "A nyomozó megkavarja a teát. Valahol olyat kötött össze, ami nem következik, csak jó volna, ha következne.",
+      hints: [
+        "Fiam, kezdje a legegyszerűbbel: aki tudja a címet, nem telefon után kérdezősködik a kapu mellett.",
+        "A hat áthúzott név a módszer, a hetedik hívás az eredmény. A visszakérdezése elárulja, mit felelt neki a porta.",
+        "Kapu: nem tudta a szállót. Hat hívás: végigment a listán. Hetedik: tudta, hogy elment. Társalgó: a spanyolról nem tud.",
+      ],
+      solution:
+        "Csak a várost tudta. Betűrendben hívta a belvárosi szállókat, a hetedik a Windsor volt. Mire belépett, tudta, hogy Márta elment: azért jött, amit hátrahagyott. A spanyol társalgóról pedig nem tud.",
+    },
+
     ch04_register: {
       kind: "compare",
       title: "Vendégkönyv és kulcskönyv",
@@ -1049,6 +1469,7 @@ export const ch04: Chapter = {
   },
 
   objectives: [
+    { text: "Menjen be a Hotel Windsorba.", done: { any: [{ flag: "ch04_inside" }, { flag: "ch04_met" }] } },
     { text: "Beszéljen a recepcióssal a magyar hölgyről.", done: { flag: "ch04_met" } },
     {
       text: "Nézze át a pulton a vendégkönyvet és a kulcskönyvet.",
@@ -1082,6 +1503,26 @@ export const ch04: Chapter = {
     },
     { text: "Ellenőrizze a fax idejét a gép naplójában.", when: { flag: "ch04_printed" }, done: { flag: "ch04_a2" } },
     { text: "Menjen fel a lifttel a 21-es szobába.", when: { flag: "ch04_a2" }, done: { ev: "ch04_aldana" } },
-    { text: "Induljon tovább a szálló bejáratánál.", when: { ev: "ch04_aldana" }, done: { flag: "ch04_done" } },
+    {
+      text: "Az utcán is láthatták a magas urat. Kérdezze meg a cipőtisztítót a kapu mellett.",
+      when: { flag: "ch04_met" },
+      done: { ev: "ch04_shine" },
+    },
+    {
+      text: "Kérdezze meg a bódést a magas úr hívásairól, és arról, mit hagyott ott.",
+      when: { ev: "ch04_shine" },
+      done: { ev: "ch04_list" },
+    },
+    { text: "A könyvárus emlékezhet a magyar hölgyre.", when: { flag: "ch04_met" }, done: { ev: "ch04_phrase" } },
+    {
+      text: "A kávéház egyik asztalánál gondolja végig, hogyan talált a magas úr a Windsorra.",
+      when: { all: [{ ev: "ch04_shine" }, { ev: "ch04_calls" }, { ev: "ch04_list" }, { ev: "ch04_phrase" }] },
+      done: { ev: "ch04_how" },
+    },
+    {
+      text: "Induljon tovább: a szálló bejáratánál vagy a sarki taxival.",
+      when: { ev: "ch04_aldana" },
+      done: { flag: "ch04_done" },
+    },
   ],
 };
