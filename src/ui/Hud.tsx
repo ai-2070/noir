@@ -1,12 +1,15 @@
 /** In-world prompts and markers, notices and the key hints. */
 import { useEffect, useRef, useState } from "react";
+import { Vector3 } from "three";
 import { ANOMALIES } from "../content/canon";
 import { CHAPTERS } from "../content/registry";
-import { activeHotspots } from "../core/conditions";
+import { activeActors, activeHotspots } from "../core/conditions";
 import { useGame } from "../core/game";
+import { clickTargets, type Target } from "../core/select";
 import { isBusy, type Fx } from "../core/store";
 import { rig, worldToScreen } from "../engine/rig";
 import { LAYER, useKeys } from "./keys";
+import { placePrompt } from "./place";
 import { useSettings } from "./settings";
 import { useUi } from "./state";
 import { T } from "./text";
@@ -25,7 +28,80 @@ function snapper() {
   return (v: number) => Math.round(v / px) * px;
 }
 
-/** The key cap over the hotspot in reach, and a faint pixel over the others nearby. */
+const corner = new Vector3();
+const projected = { x: 0, y: 0 };
+
+/** The screen rectangle of an upright box in the world. */
+function screenBox(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): Box {
+  const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+  for (let i = 0; i < 8; i++) {
+    worldToScreen(corner.set(i & 1 ? x1 : x0, i & 2 ? y1 : y0, i & 4 ? z1 : z0), projected);
+    box.left = Math.min(box.left, projected.x);
+    box.right = Math.max(box.right, projected.x);
+    box.top = Math.min(box.top, projected.y);
+    box.bottom = Math.max(box.bottom, projected.y);
+  }
+  return box;
+}
+
+/** What a click target covers on screen: the person from feet to hat, or the thing. */
+function targetBox({ a, b, radius: r, feet }: Target) {
+  return screenBox(
+    Math.min(a[0], b[0]) - r,
+    Math.max(a[0], b[0]) + r,
+    feet ? feet[1] : a[1] - 0.3,
+    b[1] + 0.45,
+    Math.min(a[2], b[2]) - r * 0.4,
+    Math.max(a[2], b[2]) + r * 0.4,
+  );
+}
+
+const person = (x: number, y: number, z: number) => screenBox(x - 0.75, x + 0.75, y, y + 3.5, z - 0.3, z + 0.3);
+
+const rects = (selector: string) => [...document.querySelectorAll(selector)].map((el) => el.getBoundingClientRect());
+
+/**
+ * Move the E prompt off the detective and off what it names, and point it at the
+ * latter. Returns where it went, to be remembered for the next frame.
+ */
+function placeBeside(inner: HTMLElement, id: string, anchor: { x: number; y: number }, previous?: string) {
+  const g = useGame.getState();
+  const def = rig.set;
+  if (!def) return;
+  const actors = activeActors(CHAPTERS[g.chapter], g.set, g);
+  const spots = activeHotspots(CHAPTERS[g.chapter], g.set, g);
+  const [target, ...more] = clickTargets(spots, def.spots, actors).filter((t) => t.id === id);
+  if (!target) return;
+  const snap = snapper();
+  const ui = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui")) || 3;
+  const { x, y, z } = rig.target;
+  const at = placePrompt(
+    {
+      size: { w: inner.offsetWidth, h: inner.offsetHeight },
+      gap: ui * 4,
+      target: targetBox(target),
+      player: person(x, y, z),
+      others: [
+        ...more.map(targetBox),
+        ...actors.flatMap((a) => {
+          const p = def.spots[a.at]?.pos;
+          return p && p.distanceTo(corner.set(target.a[0], p.y, target.a[2])) > 0.5 ? [person(p.x, p.y, p.z)] : [];
+        }),
+      ],
+      cards: rects(".hud-card, .whatnow, .corner-keys, .notices > *"),
+      view: { w: window.innerWidth, h: window.innerHeight },
+    },
+    previous,
+  );
+  inner.classList.add("placed");
+  inner.dataset.side = at.side;
+  inner.style.left = `${snap(at.left) - snap(anchor.x)}px`;
+  inner.style.top = `${snap(at.top) - snap(anchor.y)}px`;
+  inner.style.setProperty("--tail", `${snap(at.tail)}px`);
+  return at.key;
+}
+
+/** The key cap beside the hotspot in reach, and a faint pixel over the others nearby. */
 export function Hotspots() {
   const phase = useGame((s) => s.phase);
   const chapter = useGame((s) => s.chapter);
@@ -39,10 +115,12 @@ export function Hotspots() {
   const used = useGame((s) => s.used);
   // marked: every examinable thing shows, however far
   const marked = useSettings((s) => s.highlight);
+  const stamped = useUi((s) => !!s.stamp);
   const dom = useRef(new Map<string, HTMLDivElement>());
+  const placed = useRef<{ id: string; key?: string }>({ id: "" });
 
   const list =
-    phase === "play" && !quiet
+    phase === "play" && !quiet && !stamped
       ? activeHotspots(CHAPTERS[chapter], set, { flags, evidence, anomalies, solved, used })
       : [];
 
@@ -65,8 +143,11 @@ export function Hotspots() {
         el.style.transform = `translate(${snap(p.x)}px, ${snap(p.y)}px)`;
         el.style.opacity = prompt || marked || d < GLINT * 0.6 ? "1" : "0.55";
         marks.push(around(p.x, p.y));
-        const inner = prompt ? el.firstElementChild : null;
-        if (inner) marks.push(inner.getBoundingClientRect());
+        const inner = prompt ? (el.firstElementChild as HTMLElement | null) : null;
+        if (!inner) continue;
+        const previous = placed.current.id === h.id ? placed.current.key : undefined;
+        placed.current = { id: h.id, key: placeBeside(inner, h.id, p, previous) };
+        marks.push(inner.getBoundingClientRect());
       }
       veil("mark", marks);
       raf = requestAnimationFrame(tick);

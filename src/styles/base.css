@@ -27,6 +27,8 @@ button {
   --px: 2px;
   /* One art pixel the interface is laid out in; follows the window size only. */
   --ui: 4px;
+  /* Eight device pixels: Tiny5 is drawn on an eight-pixel em, so its sizes are multiples of this. */
+  --tiny: 8px;
   /* The text size setting: 1, or larger for reading. Applies to prose, not to headings or keys. */
   --text: 1;
 
@@ -75,7 +77,7 @@ body {
   display: grid;
   place-items: center;
   font-family: var(--font-display), monospace;
-  font-size: 14px;
+  font-size: calc(var(--tiny) * 2);
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--oxblood);
@@ -103,7 +105,7 @@ kbd {
   padding: 0 0.35em;
   margin-right: 0.45em;
   font-family: var(--font-display), monospace;
-  font-size: max(0.66em, 11px);
+  font-size: max(calc(var(--tiny) * 2), round(down, 0.75em, var(--tiny)));
   line-height: 1.55;
   color: var(--ink-1);
   background: var(--paper-dim);
@@ -172,7 +174,7 @@ kbd {
 
 .hud-kicker {
   font-family: var(--font-display), monospace;
-  font-size: max(var(--ui) * 3.5, 11px);
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 3.5), var(--tiny)));
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--red);
@@ -180,14 +182,14 @@ kbd {
 
 .hud-title {
   font-family: var(--font-display), monospace;
-  font-size: max(var(--ui) * 5.5, 15px);
+  font-size: max(calc(var(--tiny) * 2), round(up, calc(var(--ui) * 5.5), var(--tiny)));
   color: var(--brass-lt);
   margin: calc(var(--ui) * 0.5) 0 calc(var(--ui) * 2);
 }
 
 .hud-label {
   font-family: var(--font-display), monospace;
-  font-size: max(var(--ui) * 3.5, 11px);
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 3.5), var(--tiny)));
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--brass);
@@ -279,11 +281,58 @@ kbd {
   translate: -50% 0;
   bottom: calc(var(--ui) * 2.5);
   white-space: nowrap;
+  border-color: var(--brass);
   padding: calc(var(--ui) * 1) calc(var(--ui) * 2.5) calc(var(--ui) * 1) calc(var(--ui) * 2);
   font-size: calc(max(var(--ui) * 6.5, 18px) * var(--text));
   line-height: 1;
   color: var(--paper);
-  animation: bob 1.6s steps(2, jump-none) infinite;
+  animation:
+    appear 0.16s steps(3),
+    bob 1.6s steps(2, jump-none) infinite;
+}
+
+/* the E prompt is put beside what it names (ui/place.ts), with a pointer back to it */
+.prompt-inner.placed {
+  left: 0;
+  top: 0;
+  bottom: auto;
+  translate: none;
+}
+
+.prompt-inner.placed::after {
+  content: "";
+  position: absolute;
+  --tip: calc(var(--ui) * 2);
+  border: var(--tip) solid transparent;
+  filter: drop-shadow(0 var(--px) 0 var(--ink-0));
+}
+
+.prompt-inner[data-side="above"]::after {
+  left: calc(var(--tail) - var(--tip) - var(--px));
+  top: calc(100% + var(--px) * 2);
+  border-top-color: var(--brass-lt);
+  border-bottom-width: 0;
+}
+
+.prompt-inner[data-side="below"]::after {
+  left: calc(var(--tail) - var(--tip) - var(--px));
+  bottom: calc(100% + var(--px) * 2);
+  border-bottom-color: var(--brass-lt);
+  border-top-width: 0;
+}
+
+.prompt-inner[data-side="right"]::after {
+  top: calc(var(--tail) - var(--tip) - var(--px));
+  right: calc(100% + var(--px) * 2);
+  border-right-color: var(--brass-lt);
+  border-left-width: 0;
+}
+
+.prompt-inner[data-side="left"]::after {
+  top: calc(var(--tail) - var(--tip) - var(--px));
+  left: calc(100% + var(--px) * 2);
+  border-left-color: var(--brass-lt);
+  border-right-width: 0;
 }
 
 @keyframes bob {
@@ -348,7 +397,7 @@ kbd {
 
 .banner-label {
   font-family: var(--font-display), monospace;
-  font-size: max(var(--ui) * 4, 12px);
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 4), var(--tiny)));
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--red-lt);
@@ -363,17 +412,40 @@ kbd {
 }
 
 .notices.aside {
+  /* the puzzle panel's own art pixel and top right corner (puzzles.css) */
+  --u: min(var(--px), 100vw / 420, 100vh / 240);
   left: auto;
-  right: calc(var(--ui) * 3);
+  top: calc(50vh - var(--u) * 111);
+  right: calc(50vw - var(--u) * 199);
   translate: none;
-  max-width: calc(var(--ui) * 90);
+  gap: var(--u);
+  max-width: calc(var(--u) * 250);
+  flex-direction: row;
+  align-items: center;
+}
+
+.notices.aside .toast {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: calc(var(--u) * 250);
+  padding: var(--u) calc(var(--u) * 3);
+}
+
+/* only the newest: the rest are in the file already */
+.notices.aside .toast:not(:last-child) {
+  display: none;
+}
+
+.notices.aside .banner {
+  display: none;
 }
 
 .toast {
   padding: calc(var(--ui) * 1.5) calc(var(--ui) * 3.5);
   text-align: center;
   font-family: var(--font-display), monospace;
-  font-size: calc(max(var(--ui) * 4, 13px) * var(--text));
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 4 * var(--text)), var(--tiny)));
   letter-spacing: 0.08em;
   color: var(--paper);
   background: var(--oxblood-dk);
@@ -444,7 +516,7 @@ kbd {
   margin-bottom: calc(var(--ui) * 2);
   padding: calc(var(--ui) * 0.75) calc(var(--ui) * 3);
   font-family: var(--font-display), monospace;
-  font-size: max(var(--ui) * 4.25, 12px);
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 4.25), var(--tiny)));
   letter-spacing: 0.12em;
   color: var(--paper);
   background: var(--oxblood);
@@ -500,6 +572,10 @@ kbd {
 .corner-keys {
   display: flex;
   gap: calc(var(--ui) * 4);
+  padding: calc(var(--ui) * 1.25) calc(var(--ui) * 2.5);
+  color: var(--paper-dim);
+  background: color-mix(in srgb, var(--ink-1) 88%, transparent);
+  box-shadow: 0 0 0 var(--px) var(--ink-0);
   pointer-events: auto;
 }
 
@@ -546,7 +622,10 @@ kbd {
   display: flex;
   align-items: center;
   gap: calc(var(--ui) * 2);
+  padding: calc(var(--ui) * 1) calc(var(--ui) * 2);
   color: var(--red-lt);
+  background: color-mix(in srgb, var(--ink-1) 88%, transparent);
+  box-shadow: 0 0 0 var(--px) var(--ink-0);
 }
 
 /* a struck-out loudspeaker drawn in pixels */
@@ -603,7 +682,7 @@ kbd {
 
 .title-cities {
   font-family: var(--font-display), monospace;
-  font-size: max(var(--ui) * 3.5, 11px);
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 3.5), var(--tiny)));
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--grey-3);
@@ -613,7 +692,7 @@ kbd {
 
 .title-kicker {
   font-family: var(--font-display), monospace;
-  font-size: max(var(--ui) * 4.25, 12px);
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 4.25), var(--tiny)));
   letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--red);
@@ -622,7 +701,7 @@ kbd {
 .title-screen h1 {
   font-family: var(--font-display), monospace;
   font-weight: 400;
-  font-size: calc(var(--ui) * 27);
+  font-size: round(nearest, calc(var(--ui) * 27), var(--tiny));
   /* room for É and Á, or their accents land in the line above */
   line-height: 1.2;
   text-transform: uppercase;
@@ -685,7 +764,7 @@ kbd {
 
 .menu .choice {
   font-family: var(--font-display), monospace;
-  font-size: max(var(--ui) * 5.5, 13px);
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 5.5), var(--tiny)));
   letter-spacing: 0.1em;
   text-transform: uppercase;
   padding-top: calc(var(--ui) * 2);
@@ -737,12 +816,12 @@ kbd {
 .card h2 {
   font-family: var(--font-display), monospace;
   font-weight: 400;
-  font-size: calc(var(--ui) * 17);
+  font-size: round(nearest, calc(var(--ui) * 16.5), var(--tiny));
   line-height: 1.2;
   text-transform: uppercase;
   text-wrap: balance;
   color: var(--paper);
-  text-shadow: calc(var(--ui) * 1.5) calc(var(--ui) * 1.5) 0 var(--oxblood-dk);
+  text-shadow: 0 calc(var(--ui) * 1.5) 0 var(--oxblood-dk);
 }
 
 .card-rule {
@@ -801,7 +880,7 @@ kbd {
 .end-screen h2 {
   font-family: var(--font-display), monospace;
   font-weight: 400;
-  font-size: calc(var(--ui) * 15);
+  font-size: round(nearest, calc(var(--ui) * 15.5), var(--tiny));
   line-height: 1;
   color: var(--paper);
   animation: appear 1.2s steps(8) 0.3s backwards;
@@ -863,7 +942,7 @@ kbd {
 
 .end-christmas {
   font-family: var(--font-display), monospace;
-  font-size: calc(var(--ui) * 9);
+  font-size: round(down, calc(var(--ui) * 9), var(--tiny));
   color: var(--red-lt);
   animation: appear 1s steps(6) 6s backwards;
 }
@@ -879,6 +958,163 @@ kbd {
   animation: none;
 }
 
+/* ---------- exhibits: verdicts and the stopwatch ---------- */
+
+.exhibit {
+  position: absolute;
+  inset: 0 0 calc(var(--ui) * 55);
+  z-index: 17;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.exhibit-card {
+  animation: appear 0.3s steps(4);
+}
+
+.exhibit-walk {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ui) * 10);
+  padding: calc(var(--ui) * 7) calc(var(--ui) * 12);
+}
+
+.exhibit-walk canvas {
+  width: calc(var(--ui) * 49.5);
+  height: calc(var(--ui) * 58.5);
+  image-rendering: pixelated;
+}
+
+.exhibit-digits {
+  font-family: var(--font-display), monospace;
+  font-size: round(nearest, calc(var(--ui) * 22), var(--tiny));
+  line-height: 1.2;
+  color: var(--paper);
+}
+
+.exhibit-note {
+  font-size: calc(max(var(--ui) * 7, 17px) * var(--text));
+  color: var(--paper-soft);
+}
+
+.exhibit-gate {
+  width: min(calc(var(--ui) * 240), calc(100vw - var(--ui) * 20));
+  padding: calc(var(--ui) * 30) calc(var(--ui) * 16) calc(var(--ui) * 8);
+}
+
+.exhibit-gate b,
+.exhibit-verdict small,
+.exhibit-verdict strong {
+  font-family: var(--font-display), monospace;
+  font-weight: 400;
+}
+
+.exhibit-gate b {
+  display: block;
+  font-size: round(nearest, calc(var(--ui) * 10), var(--tiny));
+  line-height: 1.2;
+}
+
+.exhibit-gate span {
+  font-size: calc(max(var(--ui) * 6, 16px) * var(--text));
+  line-height: 1;
+}
+
+.exhibit-line {
+  position: relative;
+  height: calc(var(--ui) * 5);
+  background: var(--ink-3);
+  box-shadow: 0 0 0 var(--px) var(--ink-0);
+}
+
+.exhibit-walked {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--brass-lt);
+}
+
+.exhibit-walked.late {
+  background: var(--red-lt);
+}
+
+.exhibit-shut {
+  position: absolute;
+  bottom: calc(var(--ui) * -3);
+  width: calc(var(--ui) * 2);
+  height: calc(var(--ui) * 13);
+  translate: -50% 0;
+  background: var(--red-lt);
+  box-shadow: 0 0 0 var(--px) var(--ink-0);
+}
+
+.exhibit-shut b,
+.exhibit-shut span {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  color: var(--red-lt);
+}
+
+.exhibit-shut b {
+  bottom: calc(100% + var(--ui) * 7);
+}
+
+.exhibit-shut span {
+  bottom: calc(100% + var(--ui) * 1);
+}
+
+.exhibit-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: calc(var(--ui) * 6);
+  color: var(--paper);
+}
+
+.exhibit-ends .arrived {
+  text-align: right;
+  color: var(--brass-lt);
+}
+
+.exhibit-ends .not-yet {
+  visibility: hidden;
+}
+
+.exhibit-verdict {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--ui) * 2);
+  padding: calc(var(--ui) * 7) calc(var(--ui) * 18) calc(var(--ui) * 8);
+  color: var(--red-lt);
+  background: color-mix(in srgb, var(--ink-0) 92%, transparent);
+  border: calc(var(--ui) * 3) double currentcolor;
+  box-shadow:
+    0 0 0 var(--ui) var(--ink-0),
+    calc(var(--ui) * 3) calc(var(--ui) * 3) 0 var(--ui) rgb(10 8 13 / 0.6);
+  text-transform: uppercase;
+  rotate: -5deg;
+  animation: slam 0.35s cubic-bezier(0.6, 0, 1, 1) 0.15s backwards;
+}
+
+.exhibit-verdict.acquittal {
+  color: var(--brass-lt);
+}
+
+.exhibit-verdict small {
+  font-size: round(nearest, calc(var(--ui) * 7), var(--tiny));
+  letter-spacing: 0.4em;
+  margin-right: -0.4em;
+  color: var(--paper);
+}
+
+.exhibit-verdict strong {
+  font-size: round(nearest, calc(var(--ui) * 30), var(--tiny));
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  margin-right: -0.08em;
+}
+
 /* ---------- the open file ---------- */
 
 .journal-veil {
@@ -888,6 +1124,7 @@ kbd {
   display: grid;
   place-items: center;
   background: rgb(10 8 13 / 0.94);
+  animation: appear 0.18s steps(3);
 }
 
 /* the corner hints are buttons: above the title screen (15), under the curtain and any open card */
@@ -914,7 +1151,7 @@ kbd {
 
 .journal-title {
   font-family: var(--font-display), monospace;
-  font-size: max(var(--ui) * 7, 17px);
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 7), var(--tiny)));
   color: var(--brass-lt);
   margin-bottom: calc(var(--ui) * 2);
 }
@@ -927,7 +1164,7 @@ kbd {
 .tab {
   padding: calc(var(--ui) * 2) calc(var(--ui) * 3.5);
   font-family: var(--font-display), monospace;
-  font-size: max(var(--ui) * 4.5, 12px);
+  font-size: max(calc(var(--tiny) * 2), round(down, calc(var(--ui) * 4.5), var(--tiny)));
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--grey-3);
@@ -945,12 +1182,18 @@ kbd {
   overflow-y: auto;
   padding: calc(var(--ui) * 2) calc(var(--ui) * 7) calc(var(--ui) * 6);
   scrollbar-color: var(--ink-5) var(--ink-2);
+  /* the covers scroll with the text, so an edge only shows while there is more that way */
+  background:
+    linear-gradient(var(--ink-1) 40%, transparent) top / 100% calc(var(--ui) * 14) no-repeat local,
+    linear-gradient(transparent, var(--ink-1) 60%) bottom / 100% calc(var(--ui) * 14) no-repeat local,
+    linear-gradient(var(--ink-5), transparent) top / 100% calc(var(--ui) * 7) no-repeat scroll,
+    linear-gradient(transparent, var(--ink-5)) bottom / 100% calc(var(--ui) * 7) no-repeat scroll;
 }
 
 .journal h3 {
   font-family: var(--font-display), monospace;
   font-weight: 400;
-  font-size: max(var(--ui) * 4.5, 12px);
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 4.5), var(--tiny)));
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--brass);
@@ -1041,7 +1284,7 @@ kbd {
   display: block;
   font-family: var(--font-display), monospace;
   font-weight: 400;
-  font-size: max(var(--ui) * 3.75, 11px);
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 3.75), var(--tiny)));
   letter-spacing: 0.1em;
   color: var(--red);
 }
@@ -1093,7 +1336,7 @@ kbd {
 .stamp strong {
   font-family: var(--font-display), monospace;
   font-weight: 400;
-  font-size: calc(var(--ui) * 11);
+  font-size: round(nearest, calc(var(--ui) * 11), var(--tiny));
   line-height: 1.2;
   letter-spacing: 0.08em;
   white-space: nowrap;
@@ -1152,7 +1395,7 @@ kbd {
 
 .slam-label {
   font-family: var(--font-display), monospace;
-  font-size: max(var(--ui) * 4.5, 12px);
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 4.5), var(--tiny)));
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--grey-1);
@@ -1210,6 +1453,10 @@ kbd {
 
 .help .hud-label {
   margin: calc(var(--ui) * 2) 0 calc(var(--ui) * 1.5);
+}
+
+.help dl + .hud-label {
+  margin-top: calc(var(--ui) * 3.5);
 }
 
 .help dl {
@@ -1479,7 +1726,7 @@ kbd {
 .recap h2 {
   font-family: var(--font-display), monospace;
   font-weight: 400;
-  font-size: calc(var(--ui) * 10);
+  font-size: round(nearest, calc(var(--ui) * 10), var(--tiny));
   line-height: 1.2;
   text-transform: uppercase;
   color: var(--paper);
@@ -1548,7 +1795,10 @@ kbd {
   .end-screen *,
   .end-screen *::after,
   .slam-page,
-  .slam .stamp {
+  .slam .stamp,
+  .exhibit-card,
+  .exhibit-verdict,
+  .journal-veil {
     animation: none;
   }
   .curtain {

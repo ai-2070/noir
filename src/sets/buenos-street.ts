@@ -466,7 +466,7 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
   const busKit = new Kit();
   B.colectivo(busKit, evening);
   const bus = busKit.build();
-  bus.position.set(40, 0, 2.15);
+  bus.position.set(40, 0, 1.9);
   group.add(bus);
 
   const flagMat = toon(WHITE, { map: T.flagTexture(), side: THREE.DoubleSide, emissive: C.blue0 });

@@ -10,7 +10,7 @@ import type { SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
-import { paperTexture } from "../engine/textures";
+import { paperTexture, rugTexture } from "../engine/textures";
 import { extra } from "./court-people";
 import * as CT from "./court-textures";
 import * as P from "./props";
@@ -203,7 +203,7 @@ export const buildStation: SetBuilder = (variant) => {
     // the detective's own desk
     const dx = 3.0;
     const dz = -3.4;
-    k.decal(6.4, 4.4, dx, 0.012, dz + 0.2, toon(C.wood1));
+    k.decal(6.4, 4.4, dx, 0.012, dz + 0.2, tex(rugTexture(6.4, 4.4, "navy")));
     k.prop("officeDesk", dx, 0, dz, 0, { collide: true });
     k.push(dx, 0, dz - 1.65);
     P.swivelChair(k);
@@ -330,6 +330,23 @@ export const buildStation: SetBuilder = (variant) => {
     k.pop();
     k.prop("coatStand", 6.0, 0, -9.35, 0, { collide: true });
 
+    // where the public waits its turn: a table of old magazines and two chairs
+    k.push(6.9, 0, 0.45, 0.06);
+    P.magazineTable(k);
+    k.pop();
+    k.prop("woodChair", 5.4, 0, 0.55, Math.PI / 2 + 0.15, { collide: true });
+    k.prop("woodChair", 8.5, 0, 0.3, -Math.PI / 2 - 0.3, { collide: true });
+    mug(7.4, 0.88, 0.3, C.grey5);
+    // a waste basket that has missed a few
+    k.cyl(0.32, 0.25, 0.65, dx - 2.4, 0, dz + 0.3, toon(C.grey1), 9);
+    for (const [px, pz] of [
+      [0.5, 0.4],
+      [0.3, -0.45],
+      [0.02, 0.0],
+    ])
+      k.sphere(0.09, dx - 2.4 + px, pz ? 0.08 : 0.66, dz + 0.3 + pz, toon(C.grey5));
+    k.collide(dx - 2.4, dz + 0.3, 0.65, 0.65);
+
     // front of house: the low gate to the stairs
     for (const x of [-1.9, 0.4]) {
       k.box(0.18, 1.5, 0.18, x, 0, 2.6, toon(C.wood2));
@@ -390,7 +407,7 @@ export const buildStation: SetBuilder = (variant) => {
     spawns: { default: { x: party ? 0.5 : 2.5, z: party ? -0.2 : -0.4, yaw: Math.PI } },
     cameraBounds: { minX: -4.6, maxX: 4.6, minZ: -6.4, maxZ: -3.4 },
     ambience: "station",
-    fill: { sky: "#6c76a4", ground: "#362830", intensity: 3.8 },
+    fill: { sky: "#7a86b4", ground: "#403038", intensity: 4.4 },
     occluders: [{ pos: new THREE.Vector3(4.5, 10, -10.35), size: new THREE.Vector3(16, 10.8, 0.7) }],
     dust: [{ min: new THREE.Vector3(1.0, 0.5, -9), max: new THREE.Vector3(6, 3.5, -4), count: 26, color: C.blue3 }],
     smoke: [smoke],

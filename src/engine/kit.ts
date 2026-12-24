@@ -49,9 +49,10 @@ export class Kit {
     return this.stack[this.stack.length - 1];
   }
 
-  /** Enter a local frame at (x, y, z), rotated about Y. */
-  push(x: number, y: number, z: number, rotY = 0) {
+  /** Enter a local frame at (x, y, z), rotated about Y and uniformly scaled. */
+  push(x: number, y: number, z: number, rotY = 0, scale = 1) {
     const m = new THREE.Matrix4().makeRotationY(rotY).setPosition(x, y, z);
+    if (scale !== 1) m.scale(new THREE.Vector3(scale, scale, scale));
     this.stack.push(this.top.clone().multiply(m));
     return this;
   }
@@ -102,6 +103,31 @@ export class Kit {
   /** Box whose BOTTOM sits at y (furniture is easier to author that way). */
   box(w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material, opts?: PartOpts) {
     return this.add(new THREE.BoxGeometry(w, h, d), x, y + h / 2, z, mat, opts);
+  }
+
+  /**
+   * A box whose top is another size than its bottom, bottom at y: a car's
+   * glasshouse with a raked screen. `top` is [width, depth, shift along x].
+   */
+  taper(
+    w: number,
+    h: number,
+    d: number,
+    top: [number, number, number?],
+    x: number,
+    y: number,
+    z: number,
+    mat: THREE.Material,
+    opts?: PartOpts,
+  ) {
+    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
+    const pos = g.getAttribute("position") as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      if (pos.getY(i) < 0) continue;
+      pos.setXYZ(i, (pos.getX(i) * top[0]) / w + (top[2] ?? 0), pos.getY(i), (pos.getZ(i) * top[1]) / d);
+    }
+    g.computeVertexNormals();
+    return this.add(g, x, y + h / 2, z, mat, opts);
   }
 
   /** Cylinder whose bottom sits at y. */

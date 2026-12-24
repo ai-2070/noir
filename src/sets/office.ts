@@ -21,6 +21,7 @@ import {
 import {
   adventWreath,
   archiveBoxes,
+  darkroomTable,
   christmas,
   credenza,
   deskPlate,
@@ -231,7 +232,7 @@ export const buildOffice: SetBuilder = (variant) => {
     k.pop();
 
     k.push(7.3, 0, -10.9);
-    P.coatRack(k);
+    P.coatRack(k, true);
     k.pop();
     at("coatrack", "Coat rack", 7.3, 3.6, -10.9);
 
@@ -542,6 +543,42 @@ export const buildOffice: SetBuilder = (variant) => {
     k.push(-20.2, 0, 1.9, Math.PI / 2 - 0.3);
     archiveBoxes(k);
     k.pop();
+
+    // the middle of the room: a table for sorting prints, lit red from its own lamp
+    k.push(-17.3, 0, -2.6);
+    const red = darkroomTable(k);
+    lights.push({
+      kind: "point",
+      pos: k.here(red.x, red.y, red.z),
+      color: "#ff6a4a",
+      intensity: 7,
+      distance: 7,
+      decay: 1.4,
+    });
+    k.pop();
+    k.prop("barStool", -17.9, 0, -0.9, 0.3, { collide: true });
+    // a ribbed rubber mat along the counter
+    k.decal(7.0, 1.1, -17.8, 0.014, -5.95, toon(C.ink2));
+    for (let i = 0; i < 4; i++) k.decal(6.8, 0.07, -17.8, 0.018, -6.3 + i * 0.24, toon(C.ink4));
+    // spoiled paper: the bin and what missed it
+    k.cyl(0.36, 0.28, 0.7, -14.4, 0, -5.7, toon(C.grey2), 9);
+    for (const [x, y, z] of [
+      [-14.4, 0.74, -5.7],
+      [-14.25, 0.72, -5.55],
+      [-13.85, 0.09, -5.35],
+      [-14.9, 0.09, -5.1],
+    ])
+      k.sphere(0.11, x, y, z, toon(C.grey5));
+    k.collide(-14.4, -5.7, 0.72, 0.72);
+    for (const [x, z, a] of [
+      [-18.9, -4.6, 0.4],
+      [-15.6, -0.9, -0.7],
+      [-16.4, -4.9, 1.9],
+    ])
+      k.box(0.7, 0.012, 0.16, x, 0.012, z, toon(C.grey5), { rot: [0, a, 0] });
+    // a crate of old negatives by the front
+    k.prop("crate", -14.0, 0, 1.6, 0.25, { collide: true });
+    k.prop("bookStack", -14.05, 0.98, 1.6, 0.6);
 
     // light-tight curtain pulled aside in the doorway
     for (const z of [-3.75, -1.25]) k.box(0.12, 3.5, 0.55, -12.5, 0.05, z, toon(C.ink1));

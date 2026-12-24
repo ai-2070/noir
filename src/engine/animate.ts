@@ -4,14 +4,20 @@
  *
  * Rotations are radians. About X, negative swings a limb forward. About Z,
  * positive swings a hanging limb toward +x (inward for "L", outward for "R").
+ * The tail (coat, skirt, robe) can also be gathered up and let out front to back.
  */
-import type { CharacterId, Pose } from "../core/types";
-import { JOINTS, type CharacterRig, type Joint } from "./models";
+import * as THREE from "three";
+import type { Pose } from "../core/types";
+import { JOINTS, type CharacterRig, type Joint, type ModelId } from "./models";
 
 type Vec = [number, number, number];
 export type Frame = Record<Joint, Vec> & {
   /** Hips offset from rest, up. */
   lift: number;
+  /** How much of its length the tail hangs: under 1 when it is sat on. */
+  hang: number;
+  /** Front-to-back fullness of the tail: over 1 when the legs stride under it. */
+  swell: number;
 };
 
 export const HIP = 1.45;
@@ -19,7 +25,7 @@ export const HIP = 1.45;
 const SEAT = HIP - 1.15;
 
 export function makeFrame(): Frame {
-  const f = { lift: 0 } as Frame;
+  const f = { lift: 0, hang: 1, swell: 1 } as Frame;
   for (const j of JOINTS) f[j] = [0, 0, 0];
   return f;
 }
@@ -36,31 +42,46 @@ export function applyFrame(c: CharacterRig, f: Frame, k: number) {
   const hips = c.joints.hips;
   const rest = c.rest.hips;
   if (hips && rest) hips.position.y += (rest.y + f.lift - hips.position.y) * k;
+  const tail = c.joints.tail;
+  if (tail) {
+    tail.scale.y += (f.hang - tail.scale.y) * k;
+    tail.scale.z += (f.swell - tail.scale.z) * k;
+  }
 }
 
 /** Overwrite `f` with the still pose. */
 export function basePose(f: Frame, pose: Pose) {
   for (const j of JOINTS) f[j].fill(0);
   f.lift = 0;
+  f.hang = f.swell = 1;
   if (pose === "sit" || pose === "desk") {
-    f.lift = -SEAT;
-    // thighs slope down to the knee so the feet reach the floor from a 1.0 seat
-    f.thighL[0] = f.thighR[0] = -1.15;
-    f.shinL[0] = f.shinR[0] = 1.15;
-    f.tail[0] = -0.5;
-    // hands rest in the lap, or forward on the desk top
+    f.lift = -SEAT - 0.04;
+    // A lap: knees forward and apart, shins down to the floor from a 1.0 seat,
+    // the coat or skirt gathered under him rather than hanging to the ground.
+    f.thighL[0] = f.thighR[0] = -1.28;
+    f.thighL[2] = -0.17;
+    f.thighR[2] = 0.17;
+    f.shinL[0] = f.shinR[0] = 1.24;
+    f.shinL[2] = 0.11;
+    f.shinR[2] = -0.11;
+    f.tail[0] = -0.92;
+    f.hang = 0.52;
+    f.swell = 1.12;
+    f.torso[0] = 0.13;
+    f.head[0] = -0.07;
+    // hands on the knees, or forward on the desk top
     const desk = pose === "desk";
-    f.upperArmL[0] = f.upperArmR[0] = desk ? -0.5 : -0.08;
-    f.foreArmL[0] = f.foreArmR[0] = desk ? -1.05 : -0.72;
-    f.foreArmL[2] = desk ? 0.22 : 0.42;
-    f.foreArmR[2] = desk ? -0.22 : -0.42;
+    f.upperArmL[0] = f.upperArmR[0] = desk ? -0.6 : -0.42;
+    f.foreArmL[0] = f.foreArmR[0] = desk ? -1.0 : -0.72;
+    f.foreArmL[2] = desk ? 0.22 : 0.2;
+    f.foreArmR[2] = desk ? -0.22 : -0.2;
   } else if (pose === "lie") {
     f.upperArmL[2] = -0.5;
     f.upperArmR[2] = 0.9;
     f.thighL[0] = -0.25;
     f.shinL[0] = 0.5;
   } else {
-    f.foreArmL[0] = f.foreArmR[0] = -0.12;
+    f.foreArmL[0] = f.foreArmR[0] = -0.16;
     if (pose === "lean") {
       f.torso[0] = 0.16;
       f.upperArmL[0] = -0.4;
@@ -86,6 +107,49 @@ function toward(f: Frame, j: Joint, x: number, z: number, amount: number) {
 }
 
 type Habit = (f: Frame, t: number, seated: boolean) => void;
+
+/**
+ * Nobody stands to attention: the weight is on one leg, the other knee gives a
+ * little, the toes turn out and one elbow is more bent than the other. Which
+ * side, and how much, is the person's own.
+ */
+function stance(f: Frame, who: ModelId) {
+  let n = 0;
+  for (let i = 0; i < who.length; i++) n = (n * 31 + who.charCodeAt(i)) % 997;
+  const side = n % 2 ? 1 : -1;
+  const much = 0.7 + (n % 7) / 10;
+  f.hips[2] += 0.03 * side * much;
+  f.thighL[2] -= 0.03 * side * much;
+  f.thighR[2] -= 0.03 * side * much;
+  f.torso[2] -= 0.022 * side * much;
+  f.head[2] += 0.035 * side * much;
+  f.thighL[1] -= 0.16;
+  f.thighR[1] += 0.16;
+  const free = side > 0 ? "L" : "R";
+  f[`thigh${free}`][0] -= 0.1 * much;
+  f[`shin${free}`][0] += 0.17 * much;
+  f[`foreArm${free}`][0] -= 0.14 * much;
+}
+
+/** Hands resting in the coat pockets: the elbows kink back, the hands come forward. */
+const pockets: Habit = (f, _, seated) => {
+  if (seated) return;
+  f.upperArmL[0] += 0.16;
+  f.upperArmR[0] += 0.16;
+  f.foreArmL[0] -= 0.42;
+  f.foreArmR[0] -= 0.42;
+  f.foreArmL[2] += 0.14;
+  f.foreArmR[2] -= 0.14;
+};
+
+/** A hand up to the brim to settle the hat. */
+const hatBrim: Habit = (f, t, seated) => {
+  const u = seated ? 0 : pulse(t + 8, 19, 1.9, 0.5);
+  if (!u) return;
+  toward(f, "upperArmR", -1.0, 0.45, u);
+  toward(f, "foreArmR", -1.85, -0.55, u);
+  f.head[0] += 0.14 * u;
+};
 
 /** Shift the weight from foot to foot. */
 const sway =
@@ -162,9 +226,9 @@ const wipes: Habit = (f, t) => {
   f.head[0] += 0.14 * busy;
 };
 
-const HABITS: Partial<Record<CharacterId, Habit[]>> = {
-  detective: [sway(0.025, 0.7), glance(0.18, 0.4)],
-  defender: [sway(0.03, 0.55), glance(0.12, 0.3), handToFace(17, 2.4, 0.08)],
+const HABITS: Partial<Record<ModelId, Habit[]>> = {
+  detective: [pockets, sway(0.03, 0.7), glance(0.3, 0.4), hatBrim],
+  defender: [pockets, sway(0.03, 0.55), glance(0.2, 0.3), handToFace(17, 2.4, 0.08)],
   chief: [handToFace(9, 2.6), sway(0.02, 0.45), glance(0.1, 0.25)],
   barath: [handiwork(6, 0.07), glance(0.3, 0.7)],
   weisz: [sway(0.02, 0.5), glance(0.15, 0.4)],
@@ -226,7 +290,14 @@ const HABITS: Partial<Record<CharacterId, Habit[]>> = {
     sway(0.015, 0.6),
   ],
   oldclerk: [
-    (f, t) => {
+    (f, t, seated) => {
+      // on his low stool, folded forward over his knees
+      if (seated) {
+        f.torso[0] += 0.2;
+        f.head[0] -= 0.1;
+        f.upperArmL[0] -= 0.14;
+        f.upperArmR[0] -= 0.14;
+      }
       // nods off, and catches himself
       const u = t % 10;
       const droop = u < 6 ? Math.min(1, u / 5) : u < 6.3 ? 1 - (u - 6) / 0.3 : 0;
@@ -255,6 +326,18 @@ const HABITS: Partial<Record<CharacterId, Habit[]>> = {
   ],
   liaison: [reads, glance(0.12, 0.5)],
   sato: [reads, glance(0.2, 0.6)],
+  // at his post: gloved hands folded in front of him, a small bow now and then
+  kobanOfficer: [
+    (f, t, seated) => {
+      if (seated) return;
+      f.upperArmL[0] = f.upperArmR[0] = -0.16;
+      f.foreArmL[0] = f.foreArmR[0] = -0.5;
+      f.foreArmL[2] = 0.45;
+      f.foreArmR[2] = -0.45;
+      f.torso[0] += 0.3 * pulse(t, 11, 1.8, 0.7);
+    },
+    glance(0.25, 0.45),
+  ],
   cabbie: [sway(0.035, 0.9), glance(0.5, 0.6)],
   florist: [sway(0.045, 1.1), glance(0.45, 0.7)],
   oldman: [glance(0.25, 0.35)],
@@ -274,7 +357,13 @@ const HABITS: Partial<Record<CharacterId, Habit[]>> = {
 
 /** Layer this person's habits onto a base pose. `calm` 0 silences them (in conversation). */
 const scratch = makeFrame();
-export function idle(f: Frame, who: CharacterId, t: number, seated: boolean, calm = 1) {
+export function idle(f: Frame, who: ModelId, t: number, seated: boolean, calm = 1) {
+  // breathing, and the way they stand, go on through a conversation
+  const breath = Math.sin(t * 1.5);
+  f.upperArmL[2] -= 0.012 * breath;
+  f.upperArmR[2] += 0.012 * breath;
+  f.head[0] += 0.012 * breath;
+  if (!seated) stance(f, who);
   if (calm <= 0) return;
   for (const j of JOINTS) for (let i = 0; i < 3; i++) scratch[j][i] = f[j][i]!;
   for (const habit of HABITS[who] ?? []) habit(scratch, t, seated);
@@ -287,7 +376,7 @@ export function idle(f: Frame, who: CharacterId, t: number, seated: boolean, cal
 
 type Manner = "hand" | "both" | "point" | "still";
 
-const MANNER: Partial<Record<CharacterId, Manner>> = {
+const MANNER: Partial<Record<ModelId, Manner>> = {
   chief: "both",
   cleaner: "both",
   barkeep: "both",
@@ -304,28 +393,28 @@ const MANNER: Partial<Record<CharacterId, Manner>> = {
   weisz: "still",
 };
 
-/** The beat of a spoken line: a lifted hand and a moving head. */
-export function talk(f: Frame, who: CharacterId, t: number, seated: boolean) {
+/** The beat of a spoken line: a hand that comes up for a phrase and drops again, and a moving head. */
+export function talk(f: Frame, who: ModelId, t: number, seated: boolean) {
   const manner = MANNER[who] ?? "hand";
   const beat = Math.sin(t * 5.2) * 0.6 + Math.sin(t * 8.3) * 0.4;
   f.head[0] += Math.sin(t * 6.4) * (manner === "still" ? 0.07 : 0.1);
-  f.head[2] += Math.sin(t * 2.1) * 0.05;
+  f.head[2] += Math.sin(t * 2.1) * 0.06;
+  f.torso[0] += (seated ? 0.03 : 0.05) + Math.sin(t * 2.6) * 0.025;
   if (manner === "still") return;
-  const arm = (side: "L" | "R", phase: number, lift: number) => {
-    const b = Math.sin(t * 5.2 + phase) * 0.28 + Math.sin(t * 2.4 + phase) * 0.12;
+  const phrase = (phase: number) => THREE.MathUtils.smoothstep(Math.sin(t * 1.7 + phase), -0.7, 0.1);
+  const arm = (side: "L" | "R", phase: number, lift: number, u: number) => {
+    const b = Math.sin(t * 5.2 + phase) * 0.3 + Math.sin(t * 2.4 + phase) * 0.14;
     const inward = side === "L" ? 1 : -1;
-    f[`upperArm${side}`][0] = (seated ? -0.3 : -0.2) - lift;
-    f[`upperArm${side}`][2] = -inward * 0.08;
-    f[`foreArm${side}`][0] = -1.25 - b;
-    f[`foreArm${side}`][2] = inward * 0.1;
+    toward(f, `upperArm${side}`, (seated ? -0.45 : -0.28) - lift, -inward * 0.14, u);
+    toward(f, `foreArm${side}`, -1.3 - b, inward * 0.1, u);
   };
   if (manner === "point") {
-    arm("R", 0, 0.55);
-    f.foreArmR[0] = -0.75 - beat * 0.2;
+    arm("R", 0, 0.55, phrase(0));
+    f.foreArmR[0] += (0.55 - beat * 0.2) * phrase(0);
     return;
   }
-  arm("R", 0, 0);
-  if (manner === "both") arm("L", Math.PI * 0.7, 0);
+  arm("R", 0, 0, phrase(0));
+  if (manner === "both") arm("L", Math.PI * 0.7, 0, phrase(Math.PI * 0.4));
 }
 
 // ---------------------------------------------------------------------------
@@ -339,28 +428,32 @@ export const STRIDE = 3.5;
 export function walk(f: Frame, phase: number, k: number, run: number) {
   const s = Math.sin(phase);
   const c = Math.cos(phase);
-  const reach = 0.58 + run * 0.22;
+  const reach = 0.5 + run * 0.24;
   const bendKnee = 0.95 + run * 0.5;
+  const swing = 0.38 + run * 0.34;
   f.thighL[0] = -s * reach * k;
   f.thighR[0] = s * reach * k;
   // the knee folds while its leg swings through, and gives a little on landing
   f.shinL[0] = (Math.max(0, c) * bendKnee + Math.max(0, s) * 0.12) * k;
   f.shinR[0] = (Math.max(0, -c) * bendKnee + Math.max(0, -s) * 0.12) * k;
   // arms swing against the legs, elbows folding as they come forward
-  f.upperArmL[0] = s * (0.45 + run * 0.3) * k;
-  f.upperArmR[0] = -s * (0.45 + run * 0.3) * k;
-  f.foreArmL[0] = -0.12 - (Math.max(0, -s) * 0.45 + run * 0.7) * k;
-  f.foreArmR[0] = -0.12 - (Math.max(0, s) * 0.45 + run * 0.7) * k;
+  f.upperArmL[0] = (s * swing + 0.04) * k;
+  f.upperArmR[0] = (-s * swing + 0.04) * k;
+  f.foreArmL[0] = -0.16 - (0.14 + Math.max(0, -s) * 0.5 + run * 0.7) * k;
+  f.foreArmR[0] = -0.16 - (0.14 + Math.max(0, s) * 0.5 + run * 0.7) * k;
   // shoulders turn against the hips; the head stays on the way ahead
   f.hips[1] = -s * 0.1 * k;
-  f.torso[1] = s * 0.19 * k;
-  f.head[1] = -s * 0.09 * k;
-  f.hips[2] = c * 0.035 * k;
-  f.torso[0] = (0.07 + run * 0.14) * k;
-  f.head[0] = -0.04 * k;
-  f.tail[0] = (0.05 + run * 0.14 + Math.sin(phase * 2) * 0.015) * k;
+  f.torso[1] = s * 0.17 * k;
+  f.head[1] = -s * 0.08 * k;
+  f.hips[2] = c * 0.04 * k;
+  f.torso[2] = -c * 0.02 * k;
+  f.torso[0] = (0.08 + run * 0.14) * k;
+  f.head[0] = -0.05 * k;
+  // the coat trails a little and fills out as the legs stride under it
+  f.tail[0] = (0.05 + run * 0.14 + Math.sin(phase * 2) * 0.02) * k;
+  f.swell = 1 + (Math.abs(s) * 0.2 + run * 0.08) * k;
   // highest as the legs pass, lowest at full stride
-  f.lift = (Math.abs(c) - 0.6) * (0.14 + run * 0.06) * k;
+  f.lift = (Math.abs(c) - 0.6) * (0.13 + run * 0.06) * k;
 }
 
 /**
@@ -370,6 +463,7 @@ export function walk(f: Frame, phase: number, k: number, run: number) {
 export function climb(f: Frame, u: number, moving: number) {
   for (const j of JOINTS) f[j].fill(0);
   f.lift = 0;
+  f.hang = f.swell = 1;
   const step = u * Math.PI;
   const left = Math.max(0, Math.sin(step)) * moving;
   const right = Math.max(0, -Math.sin(step)) * moving;

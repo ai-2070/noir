@@ -2,68 +2,77 @@
  * Primitive-built furniture of the square: the rock fountain and its channel,
  * lanterns, the gate, trees, pigeons and the tin elephant.
  */
+import * as THREE from "three";
 import type { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
 import { rng } from "../engine/textures";
 
-/** A heaved, flaking limestone form, flush with the paving. */
+/** An irregular flake of limestone, lying flat with its thickness upward. */
+function flake(r: () => number, rx: number, rz: number, thick: number) {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 7; i++) {
+    const a = ((i + (r() - 0.5) * 0.5) / 7) * Math.PI * 2;
+    const f = 0.72 + r() * 0.4;
+    const x = Math.cos(a) * rx * f;
+    const y = Math.sin(a) * rz * f;
+    if (i) shape.lineTo(x, y);
+    else shape.moveTo(x, y);
+  }
+  return new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false }).rotateX(-Math.PI / 2);
+}
+
+/**
+ * The two-part fountain: limestone heaved out of the paving like a split crust,
+ * each half a stack of flakes tipped up toward the water welling between them.
+ */
 export function rockFountain(k: Kit) {
   const r = rng(2001);
-  const stone = [C.grey5, C.grey4, C.grey5, C.grey3, C.grey6];
-  for (const [cx, cz, rad, lift, lean] of [
-    [-0.55, -0.1, 1.15, 1.25, 0.22],
-    [0.8, 0.35, 0.85, 0.8, -0.3],
+  // the paving round it is wet and dark
+  k.cyl(1.55, 1.55, 0.012, 0.05, 0, 0.1, toon(C.grey2), 11, { cast: false });
+  k.cyl(1.25, 1.25, 0.012, 0.05, 0.008, 0.1, toon(C.grey1), 9, { cast: false });
+  // the split: dark, with water standing in it
+  k.box(0.55, 0.08, 1.9, 0.12, 0.02, 0.05, toon(C.blue2), { rot: [0, 0.22, 0], cast: false });
+  // bed faces alternate dark and pale so that every layer shows its edge
+  const stone = [C.grey2, C.skin0, C.grey3, C.grey5, C.grey4, C.grey6];
+  for (const [side, rx, rz, height] of [
+    [-1, 0.95, 1.05, 1.15],
+    [1, 0.75, 0.85, 0.78],
   ] as const) {
-    // stacked slabs, each a little smaller and more tilted than the one below
-    const layers = 7;
+    const layers = 6;
     for (let i = 0; i < layers; i++) {
-      const f = 1 - i / (layers + 1.5);
-      const y = (i / layers) * lift;
-      k.cyl(
-        rad * f * 0.9,
-        rad * f,
-        0.17,
-        cx + (r() - 0.5) * 0.18 + lean * y * 0.5,
-        y,
-        cz + (r() - 0.5) * 0.18,
-        toon(stone[(i + Math.floor(r() * 3)) % stone.length]),
-        7,
-        { rot: [(r() - 0.5) * 0.28, r() * 3, lean * 0.6 + (r() - 0.5) * 0.18] },
-      );
+      const t = i / (layers - 1);
+      const w = rx * (1 - t * 0.45);
+      const tilt = 0.12 + t * 0.55;
+      // the high end of every flake stays over the split
+      const x = 0.12 + side * (0.22 + w * Math.cos(tilt));
+      const y = 0.03 + t * height * 0.62 + w * Math.sin(tilt) * 0.45;
+      k.add(flake(r, w, rz * (1 - t * 0.4), 0.11), x, y, 0.05 + (r() - 0.5) * 0.25, toon(stone[i]!), {
+        rot: [(r() - 0.5) * 0.14, (r() - 0.5) * 0.4, -side * tilt],
+      });
     }
-    // flakes standing up off the top
-    for (let i = 0; i < 4; i++) {
+    // loose chips that have come off it
+    for (let i = 0; i < 5; i++) {
       const a = r() * 6.28;
-      k.box(
-        0.5 * rad,
-        0.45 + r() * 0.35,
-        0.1,
-        cx + Math.cos(a) * rad * 0.35 + lean * 0.4,
-        lift * 0.55,
-        cz + Math.sin(a) * rad * 0.35,
+      k.add(
+        flake(r, 0.14 + r() * 0.12, 0.12 + r() * 0.1, 0.07),
+        0.1 + side * (0.6 + r() * 0.8),
+        0.02,
+        0.1 + Math.sin(a) * 1.05,
         toon(r() < 0.5 ? C.grey5 : C.grey4),
-        { rot: [(r() - 0.5) * 0.7, a, (r() - 0.5) * 0.9] },
-      );
-    }
-    // water welling from the split
-    k.sphere(0.16, cx + lean * 0.6, lift * 1.02, cz, toon(C.blue4), { squash: [1.4, 0.45, 1.1] });
-    for (let i = 0; i < 9; i++) {
-      const t = i / 9;
-      k.box(
-        0.08,
-        0.16,
-        0.08,
-        cx + lean * 0.6 + t * rad * 0.75,
-        lift * (1 - t * t) - 0.06,
-        cz + rad * 0.3 * t + 0.1,
-        toon(C.blue3),
-        {
-          cast: false,
-        },
+        { rot: [0, a, 0] },
       );
     }
   }
+  // the spring at the lip and the thread of water running down the front
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8;
+    const y = 0.62 * (1 - t) * (1 - t) + 0.08;
+    k.box(0.14, 0.1, 0.2, 0.12 + (r() - 0.5) * 0.1, y, -0.35 + t * 1.45, toon(i % 3 ? C.blue4 : C.blue5), {
+      cast: false,
+    });
+  }
+  k.sphere(0.17, 0.12, 0.7, -0.38, toon(C.blue4, { emissive: C.blue1 }), { squash: [1.3, 0.55, 1.1] });
   k.collide(0.1, 0.1, 2.9, 2.2);
 }
 

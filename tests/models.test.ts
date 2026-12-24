@@ -9,6 +9,7 @@ import {
   propMeshes,
   PROP_SIZES,
   type Joint,
+  type ModelId,
   type PropId,
 } from "../src/engine/models";
 import { C } from "../src/engine/palette";
@@ -68,8 +69,18 @@ test("every material name is a palette ink", async () => {
   }
 });
 
+/** Bodies that are not people of their own in the cast, and how tall each may stand. */
+const EXTRAS: [ModelId, number, number][] = [
+  ["child", 1.8, 2.3],
+  ["kobanOfficer", 2.8, 3.75],
+];
+
 describe("characters", () => {
-  for (const id of CHARACTER_IDS) {
+  const all: [ModelId, number, number][] = [
+    ...CHARACTER_IDS.map((id): [ModelId, number, number] => [id, 2.8, 3.75]),
+    ...EXTRAS,
+  ];
+  for (const [id, low, high] of all) {
     test(id, () => {
       expect(hasCharacter(id)).toBe(true);
       const { root, joints } = makeCharacter(id);
@@ -97,8 +108,8 @@ describe("characters", () => {
       const box = new THREE.Box3().setFromObject(root);
       expect(box.min.y).toBeGreaterThan(-0.02);
       expect(box.min.y).toBeLessThan(0.03);
-      expect(box.max.y).toBeGreaterThan(2.8);
-      expect(box.max.y).toBeLessThan(3.75);
+      expect(box.max.y).toBeGreaterThan(low);
+      expect(box.max.y).toBeLessThan(high);
       expect(box.max.x - box.min.x).toBeLessThan(1.7);
       expect(box.max.z - box.min.z).toBeLessThan(1.25);
       // eyes, nose and toes are on the +Z side

@@ -106,17 +106,18 @@ export function ironRail(k: Kit, x0: number, x1: number, h = 0.8) {
 
 /** A leaf of a tall wrought-iron gate, hinged at local x = 0, opening along +X. */
 export function gateLeaf(k: Kit, w: number, h: number) {
-  const iron = toon(C.ink4);
+  // painted iron, a step paler than the floor so the bars do not sink into it
+  const iron = toon(C.grey2);
   for (const y of [0.15, h * 0.45, h - 0.35]) k.box(w, 0.08, 0.08, w / 2, y, 0, iron);
-  const n = Math.round(w / 0.32);
+  const n = Math.round(w / 0.26);
   for (let i = 0; i <= n; i++) {
     const x = (w * i) / n;
     const top = h - 0.3 + Math.sin((i / n) * Math.PI) * 0.45;
     k.box(0.07, top, 0.07, x, 0, 0, iron);
-    k.sphere(0.07, x, top + 0.06, 0, toon(C.ink5), { squash: [0.8, 1.6, 0.8] });
+    k.sphere(0.07, x, top + 0.06, 0, toon(C.brass2), { squash: [0.8, 1.6, 0.8] });
   }
-  for (let i = 0; i < 3; i++) {
-    k.add(new THREE.TorusGeometry(0.2, 0.03, 4, 12), w * (0.2 + i * 0.3), h * 0.45 + 0.28, 0, iron);
+  for (let i = 0; i < 2; i++) {
+    k.add(new THREE.TorusGeometry(0.2, 0.03, 4, 12), w * (0.27 + i * 0.46), h * 0.45 + 0.28, 0, iron);
   }
 }
 

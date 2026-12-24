@@ -2,7 +2,7 @@
  * Blender models. tools/blender/*.py writes two GLBs that are inlined into the
  * build:
  *
- *   characters.glb  one root node per CharacterId, named `<id>`, with joint
+ *   characters.glb  one root node per ModelId, named `<id>`, with joint
  *                   empties `<id>__hips`, `<id>__head`, … (see JOINTS) whose
  *                   children are the meshes.
  *   props.glb       one root node per PropId, origin on the floor at the centre
@@ -109,6 +109,12 @@ export const JOINTS = [
 ] as const;
 export type Joint = (typeof JOINTS)[number];
 
+/**
+ * A body in characters.glb. Mostly one per person in the cast; the rest are
+ * looks a person takes on, or passers-by the story never names.
+ */
+export type ModelId = CharacterId | "child" | "kobanOfficer";
+
 export interface CharacterRig {
   root: THREE.Group;
   joints: Partial<Record<Joint, THREE.Object3D>>;
@@ -174,14 +180,14 @@ export function propMeshes(id: PropId) {
   return props.get(id) ?? null;
 }
 
-export function hasCharacter(id: CharacterId) {
+export function hasCharacter(id: ModelId) {
   return !!characters?.getObjectByName(id);
 }
 
 /** A fresh, independently posable copy of a character. */
-export function makeCharacter(id: CharacterId): CharacterRig {
+export function makeCharacter(id: ModelId): CharacterRig {
   const source = characters?.getObjectByName(id);
-  if (!source) return fallbackCharacter(id);
+  if (!source) return fallbackCharacter(id as CharacterId);
   const root = new THREE.Group();
   const body = source.clone(true);
   body.position.set(0, 0, 0);

@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
-import { cached, grainTexture, makeCanvas, rect, rng, toTexture } from "../engine/textures";
+import { cached, grainTexture, makeCanvas, photoTexture, rect, rng, toTexture } from "../engine/textures";
 import { doorSignTexture, parcelLabelTexture, screenTexture } from "./office-textures";
 import { plateTexture, signPlate } from "./signs";
 
@@ -360,4 +360,52 @@ export function snowyWindow(w: number, h: number, center: THREE.Vector3, seed: n
     flakes.offset.set((Math.round(Math.sin(t * 0.5) * 2) || 0) / W, (Math.floor(t * 7) % H) / H);
   };
   return { meshes: [back, front], animate };
+}
+
+/**
+ * The darkroom's middle table: contact sheets, finished prints, the trimmer and
+ * a red-shaded lamp. Returns the lamp's bulb.
+ */
+export function darkroomTable(k: Kit) {
+  const top = 1.3;
+  k.box(3.2, 0.12, 1.7, 0, top - 0.12, 0, toon("#ffffff", { map: grainTexture("mid") }), { worldUV: [1, 1] });
+  for (const x of [-1.45, 1.45]) for (const z of [-0.7, 0.7]) k.box(0.14, top - 0.12, 0.14, x, 0, z, toon(C.wood2));
+  k.box(2.9, 0.08, 1.3, 0, 0.35, 0, toon(C.wood2));
+  for (const [x, color] of [
+    [-0.9, C.brass2],
+    [-0.1, C.grey4],
+    [0.8, C.brass1],
+  ] as const)
+    k.box(0.6, 0.3, 0.8, x, 0.43, 0, toon(color), { rot: [0, x * 0.2, 0] });
+  // prints laid out in a row, a contact sheet and its magnifier
+  for (const [i, subject] of (["street", "car", "clue"] as const).entries())
+    k.add(
+      new THREE.PlaneGeometry(0.52, 0.66),
+      -1.05 + i * 0.62,
+      top + 0.012 + i * 0.002,
+      0.25,
+      flat(photoTexture(subject)),
+      {
+        rot: [-Math.PI / 2, 0, (i - 1) * 0.16],
+        cast: false,
+      },
+    );
+  k.box(0.9, 0.012, 0.6, -0.55, top, -0.42, toon(C.grey6), { rot: [0, 0.1, 0] });
+  for (let i = 0; i < 12; i++)
+    k.box(0.15, 0.008, 0.19, -0.86 + (i % 4) * 0.2, top + 0.014, -0.62 + Math.floor(i / 4) * 0.2, toon(C.ink3), {
+      cast: false,
+    });
+  k.cyl(0.12, 0.14, 0.16, 0.12, top, -0.4, toon(C.ink2), 8);
+  // the trimmer: board, rule and raised blade
+  k.box(0.85, 0.1, 0.85, 0.95, top, 0.12, toon(C.grey3));
+  k.box(0.07, 0.07, 0.95, 1.38, top + 0.1, 0.12, toon(C.grey5));
+  k.box(0.06, 0.06, 0.8, 1.42, top + 0.34, 0.02, toon(C.ink2), { rot: [-0.42, 0, 0] });
+  // the lamp: a red glass shade on a bent arm
+  k.cyl(0.18, 0.22, 0.07, 1.2, top, -0.55, toon(C.ink2), 10);
+  k.box(0.06, 0.7, 0.06, 1.2, top, -0.55, toon(C.ink3));
+  k.box(0.45, 0.05, 0.05, 1.0, top + 0.68, -0.55, toon(C.ink3));
+  k.cyl(0.12, 0.28, 0.24, 0.76, top + 0.5, -0.55, toon(C.red3, { emissive: C.red1 }), 10);
+  k.sphere(0.08, 0.76, top + 0.47, -0.55, glow(C.red5, 2.4), { cast: false });
+  k.collide(0, 0, 3.2, 1.7);
+  return new THREE.Vector3(0.76, top + 0.4, -0.45);
 }

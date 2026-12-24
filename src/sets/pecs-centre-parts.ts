@@ -93,30 +93,49 @@ export function walker(
 export function car(k: Kit, paint: string, opts: { hatch?: boolean; taxi?: boolean; snow?: boolean } = {}) {
   const body = toon(paint);
   const glass = toon(C.blue1);
+  const glint = toon(C.blue3);
   const tyre = toon(C.ink1);
   const chrome = toon(C.grey4);
-  k.box(3.9, 0.6, 1.8, 0, 0.36, 0, body);
-  k.box(3.96, 0.14, 1.86, 0, 0.36, 0, toon(C.ink3));
-  const cabin = opts.hatch ? { x: -0.5, w: 2.4 } : { x: -0.3, w: 1.9 };
-  k.box(cabin.w, 0.62, 1.66, cabin.x, 0.96, 0, glass);
-  for (const x of [cabin.x - cabin.w / 2 + 0.06, cabin.x, cabin.x + cabin.w / 2 - 0.06])
-    k.box(0.12, 0.62, 1.7, x, 0.96, 0, body);
-  k.box(cabin.w + 0.04, 0.14, 1.72, cabin.x, 1.56, 0, body);
-  if (opts.snow) k.box(cabin.w - 0.2, 0.1, 1.5, cabin.x, 1.7, 0, toon(C.grey6));
+  const seam = toon(C.ink3);
+  // the flanks draw in toward the shoulder, so the body is not one slab
+  k.taper(3.9, 0.6, 1.82, [3.74, 1.66], 0, 0.36, 0, body);
+  k.box(3.96, 0.14, 1.86, 0, 0.34, 0, seam);
+  // bonnet and boot lids, with the gaps round them
+  const cabin = opts.hatch
+    ? { x: -0.52, w: 2.62, top: 1.9, shift: -0.1 }
+    : { x: -0.28, w: 2.34, top: 1.46, shift: -0.1 };
+  const nose = cabin.x + cabin.w / 2;
+  const tail = cabin.x - cabin.w / 2;
+  k.box(1.82 - nose - 0.12, 0.05, 1.42, (nose + 1.82) / 2 + 0.02, 0.96, 0, body);
+  if (tail + 1.82 > 0.4) k.box(tail + 1.82 - 0.1, 0.05, 1.42, (tail - 1.82) / 2, 0.96, 0, body);
+  // the glasshouse narrows to the roof: raked screen, raked rear window
+  k.taper(cabin.w, 0.62, 1.64, [cabin.top, 1.4, cabin.shift], cabin.x, 0.96, 0, glass);
+  k.box(0.05, 0.6, 0.4, cabin.x + cabin.w / 2 - 0.2, 0.97, -0.3, glint, {
+    rot: [0, 0, Math.atan2((cabin.w - cabin.top) / 2 - cabin.shift, 0.62)],
+    cast: false,
+  });
+  for (const z of [-0.76, 0.76]) k.box(0.11, 0.64, 0.1, cabin.x - 0.1, 0.95, z, body, { rot: [z * 0.19, 0, 0] });
+  const roof = cabin.x + cabin.shift;
+  k.taper(cabin.top + 0.06, 0.13, 1.46, [cabin.top - 0.12, 1.28], roof, 1.57, 0, body);
+  if (opts.snow) k.box(cabin.top - 0.24, 0.1, 1.14, roof, 1.7, 0, toon(C.grey6));
   for (const x of [-1.3, 1.3]) {
     for (const z of [-0.86, 0.86]) {
-      k.cyl(0.36, 0.36, 0.22, x, 0.36 - 0.11, z, tyre, 10, { rot: [Math.PI / 2, 0, 0] });
-      k.cyl(0.16, 0.16, 0.24, x, 0.36 - 0.12, z, chrome, 8, { rot: [Math.PI / 2, 0, 0] });
+      // a dark arch over each wheel
+      k.box(0.92, 0.3, 0.06, x, 0.4, z * 1.05, seam, { cast: false });
+      k.cyl(0.36, 0.36, 0.22, x, 0.36 - 0.11, z * 1.02, tyre, 10, { rot: [Math.PI / 2, 0, 0] });
+      k.cyl(0.16, 0.16, 0.24, x, 0.36 - 0.12, z * 1.02, chrome, 8, { rot: [Math.PI / 2, 0, 0] });
     }
   }
+  for (const z of [-0.88, 0.88]) k.box(0.16, 0.14, 0.2, nose - 0.14, 1.0, z, body);
   for (const z of [-0.58, 0.58]) {
-    k.box(0.06, 0.16, 0.36, 1.96, 0.66, z, toon(C.light));
-    k.box(0.06, 0.16, 0.36, -1.96, 0.66, z, toon(C.red3));
+    k.box(0.06, 0.16, 0.36, 1.94, 0.66, z, toon(C.light));
+    k.box(0.06, 0.16, 0.36, -1.94, 0.66, z, toon(C.red3));
   }
-  k.box(0.08, 0.16, 0.6, 1.97, 0.46, 0, toon(C.grey5));
+  k.box(0.08, 0.16, 0.6, 1.95, 0.66, 0, toon(C.ink2));
+  for (const x of [-1.98, 1.98]) k.box(0.14, 0.14, 1.8, x, 0.42, 0, chrome);
   if (opts.taxi) {
-    k.box(0.7, 0.24, 0.4, cabin.x, 1.7, 0, glow(C.brass3, 1.2));
-    k.box(3.9, 0.08, 1.84, 0, 0.72, 0, toon(C.brass2));
+    k.box(0.7, 0.24, 0.4, roof, 1.7, 0, glow(C.brass3, 1.2));
+    k.box(3.86, 0.08, 1.8, 0, 0.72, 0, toon(C.brass2));
   }
 }
 
@@ -292,9 +311,12 @@ export function mecsek(
  * plinth's top.
  */
 export function horseman(k: Kit, snow: boolean) {
-  const horse = toon(C.green2);
-  const man = toon(C.green4);
-  const dk = toon(C.green1);
+  // all one bronze in the square; here the horse keeps its dark patina and the
+  // rider is rubbed pale, with a black saddle cloth between, or they read as one lump
+  const horse = toon(C.green1, { emissive: C.green0 });
+  const man = toon(C.green5, { emissive: C.green1 });
+  const armour = toon(C.blue4, { emissive: C.green1 });
+  const dk = toon(C.ink3);
   const S = 1.3;
   /** A limb from one point to another, in the horse's side view. */
   const limb = (x0: number, y0: number, x1: number, y1: number, z: number, t: number, m: THREE.Material) => {
@@ -337,9 +359,9 @@ export function horseman(k: Kit, snow: boolean) {
     limb(-0.24, 2.22, -0.64, 2.3, z * 0.4, 0.1, man);
   }
   k.box(0.46, 0.95, 0.56, 0.18, 1.86 * S, 0, man);
-  k.box(0.56, 0.22, 0.76, 0.17, 2.5 * S, 0, man);
+  k.box(0.56, 0.22, 0.76, 0.17, 2.5 * S, 0, armour);
   k.sphere(0.28, 0.12, 3.0 * S, 0, man);
-  k.cyl(0.04, 0.33, 0.34, 0.12, 3.09 * S, 0, dk, 8);
+  k.cyl(0.04, 0.33, 0.34, 0.12, 3.09 * S, 0, armour, 8);
   k.box(0.16, 1.2, 0.72, 0.62, 1.66 * S, 0, dk, { rot: [0, 0, 0.42] });
   // the reins
   limb(-0.64, 2.3, -1.6, 2.0, 0.22, 0.03, man);

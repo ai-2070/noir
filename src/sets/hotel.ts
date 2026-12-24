@@ -268,6 +268,9 @@ function lobby(): SetDef {
   k.light({ kind: "point", pos: [-1.0, 4.2, -2.6], color: "#ffc88a", intensity: 11, distance: 10, decay: 1.6 });
   // evening coming in from the street door, cool against the lamps
   k.light({ kind: "point", pos: [1.1, 2.6, 2.8], color: "#8ab4ff", intensity: 5, distance: 7, decay: 1.4 });
+  // and the same blue through the front windows, to either side of the runner
+  k.light({ kind: "point", pos: [-5.0, 4.4, 1.8], color: "#9fbcff", intensity: 8, distance: 9, decay: 1.3 });
+  k.light({ kind: "point", pos: [6.0, 4.4, 1.6], color: "#d8c0a0", intensity: 8, distance: 9, decay: 1.3 });
 
   // high against the back wall: over open floor the blades read as something lying on it
   const ceiling = fans([
@@ -287,7 +290,7 @@ function lobby(): SetDef {
     spawns: { default: { x: 1.1, z: -0.3, yaw: Math.PI }, lift: { x: 9.4, z: -6.2, yaw: 0 } },
     cameraBounds: { minX: -6.5, maxX: 6.5, minZ: -5.4, maxZ: -3.4 },
     ambience: "cairo",
-    fill: { sky: "#6a5670", ground: "#3a2418", intensity: 2.8 },
+    fill: { sky: "#8274a0", ground: "#4a3024", intensity: 3.9 },
     dust: [
       { min: new THREE.Vector3(3.5, 0.4, -9), max: new THREE.Vector3(9, 3.8, -3), count: 46, color: C.brass3 },
       { min: new THREE.Vector3(-13, 0.6, -8), max: new THREE.Vector3(-7, 3, -3), count: 14, color: C.wood7 },

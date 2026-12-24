@@ -107,11 +107,15 @@ function waiting(k: Kit, held: Held[], look: (typeof LOOKS)[number], x: number, 
 /** A boxy Tokyo saloon. `dir` is +1 nose toward +x, -1 toward -x. */
 function car(k: Kit, x: number, z: number, dir: 1 | -1, body: string, roof: string, taxi = false) {
   k.push(x, 0, z, dir === 1 ? 0 : Math.PI);
-  k.box(4.0, 0.62, 1.8, 0, 0.36, 0, toon(body));
-  k.box(4.02, 0.1, 1.82, 0, 0.5, 0, toon(C.grey5));
-  k.box(2.1, 0.62, 1.68, -0.25, 0.98, 0, toon(C.ink3));
-  k.box(2.0, 0.12, 1.72, -0.25, 1.6, 0, toon(roof));
-  for (const px of [-1.3, -0.3, 0.8]) k.box(0.1, 0.62, 1.72, px, 0.98, 0, toon(body), { cast: false });
+  k.taper(4.0, 0.62, 1.82, [3.82, 1.66], 0, 0.36, 0, toon(body));
+  k.box(4.02, 0.1, 1.86, 0, 0.5, 0, toon(C.grey5));
+  k.taper(2.45, 0.62, 1.66, [1.76, 1.42, -0.06], -0.25, 0.98, 0, toon(C.ink3));
+  k.taper(1.86, 0.12, 1.48, [1.68, 1.3], -0.31, 1.6, 0, toon(roof));
+  for (const pz of [-0.76, 0.76])
+    k.box(0.11, 0.64, 0.1, -0.35, 0.97, pz, toon(body), { rot: [pz * 0.19, 0, 0], cast: false });
+  // the streets are wet: a line of sky on the screen and along the bonnet
+  k.box(0.05, 0.58, 0.34, 0.74, 0.99, 0.28, toon(C.blue3), { rot: [0, 0, 0.5], cast: false });
+  k.box(0.9, 0.04, 0.09, 1.45, 0.98, 0, toon(C.blue4), { cast: false });
   for (const wx of [-1.35, 1.35])
     for (const wz of [-0.86, 0.86]) {
       k.cyl(0.36, 0.36, 0.24, wx, 0.36 - 0.12, wz, toon(C.ink1), 10, { rot: [Math.PI / 2, 0, 0] });
@@ -160,43 +164,60 @@ function tree(k: Kit, x: number, z: number, seed: number) {
 
 /**
  * The bronze Akita on its granite block, sitting in profile to the camera:
- * from above it is the long muzzle, the pointed ears (one of them flopped, as
- * his was) and the tail curled over the back that say dog.
+ * haunch on the stone, back climbing to the chest, forelegs straight and
+ * planted. From above it is the long muzzle, the pointed ears (one of them
+ * flopped, as his was) and the curled tail that say dog.
  */
 function hachiko(k: Kit) {
   const stone = toon(C.grey3);
-  const bronze = toon(C.green2, { emissive: C.green0 });
-  const shine = toon(C.green4, { emissive: C.green0 });
+  // warm bronze, so that he does not melt into the blue of the wet paving
+  const bronze = toon(C.brass0, { emissive: C.wood1 });
+  const shine = toon(C.brass2, { emissive: C.wood1 });
   k.box(1.9, 0.18, 1.5, 0, 0, 0, toon(C.grey2));
   k.box(1.4, 1.05, 1.05, 0, 0.18, 0, stone);
   k.box(1.55, 0.14, 1.2, 0, 1.23, 0, toon(C.grey4));
   k.panel(0.8, 0.42, 0, 0.78, 0.54, toon(C.brass0));
   // the dog is what everyone looks for, so he is cast a good deal larger than life
   const y = 1.37;
-  const g = 1.5;
+  const g = 1.55;
   const ball = (r: number, x: number, dy: number, z: number, m: THREE.Material, squash?: [number, number, number]) =>
     k.sphere(r * g, x * g, y + dy * g, z * g, m, { squash });
-  const bar = (w: number, h: number, d: number, x: number, dy: number, z: number, m: THREE.Material, turn = 0) =>
-    k.box(w * g, h * g, d * g, x * g, y + dy * g, z * g, m, { rot: [0, 0, turn] });
-  // haunches low behind, the back rising to a deep chest: daylight under the belly
-  ball(0.25, -0.3, 0.24, 0, bronze, [1.2, 1, 1.1]);
-  bar(0.66, 0.26, 0.32, -0.08, 0.36, 0, bronze, 0.72);
-  ball(0.22, 0.14, 0.68, 0, bronze, [1, 1.2, 1]);
-  for (const z of [-0.13, 0.13]) {
-    bar(0.09, 0.6, 0.09, 0.25, 0, z, bronze);
-    bar(0.2, 0.08, 0.11, 0.31, 0, z, shine);
-    bar(0.34, 0.11, 0.11, -0.16, 0, z * 1.9, shine);
+  /** A round limb from one point to another, in side view. */
+  const limb = (x0: number, y0: number, x1: number, y1: number, z: number, r0: number, r1: number, m = bronze) => {
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    k.add(
+      new THREE.CylinderGeometry(r1 * g, r0 * g, len * g, 7),
+      ((x0 + x1) / 2) * g,
+      y + ((y0 + y1) / 2) * g,
+      z * g,
+      m,
+      {
+        rot: [0, 0, Math.atan2(x0 - x1, y1 - y0)],
+      },
+    );
+  };
+  // the haunches sit on the stone, the thighs folded and the hind paws forward
+  for (const z of [-0.17, 0.17]) {
+    ball(0.23, -0.34, 0.23, z, bronze, [1.15, 1, 0.7]);
+    limb(-0.34, 0.1, -0.02, 0.05, z * 1.35, 0.08, 0.06, shine);
   }
-  // the neck up, the head level, a long muzzle
-  bar(0.2, 0.34, 0.24, 0.2, 0.76, 0, bronze, -0.35);
-  ball(0.19, 0.3, 1.13, 0, bronze, [1.05, 0.95, 1]);
-  bar(0.3, 0.13, 0.15, 0.52, 1.0, 0, shine);
-  bar(0.07, 0.08, 0.11, 0.69, 1.08, 0, toon(C.ink1));
-  for (const z of [-0.09, 0.09]) ball(0.035, 0.44, 1.19, z * 1.5, toon(C.ink1));
-  k.cyl(0.0, 0.09 * g, 0.3 * g, 0.22 * g, y + 1.24 * g, -0.12 * g, shine, 4);
-  k.cyl(0.02, 0.09 * g, 0.24 * g, 0.2 * g, y + 1.19 * g, 0.19 * g, shine, 4, { rot: [1.1, 0, 0] });
-  // the tail curled tight over the rump
-  k.add(new THREE.TorusGeometry(0.15 * g, 0.065 * g, 5, 12, Math.PI * 1.7), -0.46 * g, y + 0.55 * g, 0, shine);
+  // the back climbs steeply from the rump to a deep chest
+  limb(-0.3, 0.24, 0.1, 0.8, 0, 0.23, 0.2);
+  ball(0.21, 0.13, 0.74, 0, bronze, [1, 1.15, 1.05]);
+  for (const z of [-0.12, 0.12]) {
+    limb(0.27, 0.02, 0.2, 0.7, z, 0.055, 0.085);
+    ball(0.07, 0.31, 0.05, z, shine, [1.4, 0.8, 1]);
+  }
+  // the neck straight up, the head level, a long muzzle
+  limb(0.12, 0.8, 0.22, 1.16, 0, 0.17, 0.13);
+  ball(0.19, 0.27, 1.22, 0, shine, [1.05, 0.95, 1]);
+  limb(0.36, 1.18, 0.66, 1.15, 0, 0.1, 0.065, shine);
+  ball(0.055, 0.68, 1.17, 0, toon(C.ink1));
+  for (const z of [-0.09, 0.09]) ball(0.035, 0.42, 1.27, z * 1.5, toon(C.ink1));
+  k.cyl(0.0, 0.09 * g, 0.3 * g, 0.19 * g, y + 1.33 * g, -0.12 * g, shine, 4);
+  k.cyl(0.02, 0.09 * g, 0.24 * g, 0.17 * g, y + 1.28 * g, 0.19 * g, bronze, 4, { rot: [1.1, 0, 0] });
+  // the tail curled up over the rump
+  k.add(new THREE.TorusGeometry(0.14 * g, 0.065 * g, 5, 12, Math.PI * 1.7), -0.57 * g, y + 0.42 * g, 0, shine);
   k.collide(0, 0, 1.9, 1.5);
 }
 
@@ -231,27 +252,40 @@ function koban(k: Kit, x0: number, x1: number, z0: number, z1: number) {
   k.collide(cx, (z0 + z1) / 2, w, d);
 }
 
-/** A green public telephone in its glass box. */
+/** A green public telephone in its glass box, lit, the roof glazed too. */
 function phoneBooth(k: Kit) {
-  const frame = toon(C.grey3);
-  const glass = toon(C.blue4, { transparent: true, opacity: 0.2, emissive: C.blue0 });
-  k.box(1.2, 0.1, 1.1, 0, 0, 0, toon(C.grey2));
-  for (const x of [-0.56, 0.56]) for (const z of [-0.5, 0.5]) k.box(0.09, 2.5, 0.09, x, 0.1, z, frame);
-  k.box(1.2, 2.2, 0.03, 0, 0.3, -0.5, glass, { cast: false });
-  for (const x of [-0.56, 0.56]) k.box(0.03, 2.2, 1.0, x, 0.3, 0, glass, { cast: false });
-  k.box(1.32, 0.22, 1.22, 0, 2.6, 0, frame);
-  k.box(1.0, 0.05, 0.9, 0, 2.57, 0, glow(C.neonTealLt, 1.3), { cast: false });
-  k.box(0.8, 0.09, 0.5, 0, 1.1, -0.22, toon(C.grey5));
-  k.box(0.55, 0.62, 0.3, 0, 1.19, -0.28, toon(C.green4, { emissive: C.green1 }));
-  k.box(0.12, 0.44, 0.1, -0.22, 1.3, -0.08, toon(C.green2));
-  k.box(0.18, 0.12, 0.04, 0.12, 1.58, -0.11, toon(C.ink1));
-  k.collide(0, 0, 1.2, 1.1);
+  const frame = toon(C.grey5);
+  const glass = toon(C.blue4, { transparent: true, opacity: 0.16, emissive: C.blue0 });
+  k.box(1.3, 0.1, 1.2, 0, 0, 0, toon(C.grey2));
+  k.box(1.1, 0.02, 1.0, 0, 0.1, 0, toon(C.blue4, { emissive: C.blue2 }), { cast: false });
+  for (const x of [-0.58, 0.58]) for (const z of [-0.52, 0.52]) k.box(0.09, 2.5, 0.09, x, 0.1, z, frame);
+  k.box(1.2, 2.2, 0.03, 0, 0.3, -0.52, glass, { cast: false });
+  for (const x of [-0.58, 0.58]) k.box(0.03, 2.2, 1.0, x, 0.3, 0, glass, { cast: false });
+  // a rim with no lid over it: the camera looks down into the booth, at the phone
+  for (const z of [-0.54, 0.54]) k.box(1.3, 0.16, 0.14, 0, 2.6, z, frame, { cast: false });
+  for (const x of [-0.6, 0.6]) k.box(0.14, 0.16, 0.96, x, 2.6, 0, frame, { cast: false });
+  k.box(1.1, 0.05, 0.08, 0, 2.62, -0.42, glow(C.neonTealLt, 1.6), { cast: false });
+  // the shelf, and the big green telephone with its handset and keys
+  const green = toon(C.green5, { emissive: C.green2 });
+  k.box(0.9, 0.09, 0.56, 0, 1.0, -0.18, toon(C.grey5));
+  k.box(0.68, 0.56, 0.42, 0.06, 1.09, -0.22, green);
+  k.box(0.2, 0.12, 0.62, -0.32, 1.44, -0.04, toon(C.green3, { emissive: C.green1 }));
+  k.box(0.28, 0.06, 0.2, 0.14, 1.65, -0.14, toon(C.ink1), { cast: false });
+  k.box(0.2, 0.06, 0.08, 0.14, 1.65, -0.34, glow(C.neonTealLt, 1.2), { cast: false });
+  // on the far edge, where it does not cover the phone
+  nameboard(k, T.board("電話", C.grey6, C.green3), 0, 2.76, -0.6, 1.0);
+  k.collide(0, 0, 1.3, 1.2);
 }
 
 function vendingMachine(k: Kit, x: number, z: number, body: string) {
-  k.box(1.25, 2.5, 0.8, x, 0, z, toon(body));
-  k.panel(1.1, 1.85, x, 1.45, z + 0.41, shining(vending(), 1.1));
-  k.box(1.1, 0.2, 0.05, x, 2.2 + 0.18, z + 0.41, glow(C.neonTealLt, 1.1), { cast: false });
+  k.box(1.25, 2.3, 0.7, x, 0, z - 0.06, toon(body));
+  // the lit front leans back to meet the lens, with a hood over it
+  const lean: [number, number, number] = [-0.32, 0, 0];
+  k.box(1.2, 1.9, 0.08, x, 0.34, z + 0.34, toon(C.grey5), { rot: lean });
+  k.panel(1.08, 1.76, x, 1.29, z + 0.4, shining(vending(), 1.1), { rot: lean });
+  k.box(1.33, 0.14, 0.62, x, 2.3, z - 0.12, toon(C.grey3));
+  k.box(1.1, 0.16, 0.08, x, 2.24, z + 0.2, glow(C.neonTealLt, 1.1), { cast: false });
+  for (const dx of [-0.32, 0.12]) k.box(0.3, 0.07, 0.36, x + dx, 2.44, z - 0.12, toon(C.grey1), { cast: false });
   k.collide(x, z, 1.25, 0.8);
 }
 
@@ -636,6 +670,8 @@ export const buildTokyoStreet: SetBuilder = () => {
   point(-6, 3.8, -6.5, "#ff4d7d", 7, 10, { flicker: "neon", seed: 4 });
   point(6, 3.8, -7.5, "#39d0c8", 7, 10);
   point(-4.0, 3.6, 2.4, "#c9b0ff", 6, 7);
+  // the lamp the square keeps on its dog
+  point(-3.9, 4.6, 2.2, "#ffd59a", 9, 5);
 
   // ----------------------------------------------------------- moving things
   const group = k.build();

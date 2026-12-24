@@ -48,22 +48,26 @@ export const buildVilla: SetBuilder = () => {
   for (const x of [-11.9, -9.3]) {
     k.push(x, 0, FRONT - 0.3);
     const l = V.gatePillar(k);
-    if (x === -11.9)
-      k.light({
-        kind: "point",
-        pos: [l.x, l.y, l.z],
-        color: "#ffc27a",
-        intensity: 5,
-        distance: 6,
-        decay: 1.6,
-        flicker: "bulb",
-      });
+    k.light({
+      kind: "point",
+      pos: [l.x, l.y, l.z],
+      color: "#ffc27a",
+      intensity: x === -11.9 ? 5 : 3.5,
+      distance: 6,
+      decay: 1.6,
+      flicker: "bulb",
+    });
     k.pop();
   }
   // the two leaves stand open, swung into the room
-  k.push(-11.65, 0, FRONT - 0.4, Math.PI / 2);
-  V.gateLeaf(k, 1.5, 2.5);
-  k.pop();
+  for (const [x, yaw] of [
+    [-11.6, 1.05],
+    [-9.6, Math.PI - 1.05],
+  ] as const) {
+    k.push(x, 0, FRONT - 0.3, yaw);
+    V.gateLeaf(k, 1.05, 2.5);
+    k.pop();
+  }
   k.spot("exit", -10.6, 1.4, 1.9);
 
   // ---------------------------------------------------------------- library

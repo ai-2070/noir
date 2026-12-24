@@ -4,15 +4,14 @@
  * OWNER: lane C2.
  */
 import * as THREE from "three";
-import type { CharacterId } from "../core/types";
 import type { Kit } from "../engine/kit";
 import { toon } from "../engine/materials";
-import { makeCharacter, type Joint } from "../engine/models";
+import { makeCharacter, type Joint, type ModelId } from "../engine/models";
 
 const HIP = 1.45;
 
 export interface Extra {
-  who: CharacterId;
+  who: ModelId;
   x: number;
   z: number;
   /** World yaw; 0 faces the camera. */

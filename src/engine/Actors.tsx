@@ -14,10 +14,11 @@ import { resolve } from "./collision";
 import { cuesFor, speaking } from "./cues";
 import { axis, mouse } from "./input";
 import type { AABB } from "./kit";
-import { makeCharacter } from "./models";
+import { toon } from "./materials";
+import { makeCharacter, type ModelId } from "./models";
 import { actorBox, approach, findPath, RADIUS, type Point } from "./nav";
 import { C } from "./palette";
-import { NO_OUTLINE } from "./PixelRenderer";
+import { NO_OUTLINE, showThrough } from "./PixelRenderer";
 import { rig } from "./rig";
 
 const damp = (a: number, b: number, lambda: number, dt: number) =>
@@ -48,6 +49,20 @@ function BlobShadow({ radius = 0.6, opacity = 0.45 }: { radius?: number; opacity
       <meshBasicMaterial color={C.ink0} transparent opacity={opacity} depthWrite={false} />
     </mesh>
   );
+}
+
+/** How much of its own ink the player's body gives off, so no corner swallows him. */
+const LIFT = 0.12;
+
+function liftFromTheDark(root: THREE.Object3D) {
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const m = mesh.material as THREE.MeshToonMaterial;
+    if (!m.isMeshToonMaterial) return;
+    const ink = `#${m.color.getHexString()}`;
+    mesh.material = toon(ink, { side: m.side, emissive: ink, emissiveIntensity: LIFT });
+  });
 }
 
 /** Walls, furniture and everybody standing about. */
@@ -118,8 +133,10 @@ export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; w
     const f = makeFrame();
     basePose(f, "stand");
     applyFrame(c, f, 1);
+    liftFromTheDark(c.root);
     return c;
   }, [who]);
+  useEffect(() => showThrough(character.root), [character]);
   const root = useRef<THREE.Group>(null);
   const shadow = useRef<THREE.Group>(null);
   const st = useRef({
@@ -338,12 +355,20 @@ export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; w
 // Everyone else
 // ---------------------------------------------------------------------------
 
+/** The body someone wears here, where it is not their usual one. */
+function bodyOf({ who, set }: ActorPlacement): ModelId {
+  // the duty-officer part is played in Tokyo by a young officer of the police box
+  if (who === "policeman" && set === "tokyo_street") return "kobanOfficer";
+  return who;
+}
+
 function Npc({ def, chapter, placement }: { def: SetDef; chapter: Chapter; placement: ActorPlacement }) {
   const pose = placement.pose ?? "stand";
   const spot = def.spots[placement.at];
   const who = placement.who;
+  const look = bodyOf(placement);
   const character = useMemo(() => {
-    const c = makeCharacter(who);
+    const c = makeCharacter(look);
     const f = makeFrame();
     basePose(f, pose);
     applyFrame(c, f, 1);
@@ -352,7 +377,7 @@ function Npc({ def, chapter, placement }: { def: SetDef; chapter: Chapter; place
       c.root.position.set(0, 0.32, 1.5);
     }
     return c;
-  }, [who, pose]);
+  }, [look, pose]);
   const st = useRef({
     frame: makeFrame(),
     /** Whole-body turn away from the spot's own facing. */
@@ -389,7 +414,7 @@ function Npc({ def, chapter, placement }: { def: SetDef; chapter: Chapter; place
 
     const f = s.frame;
     basePose(f, pose);
-    idle(f, who, t, seated, s.calm);
+    idle(f, look, t, seated, s.calm);
 
     // spoken to: the body comes round; sitting people manage it from the waist
     const bodyTurn = engaged && !seated && pose !== "lean" ? THREE.MathUtils.clamp(toPlayer, -2.4, 2.4) : 0;

@@ -122,7 +122,11 @@ export const buildIstanbulStreet: SetBuilder = () => {
   k.box(1.0, S.DECK_Y + 0.45, 3.4, -10.2, WATER, -13.05, stone, { worldUV: [4, 4] });
   S.galataBridge(k, -9.8, KARAKOY);
   S.karakoy(k, KARAKOY, 34);
-  S.galataTower(k, S.TOWER_X, S.DECK_Y, -14.8);
+  // half as big again as its footing would suggest: it is the one thing on the far
+  // bank that has to be named at a glance
+  k.push(S.TOWER_X, S.DECK_Y, -14.9, 0, 1.55);
+  S.galataTower(k, 0, 0, 0);
+  k.pop();
   S.bridgeTowers(k, -3.0);
   S.bridgeTowers(k, 3.4);
   // taxis caught in the morning on the roadway
@@ -353,15 +357,19 @@ export const buildIstanbulStreet: SetBuilder = () => {
   // somebody eating a fish sandwich at the low table
   extra(k, { who: "youth", x: 8.45, z: -1.25, yaw: -Math.PI / 2 + 0.2, pose: "sit", y: -0.55 });
   extra(k, { who: "oldman", x: -9.0, z: -0.7, yaw: Math.PI / 2 - 0.2, pose: "sit", y: -0.55 });
-  // people sitting on the mosque steps, the pigeons at their feet
+  // people sitting on the mosque steps, the pigeons at their feet. Turned well
+  // aside: head-on, a seated figure reads as a short standing one
   for (const [x, who, yaw] of [
-    [-17.4, "townwoman", 0.3],
-    [-16.6, "youth", -0.3],
-    [-14.3, "oldman", 0.1],
-    [-13.5, "florist", -0.5],
-    [-11.9, "townman", 0.4],
-  ] as const)
-    extra(k, { who, x, z: -8.95, yaw, pose: "sit", y: -0.45 });
+    [-17.4, "townwoman", 0.95],
+    [-16.6, "youth", -0.8],
+    [-14.3, "oldman", 1.1],
+    [-13.5, "florist", -0.85],
+    [-11.9, "townman", 0.9],
+  ] as const) {
+    // on a step this low the knees come up and the feet rest flat on the one below
+    const bend = { thighL: -1.95, thighR: -1.95, shinL: 2.0, shinR: 2.0, upperArmL: -0.55, upperArmR: -0.55 };
+    extra(k, { who, x, z: -9.3, yaw, pose: "sit", y: -0.5, bend });
+  }
 
   // ======================================================================
   // The far shore

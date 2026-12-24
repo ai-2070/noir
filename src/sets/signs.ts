@@ -96,3 +96,44 @@ export function signPlate(k: Kit, tex: THREE.Texture, opts: { lit?: boolean; sca
     cast: false,
   });
 }
+
+/** Capitals five texels by seven, for a name painted large on a building. */
+const BIG: Record<string, string[]> = {
+  A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+  D: ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
+  N: ["10001", "11001", "11001", "10101", "10011", "10011", "10001"],
+  O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+  R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+};
+
+/**
+ * A large name plate at `scale` texels to a font dot: every letter is the same
+ * width, which the three-texel font with its wide N cannot manage. Á takes its
+ * accent in the two rows above.
+ */
+export function bigPlateTexture(text: string, fg: string, bg: string, scale = 2) {
+  return cached(`big-${text}-${fg}-${bg}-${scale}`, () => {
+    const letters = [...text.normalize("NFD")].filter((c) => c !== "\u0301");
+    const acute = [...text.normalize("NFD")];
+    const W = letters.length * 6 - 1 + 6;
+    const H = 13;
+    const { canvas, ctx } = makeCanvas(W * scale, H * scale);
+    ctx.scale(scale, scale);
+    rect(ctx, 0, 0, W, H, bg);
+    let i = 0;
+    for (const c of acute) {
+      if (c === "\u0301") {
+        const x = 3 + (i - 1) * 6;
+        rect(ctx, x + 3, 1, 1, 1, fg);
+        rect(ctx, x + 2, 2, 1, 1, fg);
+        continue;
+      }
+      const rows = BIG[c];
+      if (!rows) throw new Error(`no big glyph for ${c}`);
+      for (const [y, row] of rows.entries())
+        for (const [x, on] of [...row].entries()) if (on === "1") rect(ctx, 3 + i * 6 + x, 4 + y, 1, 1, fg);
+      i++;
+    }
+    return toTexture(canvas, false);
+  });
+}

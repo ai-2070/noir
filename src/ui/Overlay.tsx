@@ -4,6 +4,7 @@
  */
 import { useEffect } from "react";
 import { CasePanel, Journal } from "./CaseFile";
+import { Exhibit } from "./Exhibit";
 import { Help } from "./Help";
 import { Corner, Hotspots, Notices } from "./Hud";
 import { Choices, Dialogue } from "./Narration";
@@ -24,6 +25,7 @@ function useUnit() {
       const lines = Math.min(window.innerHeight / 270, window.innerWidth / 440);
       const u = Math.max(2, Math.round(lines * dpr)) / dpr;
       document.documentElement.style.setProperty("--ui", `${u}px`);
+      document.documentElement.style.setProperty("--tiny", `${8 / dpr}px`);
     };
     fit();
     window.addEventListener("resize", fit);
@@ -38,6 +40,7 @@ export function Overlay() {
       <Hotspots />
       <WhatNow />
       <CasePanel />
+      <Exhibit />
       <Dialogue />
       <Choices />
       <PuzzleHost />

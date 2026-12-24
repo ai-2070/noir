@@ -212,7 +212,8 @@ export function filingCabinet(k: Kit) {
   k.collide(0, 0, w, d);
 }
 
-export function coatRack(k: Kit) {
+/** `trench` hangs the detective's old coat and hat on it, for the office in 2014. */
+export function coatRack(k: Kit, trench = false) {
   const m = wood.dark();
   k.box(1.3, 0.12, 0.16, 0, 0, 0, m);
   k.box(0.16, 0.12, 1.3, 0, 0, 0, m);
@@ -223,12 +224,26 @@ export function coatRack(k: Kit) {
     k.box(0.05, 0.05, 0.4, Math.sin(a) * 0.18, 3.1, Math.cos(a) * 0.18, M.brass(), { rot: [0.5, a, 0] });
   }
   // a fedora on the top hook
-  k.cyl(0.42, 0.42, 0.04, 0.12, 3.22, 0.22, M.iron(), 12, { rot: [0.25, 0, 0] });
-  k.cyl(0.24, 0.28, 0.32, 0.12, 3.24, 0.2, M.iron(), 10, { rot: [0.25, 0, 0] });
-  k.cyl(0.285, 0.285, 0.07, 0.12, 3.26, 0.2, toon(C.ink1), 10, { rot: [0.25, 0, 0] });
-  // Larkin's scarf
-  k.box(0.22, 1.4, 0.05, -0.2, 1.75, 0.12, toon(C.red3), { rot: [0, 0, 0.1] });
-  k.box(0.22, 1.1, 0.05, -0.02, 1.95, 0.15, toon(C.red2), { rot: [0, 0, -0.06] });
+  const felt = trench ? toon(C.grey0) : M.iron();
+  k.cyl(0.42, 0.42, 0.04, 0.12, 3.22, 0.22, felt, 12, { rot: [0.25, 0, 0] });
+  k.cyl(0.24, 0.28, 0.32, 0.12, 3.24, 0.2, felt, 10, { rot: [0.25, 0, 0] });
+  k.cyl(0.285, 0.285, 0.07, 0.12, 3.26, 0.2, toon(trench ? C.red3 : C.ink1), 10, { rot: [0.25, 0, 0] });
+  if (trench) {
+    // hung by the collar: wide at the shoulders and falling straight, sleeves at the sides
+    const tan = toon(C.wood6);
+    const fold = toon(C.wood5);
+    k.taper(0.66, 1.75, 0.24, [0.74, 0.22], 0, 1.05, 0.16, tan);
+    k.taper(0.74, 0.22, 0.22, [0.24, 0.14], 0, 2.8, 0.16, tan);
+    for (const side of [-1, 1]) {
+      k.box(0.16, 1.3, 0.16, side * 0.42, 1.6, 0.17, fold, { rot: [0, 0, side * 0.04] });
+      k.box(0.13, 0.55, 0.05, side * 0.12, 2.4, 0.29, fold, { rot: [0, 0, side * -0.28] });
+    }
+    k.box(0.04, 1.3, 0.03, 0, 1.08, 0.29, toon(C.wood3));
+  } else {
+    // Larkin's scarf
+    k.box(0.22, 1.4, 0.05, -0.2, 1.75, 0.12, toon(C.red3), { rot: [0, 0, 0.1] });
+    k.box(0.22, 1.1, 0.05, -0.02, 1.95, 0.15, toon(C.red2), { rot: [0, 0, -0.06] });
+  }
   k.collide(0, 0, 0.9, 0.9);
 }
 

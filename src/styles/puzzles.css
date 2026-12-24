@@ -17,6 +17,7 @@
   line-height: 1.04;
   font-variant-ligatures: none;
   color: #ece4d4;
+  animation: appear 0.2s steps(4);
 }
 
 .pz-panel {
@@ -97,7 +98,7 @@
   font-weight: 400;
 }
 .pz-panel h4 {
-  font-size: calc(var(--u) * 6);
+  font-size: max(calc(var(--tiny) * 2), round(down, calc(var(--u) * 6), var(--tiny)));
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #bd9742;
@@ -107,7 +108,7 @@
 /* ---------- frame ---------- */
 
 .pz-head h2 {
-  font-size: calc(var(--u) * 10);
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--u) * 10), var(--tiny)));
   line-height: 1.2;
   color: #e6c66a;
   text-shadow: var(--u) var(--u) 0 #47161b;
@@ -180,7 +181,7 @@
   flex: 1;
   min-width: 0;
   font-size: calc(var(--u) * 6.5 * var(--text, 1));
-  color: #8d827b;
+  color: #ada197;
   text-align: center;
 }
 .pz-actions {
@@ -222,7 +223,7 @@
   background: #4a3a52;
 }
 .pz-btn kbd {
-  font-size: calc(var(--u) * 5);
+  font-size: max(calc(var(--tiny) * 2), round(down, calc(var(--u) * 5), var(--tiny)));
 }
 .pz-btn small {
   font-size: calc(var(--u) * 6.5);
@@ -243,7 +244,7 @@
 .pz-solved span {
   padding: calc(var(--u) * 6) calc(var(--u) * 16);
   font-family: var(--font-display), monospace;
-  font-size: calc(var(--u) * 28);
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--u) * 28), var(--tiny)));
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #e0603f;
@@ -272,13 +273,13 @@
   background: #ece4d4;
 }
 .pz-paper h3 {
-  font-size: calc(var(--u) * 7);
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--u) * 7), var(--tiny)));
   line-height: 1.2;
   margin-bottom: calc(var(--u) * 4);
   color: #1c1724;
 }
 .pz-paper-kicker {
-  font-size: calc(var(--u) * 5.5);
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--u) * 5.5), var(--tiny)));
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: #6a1f22;
@@ -413,7 +414,7 @@
 }
 .pz-telegram .pz-paper-kicker {
   text-align: center;
-  font-size: calc(var(--u) * 7);
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--u) * 7), var(--tiny)));
   letter-spacing: 0.5em;
   border-bottom: var(--u) solid #935e37;
   padding-bottom: calc(var(--u) * 2);
@@ -506,7 +507,7 @@
 }
 .pz-card .pz-num {
   color: #922c2a;
-  font-size: calc(var(--u) * 10);
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--u) * 10), var(--tiny)));
 }
 .pz-card.pz-struck {
   background: #8d827b;
@@ -568,7 +569,7 @@
   box-shadow: 0 0 0 var(--u) #0a080d;
 }
 .pz-count {
-  font-size: calc(var(--u) * 6);
+  font-size: max(calc(var(--tiny) * 2), round(down, calc(var(--u) * 6), var(--tiny)));
   color: #ada197;
 }
 .pz-statements {
@@ -1106,7 +1107,7 @@
   min-width: calc(var(--u) * 8);
   text-align: center;
   font-family: var(--font-display), monospace;
-  font-size: calc(var(--u) * 6);
+  font-size: max(calc(var(--tiny) * 2), round(down, calc(var(--u) * 6), var(--tiny)));
   color: #fff1d6;
 }
 
@@ -1134,6 +1135,7 @@
 @media (prefers-reduced-motion: reduce) {
   .pz-panel.shake-a,
   .pz-panel.shake-b,
+  .pz-scrim,
   .pz-solved span {
     animation: none;
   }

@@ -18,6 +18,7 @@ import { extra } from "./court-people";
 import * as P from "./pecs-centre-parts";
 import * as T from "./pecs-centre-textures";
 import { shell } from "./shell";
+import { bigPlateTexture } from "./signs";
 
 const FRONT = 3;
 const WHITE = "#ffffff";
@@ -378,10 +379,19 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     k.box(0.09, 1.0, 0.09, x - 0.66, 3.55, z + 0.44, gold, { rot: [0, 0, 0.5] });
     k.box(0.44, 0.09, 0.09, x - 0.78, 4.15, z + 0.44, gold, { rot: [0, 0, 0.5] });
     k.cyl(0.19, 0.36, 3.1, x, 3.3, z, white, 4, { rot: [0, Math.PI / 4, 0] });
-    for (let i = 0; i < 7; i++) {
-      const side = i % 2 ? 1 : -1;
-      k.sphere(0.16, x + side * (0.22 - i * 0.012), 4.3 + i * 0.28, z + 0.26, pale);
-    }
+    // cloud banked round the foot of the shaft, one winged head in it half way
+    // up, and two collars: a zigzag of single balls read as a twisted pipe
+    for (const [dx, dy, r] of [
+      [-0.24, 3.5, 0.2],
+      [0.22, 3.56, 0.22],
+      [0, 3.72, 0.2],
+      [-0.1, 3.98, 0.13],
+    ])
+      k.sphere(r!, x + dx!, dy!, z + 0.3, pale);
+    k.sphere(0.13, x, 4.95, z + 0.27, pale);
+    for (const s of [-1, 1]) k.box(0.3, 0.1, 0.06, x + s * 0.22, 4.95, z + 0.27, white, { rot: [0, 0, s * 0.45] });
+    k.box(0.52, 0.08, 0.52, x, 4.4, z, pale);
+    k.box(0.42, 0.08, 0.42, x, 5.6, z, pale);
     k.box(0.6, 0.2, 0.6, x, 6.4, z, pale);
     for (let i = 0; i < 6; i++)
       k.box(1.15, 0.07, 0.06, x, 6.95, z, glow(C.brass3, advent ? 1.5 : 1), {
@@ -508,8 +518,12 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     k.box(7.2, 1.7, 0.3, 0, 7.1, -0.1, toon("#c4793f"));
     k.box(7.4, 0.14, 0.45, 0, 8.8, -0.1, toon(C.wood7));
     // on two iron arms over the ground floor: the plate faces the camera, the house does not
-    for (const dx of [-1.4, 0.6]) k.box(0.09, 0.09, 1.2, dx, 3.35, 0.55, iron, { cast: false });
-    sign(-0.4, 3.45, 1.2, T.lettering("NÁDOR", C.wood1, "#c4793f", 2), false);
+    for (const dx of [-1.4, 0.6]) k.box(0.09, 0.09, 1.2, dx, 5.3, 0.55, iron, { cast: false });
+    // high enough to clear Hunyadi's helmet from across the square. It hangs
+    // nearer the lens than the paving, so it is cut small to land a texel on a pixel.
+    const map = bigPlateTexture("NÁDOR", C.wood1, C.skin0);
+    const img = map.image as { width: number; height: number };
+    sign(-0.4, 5.4, 1.2, { map, w: (img.width / 16) * 0.94, h: (img.height / 16) * 0.98 }, false);
   });
   house(-15.6, -15.4, 0.55, 8, 6, C.grey6, T.houseTexture(C.grey6, advent, 12));
   house(20.6, -9.6, -0.9, 6, 6.6, C.skin0, T.houseTexture(C.skin0, advent, 13));
@@ -730,7 +744,7 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       k.collide(x, z, 0.6, 0.6);
     }
     // the little boy under the tree, counting the bulbs with a finger
-    extra(k, { who: "youth", x: -4.2, z: -2.2, yaw: -2.0, pose: "stand", scale: 0.62, bend: { upperArmR: -2.3 } });
+    extra(k, { who: "child", x: -4.2, z: -2.2, yaw: -2.0, pose: "stand", bend: { upperArmR: -2.3 } });
     k.collide(-4.2, -2.2, 0.5, 0.5);
 
     // the way home: the street leaving the square at its south-west corner

@@ -348,9 +348,10 @@ export function tram() {
 
 export function car(k: Kit, x: number, y: number, z: number, hue: string, turn = 0) {
   k.push(x, y, z, turn);
-  k.box(2.5, 0.42, 1.05, 0, 0.2, 0, toon(hue));
-  k.box(1.4, 0.36, 1.0, -0.12, 0.62, 0, toon(C.blue0));
-  k.box(1.2, 0.1, 1.02, -0.12, 0.98, 0, toon(hue));
+  k.taper(2.5, 0.42, 1.06, [2.4, 0.96], 0, 0.2, 0, toon(hue));
+  k.taper(1.6, 0.36, 0.98, [1.04, 0.82, -0.08], -0.12, 0.62, 0, toon(C.blue0));
+  k.taper(1.1, 0.09, 0.86, [0.98, 0.76], -0.2, 0.98, 0, toon(hue));
+  k.box(0.05, 0.02, 0.8, 1.22, 0.62, 0, toon(C.grey6), { cast: false });
   for (const dx of [-0.8, 0.8])
     for (const dz of [-0.5, 0.5]) k.cyl(0.24, 0.24, 0.18, dx, 0.14, dz, toon(C.ink2), 9, { rot: [Math.PI / 2, 0, 0] });
   k.pop();
@@ -583,21 +584,26 @@ export function rabbitTable(k: Kit) {
 export function taxi(k: Kit) {
   const yellow = toon(C.brass3, { emissive: C.wood1 });
   const pane = toon(C.blue0);
-  k.box(3.9, 0.55, 1.75, 0, 0.36, 0, yellow);
-  k.box(3.96, 0.12, 1.81, 0, 0.36, 0, toon(C.ink3));
-  k.box(2.1, 0.55, 1.62, -0.25, 0.91, 0, pane);
-  for (const x of [-1.28, -0.35, 0.78]) k.box(0.1, 0.55, 1.66, x, 0.91, 0, yellow);
-  k.box(1.85, 0.12, 1.66, -0.3, 1.46, 0, yellow);
-  k.box(0.7, 0.04, 0.9, 1.55, 0.91, 0, toon(C.brass2));
+  k.taper(3.9, 0.55, 1.78, [3.74, 1.62], 0, 0.36, 0, yellow);
+  k.box(3.96, 0.12, 1.81, 0, 0.34, 0, toon(C.ink3));
+  k.taper(2.45, 0.56, 1.6, [1.7, 1.36, -0.08], -0.25, 0.91, 0, pane);
+  for (const z of [-0.74, 0.74]) k.box(0.11, 0.58, 0.1, -0.35, 0.9, z, yellow, { rot: [z * 0.2, 0, 0] });
+  k.taper(1.78, 0.12, 1.42, [1.6, 1.26], -0.33, 1.46, 0, yellow);
+  // bonnet and boot lids
+  k.box(0.85, 0.05, 1.36, 1.42, 0.91, 0, yellow);
+  k.box(0.04, 0.02, 1.3, 1.42, 0.96, 0, toon(C.brass1), { cast: false });
+  k.box(0.3, 0.05, 1.36, -1.68, 0.91, 0, yellow);
   for (const dx of [-1.25, 1.25])
     for (const dz of [-0.82, 0.82]) {
-      k.cyl(0.38, 0.38, 0.22, dx, 0, dz, toon(C.ink2), 12, { rot: [Math.PI / 2, 0, 0] });
-      k.cyl(0.16, 0.16, 0.24, dx, 0.22, dz, toon(C.grey4), 8, { rot: [Math.PI / 2, 0, 0] });
+      k.box(0.94, 0.3, 0.06, dx, 0.38, dz * 1.08, toon(C.ink3), { cast: false });
+      k.cyl(0.38, 0.38, 0.22, dx, 0, dz * 1.04, toon(C.ink2), 12, { rot: [Math.PI / 2, 0, 0] });
+      k.cyl(0.16, 0.16, 0.24, dx, 0.22, dz * 1.04, toon(C.grey4), 8, { rot: [Math.PI / 2, 0, 0] });
     }
   for (const dz of [-0.6, 0.6]) {
-    k.box(0.06, 0.16, 0.3, 1.97, 0.6, dz, toon(C.grey6));
-    k.box(0.06, 0.16, 0.3, -1.97, 0.6, dz, toon(C.red4));
+    k.box(0.06, 0.16, 0.3, 1.94, 0.6, dz, toon(C.grey6));
+    k.box(0.06, 0.16, 0.3, -1.94, 0.6, dz, toon(C.red4));
   }
+  for (const x of [-1.98, 1.98]) k.box(0.14, 0.14, 1.74, x, 0.4, 0, toon(C.grey4));
   // the roof lamp
   k.box(0.7, 0.24, 0.36, -0.3, 1.58, 0, glow(C.brass3, 0.9));
   k.box(0.74, 0.06, 0.4, -0.3, 1.82, 0, toon(C.ink2));

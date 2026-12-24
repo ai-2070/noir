@@ -9,6 +9,42 @@ import { TPU } from "./textures";
 /** Objects on this layer are drawn in colour but skipped by the normal/depth pass (no outlines). */
 export const NO_OUTLINE = 1;
 
+/**
+ * The player's body, drawn a second time on its own so the composite knows
+ * which texels are him: where scenery stands in front he shows through as a
+ * dithered ghost, and in the dark his upper edge keeps a catch-light.
+ */
+const ghost = {
+  scene: new THREE.Scene(),
+  pairs: [] as [body: THREE.Mesh, proxy: THREE.Mesh][],
+};
+ghost.scene.matrixWorldAutoUpdate = false;
+
+/** Register the player's meshes. Returns the undo. */
+export function showThrough(root: THREE.Object3D) {
+  const added: typeof ghost.pairs = [];
+  root.traverse((o) => {
+    const body = o as THREE.Mesh;
+    if (!body.isMesh) return;
+    // flat, unlit copies of his own inks: tan coat, hat, its band, his face
+    const ink = (body.material as THREE.MeshToonMaterial).color;
+    const proxy = new THREE.Mesh(body.geometry, new THREE.MeshBasicMaterial({ color: ink, side: THREE.DoubleSide }));
+    proxy.matrixAutoUpdate = false;
+    proxy.matrixWorldAutoUpdate = false;
+    proxy.frustumCulled = false;
+    ghost.scene.add(proxy);
+    added.push([body, proxy]);
+  });
+  ghost.pairs.push(...added);
+  return () => {
+    for (const pair of added) {
+      ghost.scene.remove(pair[1]);
+      (pair[1].material as THREE.Material).dispose();
+      ghost.pairs.splice(ghost.pairs.indexOf(pair), 1);
+    }
+  };
+}
+
 /** Target art-pixel height of the screen; the integer scale is fitted to it. */
 const TARGET_LINES = 270;
 
@@ -38,12 +74,32 @@ uniform float uPalette;
 uniform float uDither;
 uniform float uExposure;
 uniform vec3 uVoid;
+uniform sampler2D tBody;
+uniform sampler2D tBodyDepth;
+uniform float uBody;
+uniform vec3 uRim;
+uniform vec3 uContour;
 
 layout(location = 0) out highp vec4 fragColor;
 
-float depthAt(ivec2 p) {
-  float d = texelFetch(tDepth, p, 0).r;
+float linearDepth(float d) {
   return (uNear * uFar) / (uFar - d * (uFar - uNear));
+}
+
+float depthAt(ivec2 p) {
+  return linearDepth(texelFetch(tDepth, p, 0).r);
+}
+
+// The player at p: 0 not there, 1 in plain sight, 2 behind something.
+int bodyAt(ivec2 p) {
+  float d = texelFetch(tBodyDepth, p, 0).r;
+  if (d >= 0.99999) return 0;
+  return depthAt(p) < linearDepth(d) - 0.4 ? 2 : 1;
+}
+
+// In plain sight a few texels to both sides of p, along step.
+bool seenAround(ivec2 p, ivec2 step) {
+  return bodyAt(p + step) == 1 && bodyAt(p - step) == 1;
 }
 
 vec3 normalAt(ivec2 p) {
@@ -109,6 +165,16 @@ void main() {
   vec2 vc = (uv - 0.5) * vec2(uScreen.x / uScreen.y, 1.0);
   col *= 1.0 - 0.5 * smoothstep(0.38, 1.0, length(vc));
 
+  int body = uBody > 0.5 ? bodyAt(t) : 0;
+
+  // A lamp over his shoulder: where the dark behind him would swallow the
+  // player's outline, the top of his hat and shoulders catches the light.
+  if (body == 1 && bodyAt(t + ivec2(0, 1)) == 0) {
+    vec3 rim = max(col * 1.5, uRim);
+    vec3 behind = texelFetch(tColor, t + ivec2(0, 1), 0).rgb;
+    if (dot(behind, vec3(0.3, 0.6, 0.1)) < dot(rim, vec3(0.3, 0.6, 0.1)) * 0.6) col = rim;
+  }
+
   col = toSRGB(tonemap(col * uExposure));
 
   if (uPalette > 0.5) {
@@ -118,6 +184,16 @@ void main() {
       col += b * 0.026;
     }
     col = texture(tLUT, clamp(col, 0.0, 1.0) * (31.0 / 32.0) + 0.5 / 32.0).rgb;
+  }
+
+  // Behind a column or a kiosk he is still drawn: a warm contour and a sparse
+  // stipple of his own inks. A post, a rail or a rung hides too little to need it.
+  if (body == 2 && !seenAround(t, ivec2(3, 0)) && !seenAround(t, ivec2(0, 3))) {
+    bool edge = bodyAt(t + ivec2(1, 0)) == 0 || bodyAt(t - ivec2(1, 0)) == 0 ||
+                bodyAt(t + ivec2(0, 1)) == 0 || bodyAt(t - ivec2(0, 1)) == 0;
+    ivec2 g = (t + ivec2(uDitherOrigin)) & 1;
+    if (edge) col = toSRGB(uContour);
+    else if (g.x == g.y) col = toSRGB(texelFetch(tBody, t, 0).rgb);
   }
 
   fragColor = vec4(col, 1.0);
@@ -134,6 +210,9 @@ function createPipeline() {
   const colorRT = new THREE.WebGLRenderTarget(4, 4, { ...opts, type: THREE.HalfFloatType });
   const normalRT = new THREE.WebGLRenderTarget(4, 4, { ...opts, type: THREE.UnsignedByteType });
   normalRT.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
+
+  const bodyRT = new THREE.WebGLRenderTarget(4, 4, { ...opts, type: THREE.HalfFloatType });
+  bodyRT.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
 
   const normalMat = new THREE.MeshNormalMaterial();
   const lut = buildPaletteLUT(32);
@@ -155,6 +234,12 @@ function createPipeline() {
     uDither: { value: 1 },
     uExposure: { value: 1.25 },
     uVoid: { value: new THREE.Color(C.ink1) },
+    tBody: { value: bodyRT.texture },
+    tBodyDepth: { value: bodyRT.depthTexture },
+    uBody: { value: 0 },
+    // linear light, before exposure: lands on a warm mid ink
+    uRim: { value: new THREE.Color(0.13, 0.085, 0.05) },
+    uContour: { value: new THREE.Color(C.wood7) },
   };
   const material = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
@@ -173,6 +258,7 @@ function createPipeline() {
   return {
     colorRT,
     normalRT,
+    bodyRT,
     normalMat,
     uniforms,
     quadScene,
@@ -181,6 +267,8 @@ function createPipeline() {
       colorRT.dispose();
       normalRT.dispose();
       normalRT.depthTexture?.dispose();
+      bodyRT.dispose();
+      bodyRT.depthTexture?.dispose();
       normalMat.dispose();
       lut.dispose();
       material.dispose();
@@ -251,7 +339,8 @@ const damp = (a: number, b: number, lambda: number, dt: number) =>
  * Takes over R3F's render loop:
  *   1. scene → low-res HDR colour target (with shadows)
  *   2. scene → low-res normal + depth target (outline source)
- *   3. full-screen composite: nearest upscale with sub-pixel camera
+ *   3. the player alone → colour + depth (to draw him through scenery)
+ *   4. full-screen composite: nearest upscale with sub-pixel camera
  *      offset, outlines, tone map, ordered dither, palette snap.
  */
 export function PixelRenderer() {
@@ -275,6 +364,7 @@ export function PixelRenderer() {
     const lh = Math.ceil(buf.y / rtScale) + m * 2;
     pipe.colorRT.setSize(lw, lh);
     pipe.normalRT.setSize(lw, lh);
+    pipe.bodyRT.setSize(lw, lh);
 
     rig.scene = scene;
     const cam = rig.camera;
@@ -386,7 +476,19 @@ export function PixelRenderer() {
     scene.background = bg;
     cam.layers.enable(NO_OUTLINE);
 
-    // --- 3. composite -----------------------------------------------------
+    // --- 3. the player alone ---------------------------------------------
+    // never in a fixed close-up: there the eye is his own
+    const body = !view && ghost.pairs.length > 0;
+    u.uBody.value = body ? 1 : 0;
+    if (body) {
+      for (const [mesh, proxy] of ghost.pairs) proxy.matrixWorld.copy(mesh.matrixWorld);
+      gl.setRenderTarget(pipe.bodyRT);
+      gl.setClearColor(0x000000, 0);
+      gl.clear();
+      gl.render(ghost.scene, cam);
+    }
+
+    // --- 4. composite -----------------------------------------------------
     gl.setRenderTarget(null);
     gl.render(pipe.quadScene, pipe.quadCam);
   }, 1);

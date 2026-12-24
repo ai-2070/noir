@@ -69,6 +69,10 @@ BASE = dict(
     shawl=None,
     bag=None,  # a doctor's bag in the right hand
     tray=False,  # a tea carrier hanging from the right hand
+    storm=None,  # (cloth, edge): a trench coat's storm flap over the shoulders
+    cuff=None,  # strapped coat cuffs
+    armor=None,  # (vest, stripe): a police stab vest with a reflective band
+    small=None,  # (breadth, height, head): shrink the finished figure to a child
 )
 
 
@@ -95,17 +99,19 @@ SHADE = {
 }
 
 PEOPLE = {
-    # The lead, 2006: long tan coat with a belt, dark fedora tipped low.
+    # The lead, 2006: long tan coat, dark fedora tipped low. The one oxblood hat band
+    # in the game, and the belt, flap and cuffs that draw lines across him side on.
     "detective": spec(
-        top="wood6", trim="wood5", coat=(0.62, "wood6"), tie="red3", collar_up=True, epaulettes="wood5",
-        sx=0.54, chest=(0.53, 0.33), waist=(0.44, 0.29), bulk=1.1,
-        hat=("fedora", "grey0", "wood3"), hair=("short", "wood1"), legs="ink4", shoes="wood1", buttons="wood2",
+        top="wood6", trim="wood5", coat=(0.86, "wood6"), tie="red3", collar_up=True, epaulettes="wood4",
+        sx=0.54, chest=(0.53, 0.35), waist=(0.45, 0.31), bulk=1.1, storm=("wood5", "wood3"), cuff="wood3",
+        belt="wood3", buckle="brass2", sleeve="wood4",
+        hat=("fedora", "grey0", "red2"), hair=("short", "wood1"), legs="ink4", shoes="wood1", buttons="wood2",
     ),
-    # The same man in 2014: greyer, dark overcoat, hatless.
+    # The same man in 2014: greyer, dark overcoat, hatless. His scarf keeps the oxblood.
     "defender": spec(
-        top="grey1", trim="grey0", coat=(0.62, "grey1"), tie="blue1", scarf="blue2", hair=("receding", "grey3"),
-        sx=0.53, chest=(0.52, 0.33), waist=(0.44, 0.29), bulk=1.08,
-        brows="grey1", beard=("stubble", "grey2"), legs="ink3", stoop=0.03, buttons="ink2", face=(0.97, 1.06),
+        top="grey2", trim="grey3", coat=(0.84, "grey2"), tie="blue1", scarf="red3", hair=("receding", "grey4"),
+        sx=0.53, chest=(0.52, 0.34), waist=(0.45, 0.31), bulk=1.08, cuff="grey3",
+        brows="grey2", beard=("stubble", "grey2"), legs="ink3", stoop=0.03, buttons="grey3", face=(0.97, 1.06),
     ),
     "chief": spec(
         top="wood3", trim="wood2", vest="brass1", chest=(0.54, 0.31), waist=(0.47, 0.30), belly=0.07, sx=0.52,
@@ -287,6 +293,24 @@ PEOPLE = {
     ),
 }
 
+# Bodies that are not people of their own in the cast (engine/models.ts, ModelId).
+PEOPLE.update({
+    # a small boy in his winter things: bobble hat, padded jacket, mittens
+    "child": spec(
+        top="blue3", trim="blue2", open_front=False, legs="ink4", shoes="wood3", hair=("short", "wood4"),
+        brows="wood3", skin="skin1", scarf="brass2", hand="red3", hat=("bobble", "red3", "grey6"),
+        chest=(0.47, 0.33), waist=(0.43, 0.31), sx=0.47, bulk=1.16, nose=0.6, face=(1.08, 0.86),
+        small=(0.63, 0.52, 0.87),
+    ),
+    # the young officer at the Shibuya police box: stab vest, white gloves
+    "kobanOfficer": spec(
+        hip=1.42, torso=1.07, sx=0.45, chest=(0.43, 0.26), waist=(0.33, 0.22), top="blue2", trim="blue1",
+        shirt="grey6", tie="ink2", legs="blue0", belt="ink1", buckle="grey5", hand="grey6", shoes="ink0",
+        hat=("peaked", "blue1", "ink1"), badge="brass3", hair=("short", "ink0"), brows="ink0", skin="skin1",
+        armor=("blue0", "grey5"), holster="ink1", face=(0.95, 0.96),
+    ),
+})
+
 N = 8  # torso cross-section sides; phase pi/8 gives a flat front
 
 
@@ -440,13 +464,32 @@ def torso(r):
             b.box(s["epaulettes"], (side * (sh - 0.09), r.sy + 0.135, s["stoop"] * 0.7), (0.22, 0.05, 0.13),
                   rot=(0, 0, -side * 0.16))
     if s["belt"]:
-        r.band(b, s["belt"], h + 0.07 * L, h + 0.15 * L, grow=0.028)
+        deep = 0.17 if s["storm"] else 0.15
+        r.band(b, s["belt"], h + 0.06 * L, h + deep * L, grow=0.045 if s["storm"] else 0.028)
         y = h + 0.11 * L
-        b.box(s["buckle"], (0, y, r.front(y) + 0.035), (0.11, 0.09, 0.03))
+        b.box(s["buckle"], (0, y, r.front(y) + (0.05 if s["storm"] else 0.035)), (0.11, 0.09, 0.03))
     if s["braces"]:
         for side in (-1, 1):
             st = [(h + t * L, *sorted((side * 0.15, side * 0.23))) for t in (0.02, 0.2, 0.45, 0.68, 0.87, 0.96)]
             r.strip(b, s["braces"], st, off=0.022)
+    if s["storm"]:
+        cloth, edge = s["storm"]
+        for y0, y1, mat, grow in ((r.sy - 0.27, r.sy - 0.20, edge, 0.075), (r.sy - 0.20, r.sy + 0.12, cloth, 0.06)):
+            rings = []
+            for y in (y0, (y0 + y1) / 2, y1):
+                ring = r.ring_at(y)
+                rings.append((y, ring[1] + grow, ring[2] + grow, ring[3], ring[4]))
+            b.arc(mat, rings, 1.75, TAU - 1.75, n=8, th=0.05, sq=0.82)
+    if s["armor"]:
+        vest, stripe = s["armor"]
+        r.band(b, vest, h + 0.16 * L, h + 0.45 * L, grow=0.035)
+        r.band(b, vest, h + 0.45 * L, h + 0.68 * L, grow=0.035)
+        r.band(b, stripe, h + 0.68 * L, h + 0.76 * L, grow=0.04)
+        r.band(b, vest, h + 0.76 * L, h + 0.84 * L, grow=0.03)
+        # radio on the left shoulder, its lead down to the vest
+        b.box("ink1", (-sh * 0.62, r.sy + 0.03, r.front(r.sy) + 0.06), (0.11, 0.16, 0.08))
+        b.tube("ink0", (-sh * 0.62, r.sy - 0.04, r.front(r.sy) + 0.08), (-0.06, h + 0.62 * L, r.front(h + 0.62 * L) + 0.07),
+               0.016, n=4)
     if s["collar_up"]:
         b.arc(trim, [(neck - 0.07, 0.19, 0.18, 0, s["stoop"]), (neck + 0.11, 0.235, 0.22, 0, s["stoop"] - 0.01)],
               0.75, TAU - 0.75, n=8, th=0.035)
@@ -572,6 +615,12 @@ def drape(r, top_y, w0, d0, o0):
     b.box(trim, (0, (hem + h - 0.3) / 2, -(wz + 0.075)), (0.035, h - 0.3 - hem, 0.03), rot=(0.02, 0, 0))
     for side in (-1, 1):
         b.box(trim, (side * (wx * 0.66), h - 0.12, wz + 0.055), (0.17, 0.05, 0.04), rot=(0, side * 0.4, 0))
+        if s["storm"]:
+            # slanted welt pockets on the flanks, where the profile needs a line
+            b.box("wood4", (side * (wx + 0.05), h - 0.2, 0.05), (0.04, 0.07, 0.26), rot=(0.5, 0, 0))
+    if s["belt"]:
+        # the loose end of the belt, tucked through and hanging
+        b.box(s["belt"], (-wx * 0.42, h - 0.1, wz + 0.085), (0.075, 0.3, 0.035), rot=(-0.06, 0, -0.14))
 
 
 def legs(r, side, tag):
@@ -680,8 +729,9 @@ def arms(r, side, tag):
             sq=0.85,
         )
         if s["coat"] or s["open_front"]:
-            fore.loft(trim, [(wy + 0.07, 0.1 * w, 0.103 * w, wx, z), (wy + 0.13, 0.1 * w, 0.103 * w, wx, z)], n=8,
-                      sq=0.85)
+            deep = 0.15 if s["cuff"] else 0.13
+            fore.loft(s["cuff"] or trim, [(wy + 0.06, 0.1 * w, 0.103 * w, wx, z), (wy + deep, 0.1 * w, 0.103 * w, wx, z)],
+                      n=8, sq=0.85)
             fore.loft(s["shirt"], [(wy - 0.012, 0.068 * w, 0.072 * w, wx, z), (wy + 0.03, 0.068 * w, 0.072 * w, wx, z)],
                       n=8)
         if s["patches"]:
@@ -913,13 +963,14 @@ def hat(r, zc):
     if style == "fedora":
         # pivoted at the hairline and tipped forward over the eyes
         b.push(0, n + 0.445, zc - 0.035, rx=-0.04, rz=-0.05)
-        b.loft(col, [(0.0, 0.345, 0.36), (0.035, 0.362, 0.377)], n=12, caps=(True, False))
-        b.loft(col, [(0.035, 0.362, 0.377), (0.052, 0.24, 0.255)], n=12, caps=(False, False))
-        b.loft(band, [(0.04, 0.243, 0.257), (0.125, 0.232, 0.245)], n=12, caps=(False, False))
-        b.loft(col, [(0.12, 0.228, 0.241), (0.20, 0.21, 0.222), (0.24, 0.175, 0.19)], n=12, caps=(False, True))
-        # the pinched, creased crown
+        b.loft(col, [(0.0, 0.355, 0.375), (0.035, 0.372, 0.392)], n=12, caps=(True, False))
+        b.loft(col, [(0.035, 0.372, 0.392), (0.052, 0.245, 0.26)], n=12, caps=(False, False))
+        b.loft(band, [(0.04, 0.252, 0.266), (0.15, 0.238, 0.251)], n=12, caps=(False, False))
+        b.loft(col, [(0.145, 0.228, 0.241), (0.21, 0.212, 0.224), (0.245, 0.178, 0.192)], n=12, caps=(False, True))
+        # the pinched crown: two ridges with a shadowed crease between them
         for side in (-1, 1):
-            b.taper(col, 0.23, 0.265, 0.09, 0.30, 0.055, 0.24, x0=side * 0.09, z0=-0.01)
+            b.taper(col, 0.235, 0.285, 0.1, 0.30, 0.055, 0.24, x0=side * 0.095, z0=-0.01)
+        b.box("ink3", (0, 0.249, -0.01), (0.06, 0.012, 0.26))
         b.pop()
     elif style == "peaked":
         b.push(0, n + 0.45, zc - 0.028, rx=-0.05)
@@ -947,6 +998,14 @@ def hat(r, zc):
         for side in (-1, 1):
             b.tube(band, (side * 0.02, n + 0.035, zc + 0.14), (side * 0.085, n - 0.07, zc + 0.17), 0.035, 0.012, n=4)
         b.taper(col, n - 0.02, n + 0.14, 0.04, 0.04, 0.24, 0.1, z0=zc - 0.23, z1=zc - 0.2)
+    elif style == "bobble":
+        def ring(y, rx, rz, oz=-0.012):
+            return (n + y, rx, rz, 0, zc + oz)
+
+        b.loft(band, [ring(0.385, 0.222, 0.228), ring(0.455, 0.222, 0.228)], n=10, caps=(False, False))
+        b.loft(col, [ring(0.455, 0.218, 0.224), ring(0.55, 0.17, 0.175, -0.025), ring(0.605, 0.07, 0.075, -0.035)], n=10,
+               caps=(False, True))
+        b.ball(band, (0, n + 0.67, zc - 0.035), 0.095, n=8, m=4)
     elif style == "skullcap":
         b.loft(band, [(n + 0.43, 0.212, 0.218, 0, zc - 0.025), (n + 0.475, 0.205, 0.21, 0, zc - 0.028)], n=10)
         b.loft(col, [(n + 0.475, 0.205, 0.21, 0, zc - 0.028), (n + 0.56, 0.155, 0.16, 0, zc - 0.035),
@@ -999,6 +1058,18 @@ def model(cid):
     return r
 
 
+def shrink(r, origins):
+    """A child: the same rig, shorter in the limb than it is in the head."""
+    w, h, k = r.s["small"]
+    squash = lambda v: (v[0] * w, v[1] * h, v[2] * w)
+    neck, st = r.neck, r.s["stoop"]
+    at = squash((0, neck, st))
+    for name, part in r.parts.items():
+        move = (lambda v: (v[0] * k, at[1] + (v[1] - neck) * k, at[2] + (v[2] - st) * k)) if name == "head" else squash
+        part.parts = [(m, [move(v) for v in verts], faces, smooth) for m, verts, faces, smooth in part.parts]
+    return {joint: (parent, squash(origin)) for joint, (parent, origin) in origins.items()}
+
+
 def build():
     """Create every character in the scene. Returns {id: triangle count}."""
     stats = {}
@@ -1006,6 +1077,8 @@ def build():
         r = model(cid)
         root = empty(cid)
         origins = joint_origins(r)
+        if r.s["small"]:
+            origins = shrink(r, origins)
         nodes = {}
         order = ["hips", "torso", "head", "tail", "upperArmL", "foreArmL", "upperArmR", "foreArmR", "thighL", "shinL",
                  "thighR", "shinR"]

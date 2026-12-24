@@ -145,6 +145,16 @@ export const T = {
   on: "be",
   off: "ki",
 
+  // shown over the scene while the line that says it is up
+  verdict: { label: "Ítélet", guilty: "Bűnös", acquittal: "Felmentés" },
+  stopwatch: {
+    title: "Stopper",
+    route: "a sörözőtől az udvari kapuig",
+    paid: "fizetés a sörözőben",
+    shut: "kapuzárás",
+    arrives: "legkorábban ért volna oda",
+  },
+
   // end card
   replay: "Újrajátszás elölről",
 

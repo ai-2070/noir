@@ -577,7 +577,7 @@ export function streetClock(k: Kit, night: boolean) {
 export function phoneBox(k: Kit, night: boolean) {
   const red = toon(C.red3);
   const dark = toon(C.red2);
-  const pane = toon(C.blue4, { emissive: night ? C.brass1 : C.blue0 });
+  const pane = night ? toon(C.brass3, { emissive: C.brass1 }) : toon(C.blue5, { emissive: C.blue1 });
   k.box(1.7, 0.14, 1.5, 0, 0, 0, toon(C.grey2));
   // a solid red box on a plinth: the panes are set into it, behind their bars
   k.box(1.4, 0.34, 1.2, 0, 0.14, 0, dark);
@@ -591,13 +591,25 @@ export function phoneBox(k: Kit, night: boolean) {
     for (const x of [-0.7, 0.7]) k.box(0.03, 0.06, 0.82, x, y, 0, red, { cast: false });
   }
   k.box(0.07, 0.3, 0.05, 0.4, 1.5, 0.64, toon(C.brass3), { cast: false });
+  // the telephone and its handset, dark against the glass: without them the
+  // grid of panes reads as a keypad
+  k.box(0.56, 0.62, 0.04, 0, 1.62, 0.625, toon(C.ink2), { cast: false });
+  k.box(0.14, 0.46, 0.05, -0.2, 1.7, 0.645, toon(C.ink4), { cast: false });
+  k.box(0.2, 0.2, 0.05, 0.1, 1.9, 0.645, toon(C.grey5), { cast: false });
   // the domed roof, stepped, which is what names it from above
   k.box(1.62, 0.2, 1.42, 0, 3.1, 0, red);
   k.box(1.34, 0.18, 1.14, 0, 3.3, 0, dark);
   k.sphere(0.7, 0, 3.46, 0, red, { squash: [1, 0.42, 0.86] });
-  k.sphere(0.11, 0, 3.8, 0, toon(C.brass3));
+  // the ribs of the crown, and the pale rim under the dome: a box would have neither
+  for (const turn of [0, Math.PI / 2])
+    k.add(new THREE.TorusGeometry(0.62, 0.035, 4, 14, Math.PI), 0, 3.5, 0, toon(C.red4), {
+      rot: [0, turn, 0],
+      cast: false,
+    });
+  k.box(1.4, 0.05, 1.2, 0, 3.46, 0, toon(C.grey5), { cast: false });
+  k.sphere(0.11, 0, 3.98, 0, toon(C.brass3));
   // the lit sign under the cornice; only the short form can be read at this width
-  board(k, "TEL", C.ink1, C.light, 0, 2.9, 0.74, { scale: 1, tilt: 0.85 });
+  board(k, "TEL", C.ink1, C.grey6, 0, 2.9, 0.74, { scale: 1, tilt: 0.85 });
   if (night) k.box(0.9, 0.06, 0.4, 0, 3.06, 0.6, glow(C.skin1, 1.6), { cast: false });
   k.collide(0, 0, 1.7, 1.5);
 }
@@ -651,11 +663,11 @@ export function taxi(k: Kit, night: boolean) {
   const black = toon(C.ink2);
   const yellow = toon(C.brass3, { emissive: night ? C.brass0 : undefined });
   const pane = toon(C.blue1);
-  k.box(3.8, 0.62, 1.5, 0, 0.32, 0, black);
-  k.box(3.6, 0.1, 1.52, 0, 0.86, 0, black);
-  k.box(2.0, 0.55, 1.38, 0.25, 0.96, 0, pane);
-  for (const x of [-0.75, 0.25, 1.25]) k.box(0.1, 0.55, 1.42, x, 0.96, 0, yellow);
-  k.box(2.2, 0.14, 1.46, 0.25, 1.5, 0, yellow);
+  k.taper(3.8, 0.62, 1.52, [3.64, 1.4], 0, 0.32, 0, black);
+  k.box(3.6, 0.1, 1.44, 0, 0.88, 0, black);
+  k.taper(2.3, 0.56, 1.38, [1.66, 1.18, 0.08], 0.25, 0.96, 0, pane);
+  for (const z of [-0.64, 0.64]) k.box(0.1, 0.58, 0.09, 0.3, 0.95, z, yellow, { rot: [z * 0.2, 0, 0] });
+  k.taper(1.76, 0.14, 1.22, [1.6, 1.08], 0.33, 1.5, 0, yellow);
   k.box(0.5, 0.2, 0.3, 0.1, 1.64, 0, night ? glow(C.brass3, 1.6) : toon(C.grey6));
   board(k, "TAXI", C.ink1, C.brass3, 0.1, 2.05, 0.2, { scale: 1.35 });
   for (const x of [-1.2, 1.2]) for (const z of [-0.68, 0.68]) wheel(k, x, z, 0.36);
@@ -667,18 +679,24 @@ export function taxi(k: Kit, night: boolean) {
   for (const x of [-1.93, 1.93]) k.box(0.14, 0.14, 1.56, x, 0.36, 0, toon(C.grey3));
 }
 
-/** The number 60 colectivo, short and tall, nose toward -X. */
+/**
+ * The number 60 colectivo, short and stubby, nose toward -X. Kept low: it runs
+ * along the cut front, and a tall one would wipe out the pavement across the road.
+ */
 export function colectivo(k: Kit, night: boolean) {
   const yellow = toon(C.brass3);
   const black = toon(C.ink3);
-  k.box(5.6, 0.7, 1.5, 0, 0.36, 0, black);
-  k.box(5.6, 0.5, 1.5, 0, 1.06, 0, yellow);
-  k.box(5.5, 0.72, 1.44, 0, 1.56, 0, night ? glow(C.brass2, 1.0) : toon(C.blue2));
-  for (let x = -2.75; x <= 2.76; x += 0.69) k.box(0.1, 0.72, 1.5, x, 1.56, 0, yellow);
-  k.box(5.7, 0.34, 1.56, 0, 2.28, 0, yellow);
-  k.box(5.2, 0.12, 1.3, 0, 2.62, 0, toon(C.grey6));
-  board(k, "60 CONSTITUCIÓN", C.ink1, C.brass3, -0.4, 2.75, 0.85, { scale: 1.2 });
-  k.box(0.7, 1.7, 0.04, 2.2, 0.45, 0.76, toon(C.ink4));
-  for (const x of [-1.8, 1.7]) for (const z of [-0.68, 0.68]) wheel(k, x, z, 0.42);
-  for (const z of [-0.5, 0.5]) k.box(0.06, 0.18, 0.26, -2.83, 0.75, z, night ? glow(C.light, 2.0) : toon(C.grey6));
+  k.taper(5.6, 0.56, 1.3, [5.6, 1.34], 0, 0.34, 0, black);
+  k.box(5.6, 0.34, 1.34, 0, 0.9, 0, yellow);
+  k.box(5.5, 0.54, 1.28, 0, 1.24, 0, night ? glow(C.brass2, 1.0) : toon(C.blue2));
+  for (let x = -2.75; x <= 2.76; x += 0.69) k.box(0.1, 0.54, 1.33, x, 1.24, 0, yellow);
+  // a rounded roof, with its two vents
+  k.taper(5.7, 0.24, 1.4, [5.4, 1.06], 0, 1.78, 0, yellow);
+  k.box(4.4, 0.07, 0.8, 0, 2.02, 0, toon(C.grey5));
+  for (const x of [-1.3, 1.3]) k.box(0.7, 0.07, 0.46, x, 2.09, 0, toon(C.grey3));
+  // the route on a board along the roof, where the high camera cannot miss it
+  board(k, "60 CONSTITUCIÓN", C.ink1, C.brass3, -0.4, 2.3, 0.3, { scale: 1.0, tilt: 0.8 });
+  k.box(0.7, 1.35, 0.04, 2.3, 0.42, 0.68, toon(C.ink4));
+  for (const x of [-1.8, 1.7]) for (const z of [-0.6, 0.6]) wheel(k, x, z, 0.42);
+  for (const z of [-0.45, 0.45]) k.box(0.06, 0.18, 0.26, -2.83, 0.7, z, night ? glow(C.light, 2.0) : toon(C.grey6));
 }

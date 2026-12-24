@@ -22,6 +22,37 @@ const tex = (map: THREE.Texture) => toon("#ffffff", { map });
 // Marunouchi
 // ---------------------------------------------------------------------------
 
+/** A go board on its four short feet, a bowl of stones at each side. */
+function goBoard(k: Kit, x: number, z: number) {
+  for (const dx of [-0.48, 0.48])
+    for (const dz of [-0.48, 0.48]) k.box(0.2, 0.22, 0.2, x + dx, 0, z + dz, toon(C.wood2));
+  k.box(1.4, 0.5, 1.4, x, 0.22, z, toon(C.wood5));
+  k.box(1.42, 0.06, 1.42, x, 0.66, z, toon(C.wood6));
+  for (let i = -2; i <= 2; i++) {
+    k.box(1.18, 0.006, 0.03, x, 0.72, z + i * 0.28, toon(C.wood2), { cast: false });
+    k.box(0.03, 0.006, 1.18, x + i * 0.28, 0.722, z, toon(C.wood2), { cast: false });
+  }
+  for (const [i, j, black] of [
+    [-2, -1, 1],
+    [-1, -1, 0],
+    [-1, 0, 1],
+    [0, 0, 0],
+    [0, 1, 1],
+    [1, 1, 0],
+    [1, -1, 1],
+    [-1, 2, 0],
+  ])
+    k.cyl(0.12, 0.12, 0.07, x + i! * 0.28, 0.72, z + j! * 0.28, toon(black ? C.ink1 : C.grey6), 8);
+  for (const [dx, color] of [
+    [-1.05, C.ink2],
+    [1.05, C.grey5],
+  ] as const) {
+    k.cyl(0.26, 0.18, 0.24, x + dx, 0, z + 0.2, toon(C.wood1), 10);
+    k.cyl(0.2, 0.2, 0.02, x + dx, 0.24, z + 0.2, toon(color), 10);
+  }
+  k.collide(x, z, 2.5, 1.5);
+}
+
 /**
  * The lift at the cut edge of the floor: steel doors slid half back under a lit
  * sign, the warm light of the car spilling in between them.
@@ -294,6 +325,18 @@ function officeSet(): SetDef {
     k.box(0.8, 0.05, 0.56, 7.5, 0.98 + i * 0.05, 2.0, toon([C.grey5, C.red3, C.grey4][i]), { rot: [0, i * 0.12, 0] });
   k.collide(6.6, 2.0, 3.7, 0.9);
 
+  // where visitors wait by the lift: a bench, umbrellas, and a go game left
+  // half played on its block
+  k.push(-3.4, 0, 1.9);
+  P.bench(k, 2.6);
+  k.pop();
+  k.box(0.5, 0.05, 0.4, -3.9, 0.94, 1.9, toon(C.grey5), { rot: [0, 0.3, 0] });
+  k.push(-5.5, 0, 2.35);
+  P.umbrellaStand(k);
+  k.pop();
+  k.collide(-5.5, 2.35, 0.55, 0.55);
+  goBoard(k, 0.6, 1.8);
+
   k.push(-10.8, 0, 1.4);
   V.palm(k, 1);
   k.pop();
@@ -380,6 +423,7 @@ function officeSet(): SetDef {
   k.light({ kind: "point", pos: [-5.5, 4.4, -0.6], color: "#b9cdf0", intensity: 9, distance: 11, decay: 1.3 });
   k.light({ kind: "point", pos: [0, 4.3, -5.6], color: "#ffe2b0", intensity: 11, distance: 9, decay: 1.4 });
   k.light({ kind: "point", pos: [8.6, 3.6, -4.2], color: "#ffd59a", intensity: 9, distance: 8, decay: 1.5 });
+  k.light({ kind: "point", pos: [-1.2, 3.6, 2.2], color: "#ffd59a", intensity: 6, distance: 7, decay: 1.4 });
 
   return {
     group: k.build(),
