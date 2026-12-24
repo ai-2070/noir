@@ -16,14 +16,19 @@ bun run build        # writes dist/az-utolso-peldany.html
 ```
 
 Give the player that one file. It opens by double-click in a desktop browser,
-works offline and saves progress in the browser.
+works offline and saves progress in the browser. The build also writes
+`dist/ugyirat-kartya.html`, a one-page case card to print and hand over with it.
+
+It can be played with the mouse alone for walking and examining: click the floor
+to walk, click a person or thing to examine it.
 
 | Key                      |                                       |
 | ------------------------ | ------------------------------------- |
 | `W` `A` `S` `D` / arrows | walk (`Shift`: hurry)                 |
 | `E` / `Space` / `Enter`  | examine, talk, continue               |
 | `J` / `Tab`              | the case file                         |
-| `H`                      | help (in a puzzle: a hint)            |
+| `T`                      | what to do now                        |
+| `H`                      | help and settings (in a puzzle: hint) |
 | `M`                      | sound on and off                      |
 | `+` `−` (or `[` `]`)     | pixel size                            |
 | `1` `2` `3` `4`          | pixelation, outlines, palette, dither |

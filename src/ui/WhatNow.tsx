@@ -23,7 +23,7 @@ export function askWhatNow() {
 }
 
 /** Where the arrow goes: over the target, or pinned to the edge on the way to it. */
-function Arrow({ at, hidden }: { at: string; hidden: boolean }) {
+function Arrow({ id, at, hidden }: { id: string; at: string; hidden: boolean }) {
   const dom = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let raf = 0;
@@ -56,7 +56,7 @@ function Arrow({ at, hidden }: { at: string; hidden: boolean }) {
     return () => cancelAnimationFrame(raf);
   }, [at]);
   return (
-    <div className={hidden ? "way gone" : "way"} ref={dom} aria-hidden>
+    <div className={hidden ? "way gone" : "way"} ref={dom} data-hotspot={id} aria-hidden>
       <i />
     </div>
   );
@@ -91,8 +91,9 @@ function Answer() {
         <div className="hud-label">{T.whatNow}</div>
         {objective && <p>{objective}</p>}
         {hotspot ? (
+          // a label may be a name or half a sentence: quoted, it reads as either
           <p className="whatnow-where">
-            {T.where}: <b>{hotspot.label}</b>
+            {T.where}: {nearby === hotspot.id ? T.here : T.follow} <b>„{hotspot.label}”</b>
           </p>
         ) : (
           <p className="whatnow-where">{T.nowhere}</p>
@@ -103,7 +104,7 @@ function Answer() {
         </small>
       </div>
       {/* in reach, the E prompt says it better */}
-      {hotspot && !talking && <Arrow key={hotspot.id} at={hotspot.at} hidden={nearby === hotspot.id} />}
+      {hotspot && !talking && <Arrow key={hotspot.id} id={hotspot.id} at={hotspot.at} hidden={nearby === hotspot.id} />}
     </>
   );
 }

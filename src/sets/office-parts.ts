@@ -4,9 +4,38 @@ import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
 import { grainTexture } from "../engine/textures";
-import { caseLabelTexture, doorSignTexture, parcelLabelTexture, screenTexture } from "./office-textures";
+import {
+  caseLabelTexture,
+  deskPlateTexture,
+  doorSignTexture,
+  parcelLabelTexture,
+  screenTexture,
+} from "./office-textures";
 
 const flat = (map: THREE.Texture) => toon("#ffffff", { map });
+
+/** The play camera's elevation: a face tipped back this far is seen square on. */
+const PITCH = (56 * Math.PI) / 180;
+
+/**
+ * A desk nameplate that can be read. Lettering is 5 texels tall, so a face seen
+ * at a slant loses rows (an E turns into an F): this one faces the camera, a
+ * shade over one art pixel to the texel.
+ */
+export function deskPlate(k: Kit, text: string) {
+  const tex = deskPlateTexture(text);
+  const img = tex.image as { width: number; height: number };
+  const w = (img.width / 16) * 1.04;
+  const h = (img.height / 16) * 1.04;
+  const y = 0.06 + (h / 2) * Math.cos(PITCH) + 0.02;
+  const tilt: [number, number, number] = [-PITCH, 0, 0];
+  k.box(w + 0.06, 0.06, 0.36, 0, 0, 0, toon(C.brass0));
+  k.add(new THREE.PlaneGeometry(w, h), 0, y + 0.012, 0.018, new THREE.MeshBasicMaterial({ map: tex }), {
+    rot: tilt,
+    cast: false,
+  });
+  k.add(new THREE.BoxGeometry(w, h, 0.02), 0, y, 0, toon(C.ink1), { rot: tilt });
+}
 
 /** A grey tabby asleep in the armchair; only its breathing moves. */
 export function officeCat() {

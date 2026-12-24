@@ -29,6 +29,19 @@ const photo: Step[] = [
   "A tükör sarkában a szemközti fal órája is látszik. Természetesen fordítva.",
 ];
 
+/**
+ * The whole figure counts, not only the head; in the bar the man seen from
+ * behind is the same man as his face in the mirror.
+ */
+function photoTargets() {
+  const [funeral, mirror, matches] = PHOTO_TARGETS;
+  return [
+    { ...funeral, h: 36 },
+    { ...mirror, h: 38, also: [{ x: 155, y: 34, w: 12, h: 50 }] },
+    { ...matches, x: 169, y: 82, w: 16, h: 13 },
+  ];
+}
+
 export const ch05: Chapter = {
   id: "ch05",
   title: "Buenos Aires — a gyűjtő villája",
@@ -880,7 +893,7 @@ export const ch05: Chapter = {
       width: PHOTO_W,
       height: PHOTO_H,
       paint: paintPhotos,
-      targets: PHOTO_TARGETS,
+      targets: photoTargets(),
       hints: [
         "„Arcot nehéz megjegyezni, fiam. Keressen ismertetőjegyet: hajat, sálat, tartást. És ne feledje, a tükör megfordít.”",
         "„A temetésen leghátul áll egy, a többinél egy fejjel magasabb, fehér tinccsel. A pulton meg három fehér pötty.”",

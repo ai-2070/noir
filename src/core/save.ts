@@ -34,6 +34,8 @@ export interface SaveData extends Progress {
   spawn: string;
   queue: Step[];
   view: string | null;
+  /** Half-done puzzles by id: the clues found in a picture, the rounds won in an interrogation. */
+  partial?: Record<string, number[]>;
   /** Fingerprint of the story the save was written by. */
   build?: string;
 }
@@ -110,6 +112,12 @@ export function readSave(raw: string | null | undefined, chapter: (id: ChapterId
   if (isRecord(data.hints)) {
     for (const [k, v] of Object.entries(data.hints)) if (typeof v === "number" && v > 0) hints[k] = Math.floor(v);
   }
+  const partial: Record<string, number[]> = {};
+  if (isRecord(data.partial)) {
+    for (const [k, v] of Object.entries(data.partial)) {
+      if (Array.isArray(v)) partial[k] = [...new Set(v.filter((n): n is number => Number.isInteger(n) && n >= 0))];
+    }
+  }
 
   return {
     intact,
@@ -129,6 +137,7 @@ export function readSave(raw: string | null | undefined, chapter: (id: ChapterId
       solved: strings(data.solved),
       used: strings(data.used),
       hints,
+      partial,
     },
   };
 }

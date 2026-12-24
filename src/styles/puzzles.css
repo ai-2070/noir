@@ -439,8 +439,7 @@
   min-height: 0;
   font-size: calc(var(--u) * 9 * var(--text, 1));
 }
-.pz-file-list,
-.pz-proof-list {
+.pz-file-list {
   display: flex;
   flex-direction: column;
   gap: calc(var(--u) * 2);
@@ -521,10 +520,13 @@
 
 /* ---------- present ---------- */
 
+/* all twelve proofs stand on the right in two columns, and the text of the one
+   picked runs underneath, across everything: nothing has to be scrolled for */
 .pz-present {
+  --detail: calc(var(--u) * (6 + 15.6 * var(--text, 1)));
   display: grid;
-  grid-template: minmax(0, 1fr) / calc(var(--u) * 58) minmax(0, 1fr) calc(var(--u) * 132);
-  gap: calc(var(--u) * 7);
+  grid-template: minmax(0, 1fr) var(--detail) / calc(var(--u) * 46) minmax(0, 1fr) calc(var(--u) * 196);
+  gap: calc(var(--u) * 2) calc(var(--u) * 6);
 }
 .pz-suspect {
   display: flex;
@@ -533,7 +535,8 @@
   gap: calc(var(--u) * 3);
   text-align: center;
 }
-.pz-suspect .pz-portrait {
+.pz-suspect .pz-portrait,
+.pz-suspect .pz-mug {
   box-shadow:
     0 0 0 var(--u) #0a080d,
     0 0 0 calc(var(--u) * 2) #8a6a2a;
@@ -542,6 +545,28 @@
 .pz-suspect figcaption {
   color: #e6c66a;
 }
+.pz-mug {
+  position: relative;
+  display: block;
+  background: repeating-linear-gradient(#271f2c 0 calc(var(--u) * 7), #342b40 calc(var(--u) * 7) calc(var(--u) * 8));
+}
+.pz-mug img {
+  display: block;
+  width: calc(var(--u) * 40);
+  height: calc(var(--u) * 44);
+  image-rendering: pixelated;
+}
+/* a bead of sweat once he is caught */
+.pz-mug.shaken::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--u) * 12);
+  right: calc(var(--u) * 7);
+  width: calc(var(--u) * 2);
+  height: calc(var(--u) * 4);
+  background: #95b3cf;
+  box-shadow: 0 0 0 var(--u) #0a080d;
+}
 .pz-count {
   font-size: calc(var(--u) * 6);
   color: #ada197;
@@ -549,17 +574,18 @@
 .pz-statements {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--u) * 3);
+  gap: calc(var(--u) * 3 * var(--tight));
   padding: var(--u);
 }
 .pz-statements h4,
 .pz-proofs h4 {
   margin-bottom: 0;
   flex: none;
+  line-height: 1.15;
 }
 .pz-statement {
   flex: none;
-  padding: calc(var(--u) * 3) calc(var(--u) * 5);
+  padding: calc(var(--u) * 3 * var(--tight)) calc(var(--u) * 4);
   background: #ece4d4;
   color: #1c1724;
 }
@@ -575,28 +601,43 @@
   text-decoration-color: #bb3f33;
   text-decoration-thickness: var(--u);
 }
+.pz-reaction,
+.pz-proof-text {
+  grid-column: 1 / -1;
+  min-height: 0;
+  padding: calc(var(--u) * 3) calc(var(--u) * 5);
+  font-size: calc(var(--u) * 7.5 * var(--text, 1));
+  text-wrap: pretty;
+}
 .pz-reaction {
-  flex: none;
-  padding: calc(var(--u) * 4) calc(var(--u) * 5);
   background: #47161b;
   color: #fff1d6;
   box-shadow: 0 0 0 var(--u) #bb3f33;
-  margin: var(--u);
+  margin: 0 var(--u);
 }
 .pz-proofs {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--u) * 3);
+  gap: calc(var(--u) * 2 * var(--tight));
   min-height: 0;
 }
 .pz-proof-list {
   flex: 1 1 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(min-content, 1fr);
+  gap: var(--u) calc(var(--u) * 2);
+  padding: var(--u);
+}
+.pz-proof-list .pz-item {
+  display: flex;
+  align-items: center;
+  padding: 0 calc(var(--u) * 3);
+  font-size: calc(var(--u) * 7 * var(--text, 1));
+  line-height: 1;
 }
 .pz-proof-text {
-  flex: 0 0 calc(var(--u) * 50);
-  padding: calc(var(--u) * 3) calc(var(--u) * 4);
   background: #131019;
-  font-size: calc(var(--u) * 7.5 * var(--text, 1));
   color: #cfc4b6;
 }
 
@@ -862,8 +903,8 @@
 .pz-search {
   display: flex;
   justify-content: center;
-  gap: calc(var(--u) * 10);
-  padding: var(--u);
+  gap: calc(var(--u) * 9);
+  padding: var(--u) calc(var(--u) * 2);
 }
 .pz-view {
   position: relative;
@@ -883,22 +924,40 @@
 .pz-side {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--u) * 4);
-  width: calc(var(--u) * 92);
-  flex: none;
+  gap: calc(var(--u) * 3);
   min-height: 0;
 }
+.pz-search .pz-side {
+  flex: 1 1 0;
+  min-width: calc(var(--u) * 92);
+  max-width: calc(var(--u) * 150);
+}
+.pz-glass {
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  max-height: calc(var(--u) * 62);
+  container-type: size;
+}
 .pz-loupe {
-  align-self: center;
   padding: calc(var(--u) * 3);
   border-radius: 50%;
   background: #bd9742;
   box-shadow: 0 0 0 var(--u) #0a080d;
 }
 .pz-loupe canvas {
-  width: calc(var(--u) * 54);
-  height: calc(var(--u) * 54);
+  display: block;
+  width: min(100cqh - var(--u) * 8, var(--u) * 54);
+  aspect-ratio: 1;
+  image-rendering: pixelated;
   border-radius: 50%;
+}
+/* too small to show anything: put it away */
+@container (max-height: 24px) {
+  .pz-loupe {
+    display: none;
+  }
 }
 .pz-search .pz-count {
   text-align: center;
@@ -908,6 +967,7 @@
   flex-direction: column;
   gap: calc(var(--u) * 2);
   font-size: calc(var(--u) * 7 * var(--text, 1));
+  text-wrap: pretty;
 }
 .pz-found li {
   padding-left: calc(var(--u) * 4);
@@ -1067,12 +1127,6 @@
   max-height: 100%;
   min-height: 0;
 }
-.pz-daypart {
-  text-align: center;
-  color: #95b3cf;
-  font-size: calc(var(--u) * 7 * var(--text, 1));
-}
-
 @media (prefers-reduced-motion: reduce) {
   .pz-panel.shake-a,
   .pz-panel.shake-b,

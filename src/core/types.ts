@@ -164,6 +164,14 @@ export type Step =
   /** Chapter complete: go to the next one. */
   | { end: true };
 
+/** A patch of a search picture, in its own texels. */
+export interface Patch {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 // ---------------------------------------------------------------------------
 // Puzzles (implemented by ui/puzzles, one component per kind)
 // ---------------------------------------------------------------------------
@@ -256,7 +264,8 @@ export type PuzzleDef = PuzzleBase &
         height: number;
         /** Draw with whole texels on a width×height canvas, using palette inks only. */
         paint: (ctx: CanvasRenderingContext2D) => void;
-        targets: { x: number; y: number; w: number; h: number; found: string }[];
+        /** `also`: other places that are just as right an answer (the ladder under the gap). */
+        targets: (Patch & { found: string; also?: Patch[] })[];
       }
     | {
         kind: "cipher";
@@ -274,7 +283,7 @@ export type PuzzleDef = PuzzleBase &
         directions: string;
       }
     | {
-        /** Set a clock to the right time (24h, "HH:MM"). */
+        /** Set a clock to the right time (24h, "HH:MM"). A dial has twelve hours: either half of the day counts. */
         kind: "clock";
         question: string;
         answer: string;

@@ -12,7 +12,7 @@ import { clickTargets, pickTarget, type Target } from "../core/select";
 import { isBusy } from "../core/store";
 import type { Chapter, Hotspot, SetDef } from "../core/types";
 import { useUi } from "../ui/state";
-import { mouse } from "./input";
+import { doubled, mouse, type Click, type Order } from "./input";
 import { floorBounds } from "./nav";
 import { C } from "./palette";
 import { NO_OUTLINE } from "./PixelRenderer";
@@ -66,15 +66,23 @@ function hit(def: SetDef, chapter: Chapter, x: number, y: number): { target: Tar
   return target && hotspot ? { target, hotspot } : null;
 }
 
-/** The "E" prompt is a button too. */
-function onPrompt(x: number, y: number) {
-  const el = document.querySelector(".prompt:not([data-hover]) .prompt-inner");
+/** Is the point (page px) on this piece of the overlay, and can it be seen? */
+function over(el: Element | null, x: number, y: number) {
   if (!el || getComputedStyle(el).visibility === "hidden") return false;
   const r = el.getBoundingClientRect();
   return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 }
 
-const DOUBLE_MS = 350;
+/** The "E" prompt and the "what now?" arrow are buttons too. Which hotspot they stand for. */
+function marked(x: number, y: number) {
+  const nearby = useGame.getState().nearby;
+  if (nearby && over(document.querySelector(".prompt:not([data-hover]) .prompt-inner"), x, y)) return nearby;
+  const arrow = document.querySelector<HTMLElement>(".way:not(.gone)");
+  return arrow && over(arrow.firstElementChild, x, y) ? (arrow.dataset.hotspot ?? null) : null;
+}
+
+/** A click this soon after the screen was busy is the tail of the click that closed it. */
+const SETTLE_MS = 350;
 
 /** A ring of pixels lying on the floor. */
 function Ring({ color, inner, outer, mesh }: { color: string; inner: number; outer: number; mesh: Ref<THREE.Mesh> }) {
@@ -92,6 +100,8 @@ export function Pointer({ def, chapter }: { def: SetDef; chapter: Chapter }) {
   const label = useRef<HTMLDivElement | null>(null);
   const goal = useRef<THREE.Mesh>(null);
   const under = useRef<THREE.Mesh>(null);
+  /** When something on screen last wanted the mouse. */
+  const taken = useRef(-Infinity);
 
   useEffect(() => {
     goal.current?.layers.set(NO_OUTLINE);
@@ -112,29 +122,27 @@ export function Pointer({ def, chapter }: { def: SetDef; chapter: Chapter }) {
   }, [canvas]);
 
   useEffect(() => {
-    let lastClick = 0;
+    let last: Click | null = null;
     const move = (e: PointerEvent) => {
       at.current = { x: e.offsetX, y: e.offsetY };
     };
     const leave = () => {
       at.current = null;
     };
+    const ask = (x: number, y: number, pageX: number, pageY: number): Order | null => {
+      const id = marked(pageX, pageY) ?? hit(def, chapter, x, y)?.hotspot.id;
+      if (id) return { hotspot: id, run: false };
+      const p = floorAt(def, x, y);
+      return p && { x: p.x, z: p.z, run: false };
+    };
     const down = (e: PointerEvent) => {
       move(e);
-      if (e.button !== 0 || !free()) return;
-      const run = e.timeStamp - lastClick < DOUBLE_MS;
-      lastClick = e.timeStamp;
-      const nearby = useGame.getState().nearby;
-      if (nearby && onPrompt(e.clientX, e.clientY)) {
-        mouse.order = { hotspot: nearby, run };
-        return;
-      }
-      const found = hit(def, chapter, e.offsetX, e.offsetY);
-      if (found) mouse.order = { hotspot: found.hotspot.id, run };
-      else {
-        const p = floorAt(def, e.offsetX, e.offsetY);
-        if (p) mouse.order = { x: p.x, z: p.z, run };
-      }
+      if (e.button !== 0 || !free() || e.timeStamp - taken.current < SETTLE_MS) return;
+      const again = doubled(last, e.timeStamp, e.offsetX, e.offsetY);
+      const order = again ?? ask(e.offsetX, e.offsetY, e.clientX, e.clientY);
+      if (!order) return;
+      last = { at: e.timeStamp, x: e.offsetX, y: e.offsetY, order };
+      mouse.order = order;
     };
     canvas.addEventListener("pointermove", move);
     canvas.addEventListener("pointerdown", down);
@@ -152,19 +160,18 @@ export function Pointer({ def, chapter }: { def: SetDef; chapter: Chapter }) {
   useFrame(({ clock }) => {
     const p = at.current;
     const open = free();
+    if (!open) taken.current = performance.now();
     const found = p && open ? hit(def, chapter, p.x, p.y) : null;
     const nearby = useGame.getState().nearby;
-    const onE = !!p && open && !!nearby && onPrompt(p.x, p.y);
-    canvas.style.cursor = found || onE ? "pointer" : "";
+    const onMark = !!p && open && !!marked(p.x, p.y);
+    canvas.style.cursor = found || onMark ? "pointer" : "";
 
-    // a ring under the person or thing on the floor that would be picked
+    // a ring under the person who would be picked
     const ring = under.current;
     if (ring) {
-      const spot = found && def.spots[found.hotspot.at];
-      const g = useGame.getState();
-      const person = found && activeActors(chapter, g.set, g).find((a) => a.at === found.hotspot.at);
-      ring.visible = !!spot && !!person && person.pose !== "lie" && person.pose !== "climb";
-      if (spot) ring.position.set(spot.pos.x, (def.heightAt?.(spot.pos.x, spot.pos.z) ?? 0) + 0.05, spot.pos.z);
+      const feet = found?.target.feet;
+      ring.visible = !!feet;
+      if (feet) ring.position.set(feet[0], (def.heightAt?.(feet[0], feet[2]) ?? 0) + 0.05, feet[2]);
     }
 
     const mark = goal.current;

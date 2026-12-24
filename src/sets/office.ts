@@ -18,7 +18,7 @@ import {
   receptionWallTexture,
   rugTexture,
 } from "../engine/textures";
-import { officeCat, parcel, desktopThings, archiveBoxes, frontDoor, christmas } from "./office-parts";
+import { officeCat, parcel, desktopThings, archiveBoxes, frontDoor, christmas, deskPlate } from "./office-parts";
 import { calendarTexture2014, diplomaTexture, plaqueTexture } from "./office-textures";
 import * as P from "./props";
 import { shell, T } from "./shell";
@@ -164,8 +164,8 @@ export const buildOffice: SetBuilder = (variant) => {
 
     // at Christmas the parcel has the middle of the desk to itself
     if (!koda) {
-      k.push(11, top, -5.0, 0);
-      P.nameplate(k, "ÜGYVÉD");
+      k.push(11.25, top, -4.75, 0);
+      deskPlate(k, "ÜGYVÉD");
       k.pop();
     }
 
@@ -373,7 +373,7 @@ export const buildOffice: SetBuilder = (variant) => {
     P.inbox(k);
     k.pop();
     k.push(-7, vt, -4.35);
-    P.nameplate(k, "KELEMEN");
+    deskPlate(k, "KELEMEN");
     k.pop();
     k.push(-7, 0, -6.95, 0);
     P.clientChair(k);

@@ -80,7 +80,7 @@ export const ch02: Chapter = {
       id: "ch02.neighbor",
       set: "station",
       at: "neighbor",
-      label: "A szomszéd",
+      label: "A postás a padon",
       when: { not: arrested },
       steps: [{ if: { flag: "ch02_neighbor" }, then: [{ goto: "neighbor_menu" }], else: [{ goto: "neighbor_first" }] }],
     },
@@ -870,7 +870,7 @@ export const ch02: Chapter = {
       text: "Baráth hazudott az estéjéről; motívum: üzletrész. Azt mondta, nyolctól otthon volt; kilenc után a boltnál látták.",
     },
     neighbor: {
-      name: "A szomszéd látta",
+      name: "A postás látta este",
       text: "Sipos Ferenc nyugdíjas postás: pár perccel kilenc után Baráth elment a bolt előtt, gyorsan, a ferences templom felé.",
     },
     ch02_statement: {
@@ -919,7 +919,7 @@ export const ch02: Chapter = {
       question: "Amikor Baráthot látta, az órája 21:10-et mutatott. Hány óra volt valójában?",
       answer: "21:03",
       start: "12:00",
-      fail: "„Az én órám siet, uram, nem késik.” A postás a saját csuklójára koppint.",
+      fail: "„Nem annyi az, uram. Az én órám siet: délben is, este is ugyanannyit.” A postás a saját csuklójára koppint.",
       hints: [
         "Fiam, először azt számolja ki, mennyit siet. A rádió délben nem téved.",
         "Délben hét perccel több volt rajta. Akkor este is hét perccel több van rajta.",
@@ -1022,10 +1022,10 @@ export const ch02: Chapter = {
       hints: [
         "Fiam, minden hazugsághoz külön tanú van: a postás, a bank, a szerződés, megint a postás.",
         "A veszekedést hallották. A kezességet a banki levél mondja ki. A részt a szerződés. Az estét a látó.",
-        "Sorban: „csak beszélgettünk” – veszekedés; „nincs szükségem” – bank; „fogalmam sincs” – szerződés; „otthon” – szomszéd.",
+        "Sorban: „csak beszélgettünk” – veszekedés; „nincs szükségem” – bank; „fogalmam sincs” – szerződés; „otthon” – a postás, aki este látta.",
       ],
       solution:
-        "A veszekedést a postás hallotta. A pénzszűkét a banki felszólítás mondja ki. Az öröklésről a saját aláírásával ellátott szerződés beszél. Az estéről a szomszéd, aki kilenc után látta az utcán.",
+        "A veszekedést a postás hallotta. A pénzszűkét a banki felszólítás mondja ki. Az öröklésről a saját aláírásával ellátott szerződés beszél. Az estéről megint a postás, a szemközti szomszéd: kilenc után látta az utcán.",
     },
 
     ch02_table: {

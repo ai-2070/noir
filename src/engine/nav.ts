@@ -43,9 +43,13 @@ export function actorBox(spot: Spot, pose: ActorPlacement["pose"]): AABB {
   return { minX: spot.pos.x - rx, maxX: spot.pos.x + rx, minZ: spot.pos.z - RADIUS, maxZ: spot.pos.z + RADIUS };
 }
 
-/** Can the player's centre be here? Matches what collision.resolve leaves alone. */
-export function isFree(x: number, z: number, boxes: readonly AABB[]) {
-  const r = RADIUS - 0.015;
+/** A hair under the radius, so that what collision.resolve leaves alone counts as free. */
+const CLEAR = RADIUS - 0.015;
+/** For a last try at reaching a thing: a shoulder may brush, and resolve() sorts it out. */
+const SQUEEZE = RADIUS - 0.05;
+
+/** Can the player's centre be here? */
+export function isFree(x: number, z: number, boxes: readonly AABB[], r = CLEAR) {
   for (const b of boxes) {
     const dx = x < b.minX ? b.minX - x : x > b.maxX ? x - b.maxX : 0;
     const dz = z < b.minZ ? b.minZ - z : z > b.maxZ ? z - b.maxZ : 0;
@@ -55,11 +59,11 @@ export function isFree(x: number, z: number, boxes: readonly AABB[]) {
 }
 
 /** True if the straight line between two points never touches anything. */
-export function clearLine(a: Point, b: Point, boxes: readonly AABB[]) {
+export function clearLine(a: Point, b: Point, boxes: readonly AABB[], r = CLEAR) {
   const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.08);
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;
-    if (!isFree(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, boxes)) return false;
+    if (!isFree(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, boxes, r)) return false;
   }
   return true;
 }
@@ -136,10 +140,17 @@ export function findPath(boxes: readonly AABB[], from: Point, goal: Goal): Path 
   const path = search(boxes, from, goal, CELL);
   if (path.reached) return path;
   const fine = search(boxes, from, goal, FINE);
-  return fine.reached ? fine : path;
+  if (fine.reached) return fine;
+  // a gap a hair wider than the player can fall between the grid's cells from one side
+  // and not the other; a click on a thing must not end up stranded in front of it
+  if (goal.accept) {
+    const squeezed = search(boxes, from, goal, FINE / 2, SQUEEZE);
+    if (squeezed.reached) return squeezed;
+  }
+  return path;
 }
 
-function search(boxes: readonly AABB[], from: Point, goal: Goal, size: number): Path {
+function search(boxes: readonly AABB[], from: Point, goal: Goal, size: number, r = CLEAR): Path {
   const bounds = floorBounds(boxes);
   // cells sit on a lattice through the start, so the start is exactly a cell
   const i0 = Math.ceil((from.x - Math.min(bounds.minX, from.x)) / size);
@@ -153,7 +164,7 @@ function search(boxes: readonly AABB[], from: Point, goal: Goal, size: number): 
   const open = (i: number, j: number) => {
     if (i < 0 || j < 0 || i >= cols || j >= rows) return false;
     const k = j * cols + i;
-    if (!free[k]) free[k] = isFree(xOf(i), zOf(j), boxes) ? 1 : -1;
+    if (!free[k]) free[k] = isFree(xOf(i), zOf(j), boxes, r) ? 1 : -1;
     return free[k] === 1;
   };
 
@@ -211,14 +222,14 @@ function search(boxes: readonly AABB[], from: Point, goal: Goal, size: number): 
   for (let k = end; k !== -1; k = parent[k]!) cells.push({ x: xOf(k % cols), z: zOf(Math.floor(k / cols)) });
   cells.reverse();
   // the last step goes to the very point clicked, not the middle of its cell
-  if (reached && !goal.accept && clearLine(cells[cells.length - 1]!, goal, boxes)) {
+  if (reached && !goal.accept && clearLine(cells[cells.length - 1]!, goal, boxes, r)) {
     cells.push({ x: goal.x, z: goal.z });
   }
 
   const points: Point[] = [];
   for (let at = 0; at < cells.length - 1;) {
     let next = cells.length - 1;
-    while (next > at + 1 && !clearLine(cells[at]!, cells[next]!, boxes)) next--;
+    while (next > at + 1 && !clearLine(cells[at]!, cells[next]!, boxes, r)) next--;
     points.push(cells[next]!);
     at = next;
   }

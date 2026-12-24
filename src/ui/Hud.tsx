@@ -138,18 +138,22 @@ const FX: [keyof Fx, string][] = [
   ["dither", "4"],
 ];
 
-/** Says what an effect or zoom key just did, then gets out of the way. */
+/** Says what an effect or zoom key just did and how to take it back, then gets out of the way. */
 function useFxNote() {
   const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const say = (text: string) => {
+    const say = (text: string, ms = 2000) => {
       setNote(text);
       clearTimeout(timer);
-      timer = setTimeout(() => setNote(null), 2000);
+      timer = setTimeout(() => setNote(null), ms);
     };
     const stop = useGame.subscribe((s, prev) => {
-      for (const [k] of FX) if (s.fx[k] !== prev.fx[k]) say(`${T.fx[k]}: ${s.fx[k] ? T.on : T.off}`);
+      for (const [k, key] of FX) {
+        if (s.fx[k] === prev.fx[k]) continue;
+        if (s.fx[k]) say(`${T.fx[k]}: ${T.on}`);
+        else say(`${T.fx[k]}: ${T.off}. ${T.fxUndo} (${key}).`, 6000);
+      }
       if (s.pixelScale !== prev.pixelScale && s.pixelScale !== null) say(`${T.zoom}: ${s.pixelScale}×`);
     });
     return () => {
@@ -178,7 +182,8 @@ export function Corner() {
   const busy = useGame((s) => !!(s.puzzle || s.card || s.dialogue || s.choice));
   const note = useFxNote();
   const stuck = useStuck();
-  if (phase === "end") return null;
+  const endCard = useUi((s) => s.endCard);
+  if (phase === "end" || endCard) return null;
   // the hints are buttons too, for a hand that is on the mouse
   const hint = (key: string, label: string, run: () => void, extra = "") => (
     <button className={extra} tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={run}>

@@ -99,6 +99,10 @@ export const buildSquare: SetBuilder = (variant) => {
   floor(18, 21, -6, FRONT, toon(C.ink4), 2);
   floor(-24, -22.4, -11, FRONT, toon(C.ink4), 2);
   frontRail(-24, 20, FRONT);
+  // the cut edges at the far end and behind the north row, where no wall stands
+  k.collide(-24.3, -5, 0.6, 18);
+  k.collide(20.5, -5, 0.8, 18);
+  k.collide(-2, -11.9, 46, 0.8);
   // kerb between the side street and the courtyard wall, a drain, a manhole
   k.box(17.4, 0.06, 0.22, -13.7, 0, -0.75, toon(C.grey3));
   for (const [x, z] of [

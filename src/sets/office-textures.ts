@@ -17,6 +17,37 @@ function centred(ctx: Ctx, text: string, w: number, y: number, color: string) {
   ctx.drawImage(canvas, Math.floor((w - textWidth(text)) / 2), y - 4, canvas.width, 16);
 }
 
+/** M, N and K in three texels read as H, Π and H on a nameplate: here they get room. */
+const WIDE: Record<string, string[]> = {
+  K: ["1001", "1010", "1100", "1010", "1001"],
+  M: ["10001", "11011", "10101", "10001", "10001"],
+  N: ["10001", "11001", "10101", "10011", "10001"],
+};
+
+/** Brass lettering for a desk. Two rows above the capitals are kept for accents, clear of the edge. */
+export function deskPlateTexture(text: string) {
+  return cached(`office-plate-${text}`, () => {
+    const letters = [...text];
+    const wide = letters.map((c) => WIDE[c]?.[0]!.length ?? 3);
+    const W = wide.reduce((sum, w) => sum + w + 1, 3);
+    const H = 11;
+    const { canvas, ctx } = makeCanvas(W, H);
+    rect(ctx, 0, 0, W, H, C.ink1);
+    rect(ctx, 1, 1, W - 2, H - 2, C.ink2);
+    let x = 2;
+    for (const [i, c] of letters.entries()) {
+      const rows = WIDE[c];
+      if (!rows) drawPixelText(ctx, c, x, 4, C.brass3);
+      else
+        for (const [y, row] of rows.entries()) {
+          for (const [dx, on] of [...row].entries()) if (on === "1") rect(ctx, x + dx, 4 + y, 1, 1, C.brass3);
+        }
+      x += wide[i]! + 1;
+    }
+    return toTexture(canvas, false);
+  });
+}
+
 /** The new board on the wall: the draft's words, on brass. 66 × 48 texels. */
 export function plaqueTexture() {
   return cached("office-plaque", () => {

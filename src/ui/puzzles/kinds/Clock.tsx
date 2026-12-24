@@ -7,7 +7,18 @@ import { drawPixelText } from "../../../engine/pixelFont";
 import { Check } from "../Actions";
 import { box, line, oval, PixelCanvas } from "../art";
 import { useFrame, useKeys } from "../frame";
-import { checkClock, dragHour, dragMinute, formatTime, handAngle, parseTime, turnHour, turnMinute } from "../logic";
+import {
+  checkClock,
+  DIGIT_WAIT,
+  dragHour,
+  dragMinute,
+  formatTime,
+  handAngle,
+  parseTime,
+  turnHour,
+  turnMinute,
+  typeDigit,
+} from "../logic";
 
 const SIZE = 128;
 const MID = 64;
@@ -15,9 +26,11 @@ const MID = 64;
 export function Clock({ def }: { def: Extract<PuzzleDef, { kind: "clock" }> }) {
   const { fail, say, win, solved, given } = useFrame();
   const [own, setTime] = useState(() => parseTime(def.start));
-  const time = given ? parseTime(def.answer) : own;
+  // once it is right, the drums read the answer as the story writes it (21:03, not 9:03)
+  const time = given || solved ? parseTime(def.answer) : own;
   const grabbed = useRef<"hour" | "minute" | null>(null);
   const typed = useRef<{ field: string; digit: string; at: number }>({ field: "", digit: "", at: 0 });
+  const drums = useRef<Partial<Record<"hour" | "minute", HTMLDivElement | null>>>({});
   const [hh, mm] = formatTime(time).split(":");
 
   const change = (next: (t: number) => number) => {
@@ -37,23 +50,33 @@ export function Clock({ def }: { def: Extract<PuzzleDef, { kind: "clock" }> }) {
     else fail(def.fail);
   };
 
+  const type = (field: "hour" | "minute", digit: string) => {
+    const prev = typed.current;
+    const waiting = prev.field === field && performance.now() - prev.at < DIGIT_WAIT ? prev.digit : "";
+    const { value, pending, done } = typeDigit(field, waiting, digit);
+    typed.current = { field, digit: pending, at: performance.now() };
+    change((t) => (field === "hour" ? turnHour(t, value - Math.floor(t / 60)) : turnMinute(t, value - (t % 60))));
+    if (field === "hour" && done) drums.current.minute?.focus();
+  };
+
   useKeys((e, focused) => {
-    const field = focused?.dataset.field;
+    const field = focused?.dataset.field as "hour" | "minute" | undefined;
+    if (/^\d$/.test(e.key)) {
+      if (solved || given) return false;
+      // with nothing chosen (after a click beside the drums) typing starts at the hour
+      if (!field) drums.current.hour?.focus();
+      type(field ?? "hour", e.key);
+      return true;
+    }
     if (!field) return false;
+    typed.current.digit = "";
+    if (e.key === ":" || e.key === ".") {
+      drums.current.minute?.focus();
+      return true;
+    }
     if (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "PageUp" || e.key === "PageDown") {
       const big = e.key.startsWith("Page") || e.shiftKey;
       turn(field, (e.key.endsWith("Up") ? 1 : -1) * (big && field === "minute" ? 10 : 1));
-      return true;
-    }
-    if (/^\d$/.test(e.key)) {
-      // two digits typed one after the other make the number
-      const prev = typed.current;
-      const two = prev.field === field && performance.now() - prev.at < 1500 ? prev.digit + e.key : "";
-      const max = field === "hour" ? 23 : 59;
-      const whole = two && Number(two) <= max ? Number(two) : null;
-      const value = whole ?? Number(e.key);
-      typed.current = { field, digit: whole === null ? e.key : "", at: performance.now() };
-      change((t) => (field === "hour" ? turnHour(t, value - Math.floor(t / 60)) : turnMinute(t, value - (t % 60))));
       return true;
     }
     if (e.key === "Enter" || e.key === " ") {
@@ -76,14 +99,13 @@ export function Clock({ def }: { def: Extract<PuzzleDef, { kind: "clock" }> }) {
     change((t) => (hand === "hour" ? dragHour(t, angle) : dragMinute(t, angle)));
   };
 
-  const night = time < 6 * 60 || time >= 18 * 60;
-
   return (
     <div className="pz-clock">
       <div
         className="pz-watch"
         onPointerDown={(e) => {
           e.preventDefault();
+          typed.current.digit = "";
           e.currentTarget.setPointerCapture(e.pointerId);
           grabbed.current = point(e).far < 34 ? "hour" : "minute";
           drag(e);
@@ -103,7 +125,11 @@ export function Clock({ def }: { def: Extract<PuzzleDef, { kind: "clock" }> }) {
                 ▲
               </button>
               <div
+                ref={(el) => {
+                  drums.current[field] = el;
+                }}
                 className="pz-drum wide"
+                onPointerDown={() => (typed.current.digit = "")}
                 tabIndex={0}
                 role="spinbutton"
                 aria-label={field === "hour" ? "óra" : "perc"}
@@ -121,7 +147,6 @@ export function Clock({ def }: { def: Extract<PuzzleDef, { kind: "clock" }> }) {
             </div>
           ))}
         </div>
-        <div className="pz-daypart">{night ? "☾ este / éjjel" : "☼ nappal"}</div>
       </div>
       <Check onClick={attempt}>Beállítottam</Check>
     </div>

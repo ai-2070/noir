@@ -2,7 +2,7 @@
  * Pure answer checking and puzzle mechanics. No React, no DOM; everything here
  * is covered by tests/puzzles.test.ts.
  */
-import type { PuzzleDef } from "../../core/types";
+import type { Patch, PuzzleDef } from "../../core/types";
 
 type Of<K extends PuzzleDef["kind"]> = Extract<PuzzleDef, { kind: K }>;
 
@@ -179,10 +179,12 @@ export function hitTarget(
   found: readonly number[] = [],
   pad = 1,
 ): number {
-  return targets.findIndex(
-    (t, i) => !found.includes(i) && x >= t.x - pad && x < t.x + t.w + pad && y >= t.y - pad && y < t.y + t.h + pad,
-  );
+  const within = (t: Patch) => x >= t.x - pad && x < t.x + t.w + pad && y >= t.y - pad && y < t.y + t.h + pad;
+  return targets.findIndex((t, i) => !found.includes(i) && patches(t).some(within));
 }
+
+/** Every place that counts as this target. */
+export const patches = (t: Of<"search">["targets"][number]): Patch[] => [t, ...(t.also ?? [])];
 
 /** Crosshair step for the keyboard: small enough that no target can be jumped over. */
 export function searchStep(targets: Of<"search">["targets"]): number {
@@ -316,4 +318,20 @@ export function dragHour(total: number, angle: number) {
   return wrapTime(t + d * 60);
 }
 
-export const checkClock = (answer: string, minutes: number) => parseTime(answer) === wrapTime(minutes);
+/** A dial shows twelve hours, so 9:03 is as right as 21:03. */
+export const checkClock = (answer: string, minutes: number) => parseTime(answer) % 720 === wrapTime(minutes) % 720;
+
+/** How long a first digit waits for a second one; slow typists are welcome. */
+export const DIGIT_WAIT = 4000;
+
+/**
+ * One digit typed into the hour or minute drum. `pending` is the first digit
+ * still waiting for its pair; `done` says the drum is full, so the hour drum
+ * hands over to the minutes and "2103" can be typed straight through.
+ */
+export function typeDigit(field: "hour" | "minute", pending: string, digit: string) {
+  const max = field === "hour" ? 23 : 59;
+  if (pending && Number(pending + digit) <= max) return { value: Number(pending + digit), pending: "", done: true };
+  const open = Number(digit) * 10 <= max;
+  return { value: Number(digit), pending: open ? digit : "", done: !open };
+}

@@ -3,7 +3,8 @@ import { describe, expect, test } from "bun:test";
 import { activeHotspots } from "../src/core/conditions";
 import { chapterSteps, createGameStore, walkSteps } from "../src/core/store";
 import { CHAPTER_IDS, type Chapter, type ChapterId, type PuzzleDef, type Step } from "../src/core/types";
-import { chapters, emptyChapter, loadErrors, tested } from "./load";
+import { checkClock, hitTarget, parseTime } from "../src/ui/puzzles/logic";
+import { chapters, emptyChapter, loadErrors, only, tested } from "./load";
 
 const get = (id: ChapterId) => chapters[id] ?? emptyChapter(id);
 
@@ -52,7 +53,7 @@ function checkPuzzle(id: string, p: PuzzleDef) {
       break;
     case "search":
       expect(p.targets.length).toBeGreaterThan(0);
-      for (const t of p.targets) {
+      for (const t of p.targets.flatMap((t) => [t, ...(t.also ?? [])])) {
         expect(t.x >= 0 && t.y >= 0 && t.x + t.w <= p.width && t.y + t.h <= p.height, `${id}: target in frame`).toBe(
           true,
         );
@@ -165,3 +166,89 @@ for (const id of tested) {
     });
   });
 }
+
+/**
+ * What a first-time player clicks for each thing the intro asks for, in picture
+ * texels: [x, y, target]. The drawn object has to count, not only a tight spot.
+ */
+const OBVIOUS: Record<string, [number, number, number][]> = {
+  "ch01/ch01_dust": [
+    [112, 40, 0], // the gap itself
+    [112, 90, 0], // the clean oblong
+    [112, 110, 1], // the card
+    [40, 60, 2], // neighbours on the left
+    [150, 60, 2], // and on the right
+    [180, 94, 3], // dust on the right
+    [40, 94, 3], // and on the left
+  ],
+  "ch02/ch02_table": [
+    [40, 78, 0],
+    [115, 50, 1],
+    [165, 86, 2],
+    [160, 100, 2], // the paper strips
+  ],
+  "ch03/ch03_stall": [
+    [80, 73, 0],
+    [135, 36, 1],
+    [166, 100, 2],
+    [156, 116, 2], // the spent match
+  ],
+  "ch04/ch04_room": [
+    [38, 50, 0],
+    [76, 56, 0], // the pencil
+    [122, 95, 1],
+    [126, 22, 2],
+    [148, 34, 2], // the thread
+  ],
+  "ch05/ch05_photo": [
+    [75, 32, 0],
+    [76, 56, 0], // his coat
+    [150, 22, 1], // the face in the mirror
+    [162, 60, 1], // the man it belongs to
+    [176, 88, 2],
+  ],
+  "ch09/ch09_register": [
+    [164, 104, 0],
+    [108, 104, 1],
+    [236, 104, 2],
+  ],
+  "ch10/ch10_photo": [
+    [160, 75, 0], // the ladder
+    [149, 104, 0], // its foot
+    [160, 20, 0], // the gap above it
+    [84, 111, 1],
+    [30, 67, 2],
+    [200, 48, 3], // the key board
+    [212, 47, 3], // the bare hook
+    [205, 118, 4], // the hatch
+    [221, 115, 4], // the padlock
+  ],
+};
+
+test("every search picture accepts what its intro names", () => {
+  const seen: string[] = [];
+  for (const id of tested) {
+    for (const [pid, p] of Object.entries(chapters[id]?.puzzles ?? {})) {
+      if (p.kind !== "search") continue;
+      const key = `${id}/${pid}`;
+      seen.push(key);
+      for (const [x, y, target] of OBVIOUS[key] ?? []) {
+        expect(hitTarget(p.targets, x, y), `${key} at ${x},${y}`).toBe(target);
+      }
+      expect(new Set(OBVIOUS[key]?.map((o) => o[2])).size, `${key}: every target listed`).toBe(p.targets.length);
+    }
+  }
+  if (!only) expect(seen.toSorted()).toEqual(Object.keys(OBVIOUS).toSorted());
+});
+
+test("a dial set to the right time counts, whichever half of the day is meant", () => {
+  for (const id of tested) {
+    for (const [pid, p] of Object.entries(chapters[id]?.puzzles ?? {})) {
+      if (p.kind !== "clock") continue;
+      const answer = parseTime(p.answer);
+      expect(checkClock(p.answer, answer), `${id}/${pid}`).toBe(true);
+      expect(checkClock(p.answer, answer + 720), `${id}/${pid}`).toBe(true);
+      expect(checkClock(p.answer, parseTime(p.start)), `${id}/${pid}: starts solved`).toBe(false);
+    }
+  }
+});

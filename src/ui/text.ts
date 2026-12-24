@@ -14,6 +14,10 @@ export const T = {
   restart: "Igen, elölről",
   choose: "választás",
   start: "kezdés",
+  endCard: "A zárólap megtekintése",
+
+  // chapter and title cards
+  cardNext: "Kattintson a folytatáshoz, vagy nyomjon Entert",
 
   // case file panel
   mismatch: "Nem illeszkedik",
@@ -45,6 +49,8 @@ export const T = {
   // "what now?"
   whatNow: "Mi a teendő?",
   where: "Merre",
+  follow: "kövesse a nyilat ide:",
+  here: "itt, Ön mellett:",
   nowhere: "Ha elakadt, a súgóban (H) újrakezdheti a fejezetet.",
   whatNowClose: "bezárás",
 
@@ -135,6 +141,7 @@ export const T = {
   picture: "Kép",
   fx: { pixel: "Képpontok", outline: "Körvonalak", palette: "Színpaletta", dither: "Szemcsézés" },
   zoom: "Nagyítás",
+  fxUndo: "Visszaállítás: ugyanez a billentyű",
   on: "be",
   off: "ki",
 

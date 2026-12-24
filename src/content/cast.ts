@@ -9,7 +9,7 @@ export const NAMES: Record<CharacterId, string> = {
   weisz: "Weisz Gábor",
   marta: "Márta",
   cleaner: "A takarítónő",
-  neighbor: "A szomszéd",
+  neighbor: "A postás",
   policeman: "Ügyeletes",
   sergeant: "Az őrmester",
   coroner: "Orvosszakértő",

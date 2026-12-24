@@ -42,18 +42,35 @@ export interface Target {
   radius: number;
   /** Where the hover label hangs. */
   label: V3;
+  /** Set on an upright person: where their feet are. */
+  feet?: V3;
 }
 
-/** What can be clicked for each hotspot: a whole person if one stands there, else the thing. */
+/** A person who has no hotspot of their own belongs to one this close: the table they are sat at. */
+const COMPANY = 2;
+/** Hotspots that are done up the stepladder, so the ladder itself is them too. */
+const UP_THE_LADDER = ["ladder_foot", "shelf_top"];
+
+function person(id: string, spot: Spot, pose: ActorPlacement["pose"]): Target {
+  const { x, y, z } = spot.pos;
+  const top = pose === "sit" || pose === "desk" ? 2.6 : 3.1;
+  return { id, a: [x, 0.3, z], b: [x, top, z], radius: 0.75, label: [x, top + 0.6, z], feet: [x, y, z] };
+}
+
+/**
+ * What can be clicked for each hotspot: a whole person if one stands there, else
+ * the thing. A hotspot may have more than one target: whoever sits behind the
+ * table it is on, or the ladder beside the spot one climbs it from.
+ */
 export function clickTargets(
   hotspots: readonly Hotspot[],
   spots: Record<string, Spot>,
   actors: readonly ActorPlacement[],
 ): Target[] {
   const out: Target[] = [];
-  for (const h of hotspots) {
-    const spot = spots[h.at];
-    if (!spot) continue;
+  const open = hotspots.filter((h) => spots[h.at]);
+  for (const h of open) {
+    const spot = spots[h.at]!;
     const { x, y, z } = spot.pos;
     const who = actors.find((a) => a.at === h.at);
     if (who?.pose === "lie") {
@@ -63,14 +80,30 @@ export function clickTargets(
       const along = (t: number): V3 => [x + sin * t, y + 0.3, z + cos * t];
       out.push({ id: h.id, a: along(1.3), b: along(-1.5), radius: 0.8, label: [x, y + 1.2, z] });
     } else if (who) {
-      const top = who.pose === "sit" || who.pose === "desk" ? 2.6 : 3.1;
-      out.push({ id: h.id, a: [x, 0.3, z], b: [x, top, z], radius: 0.75, label: [x, top + 0.6, z] });
+      out.push(person(h.id, spot, who.pose));
     } else {
       // things on walls (doors, windows) are tall: reach down from the marker
       const low = y > 1.2 ? y - 1.1 : y;
       const high = y > 1.2 ? y + 0.4 : y;
       out.push({ id: h.id, a: [x, low, z], b: [x, high, z], radius: 1.05, label: [x, y, z] });
     }
+    const ladder = spots.ladder;
+    if (ladder && UP_THE_LADDER.includes(h.at) && !open.some((o) => o.at === "ladder")) {
+      const p = ladder.pos;
+      out.push({ id: h.id, a: [p.x, 0.3, p.z], b: [p.x, 3.2, p.z], radius: 0.9, label: [p.x, 3.6, p.z] });
+    }
+  }
+  for (const a of actors) {
+    const at = spots[a.at];
+    if (!at || a.pose === "lie" || a.pose === "climb" || open.some((h) => h.at === a.at)) continue;
+    let near: Hotspot | undefined;
+    let best = COMPANY;
+    for (const h of open) {
+      const p = spots[h.at]!.pos;
+      const d = Math.hypot(p.x - at.pos.x, p.z - at.pos.z);
+      if (d <= best) [near, best] = [h, d];
+    }
+    if (near) out.push(person(near.id, at, a.pose));
   }
   return out;
 }

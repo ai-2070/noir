@@ -20,6 +20,12 @@ export const canonChanges = [
   },
 ];
 
+/** The pencil lies beside the pad and is just as much hers. */
+function deskTargets() {
+  const [pad, folder, paper] = DESK_TARGETS;
+  return [{ ...pad, w: 72, h: 70 }, folder, paper];
+}
+
 export const ch04: Chapter = {
   id: "ch04",
   title: "Kairó — Hotel Windsor",
@@ -1015,7 +1021,7 @@ export const ch04: Chapter = {
       width: DESK_W,
       height: DESK_H,
       paint: paintDesk,
-      targets: DESK_TARGETS,
+      targets: deskTargets(),
       hints: [
         "Fiam, a szálloda holmiján rajta a szálloda neve, vagy úgyis ott volt mindig. A vendégé a többi.",
         "Egy könyvrestaurátor eszközt hord magával, papírt nyír, és jegyez. Ezt a hármat keresse.",

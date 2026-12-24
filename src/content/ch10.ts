@@ -884,11 +884,17 @@ export const ch10: Chapter = {
       height: PHOTO_H,
       paint: paintPhoto,
       targets: [
-        { x: 150, y: 8, w: 20, h: 22, found: "Hézag a felső polcon. A létra pontosan alatta áll." },
+        {
+          // "where did the ladder stand": the ladder itself, or the gap above it
+          ...{ x: 147, y: 31, w: 27, h: 79 },
+          also: [{ x: 150, y: 8, w: 20, h: 23 }],
+          found: "Hézag a felső polcon. A létra pontosan alatta áll.",
+        },
         { x: 68, y: 104, w: 23, h: 14, found: "A lámpa a krétarajz mellett fekszik, a búrája sötét." },
         { x: 16, y: 62, w: 27, h: 10, found: "A főkönyv a pulton, az utolsó lapnál kinyitva." },
-        { x: 208, y: 39, w: 7, h: 17, found: "A harmadik horog üres: az udvari ajtó kulcsa nincs sehol." },
-        { x: 213, y: 108, w: 18, h: 13, found: "Lakat a pinceajtón, rajta érintetlen por." },
+        // the whole key board and the whole hatch: nobody has to hit the hook or the lock
+        { x: 194, y: 38, w: 22, h: 18, found: "A harmadik horog üres: az udvari ajtó kulcsa nincs sehol." },
+        { x: 198, y: 102, w: 48, h: 22, found: "Lakat a pinceajtón, rajta érintetlen por." },
       ],
       hints: [
         "Fiam, a fotó nem hazudik, csak sokat mutat. Menjen végig rajta balról jobbra, lassan.",

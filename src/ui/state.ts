@@ -29,6 +29,8 @@ interface UiState {
   toasts: { text: string; key: number }[];
   log: LogLine[];
   help: boolean;
+  /** The last card, asked for again from the title. */
+  endCard: boolean;
   tab: number;
   /** "Previously", over a game just resumed. */
   recap: boolean;
@@ -58,6 +60,7 @@ export const useUi = create<UiState>()(() => ({
   toasts: [],
   log: loadLog(),
   help: false,
+  endCard: false,
   tab: 0,
   recap: false,
   asked: null,

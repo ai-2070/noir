@@ -30,7 +30,8 @@ export interface Fx {
   dither: boolean;
 }
 
-export interface GameState extends Omit<SaveData, "v" | "queue" | "build"> {
+export interface GameState extends Omit<SaveData, "v" | "queue" | "build" | "partial"> {
+  partial: Record<string, number[]>;
   phase: "title" | "play" | "end";
   /** The save just loaded was damaged or unplayable, so the chapter began again. */
   recovered: boolean;
@@ -70,6 +71,8 @@ export interface GameState extends Omit<SaveData, "v" | "queue" | "build"> {
   dismissCard: () => void;
   interact: (hotspotId: string) => void;
   revealHint: (puzzleId: string) => void;
+  /** Remember one finished part of a puzzle still open, so closing the tab does not lose it. */
+  keepPart: (puzzleId: string, part: number) => void;
   setNearby: (id: string | null) => void;
   toggleJournal: (open?: boolean) => void;
   toggleMute: () => void;
@@ -185,6 +188,7 @@ export function createGameStore(deps: Deps) {
       used: [] as string[],
       view: null as string | null,
       hints: {} as Record<string, number>,
+      partial: {} as Record<string, number[]>,
       current: null as Step | null,
       queue: [] as Step[],
       dialogue: null,
@@ -239,6 +243,7 @@ export function createGameStore(deps: Deps) {
         ...progress(s),
         queue: s.current ? [s.current, ...s.queue] : s.queue,
         view: s.view,
+        partial: s.partial,
         build: deps.build?.(),
       };
     };
@@ -373,7 +378,14 @@ export function createGameStore(deps: Deps) {
         if (raw) deps.rescue?.(raw);
         const base = start?.chapter === from.chapter ? start : { ...from, ...atStartOf(from.chapter, from) };
         const kept = upToDate(base);
-        set({ ...fresh(), ...progress(kept), hints: from.hints, recovered: true, phase: "play" });
+        set({
+          ...fresh(),
+          ...progress(kept),
+          hints: from.hints,
+          partial: from.partial ?? {},
+          recovered: true,
+          phase: "play",
+        });
         enter(from.chapter);
         pump();
         return true;
@@ -468,6 +480,13 @@ export function createGameStore(deps: Deps) {
 
       revealHint: (puzzleId) => {
         set((s) => ({ hints: { ...s.hints, [puzzleId]: (s.hints[puzzleId] ?? 0) + 1 } }));
+        persist();
+      },
+
+      keepPart: (puzzleId, part) => {
+        const had = get().partial[puzzleId] ?? [];
+        if (had.includes(part)) return;
+        set((s) => ({ partial: { ...s.partial, [puzzleId]: [...had, part] } }));
         persist();
       },
 

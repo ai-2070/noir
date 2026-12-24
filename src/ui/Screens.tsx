@@ -11,7 +11,7 @@ import {
   TITLE,
   TITLE_LINES,
 } from "../content/canon";
-import { saveStatus, storageWorks, useGame } from "../core/game";
+import { hasFinished, saveStatus, storageWorks, useGame } from "../core/game";
 import { isConfirm, LAYER, reducedMotion, useKeys, vertical } from "./keys";
 import { clearLog, useUi } from "./state";
 import { T } from "./text";
@@ -38,6 +38,7 @@ function resume() {
 
 function TitleScreen() {
   const [status] = useState(saveStatus);
+  const [finished] = useState(hasFinished);
   const saved = status === "ok";
   const [confirm, setConfirm] = useState(false);
   const [sel, setSel] = useState(0);
@@ -46,17 +47,20 @@ function TitleScreen() {
     setConfirm(on);
     setSel(0); // the harmless choice: keep the save, then continue it
   };
+  const main: Item[] = saved
+    ? [
+        { label: T.resume, run: resume },
+        { label: T.fresh, run: () => ask(true) },
+      ]
+    : [{ label: T.open, run: startOver }];
+  // the dedication can be read again without playing the game again
+  if (finished) main.push({ label: T.endCard, run: () => useUi.setState({ endCard: true }) });
   const items: Item[] = confirm
     ? [
         { label: T.keep, run: () => ask(false) },
         { label: T.restart, run: startOver },
       ]
-    : saved
-      ? [
-          { label: T.resume, run: resume },
-          { label: T.fresh, run: () => ask(true) },
-        ]
-      : [{ label: T.open, run: startOver }];
+    : main;
 
   useKeys(LAYER.screen, (e) => {
     const v = vertical(e);
@@ -110,7 +114,9 @@ function TitleScreen() {
 
 export function Title() {
   const phase = useGame((s) => s.phase);
-  return phase === "title" ? <TitleScreen /> : null;
+  const endCard = useUi((s) => s.endCard);
+  if (phase !== "title") return null;
+  return endCard ? <EndScreen label={T.back} leave={() => useUi.setState({ endCard: false })} seen /> : <TitleScreen />;
 }
 
 /** Keys for a raised title card; a new one is mounted for every card. */
@@ -156,7 +162,12 @@ export function Curtain() {
           <h2>{shown.title}</h2>
           <div className="card-rule" />
           {shown.sub && <p>{shown.sub}</p>}
-          {card && <span className="more on" aria-hidden />}
+          {card && (
+            <>
+              <span className="card-next">{T.cardNext}</span>
+              <span className="more on" aria-hidden />
+            </>
+          )}
         </div>
       )}
       {card && <CardKeys key={card.title + (card.sub ?? "")} />}
@@ -167,8 +178,9 @@ export function Curtain() {
 /** When the last card has finished revealing itself. */
 const END_MS = 7200;
 
-function EndScreen() {
-  const [full, setFull] = useState(reducedMotion);
+/** `seen` shows the whole card at once: it is being read again, not revealed. */
+function EndScreen({ label, leave, seen }: { label: string; leave: () => void; seen?: boolean }) {
+  const [full, setFull] = useState(() => seen || reducedMotion());
   const ready = useRef(false);
   useEffect(() => {
     const id = setTimeout(
@@ -176,17 +188,16 @@ function EndScreen() {
         ready.current = true;
         setFull(true);
       },
-      full ? 2500 : END_MS,
+      // a moment even when it is all there, so the key that opened it does not close it
+      seen ? 600 : full ? 2500 : END_MS,
     );
     return () => clearTimeout(id);
-  }, [full]);
-
-  const again = () => cutTo(() => useGame.getState().toTitle());
+  }, [full, seen]);
 
   useKeys(LAYER.screen, (e) => {
-    if (!isConfirm(e)) return false;
+    if (!isConfirm(e) && !(seen && e.code === "Escape")) return false;
     if (e.repeat) return true;
-    if (ready.current) again();
+    if (ready.current) leave();
     else setFull(true); // first press shows the whole card; it never skips it
     return true;
   });
@@ -200,9 +211,9 @@ function EndScreen() {
       </div>
       <p className="end-dedication">{DEDIKACIO}</p>
       <p className="end-christmas">{CHRISTMAS_LINE}</p>
-      <button tabIndex={-1} className="choice sel end-replay" onMouseDown={(e) => e.preventDefault()} onClick={again}>
+      <button tabIndex={-1} className="choice sel end-replay" onMouseDown={(e) => e.preventDefault()} onClick={leave}>
         <kbd>Enter</kbd>
-        {T.replay}
+        {label}
       </button>
     </div>
   );
@@ -210,5 +221,6 @@ function EndScreen() {
 
 export function End() {
   const phase = useGame((s) => s.phase);
-  return phase === "end" ? <EndScreen /> : null;
+  if (phase !== "end") return null;
+  return <EndScreen label={T.replay} leave={() => cutTo(() => useGame.getState().toTitle())} />;
 }

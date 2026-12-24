@@ -1,22 +1,27 @@
 /** A picture, a crosshair and a magnifying glass. */
 import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useGame } from "../../../core/game";
 import type { PuzzleDef } from "../../../core/types";
 import { sfx } from "../../../engine/audio";
 import { C } from "../../../engine/palette";
 import { Actions } from "../Actions";
 import { box, PixelCanvas } from "../art";
 import { ARROWS, useFrame, useKeys } from "../frame";
-import { hitTarget, searchStep } from "../logic";
+import { hitTarget, patches, searchStep } from "../logic";
 
 /** Side of the loupe's view, in picture texels, and its magnification. */
 const LOUPE = 18;
 const ZOOM = 3;
+const NONE: number[] = [];
 
 export function Search({ def }: { def: Extract<PuzzleDef, { kind: "search" }> }) {
-  const { u, say, win, solved, given } = useFrame();
+  const { id, u, say, win, solved, given } = useFrame();
   const { width, height, targets } = def;
   const [cursor, setCursor] = useState(() => ({ x: width >> 1, y: height >> 1 }));
-  const [own, setFound] = useState<number[]>([]);
+  // what has been found lives in the save; an older build may have had more targets
+  const kept = useGame((s) => s.partial[id]) ?? NONE;
+  const keep = useGame((s) => s.keepPart);
+  const own = kept.filter((i) => i < targets.length);
   const found = given ? targets.map((_, i) => i) : own;
   const view = useRef<HTMLDivElement>(null);
   const loupe = useRef<HTMLCanvasElement>(null);
@@ -38,7 +43,7 @@ export function Search({ def }: { def: Extract<PuzzleDef, { kind: "search" }> })
     const hit = hitTarget(targets, x, y, found);
     if (hit >= 0) {
       sfx("lock");
-      setFound((f) => [...f, hit]);
+      keep(id, hit);
       say({ tone: "ok", text: targets[hit].found });
       if (found.length + 1 === targets.length) {
         requestAnimationFrame(() => document.querySelector<HTMLElement>(".pz-panel [data-next]")?.focus());
@@ -72,7 +77,7 @@ export function Search({ def }: { def: Extract<PuzzleDef, { kind: "search" }> })
     return clamp(((e.clientX - r.left) / r.width) * width, ((e.clientY - r.top) / r.height) * height);
   };
 
-  // a long list scrolls: keep what was just found in view
+  // should the list ever have to scroll, keep what was just found in view
   useEffect(() => {
     if (own.length) document.querySelector(".pz-panel .pz-found li:last-child")?.scrollIntoView({ block: "nearest" });
   }, [own.length]);
@@ -84,7 +89,7 @@ export function Search({ def }: { def: Extract<PuzzleDef, { kind: "search" }> })
     ctx.imageSmoothingEnabled = false;
     box(ctx, C.ink0, 0, 0, LOUPE * ZOOM, LOUPE * ZOOM);
     ctx.drawImage(picture, cursor.x - LOUPE / 2, cursor.y - LOUPE / 2, LOUPE, LOUPE, 0, 0, LOUPE * ZOOM, LOUPE * ZOOM);
-  }, [cursor]);
+  }, [cursor, all]);
 
   return (
     <div className="pz-search">
@@ -123,8 +128,7 @@ export function Search({ def }: { def: Extract<PuzzleDef, { kind: "search" }> })
           style={size}
           className="pz-marks"
           paint={(ctx) => {
-            for (const i of found) {
-              const t = targets[i];
+            for (const t of found.flatMap((i) => patches(targets[i]))) {
               for (const [color, o] of [
                 [C.ink0, 1],
                 [C.brass3, 0],
@@ -151,9 +155,14 @@ export function Search({ def }: { def: Extract<PuzzleDef, { kind: "search" }> })
         />
       </div>
       <aside className="pz-side">
-        <div className="pz-loupe">
-          <canvas ref={loupe} width={LOUPE * ZOOM} height={LOUPE * ZOOM} className="pz-pix" />
-        </div>
+        {/* the glass takes what room the list leaves; with everything found it is put away */}
+        {!all && (
+          <div className="pz-glass">
+            <div className="pz-loupe">
+              <canvas ref={loupe} width={LOUPE * ZOOM} height={LOUPE * ZOOM} className="pz-pix" />
+            </div>
+          </div>
+        )}
         <div className="pz-count">
           Megtalálva: {found.length} / {targets.length}
         </div>

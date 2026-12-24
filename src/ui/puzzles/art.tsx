@@ -100,8 +100,8 @@ const DEFAULT: Look = { hair: C.wood2, coat: C.grey1, shade: C.grey0 };
 const LOOKS: Partial<Record<CharacterId, Look>> = {
   detective: { hair: C.wood1, coat: C.wood6, shade: C.wood4, hat: C.wood2, band: C.ink1, tie: C.red2 },
   defender: { hair: C.grey3, coat: C.ink4, shade: C.ink3, tie: C.blue2, old: true },
-  chief: { hair: C.grey5, coat: C.green2, shade: C.green1, moustache: C.grey5, old: true, tie: C.brass1 },
-  barath: { hair: C.wood3, coat: C.grey2, shade: C.grey1, moustache: C.wood2, tie: C.red3 },
+  chief: { hair: C.grey5, coat: C.wood3, shade: C.wood2, moustache: C.grey6, bald: true, old: true, tie: C.green3 },
+  barath: { hair: C.wood2, coat: C.green3, shade: C.green2, moustache: C.wood2, bald: true },
   weisz: { hair: C.grey4, coat: C.wood4, shade: C.wood3, glasses: true, old: true },
   marta: { hair: C.wood2, coat: C.blue1, shade: C.blue0, long: true },
   cleaner: { hair: C.grey3, coat: C.blue2, shade: C.blue1, long: true, old: true },

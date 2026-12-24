@@ -7,6 +7,7 @@ import { isBusy, type Fx } from "../core/store";
 import type { ChapterId } from "../core/types";
 import { getSet } from "../sets/registry";
 import { Overlay } from "../ui/Overlay";
+import { useUi } from "../ui/state";
 import { Npcs, Player } from "./Actors";
 import { setAmbience, setMuted, unlockAudio } from "./audio";
 import { held } from "./input";
@@ -28,8 +29,12 @@ function useKeyboard() {
       const g = useGame.getState();
       // zoom by the printed + and −: on a Hungarian keyboard [ ] are the Ő and Ú keys, and + is Shift+3
       if (!g.puzzle && (e.key === "+" || e.key === "-")) return g.nudgeScale(e.key === "+" ? 1 : -1);
-      // number keys pick dialogue choices and type lock codes while those are up
-      if (FX_KEYS[e.code] && !g.choice && !g.puzzle) return g.toggleFx(FX_KEYS[e.code]);
+      // Number keys pick dialogue answers and type lock codes: a press meant for those, or a
+      // moment early for them, must not change the picture. The help card tries them out.
+      if (FX_KEYS[e.code]) {
+        if (useUi.getState().help || (g.phase === "play" && !isBusy(g))) g.toggleFx(FX_KEYS[e.code]);
+        return;
+      }
       if (e.code === "BracketLeft") return g.nudgeScale(-1);
       if (e.code === "BracketRight") return g.nudgeScale(1);
       if (e.code === "KeyM" && !g.puzzle) return g.toggleMute();

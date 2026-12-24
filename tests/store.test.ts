@@ -165,6 +165,29 @@ test("an old save without a build mark or a backup still loads", () => {
   expect(game.getState().continueGame()).toBe(true);
   expect(game.getState().dialogue?.text).toBe("folytatás");
   expect(game.getState().flags).toEqual(["a"]);
+  expect(game.getState().partial).toEqual({});
+});
+
+test("a half-done puzzle survives closing the tab, and a restart clears it", () => {
+  const { game } = make();
+  game.getState().jump("ch03");
+  game.getState().keepPart("ch03_stall", 2);
+  game.getState().keepPart("ch03_stall", 0);
+  game.getState().keepPart("ch03_stall", 2);
+  game.getState().toTitle();
+  expect(game.getState().partial).toEqual({});
+  expect(game.getState().continueGame()).toBe(true);
+  expect(game.getState().partial).toEqual({ ch03_stall: [2, 0] });
+  game.getState().restartChapter();
+  expect(game.getState().partial).toEqual({});
+});
+
+test("nonsense in the half-done puzzles is dropped", () => {
+  const { game, storage } = begun();
+  const save = JSON.parse(storage.value()!);
+  storage.set(JSON.stringify({ ...save, partial: { a: [1, "x", -2, 1.5, 1], b: "mind" } }));
+  expect(game.getState().continueGame()).toBe(true);
+  expect(game.getState().partial).toEqual({ a: [1] });
 });
 
 describe("the save code", () => {

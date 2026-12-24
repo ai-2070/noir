@@ -45,6 +45,7 @@ function slot(key: string): Slot {
 const main = slot(KEY);
 const chapterStart = slot(`${KEY}:chapter`);
 const aside = slot(`${KEY}:aside`);
+const done = slot(`${KEY}:done`);
 
 let build: string | undefined;
 const chapter = (id: keyof typeof CHAPTERS) => CHAPTERS[id];
@@ -58,6 +59,14 @@ export const useGame = createGameStore({
   rescue: aside.set,
   build: () => (build ??= fingerprint(CHAPTERS)),
 });
+
+// kept apart from the save, so a second playthrough does not forget the first
+useGame.subscribe((s, prev) => {
+  if (s.phase === "end" && prev.phase !== "end") done.set("1");
+});
+
+/** Has the game ever been finished here? (An emptied save is how a finish used to be told.) */
+export const hasFinished = () => done.get() === "1" || main.get() === "";
 
 /** What the title screen can offer: nothing, a game to continue, or a save it cannot read. */
 export function saveStatus(): "none" | "ok" | "broken" {

@@ -23,6 +23,12 @@ export const canonChanges = [
   },
 ];
 
+/** The spent match lies beside its book: to a player it is one thing, so it counts. */
+function stallTargets() {
+  const [entry, receipt, matches] = STALL_TARGETS;
+  return [entry, receipt, { ...matches, h: 38 }];
+}
+
 export const ch03: Chapter = {
   id: "ch03",
   title: "Isztambul — a Fedett Bazár",
@@ -873,7 +879,7 @@ export const ch03: Chapter = {
       width: STALL_W,
       height: STALL_H,
       paint: paintStall,
-      targets: STALL_TARGETS,
+      targets: stallTargets(),
       hints: [
         "Fiam, a rendetlenség nem bizonyíték. A rendben a kivétel az: ami nem oda való.",
         "A füzetben minden sor fekete, egy kivételével. A tűn egy cédula dátumot visel. A sarokban doboz hever.",

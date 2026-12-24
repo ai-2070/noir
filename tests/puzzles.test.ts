@@ -167,7 +167,8 @@ describe("clock", () => {
     expect(L.formatTime(1298 + 26)).toBe("22:04");
     expect(L.formatTime(-1)).toBe("23:59");
     expect(L.checkClock("22:04", 1324)).toBe(true);
-    expect(L.checkClock("22:04", 1324 - 720)).toBe(false);
+    expect(L.checkClock("22:04", 1324 - 720)).toBe(true);
+    expect(L.checkClock("22:04", 1324 - 60)).toBe(false);
   });
   test("the drums turn independently", () => {
     expect(L.formatTime(L.turnMinute(L.parseTime("21:59"), 1))).toBe("21:00");
@@ -183,5 +184,33 @@ describe("clock", () => {
     expect(L.formatTime(L.dragHour(L.parseTime("11:30"), 375 % 360))).toBe("12:30");
     expect(L.formatTime(L.dragHour(L.parseTime("12:00"), 330))).toBe("11:00");
     expect(L.formatTime(L.dragHour(L.parseTime("23:00"), 0))).toBe("00:00");
+  });
+});
+
+describe("typing a time", () => {
+  /** Type into the hour drum and follow the focus as it moves on. */
+  const typed = (keys: string) => {
+    const time = { hour: 0, minute: 0 };
+    let field: "hour" | "minute" = "hour";
+    let pending = "";
+    for (const key of keys) {
+      const r = L.typeDigit(field, pending, key);
+      time[field] = r.value;
+      pending = r.pending;
+      if (field === "hour" && r.done) field = "minute";
+    }
+    return L.formatTime(time.hour * 60 + time.minute);
+  };
+
+  test("four digits straight through land in hours and then minutes", () => {
+    expect(typed("2103")).toBe("21:03");
+    expect(typed("0903")).toBe("09:03");
+    expect(typed("903")).toBe("09:03");
+    expect(typed("1105")).toBe("11:05");
+    expect(typed("2204")).toBe("22:04");
+  });
+
+  test("retyping the minutes stays with the minutes", () => {
+    expect(typed("210345")).toBe("21:45");
   });
 });

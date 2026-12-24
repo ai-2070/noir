@@ -14,6 +14,28 @@ export function axis() {
 /** What a click asked for: somewhere to walk, or a thing to walk up to and use. */
 export type Order = ({ hotspot: string } | { x: number; z: number }) & { run: boolean };
 
+/** A second click in the same place, soon enough to be a double click. */
+const DOUBLE_MS = 500;
+const DOUBLE_PX = 16;
+
+export interface Click {
+  /** ms, and canvas position in CSS px. */
+  at: number;
+  x: number;
+  y: number;
+  order: Order;
+}
+
+/**
+ * The order a double click repeats, at a run. The camera has begun to follow by
+ * the second click, so the same screen position no longer points at the same
+ * thing: it must not be looked up again.
+ */
+export function doubled(last: Click | null, at: number, x: number, y: number): Order | null {
+  if (!last || at - last.at > DOUBLE_MS || Math.hypot(x - last.x, y - last.y) > DOUBLE_PX) return null;
+  return { ...last.order, run: true };
+}
+
 export const mouse = {
   /** Waiting for the player to pick up. */
   order: null as Order | null,

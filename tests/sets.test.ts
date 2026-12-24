@@ -132,6 +132,9 @@ for (const id of tested) {
             });
           const floor = reachable(def, def.spawns.default, actors);
           expect(floor.length, `${set}: the player spawns inside a wall`).toBeGreaterThan(40);
+          // nobody can walk off the map: the flood fill stays inside the diorama
+          const off = floor.find(([x, z]) => Math.abs(x) > 24 || z < -12 || z > 9);
+          expect(off, `${set}: the player can walk out of the set`).toBeUndefined();
           for (const h of ch.hotspots.filter((h) => h.set === set)) {
             const spot = def.spots[h.at];
             if (!spot) continue;

@@ -50,6 +50,21 @@ const ready: Cond = {
 };
 const reported = flag("ch01_reported");
 
+/**
+ * The painting marks tight spots; a first-time player clicks the thing the intro
+ * names, wherever on it: anywhere in the gap, a book on either side, dust on
+ * either side.
+ */
+function shelfTargets() {
+  const [gap, card, books, dust] = SHELF_TARGETS;
+  return [
+    { ...gap, y: 16, h: 85 },
+    card,
+    { ...books, x: 0, w: 95, also: [{ x: 131, y: 16, w: SHELF_W - 131, h: 66 }] },
+    { ...dust, x: 132, w: SHELF_W - 132, also: [{ x: 0, y: dust.y, w: 95, h: dust.h }] },
+  ];
+}
+
 export const ch01: Chapter = {
   id: "ch01",
   title: "A Jókai Antikvárium",
@@ -800,7 +815,7 @@ export const ch01: Chapter = {
       width: SHELF_W,
       height: SHELF_PIC_H,
       paint: paintShelf,
-      targets: SHELF_TARGETS,
+      targets: shelfTargets(),
       hints: [
         "Fiam, ahol valami hiányzik, előbb a hűlt helyét vallassa ki, aztán sajnálja a kötetet.",
         "A deszkát a hézagban, a cédulát alatta, a kötetet balra, és a port jobbra, a polc elején.",

@@ -103,7 +103,7 @@ kbd {
   padding: 0 0.35em;
   margin-right: 0.45em;
   font-family: var(--font-display), monospace;
-  font-size: 0.66em;
+  font-size: max(0.66em, 11px);
   line-height: 1.55;
   color: var(--ink-1);
   background: var(--paper-dim);
@@ -166,13 +166,13 @@ kbd {
   position: absolute;
   top: calc(var(--ui) * 5);
   left: calc(var(--ui) * 5);
-  width: calc(var(--ui) * 100 * var(--text));
+  width: calc(max(var(--ui) * 100, 270px) * var(--text));
   padding: calc(var(--ui) * 3) calc(var(--ui) * 3.5);
 }
 
 .hud-kicker {
   font-family: var(--font-display), monospace;
-  font-size: calc(var(--ui) * 3.5);
+  font-size: max(var(--ui) * 3.5, 11px);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--red);
@@ -180,14 +180,14 @@ kbd {
 
 .hud-title {
   font-family: var(--font-display), monospace;
-  font-size: calc(var(--ui) * 5.5);
+  font-size: max(var(--ui) * 5.5, 15px);
   color: var(--brass-lt);
   margin: calc(var(--ui) * 0.5) 0 calc(var(--ui) * 2);
 }
 
 .hud-label {
   font-family: var(--font-display), monospace;
-  font-size: calc(var(--ui) * 3.5);
+  font-size: max(var(--ui) * 3.5, 11px);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--brass);
@@ -203,7 +203,7 @@ kbd {
 .goals li {
   display: flex;
   gap: calc(var(--ui) * 2);
-  font-size: calc(var(--ui) * 5.75 * var(--text));
+  font-size: calc(max(var(--ui) * 5.75, 16px) * var(--text));
   line-height: 1;
   color: var(--grey-3);
 }
@@ -250,7 +250,7 @@ kbd {
   margin-top: calc(var(--ui) * 2.5);
   padding-top: calc(var(--ui) * 2);
   border-top: var(--px) solid var(--ink-5);
-  font-size: calc(var(--ui) * 6 * var(--text));
+  font-size: calc(max(var(--ui) * 6, 17px) * var(--text));
   line-height: 1;
   color: var(--paper);
   animation: goal 0.9s steps(3);
@@ -280,7 +280,7 @@ kbd {
   bottom: calc(var(--ui) * 2.5);
   white-space: nowrap;
   padding: calc(var(--ui) * 1) calc(var(--ui) * 2.5) calc(var(--ui) * 1) calc(var(--ui) * 2);
-  font-size: calc(var(--ui) * 6.5 * var(--text));
+  font-size: calc(max(var(--ui) * 6.5, 18px) * var(--text));
   line-height: 1;
   color: var(--paper);
   animation: bob 1.6s steps(2, jump-none) infinite;
@@ -348,7 +348,7 @@ kbd {
 
 .banner-label {
   font-family: var(--font-display), monospace;
-  font-size: calc(var(--ui) * 4);
+  font-size: max(var(--ui) * 4, 12px);
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--red-lt);
@@ -373,7 +373,7 @@ kbd {
   padding: calc(var(--ui) * 1.5) calc(var(--ui) * 3.5);
   text-align: center;
   font-family: var(--font-display), monospace;
-  font-size: calc(var(--ui) * 4 * var(--text));
+  font-size: calc(max(var(--ui) * 4, 13px) * var(--text));
   letter-spacing: 0.08em;
   color: var(--paper);
   background: var(--oxblood-dk);
@@ -400,7 +400,16 @@ kbd {
 
 /* ---------- narration bar ---------- */
 
+/* while a line is up, the whole screen is its button */
+.dialogue-catch {
+  position: absolute;
+  inset: 0;
+  z-index: 17;
+  cursor: pointer;
+}
+
 .dialogue {
+  z-index: 18;
   position: absolute;
   left: 50%;
   bottom: calc(var(--ui) * 6);
@@ -408,7 +417,7 @@ kbd {
   display: flex;
   align-items: flex-end;
   gap: calc(var(--ui) * 5);
-  width: min(calc(var(--ui) * 300), calc(100vw - var(--ui) * 16));
+  width: min(max(var(--ui) * 300, 640px), calc(100vw - var(--ui) * 16));
   min-height: calc(var(--ui) * 34);
   padding: calc(var(--ui) * 4) calc(var(--ui) * 6);
   cursor: pointer;
@@ -435,7 +444,7 @@ kbd {
   margin-bottom: calc(var(--ui) * 2);
   padding: calc(var(--ui) * 0.75) calc(var(--ui) * 3);
   font-family: var(--font-display), monospace;
-  font-size: calc(var(--ui) * 4.25);
+  font-size: max(var(--ui) * 4.25, 12px);
   letter-spacing: 0.12em;
   color: var(--paper);
   background: var(--oxblood);
@@ -443,7 +452,7 @@ kbd {
 }
 
 .dialogue p {
-  font-size: calc(var(--ui) * 9 * var(--text));
+  font-size: calc(max(var(--ui) * 9, 20px) * var(--text));
   line-height: 1.08;
   color: var(--paper);
   text-wrap: pretty;
@@ -469,7 +478,7 @@ kbd {
 }
 
 .dialogue.choices .choice {
-  font-size: calc(var(--ui) * 8 * var(--text));
+  font-size: calc(max(var(--ui) * 8, 19px) * var(--text));
 }
 
 /* ---------- corner: key hints ---------- */
@@ -482,7 +491,7 @@ kbd {
   flex-direction: column;
   align-items: flex-end;
   gap: calc(var(--ui) * 2);
-  font-size: calc(var(--ui) * 5.5);
+  font-size: max(var(--ui) * 5.5, 16px);
   line-height: 1;
   color: var(--grey-3);
   pointer-events: none;
@@ -528,6 +537,9 @@ kbd {
 
 .corner-note {
   color: var(--paper);
+  padding: calc(var(--ui) * 1) calc(var(--ui) * 2);
+  background: color-mix(in srgb, var(--ink-1) 95%, transparent);
+  box-shadow: 0 0 0 var(--px) var(--ink-5);
 }
 
 .corner-muted {
@@ -586,12 +598,12 @@ kbd {
 }
 
 .title-inner {
-  width: calc(var(--ui) * 200);
+  width: max(var(--ui) * 200, 360px);
 }
 
 .title-cities {
   font-family: var(--font-display), monospace;
-  font-size: calc(var(--ui) * 3.5);
+  font-size: max(var(--ui) * 3.5, 11px);
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--grey-3);
@@ -601,7 +613,7 @@ kbd {
 
 .title-kicker {
   font-family: var(--font-display), monospace;
-  font-size: calc(var(--ui) * 4.25);
+  font-size: max(var(--ui) * 4.25, 12px);
   letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--red);
@@ -623,14 +635,14 @@ kbd {
 }
 
 .title-sub {
-  font-size: calc(var(--ui) * 7.5);
+  font-size: max(var(--ui) * 7.5, 17px);
   line-height: 1;
   color: var(--brass-lt);
 }
 
 .title-lines {
   margin-top: calc(var(--ui) * 4);
-  font-size: calc(var(--ui) * 8);
+  font-size: max(var(--ui) * 8, 17px);
   line-height: 1.05;
   color: var(--paper);
 }
@@ -650,15 +662,15 @@ kbd {
 
 .title-femme {
   margin-top: calc(var(--ui) * 2);
-  font-size: calc(var(--ui) * 8);
+  font-size: max(var(--ui) * 8, 17px);
   color: var(--brass);
   animation-delay: 3.1s;
 }
 
 .title-dedication {
   margin-top: calc(var(--ui) * 4);
-  max-width: calc(var(--ui) * 160);
-  font-size: calc(var(--ui) * 6);
+  max-width: max(var(--ui) * 160, 350px);
+  font-size: max(var(--ui) * 6, 16px);
   line-height: 1.05;
   color: var(--paper-dim);
   text-wrap: balance;
@@ -667,13 +679,13 @@ kbd {
 .menu {
   display: grid;
   gap: calc(var(--ui) * 1);
-  width: calc(var(--ui) * 120);
+  width: max(var(--ui) * 120, 350px);
   margin-top: calc(var(--ui) * 6);
 }
 
 .menu .choice {
   font-family: var(--font-display), monospace;
-  font-size: calc(var(--ui) * 5.5);
+  font-size: max(var(--ui) * 5.5, 13px);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   padding-top: calc(var(--ui) * 2);
@@ -681,7 +693,7 @@ kbd {
 }
 
 .menu-warning {
-  font-size: calc(var(--ui) * 6.5);
+  font-size: max(var(--ui) * 6.5, 17px);
   line-height: 1;
   color: var(--red-lt);
   margin-bottom: calc(var(--ui) * 2);
@@ -689,7 +701,7 @@ kbd {
 
 .menu-hint {
   margin-top: calc(var(--ui) * 2);
-  font-size: calc(var(--ui) * 5.5);
+  font-size: max(var(--ui) * 5.5, 16px);
   color: var(--grey-3);
 }
 
@@ -741,7 +753,7 @@ kbd {
 }
 
 .card p {
-  font-size: calc(var(--ui) * 10 * var(--text));
+  font-size: calc(max(var(--ui) * 10, 20px) * var(--text));
   line-height: 1;
   color: var(--brass-lt);
 }
@@ -751,6 +763,18 @@ kbd {
   translate: 50% 0;
   bottom: calc(var(--ui) * 14);
   border-width: calc(var(--ui) * 2.5) calc(var(--ui) * 2.5) 0;
+}
+
+/* the way on, in words: a new player does not read a little triangle as a button */
+.card-next {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--ui) * 21);
+  padding: 0 calc(var(--ui) * 8);
+  font-size: max(var(--ui) * 6, 17px);
+  color: var(--paper-dim);
+  animation: appear 0.5s steps(4) 0.6s backwards;
 }
 
 .card-click {
@@ -830,7 +854,7 @@ kbd {
 
 .end-dedication {
   max-width: calc(var(--ui) * 220);
-  font-size: calc(var(--ui) * 8);
+  font-size: max(var(--ui) * 8, 17px);
   line-height: 1.1;
   color: var(--paper-soft);
   text-wrap: balance;
@@ -846,7 +870,7 @@ kbd {
 
 .end-screen .end-replay {
   width: auto;
-  font-size: calc(var(--ui) * 6.5);
+  font-size: max(var(--ui) * 6.5, 16px);
   animation: appear 0.8s steps(5) 6.8s backwards;
 }
 
@@ -890,7 +914,7 @@ kbd {
 
 .journal-title {
   font-family: var(--font-display), monospace;
-  font-size: calc(var(--ui) * 7);
+  font-size: max(var(--ui) * 7, 17px);
   color: var(--brass-lt);
   margin-bottom: calc(var(--ui) * 2);
 }
@@ -903,7 +927,7 @@ kbd {
 .tab {
   padding: calc(var(--ui) * 2) calc(var(--ui) * 3.5);
   font-family: var(--font-display), monospace;
-  font-size: calc(var(--ui) * 4.5);
+  font-size: max(var(--ui) * 4.5, 12px);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--grey-3);
@@ -926,7 +950,7 @@ kbd {
 .journal h3 {
   font-family: var(--font-display), monospace;
   font-weight: 400;
-  font-size: calc(var(--ui) * 4.5);
+  font-size: max(var(--ui) * 4.5, 12px);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--brass);
@@ -935,7 +959,7 @@ kbd {
 
 .journal h4 {
   font-weight: 400;
-  font-size: calc(var(--ui) * 7.5 * var(--text));
+  font-size: calc(max(var(--ui) * 7.5, 18px) * var(--text));
   color: var(--paper);
   padding-bottom: calc(var(--ui) * 1);
   margin: calc(var(--ui) * 4) 0 calc(var(--ui) * 2.5);
@@ -953,26 +977,26 @@ kbd {
 }
 
 .journal dt {
-  font-size: calc(var(--ui) * 6.5 * var(--text));
+  font-size: calc(max(var(--ui) * 6.5, 17px) * var(--text));
   line-height: 1;
   color: var(--brass-lt);
 }
 
 .journal dd {
-  font-size: calc(var(--ui) * 6.5 * var(--text));
+  font-size: calc(max(var(--ui) * 6.5, 17px) * var(--text));
   line-height: 1.05;
   color: var(--paper);
   text-wrap: pretty;
 }
 
 .journal .dim {
-  font-size: calc(var(--ui) * 6.5 * var(--text));
+  font-size: calc(max(var(--ui) * 6.5, 17px) * var(--text));
   color: var(--grey-3);
 }
 
 .journal .slots li,
 .journal .goals li {
-  font-size: calc(var(--ui) * 6.5 * var(--text));
+  font-size: calc(max(var(--ui) * 6.5, 17px) * var(--text));
 }
 
 .goals {
@@ -1000,7 +1024,7 @@ kbd {
 }
 
 .log li {
-  font-size: calc(var(--ui) * 6.5 * var(--text));
+  font-size: calc(max(var(--ui) * 6.5, 17px) * var(--text));
   line-height: 1.05;
   color: var(--paper);
 }
@@ -1017,7 +1041,7 @@ kbd {
   display: block;
   font-family: var(--font-display), monospace;
   font-weight: 400;
-  font-size: calc(var(--ui) * 3.75);
+  font-size: max(var(--ui) * 3.75, 11px);
   letter-spacing: 0.1em;
   color: var(--red);
 }
@@ -1028,7 +1052,7 @@ kbd {
   gap: calc(var(--ui) * 6);
   padding: calc(var(--ui) * 2.5) calc(var(--ui) * 6);
   border-top: var(--px) solid var(--ink-5);
-  font-size: calc(var(--ui) * 5.5);
+  font-size: max(var(--ui) * 5.5, 16px);
   color: var(--grey-3);
 }
 
@@ -1050,7 +1074,7 @@ kbd {
   place-items: center;
   min-height: calc(var(--ui) * 52);
   border: var(--ui) dashed var(--paper-dim);
-  font-size: calc(var(--ui) * 6);
+  font-size: max(var(--ui) * 6, 16px);
   color: var(--grey-3);
 }
 
@@ -1076,7 +1100,7 @@ kbd {
 }
 
 .stamp small {
-  font-size: calc(var(--ui) * 5.5);
+  font-size: max(var(--ui) * 5.5, 15px);
   line-height: 1;
 }
 
@@ -1128,7 +1152,7 @@ kbd {
 
 .slam-label {
   font-family: var(--font-display), monospace;
-  font-size: calc(var(--ui) * 4.5);
+  font-size: max(var(--ui) * 4.5, 12px);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--grey-1);
@@ -1167,7 +1191,7 @@ kbd {
 }
 
 .help {
-  width: min(calc(var(--ui) * 340), calc(100vw - var(--ui) * 10));
+  width: min(max(var(--ui) * 340, 860px), calc(100vw - var(--ui) * 10));
   max-height: calc(100vh - var(--ui) * 8);
   overflow-y: auto;
   padding: calc(var(--ui) * 5) calc(var(--ui) * 8);
@@ -1180,7 +1204,7 @@ kbd {
 
 .help-columns {
   display: grid;
-  grid-template-columns: 2fr 3fr;
+  grid-template-columns: minmax(365px, 2fr) 3fr;
   gap: calc(var(--ui) * 10);
 }
 
@@ -1195,8 +1219,8 @@ kbd {
 
 .help dl div {
   display: grid;
-  grid-template-columns: calc(var(--ui) * 72) 1fr;
-  font-size: calc(var(--ui) * 6);
+  grid-template-columns: max(var(--ui) * 72, 205px) 1fr;
+  font-size: max(var(--ui) * 6, 16px);
   line-height: 1.1;
 }
 
@@ -1214,7 +1238,7 @@ kbd {
   justify-content: space-between;
   gap: calc(var(--ui) * 3);
   border-left: calc(var(--ui) * 1.5) solid transparent;
-  font-size: calc(var(--ui) * 6.5);
+  font-size: max(var(--ui) * 6.5, 17px);
   line-height: 1;
   color: var(--paper-dim);
 }
@@ -1265,13 +1289,13 @@ kbd {
 
 .help-hint {
   margin-top: calc(var(--ui) * 3);
-  font-size: calc(var(--ui) * 5);
+  font-size: max(var(--ui) * 5, 15px);
   line-height: 1;
   color: var(--grey-3);
 }
 
 .help-warning {
-  font-size: calc(var(--ui) * 6);
+  font-size: max(var(--ui) * 6, 16px);
   line-height: 1.05;
   color: var(--red-lt);
 }
@@ -1279,7 +1303,7 @@ kbd {
 .help-page {
   display: grid;
   gap: calc(var(--ui) * 3);
-  font-size: calc(var(--ui) * 6.5);
+  font-size: max(var(--ui) * 6.5, 17px);
   line-height: 1.05;
 }
 
@@ -1297,7 +1321,7 @@ kbd {
   width: 100%;
   resize: none;
   padding: calc(var(--ui) * 2);
-  font-size: calc(var(--ui) * 5);
+  font-size: max(var(--ui) * 5, 14px);
   line-height: 1.05;
   word-break: break-all;
   color: var(--paper);
@@ -1339,9 +1363,9 @@ kbd {
   top: calc(var(--ui) * 5);
   right: calc(var(--ui) * 5);
   z-index: 13;
-  width: calc(var(--ui) * 110 * var(--text));
+  width: calc(max(var(--ui) * 110, 290px) * var(--text));
   padding: calc(var(--ui) * 3) calc(var(--ui) * 3.5);
-  font-size: calc(var(--ui) * 6 * var(--text));
+  font-size: calc(max(var(--ui) * 6, 17px) * var(--text));
   line-height: 1.05;
   animation: appear 0.3s steps(4);
 }
@@ -1359,7 +1383,7 @@ kbd {
 .whatnow small {
   display: block;
   margin-top: calc(var(--ui) * 2.5);
-  font-size: calc(var(--ui) * 5);
+  font-size: max(var(--ui) * 5, 15px);
   color: var(--grey-3);
 }
 
@@ -1435,7 +1459,7 @@ kbd {
   gap: calc(var(--ui) * 2.5);
   width: min(calc(var(--ui) * 270 * var(--text)), 100%);
   margin: auto;
-  font-size: calc(var(--ui) * 7 * var(--text));
+  font-size: calc(max(var(--ui) * 7, 17px) * var(--text));
   line-height: 1.05;
   text-wrap: pretty;
   animation: appear 0.6s steps(6);
@@ -1460,7 +1484,7 @@ kbd {
 }
 
 .recap .slots li {
-  font-size: calc(var(--ui) * 6 * var(--text));
+  font-size: calc(max(var(--ui) * 6, 16px) * var(--text));
 }
 
 .recap-line {
@@ -1509,6 +1533,7 @@ kbd {
   .title-lines p,
   .title-femme,
   .card,
+  .card-next,
   .end-screen *,
   .end-screen *::after,
   .slam-page,

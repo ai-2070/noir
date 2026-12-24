@@ -52,13 +52,13 @@ const HELP: Record<PuzzleKind, string> = {
   present: "Jelölje meg a hazugságot, válasszon hozzá bizonyítékot, majd mutassa be.",
   order: "Húzza a helyére, vagy: kiválaszt (Enter), mozgat (↑ ↓), letesz (Enter).",
   lock: "Tekerés: ↑ ↓ vagy görgő. Beírni is lehet. Nyitás: Enter.",
-  compare: "Jelölje meg mindazt, ami nem illik össze. Kattintás vagy Enter.",
+  compare: "Jelöléshez kattintson a sorra (vagy Enter); még egyszer: a jel lekerül.",
   assemble: "Húzza a helyére, vagy: kiválaszt (Enter), mozgat (↑ ↓), letesz (Enter).",
   connect: "Válasszon egy kártyát, majd a párját. Ha ugyanarra kétszer kattint, a szál lekerül.",
   search: "Egér vagy nyilak (Shift: gyorsabban). Vizsgálat: kattintás vagy Enter.",
   cipher: "Gépelje be a megfejtést, majd Enter.",
   route: "Lépés: nyilak vagy kattintás. Ha odaért: Enter. Elölről: R.",
-  clock: "Húzza a mutatókat, vagy írja be az időt. ↑ ↓ állít, ← → vált.",
+  clock: "Húzza a mutatókat, vagy írja be az időt, pl. 0730. ↑ ↓ állít, ← → vált.",
 };
 
 /** The chief is quoted; a line written with its own quotation marks is not quoted twice. */
@@ -66,6 +66,16 @@ const quoted = (line = "") =>
   line.lastIndexOf("„") === 0 && line.indexOf("”") === line.length - 1 ? line : `„${line}”`;
 
 const isConfirm = (e: KeyboardEvent) => e.key === "Enter" || e.key === " ";
+
+/**
+ * A puzzle sits in the middle of a scene and cannot be put aside (the scene
+ * could not be opened again from everywhere), so Escape says how to get on.
+ */
+function stuckLine(hintKey: string, allHeard: boolean) {
+  return allHeard
+    ? "Ha elakadt, lent kattintson: „Mutassa meg a megoldást”."
+    : `Ha elakadt, kérjen tippet (${hintKey}); az utolsó után a megoldást is megkapja.`;
+}
 
 export function PuzzleHost() {
   const id = useGame((s) => s.puzzle);
@@ -210,6 +220,10 @@ function Puzzle({ id, def }: { id: string; def: PuzzleDef | undefined }) {
           return consume();
         }
         return consume(false);
+      }
+      if (e.key === "Escape") {
+        if (!e.repeat && !given) say({ tone: "info", text: stuckLine(typing ? "F1" : "H", canGive) });
+        return consume();
       }
       for (const handle of handlers.current) if (handle(e, focused)) return consume();
       if (wantsFile) {

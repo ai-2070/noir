@@ -11,6 +11,14 @@ import { CPS, useSettings } from "./settings";
 import { addLine, useUi } from "./state";
 import { advanceThrough } from "./transition";
 
+/**
+ * One click, one step: the second half of a double click must not carry off the
+ * line the first half brought up.
+ */
+const CLICK_MS = 300;
+const DOUBLE_MS = 500;
+let clickedAt = -Infinity;
+
 function Line({ who, text }: { who?: CharacterId; text: string }) {
   const cps = CPS[useSettings((s) => s.speed)];
   const [typed, setShown] = useState(() => (reducedMotion() ? text.length : 0));
@@ -46,25 +54,35 @@ function Line({ who, text }: { who?: CharacterId; text: string }) {
     return true;
   });
 
+  const click = (e: React.MouseEvent) => {
+    if (e.timeStamp - clickedAt < (e.detail > 1 ? DOUBLE_MS : CLICK_MS)) return;
+    clickedAt = e.timeStamp;
+    next();
+  };
+
   return (
-    <div className="dialogue" role="dialog" aria-live="polite" onClick={next}>
-      {face && (
-        <img
-          className="portrait"
-          src={face}
-          alt=""
-          style={{ width: `calc(var(--ui) * ${PORTRAIT_W})`, height: `calc(var(--ui) * ${PORTRAIT_H})` }}
-        />
-      )}
-      <div className="dialogue-body">
-        {who && <div className="speaker">{NAMES[who]}</div>}
-        <p className={who ? "spoken" : "narration"}>
-          {text.slice(0, shown)}
-          <span className="ghost">{text.slice(shown)}</span>
-        </p>
+    <>
+      {/* anywhere will do: a room that ignores the click looks frozen */}
+      <div className="dialogue-catch" onClick={click} />
+      <div className="dialogue" role="dialog" aria-live="polite" onClick={click}>
+        {face && (
+          <img
+            className="portrait"
+            src={face}
+            alt=""
+            style={{ width: `calc(var(--ui) * ${PORTRAIT_W})`, height: `calc(var(--ui) * ${PORTRAIT_H})` }}
+          />
+        )}
+        <div className="dialogue-body">
+          {who && <div className="speaker">{NAMES[who]}</div>}
+          <p className={who ? "spoken" : "narration"}>
+            {text.slice(0, shown)}
+            <span className="ghost">{text.slice(shown)}</span>
+          </p>
+        </div>
+        <span className={done ? "more on" : "more"} aria-hidden />
       </div>
-      <span className={done ? "more on" : "more"} aria-hidden />
-    </div>
+    </>
   );
 }
 
@@ -83,9 +101,9 @@ function ChoiceList({ options, prompt }: { options: Choice[]; prompt?: string })
     since.current = performance.now();
   }, []);
 
-  const pick = (i: number) => {
+  const pick = (i: number, settle = 450) => {
     const c = options[i];
-    if (!c || performance.now() - since.current < 450) return;
+    if (!c || performance.now() - since.current < settle) return;
     const g = useGame.getState();
     addLine({ who: CHAPTERS[g.chapter].player, text: c.label, picked: true });
     advanceThrough([...c.steps, ...g.queue], () => g.choose(i));
@@ -114,7 +132,8 @@ function ChoiceList({ options, prompt }: { options: Choice[]; prompt?: string })
               className={i === sel ? "choice sel" : "choice"}
               onMouseDown={(e) => e.preventDefault()}
               onPointerMove={() => setSel(i)}
-              onClick={() => pick(i)}
+              // longer than a slow double click on the line before
+              onClick={() => pick(i, 600)}
             >
               <kbd>{i + 1}</kbd>
               {o.label}

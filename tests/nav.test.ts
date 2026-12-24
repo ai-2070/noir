@@ -3,10 +3,13 @@ import { describe, expect, test } from "bun:test";
 import { activeActors, activeHotspots } from "../src/core/conditions";
 import { clickTargets, pickTarget } from "../src/core/select";
 import { createGameStore } from "../src/core/store";
-import type { ChapterId, Spot } from "../src/core/types";
+import type { ChapterId, SetDef, SetId, Spot } from "../src/core/types";
 import type { AABB } from "../src/engine/kit";
+import { doubled, type Click } from "../src/engine/input";
 import { actorBox, approach, clearLine, findPath, isFree, type Point } from "../src/engine/nav";
 import { chapters, emptyChapter, tested } from "./load";
+
+type V3 = readonly [number, number, number];
 
 const box = (minX: number, maxX: number, minZ: number, maxZ: number): AABB => ({ minX, maxX, minZ, maxZ });
 /** A 12 x 10 room, walled in. */
@@ -82,6 +85,54 @@ describe("finding the way", () => {
     const end = far.points.at(-1)!;
     expect(Math.hypot(end.x - 3, end.z)).toBeLessThanOrEqual(3);
     expect(approach(boxes, end, spot(3, 0)).points).toEqual([]);
+  });
+
+  test("a thing beyond a barely passable gap is reached from wherever he stands", () => {
+    const boxes = [...walls, box(0, 0.5, -6, -0.4375), box(0, 0.5, 0.4375, 6)];
+    for (const off of [0, 0.02, 0.05, 0.1, 0.2, 1.3]) {
+      expect(approach(boxes, { x: -3, z: off }, spot(3, 0, 2)).reached).toBe(true);
+    }
+  });
+});
+
+/** What the play camera's ray through a world point picks. */
+async function clicked(id: ChapterId, set: SetId, variant: string, flags: string[], at: (def: SetDef) => V3[]) {
+  const { getSet } = await import("../src/sets/registry");
+  const def = getSet(set, variant);
+  const ch = chapters[id]!;
+  const facts = { flags, evidence: [], anomalies: [], solved: [], used: [] };
+  const targets = clickTargets(activeHotspots(ch, set, facts), def.spots, activeActors(ch, set, facts));
+  const pitch = (56 * Math.PI) / 180;
+  const dir = [0, -Math.sin(pitch), -Math.cos(pitch)] as const;
+  return at(def).map(([x, y, z]) => pickTarget(targets, [x, y - dir[1] * 60, z - dir[2] * 60], dir)?.id ?? "the floor");
+}
+
+describe("clicking what one sees", () => {
+  // his hotspot is on the table in front of him; a click on the man himself once
+  // walked past him to the mirror
+  test("Baráth, sat behind the interview table", async () => {
+    const got = await clicked("ch02", "station", "", [], (def) => {
+      const { x, z } = def.spots.barath!.pos;
+      return [2.5, 2, 1.4].flatMap((y) => [-0.4, 0, 0.4].map((dx): V3 => [x + dx, y, z]));
+    });
+    expect([...new Set(got)]).toEqual(["ch02.barath"]);
+  });
+
+  // the spot one climbs from is on the floor beside the ladder
+  test("the stepladder, to climb it", async () => {
+    const got = await clicked("ch10", "shop", "2014", ["ch10_ladder", "ch10_restored"], (def) => {
+      const { x, z } = def.spots.ladder!.pos;
+      return [0.5, 1.5, 2.4, 3].map((y): V3 => [x, y, z]);
+    });
+    expect([...new Set(got)]).toEqual(["ch10.climb"]);
+  });
+
+  test("a double click repeats the first click at a run, whatever has scrolled under it", () => {
+    const first: Click = { at: 1000, x: 400, y: 300, order: { hotspot: "a", run: false } };
+    expect(doubled(first, 1200, 403, 298)).toEqual({ hotspot: "a", run: true });
+    expect(doubled(first, 1700, 400, 300)).toBeNull();
+    expect(doubled(first, 1200, 450, 300)).toBeNull();
+    expect(doubled(null, 1200, 400, 300)).toBeNull();
   });
 });
 

@@ -172,16 +172,19 @@ export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; w
     // up while the script has him up there, then down again in his own time
     const up = !!ladder && cues.climbing && !g.card;
     const onLadder = !!ladder && (up || s.rung > 0);
-    const free = g.phase === "play" && !busy && !g.journalOpen && !g.view && !onLadder;
+    const idleHands = g.phase === "play" && !busy && !g.journalOpen && !g.view;
+    const free = idleHands && !onLadder;
 
     const a = free ? axis() : { x: 0, z: 0, run: false };
     const len = Math.hypot(a.x, a.z);
     // the keys take over from the mouse
     if (!free || len > 0) {
       s.path = null;
-      mouse.order = mouse.heading = null;
+      mouse.heading = null;
+      // a click made on the way down the ladder is kept until he is on the floor
+      if (!(onLadder && idleHands)) mouse.order = null;
     }
-    if (mouse.order) s.path = plan(def, chapter, g, { x: s.pos.x, z: s.pos.z });
+    if (free && mouse.order) s.path = plan(def, chapter, g, { x: s.pos.x, z: s.pos.z });
 
     let climbing = 0;
     let moved = 0;
