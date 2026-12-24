@@ -4,10 +4,8 @@ import * as THREE from "three";
 import { useGame } from "../core/game";
 import { buildPaletteLUT, C } from "./palette";
 import { rig } from "./rig";
+import { NO_OUTLINE } from "./layers";
 import { TPU } from "./textures";
-
-/** Objects on this layer are drawn in colour but skipped by the normal/depth pass (no outlines). */
-export const NO_OUTLINE = 1;
 
 /**
  * The player's body, drawn a second time on its own so the composite knows
@@ -395,8 +393,10 @@ export function PixelRenderer() {
 
   useEffect(() => {
     rig.measure = (names) => measure(gl, names);
+    rig.renderer = gl;
     return () => {
       rig.measure = null;
+      rig.renderer = null;
     };
   }, [gl]);
 

@@ -509,7 +509,7 @@ export const ch08: Chapter = {
             once: true,
             steps: [
               {
-                say: "A bolt felerészben az enyém. A szerződés szerint a másik fele is rám szállna, de gyilkosra nem száll semmi.",
+                say: "A bolt fele az enyém. A másik felét a szerződés szerint megválthatnám Gábor örökösétől. Amíg gyilkosnak mondanak, nem teszem.",
                 who: "barath",
               },
               {

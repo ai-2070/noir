@@ -34,6 +34,8 @@ export const rig = {
   warp: null as THREE.Vector3 | null,
   /** Dev aid: visible pixel count of named set markers, by ID render. */
   measure: null as null | ((names: string[]) => Record<string, number>),
+  /** The game's renderer, for the one picture that is taken of a set rather than drawn. */
+  renderer: null as THREE.WebGLRenderer | null,
 };
 
 const tmp = new THREE.Vector3();

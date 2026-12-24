@@ -723,6 +723,7 @@ export const ch02: Chapter = {
       },
       "Többet nem mond. Összefonja az ujjait az asztalon, és a körmét nézi.",
       "Motívuma van — a társasági szerződés szerint ő örökli az üzletrészt.",
+      "Örökli, mondják a folyosón. A papír pontosabb: az örökös nem léphet be, a részt a társ megválthatja tőle.",
       "Alibije nincs.",
       { sfx: "lock" },
       { flag: "ch02_arrested" },
@@ -1073,31 +1074,13 @@ export const ch02: Chapter = {
         if: { ev: "ch02_coat" },
         then: ["És az asszony, akit a virágárus az ernyő alatt látott, péntek délelőtt. Talán ugyanaz."],
       },
+      "A főkönyv M. betűje: Márta. Könyvrestaurátor, Weisz noteszében. Talán a tanítványa volt.",
+      "És Weisz repülőjegyet fizetett Isztambulba, péntekre. Neki? Ezt még ki kell deríteni.",
       {
-        prompt: "Ki az M. a főkönyvben?",
-        choice: [
-          {
-            label: "Egy bélyeggyűjtő vevő",
-            steps: ["Egy vevőnek Weisz nem vesz repülőjegyet. Gondolja végig újra.", { goto: "name_m" }],
-          },
-          {
-            label: "Márta, a könyvrestaurátor",
-            steps: [
-              "Márta. Könyvrestaurátor, Weisz noteszében. Talán a tanítványa volt.",
-              "És Weisz repülőjegyet fizetett Isztambulba, péntekre. Neki? Ezt még ki kell deríteni.",
-              {
-                say: "Van egy neve? Akkor nézze meg, neki vették-e a jegyet, és felszállt-e. A foglalás nem utazás.",
-                who: "chief",
-              },
-              "A nyugtán az utazási iroda telefonszáma áll.",
-            ],
-          },
-          {
-            label: "Baráth egyik hitelezője",
-            steps: ["A hitelező pénzt kér, nem enyvesbögrét hagy maga után. Ez nem illik.", { goto: "name_m" }],
-          },
-        ],
+        say: "Van egy neve? Akkor nézze meg, neki vették-e a jegyet, és felszállt-e. A foglalás nem utazás.",
+        who: "chief",
       },
+      "A nyugtán az utazási iroda telefonszáma áll.",
     ],
     travel_call: [
       {
@@ -1163,7 +1146,7 @@ export const ch02: Chapter = {
     },
     ch02_contract: {
       name: "Társasági szerződés",
-      text: "1991. Idegennek eladni csak a társ engedélyével lehet. Tag halálakor üzletrésze a társára száll.",
+      text: "1991. Idegennek eladni csak a társ engedélyével lehet. Ha egy tag meghal, örököse nem léphet be: a társ megváltja tőle az üzletrészt.",
     },
     ch02_bank: {
       name: "Banki felszólítás",
@@ -1199,9 +1182,9 @@ export const ch02: Chapter = {
           style: "paper",
           lines: [
             { id: "k_coat", text: "A kabát egyik válla nyirkos, a másik száraz." },
-            { id: "k_lamp", text: "Az olvasólámpa a földön, kikapcsolva." },
-            { id: "k_door", text: "A redőny lent, a zár ép." },
-            { id: "k_body", text: "Weisz a létra tövében fekszik." },
+            { id: "k_lamp", text: "Egyszer hajnalban is kabátban volt itt." },
+            { id: "k_door", text: "A kabát zsebében nincs se ernyő, se sapka." },
+            { id: "k_body", text: "A kabát barna ballon, vállban már kopott." },
           ],
         },
         {
@@ -1211,7 +1194,7 @@ export const ch02: Chapter = {
             { id: "r_am", text: "Kilenc után esett, tizenegy előtt elállt." },
             { id: "r_night", text: "Hajnali kettő körül szitálni kezdett." },
             { id: "r_umbrella", text: "Az ernyő az asszonyt óvta, az ő válla ázott." },
-            { id: "r_face", text: "Az asszony arcát az ernyő eltakarta." },
+            { id: "r_face", text: "A virágárus vizes vödröket hordott ki-be." },
           ],
         },
       ],
@@ -1255,7 +1238,7 @@ export const ch02: Chapter = {
             { id: "k_profit", text: "A nyereség fele-fele arányban oszlik." },
             { id: "k_head", text: "Az ügyvezető: Weisz Gábor." },
             { id: "k_consent", text: "Idegennek eladás csak a társ engedélyével." },
-            { id: "k_death", text: "Tag halálakor üzletrésze a társára száll." },
+            { id: "k_death", text: "Halál esetén a társ váltja meg a részt." },
             { id: "k_sign", text: "Minden oldalt mindkét tag aláírt." },
           ],
         },
@@ -1274,11 +1257,11 @@ export const ch02: Chapter = {
       fail: "„Ez még nem indíték, fiam. Mi állt az útjában, mi nyílik meg előtte, és mikor szorít a cipő?”",
       hints: [
         "Fiam, három dolog kell: akadály, nyereség, határidő. A szerződésben kettő, a banknál egy.",
-        "Weisz engedélye nélkül nem adhatott el semmit. Weisz halálával kié lesz a rész? És mikor jön a végrehajtó?",
-        "Jelölje meg az eladáshoz kellő engedélyt, a halál esetén átszálló részt és a május 31-i határidőt.",
+        "Weisz engedélye nélkül nem adhatott el semmit. Weisz halálával ki veheti meg a részét? És mikor jön a végrehajtó?",
+        "Jelölje meg az eladáshoz kellő engedélyt, a halál esetére szóló megváltást és a május 31-i határidőt.",
       ],
       solution:
-        "Akadály: társ nélkül nem adhatott el semmit. Nyereség: Weisz halálával a rész az övé. Határidő: május 31. Ettől ez még nem bizonyíték, csak indíték.",
+        "Akadály: társ nélkül nem adhatott el semmit. Nyereség: Weisz halálával az egész bolt az övé lehet, és nincs, aki nemet mondjon. Határidő: május 31. Indíték, nem bizonyíték.",
     },
 
     ch02_present: {
@@ -1311,13 +1294,14 @@ export const ch02: Chapter = {
         },
         {
           statements: [
-            "Fogalmam sincs, kire száll most Gábor része.",
+            "Fogalmam sincs, mi lesz most Gábor részével.",
             "Gábor nélkül a boltot el sem tudom képzelni.",
             "Gábornak gyereke nem volt, ezt mindenki tudta.",
           ],
           lie: 0,
           evidence: ["ch02_contract"],
-          broken: "„Gábor íratta bele, kilencvenegyben. Azt mondta, neki nincs senkije, legyen az enyém.”",
+          broken:
+            "„Gábor íratta bele, kilencvenegyben. Azt mondta, neki nincs senkije: ha meghal, vegyem meg a részét, és vigyem a boltot.”",
           fail: "„És ebből honnan tudhattam volna?” Olyat mutasson, amin ott a saját aláírása.",
         },
         {
@@ -1338,7 +1322,7 @@ export const ch02: Chapter = {
         "Sorban: „csak beszélgettünk” – veszekedés; „nincs szükségem” – bank; „fogalmam sincs” – szerződés; „otthon” – a postás, aki este látta.",
       ],
       solution:
-        "A veszekedést a postás hallotta. A pénzszűkét a banki felszólítás mondja ki. Az öröklésről a saját aláírásával ellátott szerződés beszél. Az estéről megint a postás, a szemközti szomszéd: kilenc után látta az utcán.",
+        "A veszekedést a postás hallotta. A pénzszűkét a banki felszólítás mondja ki. A rész sorsáról a saját aláírásával ellátott szerződés beszél. Az estéről megint a postás, a szemközti szomszéd: kilenc után látta az utcán.",
     },
 
     ch02_table: {

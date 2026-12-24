@@ -3,6 +3,9 @@
  * and the walk against the stopwatch. Matched on the text itself, so the story
  * files need no extra step; tests/ui.test.ts fails if a line is reworded.
  */
+/** Set once the court has acquitted: from here on there is no open case on the desk. */
+export const CASE_CLOSED = "ch11_verdict";
+
 export type ExhibitKind = "guilty" | "acquittal" | "walk" | "gate";
 
 export const EXHIBIT_LINES: readonly (readonly [string, ExhibitKind])[] = [

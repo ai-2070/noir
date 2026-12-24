@@ -3,12 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { NAMES } from "../content/cast";
 import { CHAPTERS } from "../content/registry";
 import { useGame } from "../core/game";
+import { askedKey, walkSteps } from "../core/store";
 import type { CharacterId, Choice } from "../core/types";
 import { sfx } from "../engine/audio";
 import { digit, isConfirm, LAYER, reducedMotion, useKeys, vertical } from "./keys";
 import { portrait, PORTRAIT_H, PORTRAIT_W } from "./portrait";
 import { CPS, useSettings } from "./settings";
-import { addLine, useUi } from "./state";
+import { addLine, useFacts, useUi } from "./state";
+import { T } from "./text";
 import { advanceThrough } from "./transition";
 
 /**
@@ -93,8 +95,18 @@ export function Dialogue() {
   return d && !recap ? <Line key={d.key} who={d.who} name={d.name} text={d.text} /> : null;
 }
 
+/** Leads back to the question it was asked from. */
+const returns = (c: Choice) => [...walkSteps(c.steps)].some((s) => typeof s === "object" && "goto" in s);
+
 function ChoiceList({ options, prompt }: { options: Choice[]; prompt?: string }) {
   const [sel, setSel] = useState(0);
+  const chapter = useGame((s) => CHAPTERS[s.chapter]);
+  const facts = useFacts();
+  // a way out is never ticked: an answer that does nothing, or the one in a round of
+  // questions that does not come back to it
+  const round = options.some(returns);
+  const asked = (c: Choice) =>
+    c.steps.length > 0 && (!round || returns(c)) && facts.used.includes(askedKey(chapter, c, facts));
   // a key mashed to get through the last line must not pick an answer
   const since = useRef(0);
   useEffect(() => {
@@ -129,7 +141,7 @@ function ChoiceList({ options, prompt }: { options: Choice[]; prompt?: string })
           <li key={o.label}>
             <button
               tabIndex={-1}
-              className={i === sel ? "choice sel" : "choice"}
+              className={`choice${i === sel ? " sel" : ""}${asked(o) ? " asked" : ""}`}
               onMouseDown={(e) => e.preventDefault()}
               onPointerMove={() => setSel(i)}
               // longer than a slow double click on the line before
@@ -137,6 +149,7 @@ function ChoiceList({ options, prompt }: { options: Choice[]; prompt?: string })
             >
               <kbd>{i + 1}</kbd>
               {o.label}
+              {asked(o) && <i className="tick" role="img" aria-label={T.asked} />}
             </button>
           </li>
         ))}

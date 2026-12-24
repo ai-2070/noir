@@ -8,7 +8,7 @@ import { readCode, saveCode, saveStatus, storageWorks, useGame } from "../core/g
 import type { Fx } from "../core/store";
 import { sfx } from "../engine/audio";
 import { isConfirm, LAYER, useKeys, vertical } from "./keys";
-import { LEVELS, SPEEDS, useSettings, type Settings } from "./settings";
+import { chooseLarge, LEVELS, SPEEDS, useSettings, type Settings } from "./settings";
 import { clearLog, useUi } from "./state";
 import { T } from "./text";
 import { cutTo } from "./transition";
@@ -67,7 +67,7 @@ function Main({ go }: { go: (view: View) => void }) {
   const [sel, setSel] = useState<number | null>(null);
 
   const mute = () => useGame.getState().toggleMute();
-  const size = () => useSettings.setState({ large: !s.large });
+  const size = () => chooseLarge(!s.large);
   const mark = () => useSettings.setState({ highlight: !s.highlight });
   const rows: Row[] = [
     { id: "sound", label: T.sound, value: muted ? T.off : T.on, change: mute },

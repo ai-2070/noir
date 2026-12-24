@@ -8,7 +8,7 @@ import type { CharacterId } from "../core/types";
 import { toonGradient } from "../engine/materials";
 import { makeCharacter, type Joint } from "../engine/models";
 import { C } from "../engine/palette";
-import { NO_OUTLINE } from "../engine/PixelRenderer";
+import { NO_OUTLINE } from "../engine/layers";
 
 export type Gait = "stand" | "left" | "right";
 

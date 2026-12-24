@@ -451,13 +451,13 @@ export const buildShop: SetBuilder = (variant) => {
     workBulb = k.here(l.x, l.y, l.z);
     k.pop();
     // numbered markers, and the little that was spilt at the corner of the low shelf
-    for (const [x, z, a] of [
-      [0.85, -8.15, 0.2],
-      [-0.65, -4.2, -0.3],
-      [1.55, -3.3, 0.5],
-      [-1.3, -1.9, 0.1],
-    ]) {
-      k.prop("evidenceMarker", x, 0, z, a, { scale: 1.2 });
+    for (const [id, x, z, a] of [
+      ["evidenceMarker", 0.85, -8.15, 0.1],
+      ["evidenceMarker2", -0.65, -4.2, -0.08],
+      ["evidenceMarker3", 1.55, -3.3, 0.12],
+      ["evidenceMarker4", -1.3, -1.9, 0.05],
+    ] as const) {
+      k.prop(id, x, 0, z, a, { scale: 2 });
     }
     for (const [x, z, w, d] of [
       [0.05, -8.35, 0.32, 0.18],

@@ -1,6 +1,7 @@
 /** Referential integrity and "can this chapter be finished" for every chapter. */
 import { describe, expect, test } from "bun:test";
 import { activeHotspots } from "../src/core/conditions";
+import { CUT_PUZZLES, readSave, RENAMED_PUZZLES } from "../src/core/save";
 import { chapterSteps, createGameStore, walkSteps } from "../src/core/store";
 import { CHAPTER_IDS, type Chapter, type ChapterId, type PuzzleDef, type Step } from "../src/core/types";
 import { checkClock, hitTarget, parseTime } from "../src/ui/puzzles/logic";
@@ -187,12 +188,6 @@ const OBVIOUS: Record<string, [number, number, number][]> = {
     [165, 86, 2],
     [160, 100, 2], // the paper strips
   ],
-  "ch03/ch03_stall": [
-    [80, 73, 0],
-    [135, 36, 1],
-    [166, 100, 2],
-    [156, 116, 2], // the spent match
-  ],
   "ch04/ch04_room": [
     [38, 50, 0],
     [76, 56, 0], // the pencil
@@ -213,15 +208,14 @@ const OBVIOUS: Record<string, [number, number, number][]> = {
     [236, 104, 2],
   ],
   "ch10/ch10_photo": [
-    [160, 75, 0], // the ladder
-    [149, 104, 0], // its foot
-    [160, 20, 0], // the gap above it
-    [84, 111, 1],
-    [30, 67, 2],
-    [200, 48, 3], // the key board
-    [212, 47, 3], // the bare hook
-    [205, 118, 4], // the hatch
-    [221, 115, 4], // the padlock
+    [214, 90, 0], // the ladder
+    [214, 128, 0], // its foot
+    [239, 55, 0], // the gap above it
+    [136, 115, 1], // the lamp
+    [47, 90, 2], // the ledger
+    [326, 40, 3], // the key board
+    [336, 128, 4], // the hatch
+    [318, 118, 4], // the padlock
   ],
 };
 
@@ -251,4 +245,54 @@ test("a dial set to the right time counts, whichever half of the day is meant", 
       expect(checkClock(p.answer, parseTime(p.start)), `${id}/${pid}: starts solved`).toBe(false);
     }
   }
+});
+
+test("no quiz gives its answer away by its length", () => {
+  let quizzes = 0;
+  let longest = 0;
+  for (const id of tested) {
+    for (const [pid, p] of Object.entries(chapters[id]?.puzzles ?? {})) {
+      if (p.kind !== "quiz") continue;
+      const right = p.options.find((o) => o.correct)?.text.length ?? 0;
+      const wrong = p.options.filter((o) => !o.correct).map((o) => o.text.length);
+      expect(right, `${id}/${pid}: the answer stands out as the long one`).toBeLessThanOrEqual(Math.max(...wrong) + 3);
+      expect(right, `${id}/${pid}: the answer stands out as the short one`).toBeGreaterThanOrEqual(
+        Math.min(...wrong) - 6,
+      );
+      quizzes++;
+      if (right > Math.max(...wrong)) longest++;
+    }
+  }
+  // nor may "pick the longest" work more often than not
+  if (!only) expect(longest * 2).toBeLessThanOrEqual(quizzes);
+});
+
+describe("saves from before puzzles were cut", () => {
+  const read = (chapter: ChapterId, queue: unknown[]) =>
+    readSave(JSON.stringify({ v: 1, chapter, set: get(chapter).set, queue }), get);
+
+  test("a cut puzzle id is not used again, and a renamed one leads somewhere", () => {
+    const all = CHAPTER_IDS.flatMap((id) => Object.keys(get(id).puzzles));
+    for (const id of [...CUT_PUZZLES, ...Object.keys(RENAMED_PUZZLES)]) expect(all).not.toContain(id);
+    if (!only) for (const id of Object.values(RENAMED_PUZZLES)) expect(all).toContain(id);
+  });
+
+  test("the scene carries on past a cut puzzle, however deep it was queued", () => {
+    const after = { ev: "matches" };
+    const choice = (steps: unknown[]) => ({ choice: [{ label: "tovább", steps }] });
+    const branch = (then: unknown[]) => ({ if: { flag: "x" }, then });
+    const got = read("ch03", [{ puzzle: "ch03_stall" }, after, choice([{ puzzle: "ch03_morning" }, after])]);
+    expect(got?.intact).toBe(true);
+    expect(got?.save.queue as unknown[]).toEqual([after, choice([after])]);
+    expect(read("ch03", [branch([{ puzzle: "ch03_stall" }, after])])?.save.queue as unknown[]).toEqual([
+      branch([after]),
+    ]);
+  });
+
+  test("a reshaped puzzle opens under its new id", () => {
+    if (only) return;
+    const got = read("ch10", [{ puzzle: "ch10_objections" }]);
+    expect(got?.intact).toBe(true);
+    expect(got?.save.queue).toEqual([{ puzzle: "ch10_rebuttal" }]);
+  });
 });

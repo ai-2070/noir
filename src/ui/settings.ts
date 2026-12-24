@@ -23,6 +23,8 @@ export interface Settings {
 }
 
 const KEY = "az-utolso-peldany:settings";
+/** Below this window height (CSS px) the interface pixel is too small to read with ease. */
+const SHORT = 700;
 const DEFAULTS: Settings = {
   music: LEVELS,
   effects: LEVELS,
@@ -32,8 +34,11 @@ const DEFAULTS: Settings = {
   muted: false,
 };
 
-/** Anything missing or nonsensical falls back to the default, one field at a time. */
-export function readSettings(raw: string | null): Settings {
+/**
+ * Anything missing or nonsensical falls back to the default, one field at a time.
+ * A text size nobody has chosen follows the window: large when it is `short`.
+ */
+export function readSettings(raw: string | null, short = false): Settings {
   let x: Partial<Record<keyof Settings, unknown>> = {};
   try {
     const parsed: unknown = JSON.parse(raw ?? "{}");
@@ -46,21 +51,39 @@ export function readSettings(raw: string | null): Settings {
     music: level(x.music),
     effects: level(x.effects),
     speed: SPEEDS.includes(x.speed as Speed) ? (x.speed as Speed) : DEFAULTS.speed,
-    large: x.large === true,
+    large: typeof x.large === "boolean" ? x.large : short,
     highlight: x.highlight === true,
     muted: x.muted === true,
   };
 }
 
+const isShort = () => typeof window !== "undefined" && window.innerHeight > 0 && window.innerHeight < SHORT;
+
+/** Whether the player has picked a text size; only then is it remembered. */
+let picked = false;
+
 function load() {
   try {
-    return readSettings(localStorage.getItem(KEY));
+    const raw = localStorage.getItem(KEY);
+    picked = /"large":(true|false)/.test(raw ?? "");
+    return readSettings(raw, isShort());
   } catch {
-    return DEFAULTS;
+    return { ...DEFAULTS, large: isShort() };
   }
 }
 
 export const useSettings = create<Settings>()(load);
+
+export function chooseLarge(large: boolean) {
+  picked = true;
+  useSettings.setState({ large });
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener?.("resize", () => {
+    if (!picked) useSettings.setState({ large: isShort() });
+  });
+}
 
 function apply(s: Settings) {
   // no root element under the test runner
@@ -73,7 +96,7 @@ apply(useSettings.getState());
 useSettings.subscribe((s) => {
   apply(s);
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    localStorage.setItem(KEY, JSON.stringify(picked ? s : { ...s, large: undefined }));
   } catch {
     /* storage can be blocked on file:// */
   }

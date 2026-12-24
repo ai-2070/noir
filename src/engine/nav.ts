@@ -48,6 +48,45 @@ const CLEAR = RADIUS - 0.015;
 /** For a last try at reaching a thing: a shoulder may brush, and resolve() sorts it out. */
 const SQUEEZE = RADIUS - 0.05;
 
+/** How far to one side the keys will look for the end of what is in the way. */
+const ROUND = 1.6;
+/** How far past it the way has to be open for that end to be worth going to. */
+const PAST = [0.15, 0.3, 0.45];
+
+/**
+ * A step taken with the keys, from (x, z) by `len` along the unit (ux, uz). What
+ * is met at an angle is slid along by the push-out. Met square on, he edges
+ * toward the nearer end of it, if there is one within reach; never round one of
+ * the `people`, whom he has walked up to. Every move still goes through
+ * resolve(), so this opens no way that walking did not.
+ */
+export function keyStep(
+  x: number,
+  z: number,
+  ux: number,
+  uz: number,
+  len: number,
+  boxes: AABB[],
+  people: readonly AABB[] = [],
+): readonly [number, number] {
+  const straight = resolve(x + ux * len, z + uz * len, RADIUS, boxes);
+  const gained = (straight[0] - x) * ux + (straight[1] - z) * uz;
+  if (len < 1e-5 || gained > len * 0.5 || !isFree(x + ux * 0.15, z + uz * 0.15, people)) return straight;
+  const open = [1, -1];
+  for (let off = 0.1; off <= ROUND && open.length; off += 0.1) {
+    for (const side of [...open]) {
+      const sx = -uz * side;
+      const sz = ux * side;
+      if (!isFree(x + sx * off, z + sz * off, boxes)) open.splice(open.indexOf(side), 1);
+      else if (PAST.every((d) => isFree(x + sx * off + ux * d, z + sz * off + uz * d, boxes))) {
+        const go = Math.min(len, off);
+        return resolve(x + sx * go, z + sz * go, RADIUS, boxes);
+      }
+    }
+  }
+  return straight;
+}
+
 /** Can the player's centre be here? */
 export function isFree(x: number, z: number, boxes: readonly AABB[], r = CLEAR) {
   for (const b of boxes) {

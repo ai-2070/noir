@@ -1,26 +1,17 @@
 /** The case file: the panel that is always on screen, and the whole file behind J / Tab. */
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ANOMALIES, ANOMALY_IDS, CASE_NO, TITLE } from "../content/canon";
 import { NAMES } from "../content/cast";
 import { CHAPTERS } from "../content/registry";
 import { openObjectives, test } from "../core/conditions";
 import { useGame } from "../core/game";
 import { CHAPTER_IDS } from "../core/types";
+import { CASE_CLOSED } from "./exhibits";
 import { advise } from "./guide";
 import { digit, LAYER, useKeys, vertical } from "./keys";
 import { Passport } from "./Passport";
-import { useUi } from "./state";
+import { useFacts, useUi } from "./state";
 import { T } from "./text";
-
-function useFacts() {
-  return {
-    flags: useGame((s) => s.flags),
-    evidence: useGame((s) => s.evidence),
-    anomalies: useGame((s) => s.anomalies),
-    solved: useGame((s) => s.solved),
-    used: useGame((s) => s.used),
-  };
-}
 
 function Slots({ anomalies }: { anomalies: readonly string[] }) {
   const fresh = useUi((s) => s.banner?.id);
@@ -49,11 +40,18 @@ export function CasePanel() {
   if (phase !== "play" || hidden) return null;
   // the same objective "what now?" would name: the first one that can be worked on
   const goal = advise(CHAPTERS[chapter], set, facts, variant).objective;
+  // after the verdict only what is still to be done remains
+  const closed = facts.flags.includes(CASE_CLOSED);
+  if (closed && !goal) return null;
   return (
-    <div className="hud-card">
-      <div className="hud-kicker">{CASE_NO}</div>
-      <div className="hud-title">{TITLE}</div>
-      <Slots anomalies={facts.anomalies} />
+    <div className={closed ? "hud-card closed" : "hud-card"}>
+      {!closed && (
+        <>
+          <div className="hud-kicker">{CASE_NO}</div>
+          <div className="hud-title">{TITLE}</div>
+          <Slots anomalies={facts.anomalies} />
+        </>
+      )}
       {goal && (
         <div className="hud-goal" key={goal}>
           <div className="hud-label">{T.todo}</div>
@@ -64,7 +62,15 @@ export function CasePanel() {
   );
 }
 
-function EvidenceTab({ facts }: { facts: ReturnType<typeof useFacts> }) {
+function EvidenceTab({
+  facts,
+  opened,
+  toggle,
+}: {
+  facts: ReturnType<typeof useFacts>;
+  opened: ReadonlySet<string>;
+  toggle: (chapter: string) => void;
+}) {
   const seen = new Set<string>();
   const groups = CHAPTER_IDS.map((id) => {
     const ch = CHAPTERS[id];
@@ -80,21 +86,45 @@ function EvidenceTab({ facts }: { facts: ReturnType<typeof useFacts> }) {
       <Slots anomalies={facts.anomalies} />
       <h3>{T.evidence}</h3>
       {!groups.length && <p className="dim">{T.noEvidence}</p>}
-      {groups.map(({ ch, items }) => (
-        <section key={ch.id}>
-          <h4>
+      {groups.map(({ ch, items }, i) => {
+        // the newest is what the player is working with; the rest are one line each
+        const open = i === 0 || opened.has(ch.id);
+        const heading = (
+          <>
             {ch.title} <span>{ch.dateline}</span>
-          </h4>
-          <dl>
-            {items.map(([ev, def]) => (
-              <div key={ev}>
-                <dt>{def.name}</dt>
-                <dd>{def.text}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ))}
+          </>
+        );
+        return (
+          <section key={ch.id}>
+            {i === 0 ? (
+              <h4>{heading}</h4>
+            ) : (
+              <h4>
+                <button
+                  className={open ? "fold open" : "fold"}
+                  tabIndex={-1}
+                  aria-expanded={open}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => toggle(ch.id)}
+                >
+                  <i aria-hidden />
+                  {ch.title} <span>{`${items.length} · ${ch.dateline}`}</span>
+                </button>
+              </h4>
+            )}
+            {open && (
+              <dl>
+                {items.map(([ev, def]) => (
+                  <div key={ev}>
+                    <dt>{def.name}</dt>
+                    <dd>{def.text}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </section>
+        );
+      })}
     </>
   );
 }
@@ -148,6 +178,15 @@ function OpenFile() {
   const tab = useUi((s) => s.tab);
   const facts = useFacts();
   const body = useRef<HTMLDivElement>(null);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set<string>());
+  const toggle = (id: string) =>
+    setOpened((now) => {
+      const next = new Set(now);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  // Enter opens every earlier chapter, or folds them all again
+  const unfold = () => setOpened((now) => new Set<string>(now.size ? [] : CHAPTER_IDS));
   const close = () => useGame.getState().toggleJournal(false);
   const show = (i: number) => useUi.setState({ tab: (i + T.tabs.length) % T.tabs.length });
 
@@ -167,6 +206,8 @@ function OpenFile() {
     } else if (v) body.current?.scrollBy({ top: v * body.current.clientHeight * 0.25 });
     else if (e.code === "PageUp" || e.code === "PageDown") {
       body.current?.scrollBy({ top: (e.code === "PageUp" ? -1 : 1) * body.current.clientHeight * 0.85 });
+    } else if (e.code === "Enter" && tab === 0) {
+      if (!e.repeat) unfold();
     } else if (e.code === "ArrowLeft" || e.code === "KeyA") show(tab - 1);
     else if (e.code === "ArrowRight" || e.code === "KeyD") show(tab + 1);
     else if (n >= 0 && n < T.tabs.length) show(n);
@@ -196,7 +237,7 @@ function OpenFile() {
           </nav>
         </header>
         <div className="journal-body" ref={body}>
-          {tab === 0 && <EvidenceTab facts={facts} />}
+          {tab === 0 && <EvidenceTab facts={facts} opened={opened} toggle={toggle} />}
           {tab === 1 && <ObjectivesTab facts={facts} />}
           {tab === 2 && <Passport />}
           {tab === 3 && <LogTab />}
@@ -210,6 +251,12 @@ function OpenFile() {
             <kbd>{T.arrowsUD}</kbd>
             {T.scrollKeys}
           </span>
+          {tab === 0 && (
+            <button tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={unfold}>
+              <kbd>Enter</kbd>
+              {T.foldKeys}
+            </button>
+          )}
           <button tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={close}>
             <kbd>J</kbd>
             {T.close}

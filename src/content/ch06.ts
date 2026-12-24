@@ -176,7 +176,7 @@ export const ch06: Chapter = {
             "Hajnali öt óra Tokióban. A nyomozót az érdekli, mennyit mutatott akkor a pécsi toronyóra.",
             { puzzle: "ch06_clock" },
             "Péntek este, tíz óra után tizenkét perccel. A bolt ilyenkor már rég zárva volt.",
-            { puzzle: "ch06_call" },
+            "A mondat nem azt mondja, hogy ölt. Azt, hogy péntek este még arra számított: éjjel megszerzi a kötetet.",
             { ev: "ch06_call" },
           ],
           else: ["A titkárnő asztala. A naplóba beleolvasni a házigazda engedélye nélkül nem illik."],
@@ -1424,34 +1424,6 @@ export const ch06: Chapter = {
       ],
       solution:
         "Előző este 22:12. Tokió hét órával jár Pécs előtt, ezt le kell vonni: 05:12-ből 22:12 lesz, április 21-én.",
-    },
-    ch06_call: {
-      kind: "quiz",
-      title: "Mit mond a hívás?",
-      intro: "„A régiséges halogat. Ma éjjel meglesz. Reggel jelentkezem.” Péntek, 22:12, pécsi idő szerint.",
-      question: "Mit bizonyít ez a hívás önmagában?",
-      options: [
-        {
-          text: "Hogy Keller ölte meg Weisz Gábort",
-          fail: "„Halogatásról beszél, nem halálról. Ezt a védő egy mondattal elsöpri.”",
-        },
-        { text: "Hogy Keller péntek este még arra számított: éjjel megszerzi a kötetet", correct: true },
-        {
-          text: "Hogy Weisz megkapta az előleget, és húzta az időt",
-          fail: "„Az előleget Keller vette át. Hogy tovább is adta, azt ez a mondat nem mondja.”",
-        },
-        {
-          text: "Hogy Márta Keller megbízásából vitte el a könyvet",
-          fail: "„Ha Márta neki dolgozna, mit kellene még éjjel megszerezni?”",
-        },
-      ],
-      hints: [
-        "„Azt írja le, ami a mondatban benne van. Ne azt, amit szeretne benne látni.”",
-        "„Este tízkor még azt hiszi, meglesz. Mit akar, és mikor?”",
-        "„Péntek este még várt a könyvre, és éjszakára tervezett vele. Ennyi, de ennyi biztos.”",
-      ],
-      solution:
-        "Azt, hogy péntek este tízkor még várt a könyvre, és éjszakára tervezett vele. Gyilkosságot nem bizonyít, és azt sem, hogy Weisz tudott a pénzről. De hogy akkor még nem volt nála semmi, azt igen.",
     },
     ch06_bills: {
       kind: "compare",

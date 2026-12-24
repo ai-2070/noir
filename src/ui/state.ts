@@ -8,6 +8,17 @@ import { create } from "zustand";
 import { useGame } from "../core/game";
 import type { AnomalyId, CharacterId, StampId } from "../core/types";
 
+/** What conditions are tested against, kept current. */
+export function useFacts() {
+  return {
+    flags: useGame((s) => s.flags),
+    evidence: useGame((s) => s.evidence),
+    anomalies: useGame((s) => s.anomalies),
+    solved: useGame((s) => s.solved),
+    used: useGame((s) => s.used),
+  };
+}
+
 export interface LogLine {
   key: number;
   who?: CharacterId;

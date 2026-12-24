@@ -6,13 +6,11 @@
  * eager simit seller is a lesson in what a witness is worth (compare).
  *
  * Threads, in any order once Osman's stall is found: the border officer's entry
- * record (clock), Osman and his counter (search), the bookbinder's press
- * (compare). Then Osman is confronted (present), the two days are put back in
- * order, and the papers meet: anomaly a1. Planted here: the green crossed K and
- * the three-pigeon matchbook of the tall man.
+ * record (clock), Osman and his counter, the bookbinder's press (compare). Then
+ * Osman is confronted (present) and the papers meet: anomaly a1. Planted here:
+ * the green crossed K and the three-pigeon matchbook of the tall man.
  */
 import type { Chapter } from "../core/types";
-import { paintStall, STALL_H, STALL_TARGETS, STALL_W } from "../sets/bazaar-counter";
 
 export const canonChanges = [
   {
@@ -26,12 +24,6 @@ export const canonChanges = [
     why: "A pecsét és a gyilkosság ugyanarra a napra esik (2006. április 21.).",
   },
 ];
-
-/** The spent match lies beside its book: to a player it is one thing, so it counts. */
-function stallTargets() {
-  const [entry, receipt, matches] = STALL_TARGETS;
-  return [entry, receipt, { ...matches, h: 38 }];
-}
 
 export const ch03: Chapter = {
   id: "ch03",
@@ -237,13 +229,13 @@ export const ch03: Chapter = {
       set: "bazaar",
       at: "counter",
       label: "Osman pultja",
-      when: { all: [{ flag: "ch03_greeted" }, { not: { solved: "ch03_stall" } }] },
+      when: { all: [{ flag: "ch03_greeted" }, { not: { ev: "matches" } }] },
       steps: [
         {
           if: { flag: "ch03_told" },
           then: [
             "Osman hátul a kannával matat, háttal. A nyomozó a pultra hajol, és nem nyúl semmihez.",
-            { puzzle: "ch03_stall" },
+            "Három dolog még ebből a rendetlenségből is kilóg.",
             { ev: "matches" },
             "Gyufásdoboz, három galambbal. A fedél felső szélét, ahol a név volna, letépték.",
             { ev: "ch03_receipt" },
@@ -260,35 +252,23 @@ export const ch03: Chapter = {
       ],
     },
     {
-      id: "ch03.morning",
-      set: "bazaar",
-      at: "stool",
-      label: "Sorba rakja a történteket",
-      when: {
-        all: [
-          { flag: "ch03_confessed" },
-          { ev: "ch03_teaboy" },
-          { ev: "ch03_binderlog" },
-          { not: { flag: "ch03_ordered" } },
-        ],
-      },
-      steps: [
-        "A nyomozó leül az alacsony sámlira, és a térdére teszi a noteszét. A vallomásokban szombat és hétfő keveredik.",
-        { puzzle: "ch03_morning" },
-        { flag: "ch03_ordered" },
-        "A magas úr akkor érkezett, amikor Márta már elment. A Vernét meg sem látta.",
-        "Egy lépéssel mögötte járt. Vajon mióta?",
-      ],
-    },
-    {
       id: "ch03.papers",
       set: "bazaar",
       at: "papers",
       label: "A papírok ellenőrzése",
       when: {
-        all: [{ flag: "ch03_ordered" }, { ev: "entry_stamp" }, { ev: "sold_other" }, { not: { flag: "ch03_a1" } }],
+        all: [
+          { ev: "ch03_teaboy" },
+          { ev: "ch03_binderlog" },
+          { ev: "entry_stamp" },
+          { ev: "sold_other" },
+          { not: { flag: "ch03_a1" } },
+        ],
       },
       steps: [
+        "A nyomozó sorba rakja, amit a teás, a mester és a nyugta mond. Szombaton a nő eladta a kötetet, az még aznap Selim prése alá került.",
+        "A magas úr hétfőn írt a füzetbe, és még zöld ujjal állt Selim ajtajában. A Vernét meg sem látta.",
+        "Egy lépéssel mögötte járt. Vajon mióta?",
         "A nyugta és a pecsét másolata egymás mellé kerül a pulton. Osman a lámpát közelebb húzza.",
         "Nem illeszkedik: Osman megmutatja a nyugtát, mellette a nő beutazó pecsétjének másolata, amit a határon rögzítettek: GİRİŞ — 2006.04.21.",
         "Márta a gyilkosság előtt lépett be Törökországba.",
@@ -1261,23 +1241,6 @@ export const ch03: Chapter = {
         "A kapun be nyugatra, a második felfelé vivő utcán a kútig, ott balra, a lámpaárus mellett el, és a teaház utáni első sikátor legvégén ül Osman.",
     },
 
-    ch03_stall: {
-      kind: "search",
-      title: "Osman pultja",
-      intro: "Három dolgot keressen: ami nem Osmané, ami más tintával íródott, és ami szombati.",
-      width: STALL_W,
-      height: STALL_H,
-      paint: paintStall,
-      targets: stallTargets(),
-      hints: [
-        "Fiam, a rendetlenség nem bizonyíték. A rendben a kivétel az: ami nem oda való.",
-        "A füzetben minden sor fekete, egy kivételével. A tűn egy cédula dátumot visel. A sarokban doboz hever.",
-        "A nyitott füzet zöld sora, a tűre szúrt nyugta, és a jobb alsó sarokban a három galambos gyufásdoboz.",
-      ],
-      solution:
-        "Ami nem oda való: a gyufásdoboz, mert nem török. A más tinta a zöld bejegyzés, ferde vonású K-val. A szombati a tűre szúrt nyugta. Aki a gyufát itt hagyta, az írt a füzetbe.",
-    },
-
     ch03_editions: {
       kind: "compare",
       title: "Melyik kiadás ez?",
@@ -1374,40 +1337,17 @@ export const ch03: Chapter = {
       title: "Meddig volt Pécsett?",
       intro: "A beutazó pecsét percre szól. Számoljon vissza: meddig lehetett a nő legkésőbb Pécsett?",
       question:
-        "Belépés 17:50, helyi idő; ott egy órával előbbre járnak. A repülőút 2 óra, a beszállást 45 perccel indulás előtt zárják, Pécsről Ferihegyig 3 óra. Legkésőbb mikor indult el Pécsről?",
+        "Belépés 17:50, helyi idő; ott egy órával előbbre járnak. A repülőút 2 óra, a jegy- és poggyászfelvételt 45 perccel indulás előtt zárják, Pécsről Ferihegyig 3 óra. Legkésőbb mikor indult el Pécsről?",
       answer: "11:05",
       start: "17:50",
-      fail: "Aydın megkocogtatja a karóráját. „Előbb az órát váltsa át, aztán menjen visszafelé: repülő, beszállás, vonat.”",
+      fail: "Aydın megkocogtatja a karóráját. „Előbb az órát váltsa át, aztán menjen visszafelé: repülő, jegyfelvétel, vonat.”",
       hints: [
         "Fiam, visszafelé számoljon: a pecséttől a pécsi küszöbig. És előbb legyen mindenből pécsi idő.",
-        "A pecsét pécsi idő szerint 16:50. Ebből jön le a repülés, a beszállás zárása és a Ferihegyig tartó út.",
+        "A pecsét pécsi idő szerint 16:50. Ebből jön le a repülés, a jegyfelvétel zárása és a Ferihegyig tartó út.",
         "16:50-ből két óra: 14:50. Még 45 perc: 14:05. Még három óra: 11:05.",
       ],
       solution:
-        "11:05. Pécsi idő szerint 16:50-kor ért le; a gép 14:50-kor szállt fel, a beszállás 14:05-kor zárult, Ferihegyre pedig három óra az út. A délutáni veszekedéskor a nő már rég úton volt.",
-    },
-
-    ch03_morning: {
-      kind: "order",
-      title: "Szombat és hétfő",
-      intro: "A teás, a mester és a nyugta együtt kiadja. Rakja időrendbe.",
-      items: [
-        "Márta megérkezik Osmanhoz, barna papírba csomagolt könyvvel.",
-        "Az első tea mellett Márta a kairói útról kérdez.",
-        "A második tea mellett Osman leszámolja a pénzt.",
-        "Osman megírja a nyugtát.",
-        "A vörös kötet Selim mester prése alá kerül.",
-        "A magas úr zöld tintával ír Osman füzetébe.",
-        "A magas úr Selim ajtajában áll, még zöld ujjal.",
-      ],
-      fail: "Valami nincs a helyén. A nyugta a pénz után jön, a zöld ujj a tinta után.",
-      hints: [
-        "Fiam, előbb szombat, aztán hétfő. A teák száma megmondja a sorrendet a csomag és a pénz között.",
-        "A könyv csak azután megy a préshez, hogy Osman megvette, és megírta a nyugtát. A friss tinta még zöld a mester ajtajában.",
-        "Érkezés, Kairó, pénz, nyugta, prés, zöld bejegyzés, és végül a magas úr a mester ajtajában.",
-      ],
-      solution:
-        "Érkezés, az első teánál a kairói út, a másodiknál a pénz, a nyugta, aztán a prés alá kerül a kötet. Hétfőn a magas úr zöld tintával ír, és még zöld ujjal áll Selim ajtajában. Egy nappal a nő mögött.",
+        "11:05. Pécsi idő szerint 16:50-kor ért le; a gép 14:50-kor szállt fel, a jegyfelvétel 14:05-kor zárult, Ferihegyre pedig három óra az út. A délutáni veszekedéskor a nő már rég úton volt.",
     },
 
     ch03_code: {
@@ -1441,7 +1381,7 @@ export const ch03: Chapter = {
       when: { flag: "ch03_found" },
       done: { flag: "ch03_told" },
     },
-    { text: "Amíg Osman hátul van, nézze meg a pultját.", when: { flag: "ch03_told" }, done: { solved: "ch03_stall" } },
+    { text: "Amíg Osman hátul van, nézze meg a pultját.", when: { flag: "ch03_told" }, done: { ev: "matches" } },
     {
       text: "Selim mester présel valamit. Nyerje el a bizalmát.",
       when: { flag: "ch03_told" },
@@ -1458,13 +1398,8 @@ export const ch03: Chapter = {
       done: { ev: "ch03_teaboy" },
     },
     {
-      text: "Az alacsony sámlin rakja sorba a két nap eseményeit.",
-      when: { all: [{ flag: "ch03_confessed" }, { ev: "ch03_teaboy" }] },
-      done: { flag: "ch03_ordered" },
-    },
-    {
       text: "Vesse össze a pulton a nyugtát a beutazó pecséttel.",
-      when: { all: [{ flag: "ch03_ordered" }, { ev: "entry_stamp" }] },
+      when: { all: [{ ev: "ch03_teaboy" }, { ev: "ch03_binderlog" }, { ev: "entry_stamp" }] },
       done: { flag: "ch03_a1" },
     },
     {

@@ -15,7 +15,7 @@ export const NAMES: Record<CharacterId, string> = {
   coroner: "Orvosszakértő",
   osman: "Osman",
   binder: "A könyvkötő",
-  officer: "Határrendész",
+  officer: "Aydın hadnagy",
   receptionist: "Recepciós",
   oldclerk: "Az öreg portás",
   aldana: "Señor Aldana",

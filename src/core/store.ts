@@ -5,7 +5,7 @@
  * a choice, a puzzle or a title card); the matching action unblocks it.
  */
 import { create } from "zustand";
-import { activeHotspots, test } from "./conditions";
+import { activeHotspots, test, type Facts } from "./conditions";
 import { readSave, type Progress, type SaveData } from "./save";
 import {
   CHAPTER_IDS,
@@ -130,6 +130,16 @@ export function choiceKey(ch: Chapter, c: Choice) {
   return `choice:${ch.id}:${c.label}${n ? `#${n}` : ""}`;
 }
 
+/**
+ * How any answer once given is remembered, so a menu can show it has been asked.
+ * An answer that turns on what is known goes by that too: once it has something
+ * new to say, it counts as not yet asked.
+ */
+export function askedKey(ch: Chapter, c: Choice, f: Facts) {
+  const turns = c.steps.map((s) => (typeof s === "object" && "if" in s ? (test(s.if, f) ? "1" : "0") : "")).join("");
+  return `${choiceKey(ch, c).replace(/^choice:/, "asked:")}${turns && `?${turns}`}`;
+}
+
 /** Every step reachable from a list, including nested branches and choices. */
 export function* walkSteps(steps: Step[]): Generator<Step> {
   for (const s of steps) {
@@ -239,7 +249,7 @@ export function createGameStore(deps: Deps) {
         anomalies: p.anomalies.filter(keep("an")),
         stamps: p.stamps.filter(keep("stamp")),
         solved: p.solved.filter((x) => !Object.hasOwn(ch.puzzles, x)),
-        used: p.used.filter((x) => !x.startsWith(`${id}.`) && !x.startsWith(`choice:${id}:`)),
+        used: p.used.filter((x) => ![`${id}.`, `choice:${id}:`, `asked:${id}:`].some((p) => x.startsWith(p))),
         hints: p.hints,
       };
     };
@@ -474,6 +484,7 @@ export function createGameStore(deps: Deps) {
         const c = get().choice?.options[index];
         if (!c) return;
         if (c.once) add("used", choiceKey(deps.chapter(get().chapter), c));
+        add("used", askedKey(deps.chapter(get().chapter), c, get()));
         set((s) => ({ choice: null, queue: [...c.steps, ...s.queue] }));
         deps.sfx?.("click");
         pump();

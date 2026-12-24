@@ -14,7 +14,7 @@ import type { SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
-import { NO_OUTLINE } from "../engine/PixelRenderer";
+import { NO_OUTLINE } from "../engine/layers";
 import { rng } from "../engine/textures";
 import * as B from "./buenos-street-parts";
 import * as T from "./buenos-street-textures";

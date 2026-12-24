@@ -1225,17 +1225,49 @@ def tripod(b):
     b.pop()
 
 
-@prop
-def evidenceMarker(b):
+# rows top to bottom, three cells wide
+DIGITS = {
+    1: ("010", "110", "010", "010", "111"),
+    2: ("111", "001", "111", "100", "111"),
+    3: ("111", "001", "111", "001", "111"),
+    4: ("101", "101", "111", "001", "001"),
+}
+
+
+def marker(b, number):
+    """A numbered tent. At scale 2 each cell of the number is a whole art pixel on screen."""
     for sz in (-1, 1):
         lo, hi = sz * 0.1, sz * 0.012
         face = [(-0.125, 0, lo), (0.125, 0, lo), (0.11, 0.3, hi), (-0.11, 0.3, hi)]
         b.mesh("ds:brass3", face, [(0, 1, 2, 3) if sz > 0 else (3, 2, 1, 0)])
     b.cube("brass3", 0.22, 0.02, 0.04, 0, 0.28, 0)
-    # a bold "1"
-    for y, x, w, h in ((0.06, 0.0, 0.035, 0.17), (0.04, 0.0, 0.11, 0.035), (0.18, -0.03, 0.045, 0.035)):
-        z = 0.1 - (y + h / 2) / 0.3 * 0.088 + 0.008
-        b.box("ink1", (x, y + h / 2, z), (w, h, 0.012), rot=(-0.285, 0, 0))
+    w, h = 0.044, 0.054
+    for row, line in enumerate(DIGITS[number]):
+        for col, cell in enumerate(line):
+            if cell == "1":
+                y = 0.022 + (4 - row) * h + h / 2
+                z = 0.1 - y / 0.3 * 0.088 + 0.008
+                b.box("ink1", ((col - 1) * w, y, z), (w, h, 0.012), rot=(-0.285, 0, 0))
+
+
+@prop
+def evidenceMarker(b):
+    marker(b, 1)
+
+
+@prop
+def evidenceMarker2(b):
+    marker(b, 2)
+
+
+@prop
+def evidenceMarker3(b):
+    marker(b, 3)
+
+
+@prop
+def evidenceMarker4(b):
+    marker(b, 4)
 
 
 def build():

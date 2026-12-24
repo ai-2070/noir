@@ -631,7 +631,7 @@ export const ch07: Chapter = {
         "Baráth megfenyegette a társát, ezt az egész utca tudja.",
         "Pár perccel kilenc után a postás a bolt előtt látta.",
         "Baráth este a saját kulcsával bement a boltba.",
-        "A szerződés szerint halálkor a rész a társra száll.",
+        "A szerződés szerint halálkor a társ válthatja meg a részt.",
         "Baráthnak kellett a pénz, ezért nem várhatott tovább.",
       ],
       pairs: [0, 2, 4],
@@ -642,7 +642,7 @@ export const ch07: Chapter = {
         "Délután: a postás hallotta a kiabálást. Este: kilenc után látta. Nyereség: a szerződés halál esetére szóló pontja.",
       ],
       solution:
-        "A postás kiabálást hallott, kilenc után látta Baráthot, és a szerződés a részt a társra hagyja. A fenyegetés, a boltba lépés és a „nem várhatott” csak következtetés. Azt a tanú ne mondja ki.",
+        "A postás kiabálást hallott, kilenc után látta Baráthot, és a szerződés szerint a részt a társ válthatja meg. A fenyegetés, a boltba lépés és a „nem várhatott” csak következtetés. Azt a tanú ne mondja ki.",
     },
 
     ch07_slip: {

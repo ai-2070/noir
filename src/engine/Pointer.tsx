@@ -15,7 +15,7 @@ import { useUi } from "../ui/state";
 import { doubled, mouse, type Click, type Order } from "./input";
 import { floorBounds } from "./nav";
 import { C } from "./palette";
-import { NO_OUTLINE } from "./PixelRenderer";
+import { NO_OUTLINE } from "./layers";
 import { rig, worldToScreen } from "./rig";
 
 const raycaster = new THREE.Raycaster();

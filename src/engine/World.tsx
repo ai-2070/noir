@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { LightDef, SetDef, WindowDef } from "../core/types";
 import { C } from "./palette";
-import { NO_OUTLINE } from "./PixelRenderer";
+import { NO_OUTLINE } from "./layers";
 import { bulbFlicker, neonFlicker } from "./rig";
 
 const NIGHT_FILL = { sky: "#46557a", ground: "#24182a", intensity: 3.2 };

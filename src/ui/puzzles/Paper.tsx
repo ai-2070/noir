@@ -11,7 +11,8 @@ const KICKER: Record<Doc["style"], string> = {
   fax: "Telefax",
   receipt: "Nyugta",
   passport: "Útlevél",
-  ledger: "Főkönyv",
+  // ruled paper: a comparison, a witness's notes, a guest book; the title says which
+  ledger: "",
   photo: "Fénykép",
   telegram: "Távirat",
 };

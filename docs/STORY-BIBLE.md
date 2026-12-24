@@ -41,7 +41,8 @@ factually or logically broken, in which case the chapter lists the change in
 - Baráth Tibor, 51: Weisz's partner of thirty years. Quarrelled with him Friday
   afternoon about selling his share. Drank afterwards at a beer hall in Uránváros
   (receipt 21:38), was ashamed, and lied that he was home from eight. A neighbour
-  saw him downtown after nine. Inherits the share. Convicted autumn 2006.
+  saw him downtown after nine. Gains the whole shop by Weisz's death (see the
+  partnership clause below). Convicted autumn 2006.
 - The courtyard gate is locked by the block's manager at 22:00, every night.
   The walk from the beer hall to the gate takes 26 minutes: earliest 22:04.
 - What happened: Keller crossed the courtyard; Weisz let him in by the back door,
@@ -118,17 +119,17 @@ padded walking.
 | ch  | where                        | minutes | Hungarian words | puzzles                         |
 | --- | ---------------------------- | ------- | --------------- | ------------------------------- |
 | 01  | shop, 2006                   | 35      | 3000            | 5                               |
-| 02  | police station               | 30      | 2800            | 4                               |
-| 03  | Istanbul                     | 40      | 3500            | 6                               |
-| 04  | Cairo                        | 40      | 3500            | 6                               |
-| 05  | Buenos Aires                 | 40      | 3500            | 6                               |
-| 06  | Tokyo                        | 40      | 3500            | 6                               |
+| 02  | police station               | 30      | 2800            | 5                               |
+| 03  | Istanbul                     | 33      | 3100            | 6                               |
+| 04  | Cairo                        | 36      | 3300            | 7                               |
+| 05  | Buenos Aires                 | 33      | 3200            | 6                               |
+| 06  | Tokyo                        | 38      | 3900            | 6                               |
 | 07  | court 2006                   | 20      | 1800            | 2                               |
-| 08  | law office 2014, prison      | 25      | 2500            | 3                               |
-| 09  | Pécs 2014: square, beer hall | 40      | 3500            | 6                               |
-| 10  | shop at night                | 35      | 2800            | 5 (three are the draft's tests) |
-| 11  | court 2014                   | 25      | 2500            | 3                               |
-| 12  | office                       | 8       | 600             | 0                               |
+| 08  | law office 2014, prison      | 25      | 1900            | 3                               |
+| 09  | Pécs 2014: square, beer hall | 40      | 3200            | 8                               |
+| 10  | shop at night                | 28      | 2800            | 7 (three are the draft's tests) |
+| 11  | court 2014                   | 17      | 1600            | 2                               |
+| 12  | office                       | 8       | 700             | 0                               |
 
 ## Chapters
 
@@ -156,15 +157,16 @@ case against him is good.
 Draft scene `isztambul`. Kapalı Çarşı, May. Osman (tea ritual, bargaining,
 memory), a bookbinder who tells editions apart, a border officer with the entry
 record. Puzzles: find Osman's stall (`route`), tell the 1875 first edition from
-later printings (`compare`/`search`), the receipt and notebook (green ink, the
-matches), the stamp. Ends with `a1`, stamp ISZTAMBUL, on to Cairo.
+later printings (`compare`), the confrontation (`present`), the stamp (`clock`).
+The receipt, notebook and matches come off Osman's counter in narration. Ends
+with `a1`, stamp ISZTAMBUL, on to Cairo.
 
 ### ch04 — Cairo (sets `hotel`, `cairo_street`)
 
 Draft scene `kairo`. Heat, a ceiling fan, a fax machine. The receptionist, an old
-porter who remembers everything in the wrong order. Puzzles: the guest book, the
-porter's two nights (`order`), the torn fax cover (`assemble`), the fax log, the
-room she had. Ends with `a2`, KAIRÓ, on to Buenos Aires.
+porter who remembers everything in the wrong order (the detective puts it right
+in narration). Puzzles: the guest book, the torn fax cover (`assemble`), the fax
+log, the room she had. Ends with `a2`, KAIRÓ, on to Buenos Aires.
 
 ### ch05 — Buenos Aires (sets `villa`, `buenos_street`)
 
@@ -208,20 +210,24 @@ Puzzles: green-ink signature match (`compare`), the matchbook, the gate rule, th
 
 Draft scenes `rekon0`–`rekon3`, `igazsag`. **The climax; never cut.** Night,
 moonlight, a flashlight. First put the room back as the 2006 photos show it
-(ladder to the shelf, lamp beside the chalk, ledger on the counter). T1: climb
+(ladder to the shelf, lamp beside the chalk, ledger on the counter). Each test
+asks before it explains: the draft's conclusion follows the answer. T1: climb
 the ladder; the camera takes Weisz's eye-line (`{ view: "ladder_top" }`); the
 street door is plainly visible, the courtyard door hidden behind shelves; then the
 draft's three-answer quiz. T2: the empty shelf (draft quiz with the fax). T3:
 walk out into the courtyard, the gate, the stopwatch from the beer hall (21:38 +
 26 minutes against 22:00), then the draft quiz. Wrong answers show the draft's
-failure lines and retry. Then `igazsag`.
+failure lines and retry. Then three objections from the detective's younger self
+(the key, the taxi, an earlier killing), and `igazsag`.
 
 ### ch11 — Trial, again (set `court`, variant `2014`)
 
-Draft scene `targyalas2`. The shop rebuilt in the courtroom. Present the
-reconstruction in order, answer the prosecutor's objections with evidence
-(`present`), invite the judge up the ladder (`{ view: "ladder_top" }`). Márta
-brings the book. FELMENTÉS. Baráth in the corridor.
+Draft scene `targyalas2`. The shop rebuilt in the courtroom. The witness says
+what he saw and measured, the judge climbs the ladder (`{ view: "ladder_top" }`),
+the exhibits follow briefly. The prosecutor asks three questions and the witness
+answers each by pointing to a document or a witness (`present`); he does not
+argue the case. One assessor's question (`quiz`). Márta brings the book.
+FELMENTÉS. Baráth in the corridor.
 
 ### ch12 — Koda (sets `office`, `pecs_centre`)
 
@@ -315,8 +321,8 @@ it exports `canonChanges`.
   the low shelf's edge; no minute of death; one smeared, unidentifiable mark on
   the lamp switch, and none of Baráth's prints on the lamp.
 - **The box in Cairo** opens with KISLANY, Weisz's name for Márta.
-- **Climax.** The first and third tests are each followed by a puzzle in which
-  the player weighs the evidence (`ch10_p1`, `ch10_p3`).
+- **Climax.** The third test is followed by a puzzle in which the player weighs
+  what is proven about the guest (`ch10_p3`).
 
 ## Facts added by the puzzle pass (they bind like the rulings above)
 
@@ -351,6 +357,22 @@ it exports `canonChanges`.
 - **The book afterwards.** The court releases it to Márta for safekeeping;
   Weisz's heir, a niece, then gives it to her in writing.
 - **The detective in ch11** is a witness, not counsel; his name plate is „Ügyvéd”.
+
+## Facts added by the tightening pass (they bind like the rulings above)
+
+- **The partnership clause.** In April 2006 the 1997. évi CXLIV. törvény applied:
+  a share in a Kft passes to the heir unless the agreement excludes it, and then
+  the agreement must provide for redemption (§139). So the 1991 agreement keeps
+  the heir out and the survivor buys the share from him. Baráth's gain is the
+  whole shop with nobody to refuse a sale, not a free half. The draft's „ő
+  örökli az üzletrészt” stays as police shorthand, corrected in the next line.
+  No line states a price.
+- **Cut puzzles** (ids in `core/save.ts`, so that old saves carry on): the counter
+  search and the two-day ordering in Istanbul, the porter's ordering in Cairo,
+  the eight cards in Buenos Aires, the quiz on the Tokyo call, the first
+  objection in the shop at night, the ordering before the court.
+- **Quizzes.** The right answer must not be the one that stands out by length
+  (`tests/story.test.ts`).
 
 ## Facts added with the outdoor places (they bind like the rulings above)
 

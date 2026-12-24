@@ -1189,3 +1189,20 @@
   flex: calc(1 + (var(--long, 1) - 1) * (var(--text, 1) - 1) * 4) 1 0;
   min-width: 0;
 }
+
+/* a short window starts with the larger text: close up the gaps so nothing needs scrolling */
+@media (max-height: 699px) {
+  .pz-quiz {
+    gap: calc(var(--u) * 4);
+  }
+  .pz-options {
+    gap: calc(var(--u) * 3);
+  }
+  .pz-card {
+    min-height: calc(var(--u) * 20);
+    padding-block: calc(var(--u) * 2);
+  }
+  .pz-directions {
+    line-height: 1.05;
+  }
+}

@@ -88,6 +88,9 @@ export const PROP_SIZES = {
   magnifier: [0.4, 0.06, 0.2],
   tripod: [1.2, 2.4, 1.2],
   evidenceMarker: [0.25, 0.3, 0.2],
+  evidenceMarker2: [0.25, 0.3, 0.2],
+  evidenceMarker3: [0.25, 0.3, 0.2],
+  evidenceMarker4: [0.25, 0.3, 0.2],
   bookcaseGlass: [2.4, 3.8, 0.8],
 } as const satisfies Record<string, readonly [number, number, number]>;
 export type PropId = keyof typeof PROP_SIZES;

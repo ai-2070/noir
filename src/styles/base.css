@@ -126,10 +126,46 @@ kbd {
   border-left: calc(var(--ui) * 1.5) solid transparent;
 }
 
+/* asked already: quieter, and ticked at the end of the line */
+.choice.asked {
+  color: var(--grey-3);
+}
+
 .choice.sel {
   color: var(--paper);
   background: var(--oxblood-dk);
   border-left-color: var(--brass-lt);
+}
+
+.choice .tick {
+  flex: none;
+  width: calc(var(--ui) * 6);
+  height: calc(var(--ui) * 5);
+  margin-left: auto;
+  background: var(--brass);
+  clip-path: polygon(
+    0 40%,
+    20% 40%,
+    20% 60%,
+    40% 60%,
+    40% 80%,
+    40% 60%,
+    60% 60%,
+    60% 40%,
+    80% 40%,
+    80% 20%,
+    100% 20%,
+    100% 40%,
+    80% 40%,
+    80% 60%,
+    60% 60%,
+    60% 80%,
+    40% 80%,
+    40% 100%,
+    20% 100%,
+    20% 80%,
+    0 80%
+  );
 }
 
 /* "press to go on" triangle */
@@ -1212,6 +1248,35 @@ kbd {
 .journal h4 span {
   float: right;
   color: var(--grey-3);
+}
+
+/* an earlier chapter: its heading is the button that opens it */
+.journal .fold {
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: var(--paper-dim);
+}
+
+.journal .fold:hover {
+  color: var(--paper);
+  background: var(--ink-3);
+}
+
+.journal .fold i {
+  display: inline-block;
+  width: calc(var(--ui) * 3);
+  height: calc(var(--ui) * 5);
+  margin-right: calc(var(--ui) * 3);
+  background: var(--brass);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.journal .fold.open i {
+  width: calc(var(--ui) * 5);
+  height: calc(var(--ui) * 3);
+  margin-right: calc(var(--ui) * 1);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
 .journal dl {

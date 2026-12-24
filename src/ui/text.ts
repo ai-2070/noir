@@ -147,6 +147,8 @@ export const T = {
 
   // shown over the scene while the line that says it is up
   verdict: { label: "Ítélet", guilty: "Bűnös", acquittal: "Felmentés" },
+  foldKeys: "korábbi fejezetek",
+  asked: "Már megkérdezte",
   stopwatch: {
     title: "Stopper",
     route: "a sörözőtől az udvari kapuig",

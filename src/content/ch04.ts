@@ -7,7 +7,7 @@
  * (connect puzzle ch04_seventh at the coffee house).
  *
  * Indoor threads, in any order after the first word with the receptionist: the guest
- * and key books (compare), the old porter's memory (order), the barman's torn
+ * and key books (compare), the old porter's memory (narrated), the barman's torn
  * cover sheet (assemble). Then the receptionist is confronted (present), the
  * fax is printed again, its time is verified against an independent clock
  * (anomaly a2), and room 21 gives the next address (search). The porter's tin
@@ -238,10 +238,12 @@ export const ch04: Chapter = {
       set: "hotel",
       at: "memo",
       label: "Sorba rakja Abu Sami szavait",
-      when: { all: [{ ev: "ch04_memo" }, { not: { solved: "ch04_nights" } }] },
+      when: { all: [{ ev: "ch04_memo" }, { not: { ev: "ch04_timeline" } }] },
       steps: [
         "A nyomozó leül a lift melletti padra. Abu Sami mindent megjegyzett, csak a naptárt nem tartja sokra.",
-        { puzzle: "ch04_nights" },
+        "A lift adja a sorrendet. A hölgy bőröndje még azon ment fel; aznap éjjel már állt, ezért olvasott a lépcsőn.",
+        "Reggel enyv és barna papír, este távoli hívás, hajnalban gyalog le a bőrönddel.",
+        "Aztán megjavították. Délben a magas úr már lifttel ment fel, este Hany úrral a faxgép fölé hajolt.",
         { ev: "ch04_timeline" },
         "Két éjszaka, egy csomagolás, egy távoli hívás. És másnap valaki, aki már csak a nyomát találta.",
         "Megint egy lépéssel mögötte.",
@@ -1307,29 +1309,6 @@ export const ch04: Chapter = {
       ],
       solution:
         "A vendégkönyv időrendben íródik, mégis a 04.26. elé került egy 04.22-es sor: visszakeltezték. A kulcskönyvben pedig valaki, aki a 19-esben lakik, a nő kiürült 21-es szobájának kulcsát kapta meg.",
-    },
-
-    ch04_nights: {
-      kind: "order",
-      title: "Abu Sami naptára",
-      intro: "Rakja időrendbe. Figyeljen a liftre: az egyszer elromlik, és egyszer megjavítják.",
-      items: [
-        "Abu Sami a liften viszi fel a magyar hölgy bőröndjét.",
-        "Még az érkezés éjjelén a lépcsőn ülve olvas egy papírt, mert a lift már áll.",
-        "Reggel enyvet és barna papírt kér, hogy egy csomagot újra betekerjen.",
-        "Este visszaadja az enyvet, és távolsági hívást kér.",
-        "Hajnalban Abu Sami gyalog viszi le a bőröndöt, a hölgy taxiba ül.",
-        "A szerelő elkészül, és délben a magas úr lifttel megy fel.",
-        "Este a magas úr és Hany úr a faxgép fölé hajol.",
-      ],
-      fail: "Abu Sami csóválja a fejét. „A lift, effendi. Amikor megy, megy. Amikor áll, mindenki gyalog jár.”",
-      hints: [
-        "Fiam, a liftnek három korszaka van: működik, áll, megint működik. Előbb ezt rakja rendbe.",
-        "A hölgy érkezése, a lépcsőn olvasás, a reggeli enyv, az esti telefon, a hajnali taxi. Utána jön az idegen.",
-        "Lift fel; papír a lépcsőn; enyv; telefon; hajnal; magas úr délben; faxgép este.",
-      ],
-      solution:
-        "Fel a lifttel, papír a lépcsőn, mert a lift már áll, reggel enyv, este telefon, hajnalban gyalog le. Aztán a megjavított lift, a magas úr délben, este a faxgépnél. A magas úr egy nappal később érkezett.",
     },
 
     ch04_cover: {

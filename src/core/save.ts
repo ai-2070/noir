@@ -64,6 +64,43 @@ function validCond(c: unknown): boolean {
   return isText(c.flag) || isText(c.ev) || isText(c.an) || isText(c.solved);
 }
 
+/**
+ * Puzzles that earlier builds queued and this one no longer has. A cut one is
+ * skipped, so the narration and evidence behind it still happen; one whose rounds
+ * were replaced goes by a new id, so the rounds won against the old one do not
+ * count against it.
+ */
+export const CUT_PUZZLES: ReadonlySet<string> = new Set([
+  "ch03_stall",
+  "ch03_morning",
+  "ch04_nights",
+  "ch05_route",
+  "ch06_call",
+  "ch10_p1",
+  "ch11_order",
+]);
+export const RENAMED_PUZZLES: Readonly<Record<string, string>> = {
+  ch10_objections: "ch10_rebuttal",
+  ch11_objections: "ch11_questions",
+};
+
+/** A queue as this build would have written it, however deeply a choice or a branch holds a puzzle. */
+function current(steps: unknown): unknown {
+  if (!Array.isArray(steps)) return steps;
+  return steps.flatMap((s: unknown) => {
+    if (!isRecord(s)) return [s];
+    if (isText(s.puzzle)) {
+      if (CUT_PUZZLES.has(s.puzzle)) return [];
+      return Object.hasOwn(RENAMED_PUZZLES, s.puzzle) ? [{ puzzle: RENAMED_PUZZLES[s.puzzle] }] : [s];
+    }
+    if (Array.isArray(s.choice)) {
+      return [{ ...s, choice: s.choice.map((c: unknown) => (isRecord(c) ? { ...c, steps: current(c.steps) } : c)) }];
+    }
+    if ("if" in s) return [{ ...s, then: current(s.then), else: current(s.else) }];
+    return [s];
+  });
+}
+
 /** Can this chapter, as it is now, still run a step queued by some earlier build? */
 function validStep(s: unknown, ch: Chapter): boolean {
   if (isText(s)) return true;
@@ -106,7 +143,7 @@ export function readSave(raw: string | null | undefined, chapter: (id: ChapterId
   const ch = chapter(id);
   const set = data.set as SetId;
   const known = SET_IDS.includes(set);
-  const queue = Array.isArray(data.queue) ? (data.queue as unknown[]) : null;
+  const queue = Array.isArray(data.queue) ? (current(data.queue) as unknown[]) : null;
   const intact = known && !!queue && queue.every((s) => validStep(s, ch));
   const hints: Record<string, number> = {};
   if (isRecord(data.hints)) {

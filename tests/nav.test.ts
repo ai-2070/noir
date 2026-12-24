@@ -6,7 +6,7 @@ import { createGameStore } from "../src/core/store";
 import type { ChapterId, SetDef, SetId, Spot } from "../src/core/types";
 import type { AABB } from "../src/engine/kit";
 import { doubled, type Click } from "../src/engine/input";
-import { actorBox, approach, clearLine, findPath, isFree, type Point } from "../src/engine/nav";
+import { actorBox, approach, clearLine, findPath, isFree, keyStep, type Point } from "../src/engine/nav";
 import { chapters, emptyChapter, tested } from "./load";
 
 type V3 = readonly [number, number, number];
@@ -211,3 +211,43 @@ for (const id of tested) {
     });
   }, 120_000);
 }
+
+describe("walking by the keys", () => {
+  /** Hold one direction for a while, a frame at a time. */
+  const hold = (from: Point, ux: number, uz: number, boxes: AABB[], people: AABB[] = []) => {
+    let { x, z } = from;
+    for (let i = 0; i < 120; i++) [x, z] = keyStep(x, z, ux, uz, 0.08, boxes, people);
+    return { x, z };
+  };
+
+  test("edges round a chair met square on", () => {
+    const boxes = [...walls, box(-0.45, 0.45, -0.45, 0.45)];
+    const end = hold({ x: 0.1, z: 3 }, 0, -1, boxes);
+    expect(end.z).toBeLessThan(-2);
+  });
+
+  test("stops against a wall, and in front of anything too wide to round", () => {
+    expect(hold({ x: 0, z: 3 }, 0, -1, walls).x).toBeCloseTo(0);
+    const counter = [...walls, box(-3, 3, -0.5, 0.5)];
+    expect(hold({ x: 0, z: 3 }, 0, -1, counter)).toEqual({ x: 0, z: expect.closeTo(0.95, 1) });
+  });
+
+  test("does not sidestep somebody he has walked up to", () => {
+    const person = box(-0.45, 0.45, -0.45, 0.45);
+    const end = hold({ x: 0.1, z: 3 }, 0, -1, [...walls, person], [person]);
+    expect(end.x).toBeCloseTo(0.1);
+    expect(end.z).toBeGreaterThan(0.8);
+  });
+
+  test("never ends inside anything, whichever way he pushes", () => {
+    const boxes = [...walls, box(-2, -1, -1, 1), box(0.2, 1.4, -0.4, 0.4), box(2.6, 3.0, -5, 1)];
+    let at = { x: 0, z: 3 };
+    for (let i = 0; i < 3000; i++) {
+      const a = Math.floor(i / 40) * 2.399;
+      const [x, z] = keyStep(at.x, at.z, Math.cos(a), Math.sin(a), 0.12, boxes);
+      at = { x, z };
+      expect(isFree(x, z, boxes)).toBe(true);
+      expect(Math.abs(x) < 6 && Math.abs(z) < 5).toBe(true);
+    }
+  });
+});

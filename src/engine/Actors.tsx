@@ -16,9 +16,10 @@ import { axis, mouse } from "./input";
 import type { AABB } from "./kit";
 import { toon } from "./materials";
 import { makeCharacter, type ModelId } from "./models";
-import { actorBox, approach, findPath, RADIUS, type Point } from "./nav";
+import { actorBox, approach, findPath, keyStep, RADIUS, type Point } from "./nav";
 import { C } from "./palette";
-import { NO_OUTLINE, showThrough } from "./PixelRenderer";
+import { NO_OUTLINE } from "./layers";
+import { showThrough } from "./PixelRenderer";
 import { rig } from "./rig";
 
 const damp = (a: number, b: number, lambda: number, dt: number) =>
@@ -260,11 +261,12 @@ export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; w
             left = 0;
           }
         }
-      } else {
-        x += s.dir.x * step;
-        z += s.dir.y * step;
       }
-      const [nx, nz] = resolve(x, z, RADIUS, blockers(def, chapter, g));
+      const boxes = blockers(def, chapter, g);
+      // by the keys he edges round furniture met square on; a route already goes round it
+      const [nx, nz] = walkTo
+        ? resolve(x, z, RADIUS, boxes)
+        : keyStep(x, z, s.dir.x, s.dir.y, step, boxes, boxes.slice(def.colliders.length));
       moved = Math.hypot(nx - s.pos.x, nz - s.pos.z);
       s.pos.set(nx, damp(s.pos.y, def.heightAt?.(nx, nz) ?? 0, 18, dt), nz);
 

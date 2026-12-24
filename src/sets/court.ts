@@ -198,7 +198,7 @@ function buildChamber(retrial: boolean): SetDef {
   k.box(0.3, 0.06, 0.22, -4.3, 1.48, -5.85, toon(C.grey6), { rot: [0, 0.3, 0] });
   k.box(0.5, 0.34, 0.4, -3.7, 1.48, -6.2, toon(C.wood6));
   k.prop("evidenceMarker", -4.35, 1.48, -6.3);
-  k.prop("evidenceMarker", -3.35, 1.48, -5.85, 0.4);
+  k.prop("evidenceMarker2", -3.35, 1.48, -5.85, 0.4);
   sheet(-3.8, 1.492, -5.8, 0.4);
   k.spot("evidence_table", -4.4, 1.9, -6.1, { reach: 2.8 });
 
@@ -492,7 +492,7 @@ function reconstruction(k: Kit) {
     stroke(x, z, x1, z1);
   });
   k.prop("evidenceMarker", 1.0, 0, -1.9, 0.3);
-  k.prop("evidenceMarker", 2.5, 0, -2.4, -0.4);
+  k.prop("evidenceMarker2", 2.5, 0, -2.4, -0.4);
 
   // two mock doors, each its own group so a test can measure what is visible
   const mockDoor = (x: number, z: number, yaw: number, bell: boolean) => {

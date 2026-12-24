@@ -9,7 +9,7 @@ import { applyFrame, basePose, makeFrame, STRIDE, walk } from "../engine/animate
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { makeCharacter } from "../engine/models";
-import { NO_OUTLINE } from "../engine/PixelRenderer";
+import { NO_OUTLINE } from "../engine/layers";
 import { C } from "../engine/palette";
 import { cached, makeCanvas, rect, rng, toTexture } from "../engine/textures";
 

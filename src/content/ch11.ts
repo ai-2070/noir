@@ -4,8 +4,8 @@
  * The prosecutor forwarded the motion, the Pécsi Ítélőtábla ordered the retrial,
  * a new bench hears it (one judge, two lay assessors). The detective is a
  * witness; a young colleague sits as védő. The shop is rebuilt in the courtroom
- * (bizonyítási kísérlet), the reconstruction is given in order, the prosecutor's
- * objections are answered from the file, the judge climbs the ladder and Márta
+ * (bizonyítási kísérlet), the witness says what he saw, the prosecutor's
+ * questions are answered by pointing to the file, the judge climbs the ladder and Márta
  * brings the book. The prosecutor himself moves for acquittal on the second day.
  */
 import type { Chapter, Cond, Step } from "../core/types";
@@ -120,12 +120,11 @@ export const ch11: Chapter = {
       label: "A tanúk helye",
       when: during("ch11_built", "ch11_ordered"),
       steps: [
-        { say: "Kérem, mondja el, mit állapított meg. Sorban.", who: "judge" },
+        { say: "Kérem, mondja el, mit látott és mit mért. Sorban.", who: "judge" },
         {
-          say: "Először a hely: honnan jött a támadó, mit talált, merre ment el. Aztán az idő: mikor zárult be az udvar, és ki volt bent.",
+          say: "Először a hely: a létra, a két ajtó, az üres polc. Aztán az idő: a kapu zárása és az út a sörözőtől.",
           who: "defender",
         },
-        { puzzle: "ch11_order" },
         "Kelemen doktornő egyenként teszi a bírói asztalra a mellékleteket. A számozásuk a tanú mondatait követi.",
         {
           say: "A 2006-os jegyzőkönyvben van egy sor: az udvari ajtó kulcsa nincs meg. Miért nem kereste?",
@@ -136,7 +135,7 @@ export const ch11: Chapter = {
           say: "Mert nem kellett a történetemhez. A társnak utcai kulcsa volt, hátsó ajtó nem kellett hozzá.",
           who: "defender",
         },
-        { say: "Pedig a zár kívülről is zárható. Aki a kulcsot elvitte, az az udvar felé ment el.", who: "defender" },
+        { say: "Amit ma hozzá tudok tenni: a zár kívülről is zárható, és a kulcs nem volt meg.", who: "defender" },
         "A bíró lassan diktálja a jegyzőkönyvbe. Baráth felemeli a fejét, és először néz egyenesen a tanúra.",
         { flag: "ch11_ordered" },
       ],
@@ -181,51 +180,24 @@ export const ch11: Chapter = {
         "Aztán a stopper.",
         { sfx: "stopwatch" },
         "Huszonhat perc a sörözőtől az udvari kapuig. A teremőr maga is végigment rajta, és huszonhetet mért.",
-        "Az utcai oldal.",
-        {
-          say: "A redőny hatkor lement, és amíg ott ültem, meg se moccant. A derekam miatt éjfél utánig ültem az ablakban.",
-          who: "neighbor",
-        },
         "A blokk.",
-        "A csapos a tanúk helyére áll, és a sapkáját gyűrögeti.",
         { say: "Az utolsó forintját a pulton hagyta. Buszra se maradt neki. Gyalog indult, láttam.", who: "barkeep" },
-        { say: "És ha mégis volt bérlete?", who: "prosecutor" },
-        {
-          say: "A menetrend szerint a fizetése után a legközelebbi busz 22:01-kor indult. Bérlettel is később ért volna oda.",
-          who: "defender",
-        },
-        { say: "Nyolc év után erre hogy emlékszik?", who: "prosecutor" },
-        {
-          say: "Mert visszaszólt az ajtóból: a többit majd Gábor kifizeti. Ilyet nálam senki nem mondott.",
-          who: "barkeep",
-        },
-        "Baráth lehajtja a fejét.",
         "A kapuzárás.",
-        "A közös képviselő a kabátja alól veszi elő a füzetet, és csak a bíró kezébe adja.",
-        { say: "„22.00: kapu zárva. W. úr az udvari ajtajában, jó éjt köszön.” Aznap este írtam.", who: "caretaker" },
-        { say: "Kapukulcsot csak a lakók kaptak. Baráth úrnak sosem volt.", who: "caretaker" },
-        { say: "Tíz után senki nem engedett be senkit. Másnap végigkérdeztem a házat.", who: "caretaker" },
+        {
+          say: "„22.00: kapu zárva. W. úr az udvari ajtajában, jó éjt köszön.” Aznap este írtam. Baráth úrnak kapukulcsa sosem volt.",
+          who: "caretaker",
+        },
         "A panzió alaprajza.",
-        "A panziós asszony a rajzra bök: a vendégszoba ajtaja az udvarra nyílik, hat lépésre a bolt hátsó küszöbétől.",
-        { say: "A magas úr reggel hatkor ment el, kapunyitáskor. A számlát este kifizette előre.", who: "pensioner" },
-        "Aztán a bíró elé teszi a lepecsételt borítékot: a kulcsot az udvari szoba fiókjából.",
-        "A zárszakértő a boltból kiszerelt záron próbálja ki, a tanács előtt. A kulcs könnyen fordul: zár, és nyit.",
-        "Nyolc évig senki sem tudta, mit nyit. Most a jegyzőkönyvben áll.",
+        "A vendégszoba ajtaja az udvarra nyílik. A szoba fiókjában talált kulcsot a zárszakértő a tanács előtt próbálja ki: a hátsó ajtót zárja és nyitja.",
         "A kairói fax.",
         { sfx: "paper" },
-        "A 2006-os jogsegélykérelmekre nyolc év alatt nem jött válasz. A megismételtekre igen.",
-        "A szálloda gépi naplója és a fax hitelesített másolata: „Vidd el. Nálad biztonságban lesz.” Péntek, 19:42.",
-        "Megjött a török jogsegély is: a határforgalmi adat szerint Márta április 21-én, helyi idő szerint 17:50-kor lépett be.",
-        "Japán pecséttel érkezett a hívásnapló is: Keller pécsi idő szerint 22:12-kor telefonált Tokióba. „Ma éjjel meglesz.”",
-        "Aztán az igazságügyi írásszakértő: a pécsi és a kairói vendégkönyv, a tokiói elismervény, a Buenos Aires-i levél aláírása egy kéztől való.",
-        "Zöld tinta. A nagy K szárán ferde vonás.",
-        "Az arcképszakértő a temetési fotót vetette össze Keller útlevélképeivel: a hátsó sorban ő áll.",
-        "És a kairói vendégkönyv: a 25-ei sor alatt a magas úr 22-ére írta be magát. Aki ártatlan, nem keltez vissza.",
-        "Egy kis bűnjeltasak 2006-ból: kettétört gyufaszál az udvari ajtó küszöbéről. Weisz nem dohányzott.",
-        "Végül a jegyzőkönyvvezető felolvassa a takarítónő 2006-os vallomását: „Gábor úr mindig maga ment föl. Vevőt soha nem engedett a létrára.”",
+        "A megismételt jogsegélykérelmekre végre jött válasz: a szállodai faxnapló, a török határadat és a japán hívásnapló.",
+        "Péntek, 19:42: „Vidd el. Nálad biztonságban lesz.” Két és fél órával később Keller Tokióba telefonál: „Ma éjjel meglesz.”",
+        "Az írásszakértő szerint a két vendégkönyv, a tokiói elismervény és a Buenos Aires-i levél aláírása egy kéztől való. Zöld tinta, ferde vonás.",
+        "Az arcképszakértő szerint a temetési fotó hátsó sorában Keller áll. És előkerül egy 2006-os bűnjeltasak: törött gyufaszál a hátsó küszöbről.",
         { ev: "ch11_expert" },
         { ev: "ch11_experiment" },
-        "Az ügyész végig jegyzetel. Amikor a jegyzőkönyvvezető a végére ér, leteszi a tollat, és feláll.",
+        "Az ügyész végig jegyzetel. Aztán leteszi a tollat, és feláll.",
         { flag: "ch11_exhibits" },
       ],
     },
@@ -242,7 +214,7 @@ export const ch11: Chapter = {
           say: "Mielőtt bármit mondanék: nekem is az a dolgom, hogy ne ítéljenek el ártatlant. Ezért kérdezek.",
           who: "prosecutor",
         },
-        { puzzle: "ch11_objections" },
+        { puzzle: "ch11_questions" },
         { say: "Még egy kérdés, ez már nem az iratokról. Mikor kételkedett először?", who: "prosecutor" },
         { say: "Az ítélet napján, éjjel, a konyhaasztalnál. Négy apróság nem fért a képbe.", who: "defender" },
         { say: "És mit kezdett velük?", who: "prosecutor" },
@@ -492,148 +464,84 @@ export const ch11: Chapter = {
   },
 
   puzzles: {
-    ch11_order: {
-      kind: "order",
-      title: "A rekonstrukció",
-      intro:
-        "Először a hely: honnan jött a támadó, mit talált, merre ment el. Aztán az idő: a kapu, Baráth útja, ki volt bent.",
-      items: [
-        "A létráról látszik az utcai ajtó: onnan nem lehetett meglepni",
-        "A támadó a hátsó ajtón jött, Weisz maga engedte be",
-        "A Verne helye üres volt: a kötet péntek reggel elment",
-        "A támadó kívülről zárta be a hátsó ajtót, és elvitte a kulcsot",
-        "A kapu 22:00-kor zárt, Weisz akkor még az ajtajában állt",
-        "Baráth 21:38-as blokkja és 26 perc út: legkorábban 22:04",
-        "Aki tíz után a kapun belül volt: a panzió vendége",
-      ],
-      fail: "A bíró felnéz. A sorrend ugrál a hely és az idő között, és az ülnökök elvesztik a fonalat.",
-      hints: [
-        "Fiam, a bíróság nem a történetet kéri, hanem a bizonyítást. Hely, aztán óra.",
-        "Kezdje azzal, ami kizárja az utcai ajtót. Az időnél előbb a kapu, aztán Baráth, végül a vendég.",
-        "Látószög, hátsó ajtó, üres hely, bezárt ajtó, kapu, huszonhat perc, panzió.",
-      ],
-      solution:
-        "Látószög, hátsó ajtó, üres hely, bezárt ajtó; aztán a kapu, a huszonhat perc és a panzió. Előbb a hely, aztán az óra: így nem hagy rést.",
-    },
-    ch11_objections: {
+    ch11_questions: {
       kind: "present",
-      title: "Az ügyész ellenvetései",
-      intro: "Körönként egy állítás nem áll meg. Jelölje meg, és mutassa fel, ami megdönti.",
+      title: "Az ügyész kérdései",
+      intro: "Körönként egy kérdés téves feltevésre épül. Jelölje meg, és mutasson arra az iratra, amely felel rá.",
       speaker: "prosecutor",
       rounds: [
         {
           statements: [
-            "A vádlottnak volt kulcsa a bolt utcai ajtajához.",
-            "A sértett hatkor lehúzta a bolt redőnyét.",
-            "A vádlott este tízkor is fölhúzhatta: a téren senki sem figyelt.",
+            "A vádlottnak volt kulcsa a bolt utcai ajtajához, ugye?",
+            "A sértett hatkor lehúzta a bolt redőnyét, nemde?",
+            "Ugye senki sem hallhatta, ha a vádlott este tízkor fölhúzza?",
           ],
           lie: 2,
           evidence: ["ch09_quiet"],
           broken:
-            "„Figyelt valaki. Sipos Ferenc a nyitott ablaknál ült éjfélig: se redőny, se csengő. Az utcai ajtón senki nem ment be.”",
-          fail: "Ez nem mondja meg, hallotta-e valaki a redőnyt. Ki lakik szemben?",
+            "A tanú: „Sipos Ferenc vallomása. Éjfél utánig a nyitott ablaknál ült, és se redőnyt, se csengőt nem hallott.”",
+          fail: "„Ez nem mondja meg, hallotta-e valaki a redőnyt, tanú úr. Ki lakik szemben?”",
         },
         {
           statements: [
-            "A vádlottnak volt kulcsa a bolt utcai ajtajához.",
-            "A sértettet a létra tövében találták meg.",
-            "A vádlott észrevétlenül jött be, a létrán álló sértett nem láthatta.",
-            "Az utcai ajtó fölött rézcsengő lóg.",
-          ],
-          lie: 2,
-          evidence: ["sightline", "ch11_experiment"],
-          broken:
-            "„A tanács elnöke maga látta: a létrával szemben ott az ajtó, fölötte a csengő. Ott nem lehet észrevétlenül bejönni.”",
-          fail: "Ez nem mondja meg, mit lát az, aki a létrán áll.",
-        },
-        {
-          statements: [
-            "A hiányzó kötet értékes első kiadás.",
-            "A vádlott akkoriban pénzre szorult.",
-            "A sértett éppen a kötetet akarta levenni neki, azért ment fel a létrára.",
-            "A kötet nem került elő a vádlottnál.",
-          ],
-          lie: 2,
-          evidence: ["empty_shelf", "ch11_book", "marta_kept", "fax"],
-          broken:
-            "„Nem volt mit levennie: a könyv reggel elment. Mindig maga ment föl, hát fölment, hogy megmutassa a puszta deszkát.”",
-          fail: "Az ügyész a kötetről beszél. Azt mutassa meg, hol volt a kötet azon az éjjelen.",
-        },
-        {
-          statements: [
-            "A blokkot a vádlott fia találta meg egy télikabát bélésében.",
-            "A blokkon 21:38 áll.",
-            "A blokkon nincs név: semmi nem mutatja, hogy a vádlott fizetett.",
-            "A 2006-os bíróság a blokkot hiteltelennek tartotta.",
-          ],
-          lie: 2,
-          evidence: ["ch10_barkeep", "receipt"],
-          broken:
-            "„A blokkon nincs név, de van csapos, és van füzete. Látta, ki teszi le az utolsó forintját, és ki indul gyalog.”",
-          fail: "A papír nem mond nevet. Ki tudja a nevet a papír mellé tenni?",
-        },
-        {
-          statements: [
-            "A sértett április 8-án levelet írt Márta asszonynak.",
-            "A levél szerint a vádlott akkor bármit eladott volna.",
-            "A levélben a sértett a vádlottól féltette az életét.",
-            "A levelet 2006-ban maga a tanú hozta haza.",
+            "A sértett április 8-án levelet írt Márta asszonynak, igaz?",
+            "A levél szerint a vádlott akkor bármit eladott volna, nemde?",
+            "Vagyis a sértett ebben a levélben a vádlottól féltette az életét?",
           ],
           lie: 2,
           evidence: ["ch06_letter"],
           broken:
-            "„Olvassa végig, ügyész úr. Aki nem tetszik neki, a tokiói úr embere. Tibortól az eladást féltette, nem az életét.”",
-          fail: "Az ügyész a levélre hivatkozik. Magából a levélből kell megmutatni, kitől tartott a sértett.",
+            "A tanú: „Kérem, olvassák fel. Aki miatt aggódik, a tokiói úr embere. Tiborról annyit ír, hogy bármit eladna.”",
+          fail: "„Én a levélről kérdeztem, tanú úr. Mi áll benne?”",
         },
         {
           statements: [
-            "A panzióban április 21-én egy Keller nevű vendég aludt.",
-            "A temetési fényképen látható magas férfi ott volt a sértett temetésén.",
-            "A pécsi vendégnek semmi köze nem volt a kötethez.",
-            "Kellert mind a mai napig nem találták meg.",
+            "A panzióban április 21-én egy Keller nevű vendég aludt, ugye?",
+            "A sértett temetésén egy magas férfi állt a hátsó sorban, igaz?",
+            "Ennek a vendégnek pedig semmi köze nem volt a kötethez, nemde?",
           ],
           lie: 2,
           evidence: ["ch06_call", "ito_advance", "ch11_expert", "ch06_case"],
           broken:
-            "„Előleget vett fel a kötetre, zöld K-val írt alá Pécsett is, és 22:12-kor azt telefonálta: ma éjjel meglesz.”",
-          fail: "Mutasson valamit, ami a vendéget és a könyvet egy mondatba hozza.",
+            "A tanú: „A tokiói iratok. Előleget vett fel a kötetre, ő vitte ki a tok méreteit, és aznap este azt ígérte: meglesz.”",
+          fail: "„És ez hogyan köti a vendéget a könyvhöz, tanú úr?”",
         },
       ],
       hints: [
-        "Fiam, az ügyész nem hazudik. Ott téved, ahol feltételez. Keresse a feltételezést.",
-        "Redőny: a szemközti ablak. Ajtó: a létra. Könyv: hol volt. Blokk: aki látta. Levél: a levél. Vendég: miért jött.",
-        "„Senki sem figyelt”: postás. „Észrevétlenül”: látószög. „Levenni”: a Verne helye. „Nincs név”: csapos. „Életét”: levél. „Semmi köze”: hívás.",
+        "Fiam, az ügyész nem hazudik. A kérdésébe tesz bele valamit, amit senki nem bizonyított.",
+        "Redőny: a szemközti ablak. Félelem: maga a levél. Vendég: mit intézett Tokiónak.",
+        "„Senki sem hallhatta”: a postás. „Az életét”: a levél. „Semmi köze”: a tokiói hívás vagy az előleg.",
       ],
       solution:
-        "A redőnyt a postás, a csengőt a látószög, a létrát a Verne üres helye, a nevet a csapos, a félelmet maga a levél, a vendéget a hívás dönti meg. Az ügyész mindig ott téved, ahol feltételez.",
+        "A redőnyre a postás vallomása felel, a félelemre maga a levél, a vendégre a tokiói iratok. A tanú mindhárom esetben iratra mutat, a következtetést a tanács vonja le.",
     },
     ch11_backdoor: {
       kind: "quiz",
       title: "Az ülnök kérdése",
-      intro: "A sértett a hátsó ajtón engedett be valakit. A vádlott harminc éve dolgozott mellette: miért ne őt?",
-      question: "Miért nem lehetett Baráth az, aki a hátsó ajtón bejött?",
+      intro: "A sértett a hátsó ajtón engedett be valakit. Az ülnök azt kérdezi: miért nem lehetett az a társa?",
+      question: "Mire mutat a tanú? Melyik felel az ülnök kérdésére?",
       options: [
         {
-          text: "A kapu 22:00-kor zárt, és Baráth sosem kapott hozzá kulcsot",
-          fail: "Ettől még tíz előtt bemehetett volna az udvarba. Miért nem tehette?",
+          text: "A csapos füzetére: 21:38-kor még Uránvárosban fizetett a pultnál",
+          fail: "„21:38 után is telt még az idő. Mi akadályozta meg, hogy visszaérjen?”",
         },
         {
-          text: "A blokk szerint 21:38-kor Uránvárosban fizetett, tehát nem volt a boltnál",
-          fail: "21:38 után is telt még az idő. Mi akadályozta meg, hogy visszaérjen?",
+          text: "A kulcsjegyzőkönyvre: udvari kulcs sem nála, sem a lakásán nem került elő",
+          fail: "„A sértett maga engedte be a látogatót. Ehhez nem kellett kulcs.”",
         },
+        { text: "A kapunaplóra és a stopperre: tízkor zártak, ő 22:04 előtt nem érhetett oda", correct: true },
         {
-          text: "Nem volt udvari kulcsa, a hátsó ajtót nem tudta volna kinyitni",
-          fail: "A sértett maga engedte be a látogatót. Ehhez nem kellett kulcs.",
+          text: "A postás vallomására: éjfélig sem redőnyt, sem csengőt nem hallott",
+          fail: "„Ez az utcai ajtóról szól. Én a hátsót kérdeztem.”",
         },
-        { text: "Gyalog 22:04 előtt nem ért volna a kapuhoz, az tízkor zárt, és kulcsa nem volt", correct: true },
       ],
       hints: [
         "Fiam, ne azt nézze, ki mit érzett. Azt, hogy ki hol lehetett.",
         "Két adat kell: mikor zárt a kapu, és mennyi a séta a sörözőtől.",
-        "A kapu 22:00-kor zárt, kulcsa nem volt hozzá, és leghamarabb 22:04-re ért volna oda.",
+        "A kapunapló és a stopper: a kapu 22:00-kor zárt, ő leghamarabb 22:04-re ért volna oda.",
       ],
       solution:
-        "Mert az udvarba nem jutott volna be. A kapu 22:00-kor zárt, kulcsa nem volt hozzá, gyalog pedig leghamarabb 22:04-re ért volna oda.",
+        "A kapunapló és a stopper. A kapu 22:00-kor zárt, kulcsa nem volt hozzá, gyalog pedig leghamarabb 22:04-re ért volna oda. Az udvarba nem jutott volna be.",
     },
   },
 
@@ -641,10 +549,10 @@ export const ch11: Chapter = {
     { text: "Állítsa a létrát a fotók szerinti helyére.", done: flag("ch11_ladder") },
     { text: "Ellenőrizze a polcsort.", done: flag("ch11_shelf") },
     { text: "A bizonyítékok asztalánál: igazítsa helyre a krétát.", done: flag("ch11_chalk") },
-    { text: "Álljon a tanúk helyére, és mondja el sorban.", when: flag("ch11_built"), done: flag("ch11_ordered") },
+    { text: "Álljon a tanúk helyére: a bíró kérdez.", when: flag("ch11_built"), done: flag("ch11_ordered") },
     { text: "Kérje a bírót a létrához.", when: flag("ch11_ordered"), done: flag("ch11_climbed") },
     { text: "Az asztalnál: az idő bizonyítékai.", when: flag("ch11_climbed"), done: flag("ch11_exhibits") },
-    { text: "Feleljen az ügyész ellenvetéseire.", when: flag("ch11_exhibits"), done: flag("ch11_answered") },
+    { text: "Feleljen az ügyész kérdéseire.", when: flag("ch11_exhibits"), done: flag("ch11_answered") },
     { text: "Az egyik ülnöknek kérdése van.", when: flag("ch11_answered"), done: flag("ch11_juror") },
     { text: "Márta a teremben van.", when: flag("ch11_juror"), done: flag("ch11_book") },
     { text: "Menjen ki a folyosóra.", when: flag("ch11_verdict"), done: flag("ch11_done") },

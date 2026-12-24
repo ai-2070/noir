@@ -736,14 +736,13 @@ export const ch05: Chapter = {
       },
     ],
     exam: [
+      { say: "Jó. Fix a regényben végig Fogg nyomában liheg. És a maga magas ura?", who: "aldana" },
       {
-        say: "Jó. Fix a regényben végig Fogg nyomában liheg. Lássuk, maga sorba tudja-e rakni a hölgyét és az árnyékát.",
-        who: "aldana",
+        say: "Isztambulban is, Kairóban is akkor ért oda, amikor a hölgy már elment. Nem együtt utaznak: a nyomában jár.",
+        who: "detective",
       },
-      { say: "Nyolc kártya. Aki jól rakja ki, az látja, ki ment elöl, és ki loholt utána.", who: "aldana" },
-      { puzzle: "ch05_route" },
-      "Aldana sokáig nézi a két utat, aztán elégedetten megemeli a poharát.",
-      { say: "Nem rossz. Most a nehezebbik.", who: "aldana" },
+      "Aldana sokáig nézi a nyomozót, aztán elégedetten megemeli a poharát.",
+      { say: "Nem rossz. Most egy nehezebb.", who: "aldana" },
       {
         say: "Fogg Londonba ér, és azt hiszi, pár perccel lekéste a határidőt. Hogyhogy mégsem késte le?",
         who: "aldana",
@@ -1128,7 +1127,7 @@ export const ch05: Chapter = {
           fail: "„Cinkos nem lesi két estén át a kaput, fiam. Becsönget, és kéri a felét.”",
         },
         {
-          text: "A férfi arra vár, amit a nő magával visz; a nő pedig odabent rossz hírt hallott",
+          text: "A férfi arra vár, ami a nőnél van; a nő pedig odabent rossz hírt hallott",
           correct: true,
         },
         {
@@ -1144,30 +1143,6 @@ export const ch05: Chapter = {
       solution:
         "Férj, fegyver, pénz, szerelem: találgatás. Látni annyit láttak, hogy egy magas úr két este a kaput nézte, és a nő a szemét törölte. A férfi tehát vár valamire, a nő pedig odabent megtudott valami rosszat.",
     },
-    ch05_route: {
-      kind: "order",
-      title: "A hölgy és az árnyéka",
-      intro:
-        "Nyolc kártya két útról: a magyar hölgyéről és a magas úréról. Rakja időrendbe; a napokat az aktából szedje össze.",
-      items: [
-        "A hölgy beutazó pecsétet kap Isztambulban",
-        "Pécsről fax indul Kairóba: „Vidd el.”",
-        "Osman nyugtát ír a hölgynek egy Verne-kötetről",
-        "A hölgy a Windsor lépcsőjén olvassa a faxot",
-        "A magas úr zöld tintával ír Osman füzetébe",
-        "A hölgy a kairói szállóból Buenos Airest hívja",
-        "A hölgy hajnalban kiköltözik a Windsorból",
-        "A magas úr megkapja a kiürült 21-es kulcsát",
-      ],
-      fail: "Aldana megcsóválja a fejét. „Nem, nyomozó. A hölgy minden lépése mellé oda van írva a dátum. A maga aktájában.”",
-      hints: [
-        "„Fiam, ne a történetet mesélje, a napokat keresse ki. Az aktában mindegyik kártyához van papír.”",
-        "„Péntek: pecsét, aztán fax. Szombat: nyugta. A lépcső a hívás előtti éjszaka. A zöld tinta hétfő, napközben.”",
-        "„Pecsét, fax, nyugta, lépcső, zöld tinta, hívás, kiköltözés, 21-es kulcs. A magas úr mindig egy lépéssel hátrébb.”",
-      ],
-      solution:
-        "Pecsét, fax, nyugta, lépcső, zöld tinta, hívás, kiköltözés, 21-es kulcs. A magas úr mindkét városban akkor ért oda, amikor a nő már elment. Nem együtt utaztak: a nyomában járt.",
-    },
     ch05_day: {
       kind: "quiz",
       title: "Az utolsó nap",
@@ -1175,14 +1150,14 @@ export const ch05: Chapter = {
       question: "Fogg azt hiszi, pár perccel lekéste a határidőt. Hogyhogy mégsem késte le?",
       options: [
         {
-          text: "A Reform Klub órája késett, ezért a határidő kitolódott",
+          text: "A Reform Klub órája késett, és emiatt a határidő is kitolódott",
           fail: "„Egy londoni klubban az óra nem késik, nyomozó. A klub abból él.”",
         },
         {
           text: "Fix visszaállította a naptárát, hogy jóvátegye a tévedését",
           fail: "„Fix sok mindent elrontott, de a naptárhoz nem nyúlt.”",
         },
-        { text: "Kelet felé haladva nyert egy napot: egy nappal korábban van, mint hitte", correct: true },
+        { text: "Keletnek tartva nyert egy napot, és még csak szombat volt", correct: true },
         {
           text: "A fogadás szabályai szerint a vasárnap nem számított",
           fail: "„Akkor minden szélhámos vasárnap utazna.”",

@@ -1,10 +1,12 @@
 /** The parts of the interface that are plain functions. */
 import { describe, expect, test } from "bun:test";
 import { CHAPTER_IDS } from "../src/core/types";
-import { chapterSteps, walkSteps } from "../src/core/store";
-import { EXHIBIT_LINES, exhibitFor } from "../src/ui/exhibits";
+import { askedKey, chapterSteps, createGameStore, walkSteps } from "../src/core/store";
+import { SHOP_PHOTO_H, SHOP_PHOTO_TARGETS, SHOP_PHOTO_W } from "../src/sets/shop-photo";
+import { CASE_CLOSED, EXHIBIT_LINES, exhibitFor } from "../src/ui/exhibits";
 import { covered, placePrompt, type Scene } from "../src/ui/place";
-import { chapters, tested } from "./load";
+import { readSettings } from "../src/ui/settings";
+import { chapters, emptyChapter, tested } from "./load";
 
 describe("the lines that are also shown", () => {
   const said = CHAPTER_IDS.flatMap((id) => {
@@ -86,5 +88,59 @@ describe("where the E prompt goes", () => {
     const first = placePrompt(scene({}));
     const moved = placePrompt(scene({ player: box(915, 690, 90, 180) }), first.key);
     expect(moved.key).toBe(first.key);
+  });
+});
+
+describe("the case on the desk", () => {
+  test.if(!process.env.ONLY)("is closed by a flag the trial really raises", () => {
+    const raised = [...walkSteps(chapterSteps(chapters.ch11!))].some(
+      (s) => typeof s === "object" && "flag" in s && s.flag === CASE_CLOSED,
+    );
+    expect(raised).toBe(true);
+  });
+});
+
+describe("the photograph of the shop", () => {
+  const def = chapters.ch10?.puzzles.ch10_photo;
+
+  test.if(def?.kind === "search")("has one place on the print for each thing the chapter asks for", () => {
+    if (def?.kind !== "search") return;
+    expect(SHOP_PHOTO_TARGETS.length).toBe(def.targets.length);
+    for (const t of def.targets.flatMap((t) => [t, ...(t.also ?? [])])) {
+      expect(t.w).toBeGreaterThan(4);
+      expect(t.h).toBeGreaterThan(4);
+      expect(t.x).toBeGreaterThanOrEqual(0);
+      expect(t.y).toBeGreaterThanOrEqual(0);
+      expect(t.x + t.w).toBeLessThanOrEqual(SHOP_PHOTO_W);
+      expect(t.y + t.h).toBeLessThanOrEqual(SHOP_PHOTO_H);
+    }
+  });
+});
+
+test("a short window starts with the larger text, unless a size was chosen", () => {
+  expect(readSettings(null, true).large).toBe(true);
+  expect(readSettings(JSON.stringify({ muted: true }), true).large).toBe(true);
+  expect(readSettings(JSON.stringify({ large: false }), true).large).toBe(false);
+  expect(readSettings(JSON.stringify({ large: true }), false).large).toBe(true);
+});
+
+describe("answers already given", () => {
+  const facts = { evidence: [], anomalies: [], stamps: [], flags: [] as string[], solved: [], used: [] };
+  const ask = { label: "Kérdés", steps: ["…"] };
+  const ch = { ...emptyChapter("ch01"), intro: [{ choice: [ask] }] };
+
+  test("are remembered, until the chapter is begun again", () => {
+    const game = createGameStore({ chapter: (id) => (id === "ch01" ? ch : emptyChapter(id)) });
+    game.getState().newGame();
+    game.getState().dismissCard();
+    game.getState().choose(0);
+    expect(game.getState().used).toEqual([askedKey(ch, ask, facts)]);
+    game.getState().restartChapter();
+    expect(game.getState().used).toEqual([]);
+  });
+
+  test("count as new again when there is something new to hear", () => {
+    const turning = { label: "Kérdés", steps: [{ if: { flag: "later" }, then: ["új"], else: ["régi"] }] };
+    expect(askedKey(ch, turning, { ...facts, flags: ["later"] })).not.toBe(askedKey(ch, turning, facts));
   });
 });
