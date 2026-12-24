@@ -1343,32 +1343,36 @@ export const ch06: Chapter = {
   },
   puzzles: {
     ch06_watch: {
-      kind: "connect",
+      kind: "quiz",
       title: "Mit tud a magas ember?",
-      intro: "Négy apróság a térről. Kösse mindegyikhez azt, amit bizonyít: se többet, se kevesebbet.",
-      left: [
-        "A könyvesboltban: „Könyvkötő nőt keresek.”",
-        "A cédulán zöld tintás K, ferde vonással",
-        "Egy fülkében tizennégy elhasznált gyufaszál",
-        "A rendelőfüzetben: még egy ív, péntekre",
+      intro:
+        "Egy kérdés a könyvesboltban, egy zöld K egy cédulán, egy fülke tele törött gyufával, egy sor a rendelőfüzetben.",
+      question: "Mire készül?",
+      options: [
+        {
+          text: "Már tudja, hol lakik a nő, és éjszaka akar bejutni hozzá",
+          fail: "„Aki tudja a lakást, az nem kérdezősködik a boltokban, fiam.”",
+        },
+        {
+          text: "A papírboltot figyeli, hogy onnan kövesse haza a nőt",
+          correct: true,
+        },
+        {
+          text: "Magát lesi a fülkéből, hogy magán keresztül jusson el a nőhöz",
+          fail: "„Magát? Az a skatulya tegnapelőtt este került elő. Akkor maga még itt sem volt.”",
+        },
+        {
+          text: "Feladta: a számát otthagyta a könyvárusnál, és hazakészül",
+          fail: "„Aki feladta, az nem ácsorog egy fülkében tizennégy szál gyufányit.”",
+        },
       ],
-      right: [
-        "A nő mesterségét tudja, a címét nem",
-        "Ugyanaz a kéz, mint Isztambulban és Kairóban",
-        "Sokáig állt egy helyben, és onnan figyelt",
-        "Pénteken a nő a boltba készül",
-        "Márta szállását már megtalálta",
-        "A magyar nyomozót követte idáig",
-      ],
-      pairs: [0, 1, 2, 3],
-      fail: "„Ez több, mint amit a holmi elbír. A védő szétszedné, fiam.”",
       hints: [
-        "„Mindegyik csak annyit mond, amennyit mond. Aki tudja a címet, az nem kérdezősködik a boltokban, fiam.”",
-        "„A mondat arról szól, mit tud. A tinta arról, ki ő. A sok szál arról, meddig állt. A füzet arról, mikor.”",
-        "„Mesterség, kéz, várakozás, péntek. Szállásról és magáról egyik sem beszél.”",
+        "„Mindegyik apróság egy dolgot mond, fiam: mit tud, mit nem tud, hol állt, és mikor érdemes ott állnia.”",
+        "„A könyvárusnál a mesterségét mondta, mert a címét nem tudja. A fülke a papírbolt ajtajára néz.”",
+        "„Lakása nincs meg, a boltja megvan, és a nő pénteken jön az ívért. Ott fog állni.”",
       ],
       solution:
-        "A mondat szerint a mesterségét tudja, a címét nem. A K ugyanaz az ember. A sok szál hosszú várakozás. A füzet szerint a nő pénteken a boltba jön. A szállásáról és rólunk egyik sem mond semmit.",
+        "A nő mesterségét tudja, a címét nem. A fülkéből a papírbolt ajtaját látni, és a sok szál hosszú várakozás. A nő pénteken jön az ívért: onnan akarja hazáig követni.",
     },
     ch06_route: {
       kind: "route",

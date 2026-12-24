@@ -486,7 +486,7 @@ export const ch09: Chapter = {
       { view: "arrival" },
       "Uránváros. A bányászok városrésze: tízemeletesek, alacsony tömbök, köztük játszóterek és kopasz fák.",
       "Nyolc éve, egy péntek este Baráth Tibor itt ült egy sörözőben. Legalábbis egy blokk ezt mondja.",
-      "Itt is lakott. A nyomozó akkor egyszer járt erre, házkutatási paranccsal.",
+      "Itt is lakott, néhány tömbnyire a nyomozó akkori konyhaablakától. Hozzá mégis csak egyszer ment át: házkutatási paranccsal.",
       { view: null },
     ],
 

@@ -142,16 +142,16 @@ Weisz's desk (a lock: his code is the Verne year, found by reading, not guessing
 the day's receipts (order them into the shop's last afternoon), the torn
 telegram in the basket, the dust on the shelf, the key hook, the lamp flex.
 
-### ch02 — The partner (set `station`)
+### ch02 — The partner (sets `pecs_centre`, `station`)
 
-Draft scene `tars`. Interrogation of Baráth using `present` (catch the lie with
+Opens on Széchenyi tér (optional: the coat). Draft scene `tars`. Interrogation of Baráth using `present` (catch the lie with
 the neighbour's statement), statements from the neighbour and the cleaner, the
 partnership contract, the old chief in the doorway with „cherchez la femme”, and
 tracing „M.” to Márta and a flight to Istanbul. Baráth is sympathetic and
 infuriating; he lies from shame, not guilt. The player must honestly believe the
 case against him is good.
 
-### ch03 — Istanbul (set `bazaar`)
+### ch03 — Istanbul (sets `bazaar`, `istanbul_street`)
 
 Draft scene `isztambul`. Kapalı Çarşı, May. Osman (tea ritual, bargaining,
 memory), a bookbinder who tells editions apart, a border officer with the entry
@@ -159,14 +159,14 @@ record. Puzzles: find Osman's stall (`route`), tell the 1875 first edition from
 later printings (`compare`/`search`), the receipt and notebook (green ink, the
 matches), the stamp. Ends with `a1`, stamp ISZTAMBUL, on to Cairo.
 
-### ch04 — Cairo (set `hotel`)
+### ch04 — Cairo (sets `hotel`, `cairo_street`)
 
 Draft scene `kairo`. Heat, a ceiling fan, a fax machine. The receptionist, an old
 porter who remembers everything in the wrong order. Puzzles: the guest book, the
 porter's two nights (`order`), the torn fax cover (`assemble`), the fax log, the
 room she had. Ends with `a2`, KAIRÓ, on to Buenos Aires.
 
-### ch05 — Buenos Aires (set `villa`)
+### ch05 — Buenos Aires (sets `villa`, `buenos_street`)
 
 Draft scene `buenosaires`. Aldana's library, then his bar corner. Aldana trades
 information for proof that the visitor knows Verne (learned from books in the
@@ -174,7 +174,7 @@ room, never from outside knowledge). Keller's visit, his green-ink note, the
 photograph with the back turned in the mirror (`search`). Ends with `a3`,
 B. AIRES, on to Tokyo.
 
-### ch06 — Tokyo (set `tokyo`)
+### ch06 — Tokyo (sets `tokyo`, `tokyo_street`)
 
 Draft scene `tokio`. Ito's Marunouchi office with the empty leather case, then a
 teahouse behind Shibuya where Márta waits. Earn her trust with what you know.
@@ -196,7 +196,7 @@ the file and finding what was never asked. The draft lines about the four detail
 must appear (`akta` lists them; the game has them from `content/canon.ts`).
 Gets the shop key.
 
-### ch09 — Eight years of dust (set `square`, `beerhall`)
+### ch09 — Eight years of dust (sets `square`, `uranvaros`, `beerhall`)
 
 New. Pécs 2014, by day. The square has a new café; the caretaker still locks the
 gate at ten and can show the house rules; the Három Galamb pension keeps old
@@ -223,14 +223,16 @@ reconstruction in order, answer the prosecutor's objections with evidence
 (`present`), invite the judge up the ladder (`{ view: "ladder_top" }`). Márta
 brings the book. FELMENTÉS. Baráth in the corridor.
 
-### ch12 — Koda (set `office`)
+### ch12 — Koda (sets `office`, `pecs_centre`)
 
 Draft scene `koda`. The parcel from Tokyo, the inscription, the closing lines. The
-UI's end card does the strike-through and the dedication.
+UI's end card does the strike-through and the dedication. The walk home
+crosses Széchenyi tér at Advent.
 
 ## Cross-lane spot names
 
-Sets used by more than one lane must provide these.
+Sets used by more than one lane must provide these. The outdoor sets and their
+spot names are in `docs/OUTDOOR.md`.
 
 - `shop` (both variants): `door_street`, `counter`, `ledger`, `ladder`,
   `ladder_foot`, `body`, `lamp`, `shelf_top`, `shelf_low`, `desk`, `keyhook`,
@@ -349,3 +351,33 @@ it exports `canonChanges`.
 - **The book afterwards.** The court releases it to Márta for safekeeping;
   Weisz's heir, a niece, then gives it to her in writing.
 - **The detective in ch11** is a witness, not counsel; his name plate is „Ügyvéd”.
+
+## Facts added with the outdoor places (they bind like the rulings above)
+
+- **Pécs, 22 April (ch02).** Friday's rain began after nine and stopped before
+  eleven; then dry until a drizzle at about two at night. The flower seller saw
+  Weisz at the Ferencesek corner with a woman in a brown coat, holding the
+  umbrella on her side. She saw no face and **no parcel**: the book leaving the
+  shop is not known before ch04, so no line may hint at it earlier. The cab rank
+  (19:00–06:00) had no fare from the Ferencesek side and no middle-aged man to
+  Uránváros. Baráth buys her one carnation each Saturday for his late wife.
+- **Istanbul (ch03).** The Eminönü simit seller's testimony (required) is about
+  Monday the 24th: a tall man, not young, winter coat, a match that broke. The
+  ferry board shows Márta could not have reached the bazaar before Saturday.
+- **Cairo (ch04, optional).** The tall man knew only the city: at a kiosk
+  telephone by the Windsor he rang hotels in alphabetical order, and the seventh
+  was the Windsor. He knew she had gone before he walked in. He did not learn of
+  the Spanish lesson.
+- **Buenos Aires (ch05).** Márta sat for weeks on the bench opposite Aldana's
+  house, went in one afternoon, came out wiping her eyes and left a white
+  carnation by the cemetery columns. The newsagent saw the tall man watch the
+  gate two evenings in June. „Husband”, „gun”, „money” and „lover” are the
+  witnesses' guesses; the player picks the explanation that fits what was seen.
+- **Tokyo (ch06, optional).** In Shibuya the tall man asked for a woman
+  bookbinder (leaving a number with the green K), waited in the booth facing the
+  paper shop (matches in the police lost-property book) and learnt that she was
+  due on Friday for one sheet. He had not found where she slept.
+- **Uránváros.** Baráth lived there (stairwell 12). In 2006 the detective lived
+  a few blocks away and went to Baráth's only once, with a search warrant. The
+  old man on the bench repeats rumour and is not summoned; the 2006 timetable is
+  asked of the transport company's archive.

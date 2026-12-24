@@ -103,7 +103,7 @@ export const ch02: Chapter = {
                 "A bolt fogasán pedig hajnalban még nyirkos volt a ballonkabát válla.",
                 { puzzle: "ch02_coat" },
                 { ev: "ch02_coat" },
-                "Weisz péntek délelőtt kint járt, nyitvatartás alatt. Valakit elkísért, vagy valamit elvitt.",
+                "Weisz péntek délelőtt kint járt, nyitvatartás alatt. Valakit elkísért, vagy a dolga nem várhatott.",
                 "Egy antikvárius nem zárja be a boltot reggel, csak nagyon fontos vevő kedvéért. Vagy nem vevő kedvéért.",
               ],
               else: [
@@ -482,7 +482,7 @@ export const ch02: Chapter = {
         name: "A virágárus",
       },
       {
-        say: "Valamit nagyon óvott: az ernyőt afölé tartotta, a saját válla meg ázott.",
+        say: "Az ernyőt végig az asszony oldalán tartotta, a saját válla meg ázott.",
         who: "lawyer",
         name: "A virágárus",
       },

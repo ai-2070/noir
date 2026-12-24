@@ -70,7 +70,7 @@ const square: Chapter["hotspots"] = [
           kiosk("A hölgy férje volt, az biztos. Látszott rajta."),
           kiosk("Újságot nem vett, a zsalus ház kapuját nézte. A hölgy észre sem vette."),
           kiosk("Két este is ott állt, zárásig. A kabátja alatt biztosan fegyver volt."),
-          "A nyomozó mindent leír. A magáét is, az újságárusét is, egyelőre egy oszlopba.",
+          "A nyomozó mindent leír. A férjet és a fegyvert is, mindkettő mellé egy kérdőjelet.",
           { flag: "ch05_kiosk" },
         ],
       },
@@ -140,10 +140,10 @@ const square: Chapter["hotspots"] = [
           {
             if: heard,
             then: [
-              "A nyomozó leül oda, ahol a hölgy ült, és a térdén kinyitja a noteszt. Két tanú, egy oszlop.",
+              "A nyomozó leül oda, ahol a hölgy ült, és a térdén kinyitja a noteszt. Két tanú, két történet.",
               { puzzle: "ch05_witness" },
               { ev: "ch05_watch" },
-              "Aki két este egy kaput néz, az nem könyvet keres. Embert.",
+              "Aki két este egy kaput néz, az egy emberre vár. Arra, aki a könyvet viszi.",
               "A táskában pedig aligha pénz volt. A fax szerint Weisz a kötetet adta a kezébe.",
             ],
             else: [
@@ -1113,48 +1113,36 @@ export const ch05: Chapter = {
   },
   puzzles: {
     ch05_witness: {
-      kind: "compare",
+      kind: "quiz",
       title: "Két tanú a téren",
-      intro: "A védő majd megkérdezi: látta, vagy csak gondolja? Jelöljön meg mindent, amit a tanú nem maga látott.",
-      docs: [
+      intro:
+        "Az újságárus féltékeny férjet látott, a virágárusnő gyászoló szerelmest. Mindkét történet kerek, és egyiket sem látták.",
+      question: "Melyik magyarázat fér meg azzal, amit a két tanú látott, és azzal is, ami az aktában van?",
+      options: [
         {
-          title: "Az újságárus",
-          style: "paper",
-          lines: [
-            { id: "k1", text: "Júniusban, este, a túloldalon állt." },
-            { id: "k2", text: "Magasabb volt nálam egy fejjel." },
-            { id: "k3", text: "Gyufát gyújtott, öngyújtót nem." },
-            { id: "k4", text: "A hölgy férje volt, az biztos." },
-            { id: "k5", text: "Újságot nem vett, a kaput nézte." },
-            { id: "k6", text: "A hölgy észre sem vette." },
-            { id: "k7", text: "Két este is ott állt, zárásig." },
-            { id: "k8", text: "A kabátja alatt biztosan fegyver volt." },
-          ],
+          text: "A megcsalt férj a feleségét lesi, aki odabent a szeretőjével veszett össze",
+          fail: "„Férj? Kairóban ötven dollárért bármelyik úr férj lett, fiam. Az aktában egyet sem talál.”",
         },
         {
-          title: "A virágárusnő",
-          style: "paper",
-          lines: [
-            { id: "v1", text: "Hetekig ült a padon, ölében a táskával." },
-            { id: "v2", text: "A táskában pénz volt, azért szorította." },
-            { id: "v3", text: "A zsalus ház ablakait figyelte." },
-            { id: "v4", text: "Egy délután bement a kapun." },
-            { id: "v5", text: "Kifelé a csuklójával törölte a szemét." },
-            { id: "v6", text: "A szerelme halt meg, attól sírt." },
-            { id: "v7", text: "Vett egy fehér szegfűt." },
-            { id: "v8", text: "A kapus szerint rég elutazott." },
-          ],
+          text: "Cinkosok: a nő a pénzt őrzi a táskában, a férfi a maga részére vár odakint",
+          fail: "„Cinkos nem lesi két estén át a kaput, fiam. Becsönget, és kéri a felét.”",
+        },
+        {
+          text: "A férfi arra vár, amit a nő magával visz; a nő pedig odabent rossz hírt hallott",
+          correct: true,
+        },
+        {
+          text: "A férfi rendőr, aki feltűnés nélkül vigyáz a nőre, és a nő ezen hatódott meg",
+          fail: "„Rendőr? Ha Pécsről még valaki utánamegy, azt mi küldtük volna. Arról maga tudna.”",
         },
       ],
-      wrong: ["k4", "k6", "k8", "v2", "v6", "v8"],
-      fail: "„Fiam, a tanú arról beszélhet, amit maga látott. A többit hagyja meg az ügyésznek.”",
       hints: [
-        "„Kétféle mondat van egy vallomásban, fiam: amit a tanú látott, és amit hozzágondolt.”",
-        "„Senki nem lát a táskába, a kabát alá, se a más fejébe. És amit a kapus mondott, azt a kapus mondja.”",
-        "„Húzza ki a férjet, a fegyvert, a pénzt, a szerelmet, a kapus hírét, és hogy a nő nem vette észre.”",
+        "„Előbb válassza szét, fiam: mit láttak, és mit gondoltak hozzá. A férj meg a szerelem a második.”",
+        "„Amit láttak: egy magas úr két este a kaput nézte, a hölgy kifelé jövet a szemét törölte. Mást nem.”",
+        "„Aki egy nő után jön a világ végére, és nem szól hozzá, az arra vár, ami nála van.”",
       ],
       solution:
-        "Férj, fegyver, pénz, szerelem: találgatás. Hogy a nő nem vette észre, azt senki sem láthatta. A kapus híre másodkézből való. Marad: egy magas úr két este a kaput nézte, és a nő a szemét törölte.",
+        "Férj, fegyver, pénz, szerelem: találgatás. Látni annyit láttak, hogy egy magas úr két este a kaput nézte, és a nő a szemét törölte. A férfi tehát vár valamire, a nő pedig odabent megtudott valami rosszat.",
     },
     ch05_route: {
       kind: "order",
