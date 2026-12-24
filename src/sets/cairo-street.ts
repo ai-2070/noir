@@ -41,11 +41,11 @@ export const buildCairoStreet: SetBuilder = () => {
   const block = (tone: "cream" | "tan" | "rose") => painted(T.blockTexture(tone));
 
   /** A lettered board, leant back so the camera reads it square on. */
-  const board = (map: THREE.Texture, x: number, y: number, z: number) => {
+  const board = (map: THREE.Texture, x: number, y: number, z: number, scale = 1, tilt = 0.85) => {
     const img = map.image as { width: number; height: number };
-    const w = img.width / 16;
-    const h = (img.height / 16) * 1.12;
-    k.panel(w, h, x, y, z, painted(map, C.wood2), { rot: [-0.85, 0, 0] });
+    const w = (img.width / 16) * scale;
+    const h = (img.height / 16) * 1.12 * scale;
+    k.panel(w, h, x, y, z, painted(map, C.wood2), { rot: [-tilt, 0, 0] });
   };
 
   const still = (who: Extra["who"], x: number, z: number, yaw: number, opts: Partial<Extra> = {}) => {
@@ -145,13 +145,14 @@ export const buildCairoStreet: SetBuilder = () => {
     k.box(3.6, 0.14, 0.3, cx, 3.1, FACE + 0.12, toon(C.green3));
     k.box(3.6, 0.1, 0.62, cx, 0, FACE + 0.3, toon(C.grey4));
     k.decal(2.6, 0.9, cx, 0.11, FACE + 0.3, toon(C.grey5));
-    board(T.latinSign("WINDSOR HOTEL", C.brass3, C.green2, C.green1), cx, 3.45, FACE + 0.3);
+    // large and leaning less than the rest: the name must read from the arrival view
+    board(T.latinSign("WINDSOR HOTEL", C.brass3, C.green2, C.green1), cx, 3.45, FACE + 0.5, 1.5, 0.6);
     board(T.arabicSign("فندق وندسور", 60, 13, C.ink3, C.grey6, C.grey3, 11), cx, 4.55, FACE + 0.18);
     // the lantern on its bracket
-    k.box(0.06, 0.06, 0.5, cx + 2.75, 3.66, FACE + 0.25, toon(C.ink2));
-    k.cyl(0.18, 0.12, 0.42, cx + 2.75, 3.14, FACE + 0.48, toon(C.brass3, { emissive: C.brass0 }), 6);
-    k.cyl(0.03, 0.24, 0.16, cx + 2.75, 3.55, FACE + 0.48, toon(C.ink2), 6);
-    k.cyl(0.1, 0.03, 0.12, cx + 2.75, 3.02, FACE + 0.48, toon(C.ink2), 6);
+    k.box(0.06, 0.06, 0.5, cx + 3.55, 3.66, FACE + 0.25, toon(C.ink2));
+    k.cyl(0.18, 0.12, 0.42, cx + 3.55, 3.14, FACE + 0.48, toon(C.brass3, { emissive: C.brass0 }), 6);
+    k.cyl(0.03, 0.24, 0.16, cx + 3.55, 3.55, FACE + 0.48, toon(C.ink2), 6);
+    k.cyl(0.1, 0.03, 0.12, cx + 3.55, 3.02, FACE + 0.48, toon(C.ink2), 6);
 
     // the marquise: iron ribs fanning from one hub over the door; its glass is added below
     const iron = toon(C.ink3);
@@ -209,7 +210,7 @@ export const buildCairoStreet: SetBuilder = () => {
     });
 
     for (const [x, z, seed, lush] of [
-      [-6.2, -5.2, 8, 0.6],
+      [-8.3, -5.2, 8, 0.6],
       [0.7, -5.5, 12, 0.6],
     ]) {
       k.push(x, 0, z);

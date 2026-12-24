@@ -11,7 +11,7 @@ import { makeCharacter } from "../engine/models";
 import { C } from "../engine/palette";
 import { rng } from "../engine/textures";
 import { flagTexture } from "./bazaar-textures";
-import { signPlate } from "./signs";
+import { BOTH_VIEWS, signPlate } from "./signs";
 import * as T from "./istanbul-street-textures";
 
 const WHITE = "#ffffff";
@@ -385,7 +385,7 @@ export function simitCart(k: Kit, sign: THREE.Texture) {
   }
   k.box(0.6, 0.06, 0.06, 1.18, 0.95, 0.4, toon(C.grey4));
   k.push(0, 2.2, 0.35);
-  signPlate(k, sign, { scale: 1 / 1.04 });
+  signPlate(k, sign, { scale: 1 / 1.04, tilt: BOTH_VIEWS });
   k.pop();
   k.collide(0, 0, 2.0, 1.2);
 }
@@ -421,7 +421,7 @@ export function grillCart(k: Kit, sign: THREE.Texture) {
   }
   k.sphere(0.08, 1.05, 3.4, -0.45, toon(C.brass2));
   k.push(-0.2, 0.55, 0.52);
-  signPlate(k, sign, { scale: 1 / 1.04 });
+  signPlate(k, sign, { scale: 1 / 1.04, tilt: BOTH_VIEWS });
   k.pop();
   k.collide(0, 0, 2.4, 1.2);
 }

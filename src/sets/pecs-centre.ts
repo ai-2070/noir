@@ -54,6 +54,8 @@ export const buildPecsCentre: SetBuilder = (variant) => {
   const signs: { at: THREE.Vector3; w: number; h: number; map: THREE.Texture }[] = [];
   const sign = (x: number, y: number, z: number, board: { map: THREE.Texture; w: number; h: number }) =>
     signs.push({ at: k.here(x, y, z), ...board });
+  /** Lettering enlarged: from the arrival view a plate at its own size loses rows. */
+  const big = (b: { map: THREE.Texture; w: number; h: number }, s: number) => ({ map: b.map, w: b.w * s, h: b.h * s });
 
   /**
    * A house front in its own frame: facade at z = 0 facing +z. Its footprint is
@@ -449,7 +451,7 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       k.cyl(0.06, 0.2, 0.9, -5.5, 10.9, -0.5, toon(C.brass2), 6);
       if (advent) k.sphere(0.5, -5.5, 10.85, -0.5, snow, { squash: [1.4, 0.4, 1.4] });
       for (const [x, hues] of [
-        [-1.0, [C.red4, C.grey6, C.green4]],
+        [-2.3, [C.red4, C.grey6, C.green4]],
         [0.4, [C.blue2, C.brass2, C.blue2]],
         [1.8, [C.red3, C.brass3, C.blue1]],
       ] as const)
@@ -457,7 +459,7 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       // the café under its white awning
       k.box(4.6, 0.1, 1.2, -2.4, 2.45, 0.55, toon(C.grey6), { rot: [0.3, 0, 0] });
       k.box(4.6, 0.22, 0.06, -2.4, 2.04, 1.12, toon(C.grey5));
-      sign(-2.4, 3.2, 1.35, T.lettering("KÁVÉHÁZ", C.wood1, C.grey6));
+      sign(0.8, 3.25, 1.9, big(T.lettering("KÁVÉHÁZ", C.wood1, C.grey6), 1.6));
       if (!advent)
         for (const x of [-3.6, -1.6]) {
           k.cyl(0.38, 0.38, 0.06, x, 0.9, 1.35, stone, 10);
@@ -509,7 +511,8 @@ export const buildPecsCentre: SetBuilder = (variant) => {
   house(12.2, -12.9, -0.55, 7, 7, "#c4793f", T.nadorTexture(advent), () => {
     k.box(7.2, 1.7, 0.3, 0, 7.1, -0.1, toon("#c4793f"));
     k.box(7.4, 0.14, 0.45, 0, 8.8, -0.1, toon(C.wood7));
-    sign(-2.0, 7.95, 0.95, T.lettering("NÁDOR", C.wood1, "#c4793f", 2));
+    // well clear of the front: the plate faces the camera and the house does not
+    sign(-1.0, 7.95, 2.1, T.lettering("NÁDOR", C.wood1, "#c4793f", 3));
   });
   house(-15.6, -15.4, 0.55, 8, 6, C.grey6, T.houseTexture(C.grey6, advent, 12));
   house(20.6, -9.6, -0.9, 6, 6.6, C.skin0, T.houseTexture(C.skin0, advent, 13));
@@ -582,8 +585,8 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       k.box(0.2, 0.06, 0.04, 5.9 + i * 0.3, 1.4, -1.2, toon(i % 3 ? C.ink3 : C.red4));
     }
     k.box(1.75, 0.12, 0.35, 6.5, 0.95, -1.18, toon(C.wood4));
-    const paper = T.lettering("HÍRLAP", C.grey6, C.red2);
-    k.panel(paper.w, paper.h, 6.5, 2.95, -1.3, flat(paper.map, true), { rot: [-0.7, 0, 0] });
+    const paper = big(T.lettering("HÍRLAP", C.grey6, C.red2), 1.35);
+    k.panel(paper.w, paper.h * 1.1, 6.5, 3.05, -1.25, flat(paper.map, true), { rot: [-0.55, 0, 0] });
     k.collide(6.5, -1.9, 2.0, 1.4);
 
     // the taxi rank by the town hall
@@ -596,10 +599,10 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       k.pop();
       k.collide(11.6, z, 1.9, 3.8);
     }
-    k.box(0.09, 2.3, 0.09, 9.7, 0, -1.4, toon(C.grey4));
-    const taxi = T.lettering("TAXI", C.grey6, C.blue1);
-    k.panel(taxi.w, taxi.h, 9.7, 2.55, -1.3, flat(taxi.map, true), { rot: [-0.7, 0, 0] });
-    k.collide(9.7, -1.4, 0.3, 0.3);
+    k.box(0.09, 2.3, 0.09, 10.9, 0, -1.4, toon(C.grey4));
+    const taxi = big(T.lettering("TAXI", C.grey6, C.blue1), 1.5);
+    k.panel(taxi.w, taxi.h * 1.1, 10.9, 2.7, -1.25, flat(taxi.map, true), { rot: [-0.55, 0, 0] });
+    k.collide(10.9, -1.4, 0.3, 0.3);
     // a no-entry disc at the corner of the garden
     k.box(0.08, 2.2, 0.08, -8.9, 0, -0.9, toon(C.grey4));
     k.cyl(0.42, 0.42, 0.07, -8.9, 2.2, -0.85, toon(C.red4), 12, { rot: [Math.PI / 2 - 0.5, 0, 0] });

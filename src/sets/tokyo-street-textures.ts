@@ -46,6 +46,9 @@ const GLYPHS: Record<string, string> = {
   公: "..#...#../..#...#../.#.....#./#...#...#/....#..../...#...../..#..#.../.#....#../########.",
   酒: "#..######/.#..#..#./...######/#..#.#..#/.#.#.#..#/...##.###/..##....#/.#.######/#..#....#",
   薬: "..#...#../#########/..#.#.#../#..###..#/.#.#.#.#./..#####../#########/..#.#.#../.#..#..#.",
+  く: "....##./...#.../..#..../.#...../..#..../...#.../....##.",
+  す: "....#../#######/....#../..###../..#.#../..###../....#../...#...",
+  り: ".#...#./.#...#./.#...#./.#...#./.....#./....#../..##...",
   街: "..#.#.###/.#..#..../#..###.../..#.#.###/.#.###.#./##..#..#./.#.###.#./.#..#..#./.#.....##",
 };
 
@@ -72,7 +75,7 @@ export function drawJp(ctx: Ctx, text: string, x: number, y: number, color: stri
 
 /** A horizontal board with lettering and a one-texel frame. */
 export function board(text: string, fg: string, bg: string, edge: string = C.ink1, pad = 3) {
-  return cached(`tky-board-${text}-${fg}-${bg}`, () => {
+  return cached(`tky-board-${text}-${fg}-${bg}-${pad}`, () => {
     const W = jpWidth(text) + pad * 2;
     const H = 13;
     const { canvas, ctx } = makeCanvas(W, H);
@@ -421,8 +424,11 @@ export function cylinder() {
     rect(ctx, mid - 6, 56, 4, 2, C.ink2);
     rect(ctx, mid + 4, 56, 4, 2, C.ink2);
     rect(ctx, mid - 3, 67, 8, 2, C.red4);
-    rect(ctx, mid - 20, 80, 40, 14, C.light);
-    drawSignText(ctx, "SUMMER", mid - Math.floor(signTextWidth("SUMMER") / 2), 85, C.red3);
+    rect(ctx, mid - 26, 80, 52, 16, C.light);
+    ctx.save();
+    ctx.scale(2, 2);
+    drawSignText(ctx, "SUMMER", Math.round((mid - signTextWidth("SUMMER")) / 2), 42, C.red3);
+    ctx.restore();
     for (const y of [108, 122, 136]) {
       rect(ctx, mid - 22, y, 44, 5, C.ink3);
       rect(ctx, mid - 22, y + 4, 44, 1, C.brass2);
@@ -444,7 +450,10 @@ export function hoarding(kind: "beer" | "face" | "drug") {
       rect(ctx, 7, 6, 18, 6, C.light);
       rect(ctx, 24, 15, 5, 11, C.blue5);
       rect(ctx, 24, 18, 2, 5, C.blue2);
-      drawJp(ctx, "ビール", 37, 11, C.light, 2);
+      ctx.save();
+      ctx.scale(3, 3);
+      drawJp(ctx, "酒", 13, 2, C.light);
+      ctx.restore();
     } else if (kind === "face") {
       rect(ctx, 1, 1, W - 2, H - 2, C.grey6);
       rect(ctx, 8, 2, 26, 37, C.wood1);
@@ -458,8 +467,12 @@ export function hoarding(kind: "beer" | "face" | "drug") {
     } else {
       rect(ctx, 1, 1, W - 2, H - 2, C.red3);
       rect(ctx, 4, 5, W - 8, 30, C.red4);
-      drawJp(ctx, "薬", 10, 11, C.light, 2);
-      drawJp(ctx, "カメラ", 31, 11, C.brass3, 2);
+      ctx.save();
+      // "kusuri" in kana: the kanji for it turns to a blot this far off
+      ctx.translate(2, 6);
+      ctx.scale(3, 3);
+      drawJp(ctx, "くすり", 0, 0, C.light);
+      ctx.restore();
     }
     return toTexture(canvas, false);
   });
@@ -599,11 +612,14 @@ export function paintScreen(ctx: Ctx, t: number) {
     rect(ctx, 52, 19, 14, 9, C.green4);
   }
   // the ticker
-  rect(ctx, 0, H - 11, W, 11, C.ink1);
+  rect(ctx, 0, H - 20, W, 20, C.ink1);
   const news = "ラーメン ・ 渋谷駅 ・ カラオケ ・ ";
   const run = jpWidth(news) + 4;
   const off = Math.floor(t * 14) % run;
-  for (const x of [-off, run - off, 2 * run - off]) drawJp(ctx, news, x, H - 10, C.brass3);
+  ctx.save();
+  ctx.scale(2, 2);
+  for (const x of [-off, run - off, 2 * run - off]) drawJp(ctx, news, x, H / 2 - 9.5, C.brass3);
+  ctx.restore();
 }
 
 /** A fresh canvas texture the set can repaint. */

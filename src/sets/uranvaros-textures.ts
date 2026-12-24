@@ -103,6 +103,22 @@ export function words(text: string, fg: string, bg: string, scale = 1, pad = 3) 
   return { map, w: w / 16, h: h / 16 };
 }
 
+/**
+ * A card of several short lines, lettered at its own size and shown `scale`
+ * times as large, so that it reads from the arrival view too.
+ */
+export function card(lines: string[], fg: string, bg: string, scale: number) {
+  const widest = Math.max(...lines.map(signTextWidth));
+  const w = widest + 4;
+  const h = lines.length * 8 + 2;
+  const map = surface(`ur-card-${lines.join("/")}-${fg}-${bg}`, w / 16, h / 16, false, (ctx) => {
+    rect(ctx, 0, 0, w, h, bg);
+    for (const [i, line] of lines.entries())
+      drawSignText(ctx, line, 2 + Math.floor((widest - signTextWidth(line)) / 2), 3 + i * 8, fg);
+  });
+  return { map, w: (w / 16) * scale, h: (h / 16) * scale * 1.1 };
+}
+
 /** The timetable in its frame at a stop: a blue head over columns of minutes. */
 export function timetableTexture(seed: number) {
   return surface(`ur-timetable-${seed}`, 1, 1.25, false, (ctx, W, H) => {
@@ -150,10 +166,11 @@ export function stencilTexture() {
       rect(ctx, x + wx, y + 14, 8, 5, C.ink1);
       rect(ctx, x + wx + 3, y + 16, 2, 2, C.grey5);
     }
-    // letters doubled, so that they survive the slant of the camera
+    // letters doubled, and trebled in height: the wall stands upright and the
+    // camera looks down it, which all but halves what is painted there
     const label = "URÁNVÁROS";
-    ctx.scale(2, 2);
-    drawSignText(ctx, label, Math.floor((W / 2 - signTextWidth(label)) / 2), H / 2 - 8, C.ink1);
+    ctx.scale(2, 3);
+    drawSignText(ctx, label, Math.floor((W / 2 - signTextWidth(label)) / 2), 10, C.ink1);
   });
 }
 

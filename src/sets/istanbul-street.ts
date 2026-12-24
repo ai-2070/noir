@@ -17,7 +17,7 @@ import { extra } from "./court-people";
 import * as S from "./istanbul-street-parts";
 import * as T from "./istanbul-street-textures";
 import { shell } from "./shell";
-import { signPlate } from "./signs";
+import { BOTH_VIEWS, signPlate } from "./signs";
 import { pigeon } from "./square-parts";
 
 const FRONT = 3;
@@ -248,7 +248,7 @@ export const buildIstanbulStreet: SetBuilder = () => {
   S.rabbitTable(k);
   k.pop();
   k.push(10.9, 0.96, -0.66);
-  signPlate(k, T.turkishSign("NİYET", C.grey6, C.dusk0), { scale: ONE_TO_ONE });
+  signPlate(k, T.turkishSign("NİYET", C.grey6, C.dusk0), { scale: ONE_TO_ONE, tilt: BOTH_VIEWS });
   k.pop();
   // the taxi rank
   k.push(-13.6, 0, 1.3);
@@ -555,7 +555,7 @@ export const buildIstanbulStreet: SetBuilder = () => {
       default: { x: -0.8, z: -1.2, yaw: Math.PI },
       bazaar_way: { x: -17.6, z: -1.7, yaw: Math.PI / 2 },
     },
-    views: { arrival: { pos: v(-2, 9, 19), target: v(-2, 3.4, -16), fov: 40 } },
+    views: { arrival: { pos: v(-1.5, 9, 19), target: v(-1.5, 3.4, -16), fov: 41 } },
     ambience: "istanbul_street",
     fill: { sky: "#8c9ccc", ground: "#5c4450", intensity: 2.5 },
     smoke: [v(3.7, 1.45, -2.9), v(4.3, 1.45, -2.8), v(16.9, 4.45, -8.3), v(2.0, 2.0, -11.7)],

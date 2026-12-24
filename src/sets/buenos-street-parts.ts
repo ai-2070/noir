@@ -10,7 +10,7 @@ import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
 import { rng } from "../engine/textures";
 import * as T from "./buenos-street-textures";
-import { plateTexture } from "./signs";
+import { BOTH_VIEWS, plateTexture } from "./signs";
 
 const WHITE = "#ffffff";
 
@@ -34,7 +34,7 @@ export function board(
   const img = map.image as { width: number; height: number };
   const s = opts.scale ?? 1;
   k.panel((img.width / 16) * s, (img.height / 16) * 1.12 * s, x, y, z, painted(map, true), {
-    rot: [-(opts.tilt ?? 0.8), 0, 0],
+    rot: [-(opts.tilt ?? BOTH_VIEWS), 0, 0],
   });
 }
 
@@ -212,26 +212,27 @@ export function pilar(k: Kit, night: boolean) {
   const wood = toon(C.wood3);
   const lit = night ? glow(C.brass2, 1.15) : toon(C.blue1);
 
-  // the tower
+  // the tower, low enough for its cross to fit the frame at the atrium rail
   const tx = -3.4;
-  k.box(3.0, 7.0, 2.6, tx, 0, -1.3, lime, { worldUV: [4, 4] });
-  for (const y of [3.3, 6.9]) k.box(3.3, 0.22, 2.9, tx, y, -1.3, trim);
+  k.box(3.0, 6.5, 2.6, tx, 0, -1.3, lime, { worldUV: [4, 4] });
+  for (const y of [3.3, 6.4]) k.box(3.3, 0.22, 2.9, tx, y, -1.3, trim);
   arch(k, 0.55, 0.7, tx, 4.4, 0.01, lit);
-  k.box(3.02, 0.4, 2.62, tx, 6.45, -1.3, tile, { worldUV: [1, 1] });
+  // a plain band: tiles this narrow read as broken lettering from across the square
+  k.box(3.02, 0.4, 2.62, tx, 5.95, -1.3, toon(C.blue3));
   // the belfry, open, with a bell in the arch
-  k.box(2.7, 2.2, 2.3, tx, 7.12, -1.3, lime, { worldUV: [4, 4] });
+  k.box(2.7, 2.2, 2.3, tx, 6.62, -1.3, lime, { worldUV: [4, 4] });
   for (const dx of [-0.6, 0.6]) {
-    arch(k, 0.75, 0.95, tx + dx, 7.4, -0.14, dark);
-    k.cyl(0.12, 0.25, 0.4, tx + dx, 7.85, -0.06, toon(C.brass1), 8);
+    arch(k, 0.75, 0.95, tx + dx, 6.9, -0.14, dark);
+    k.cyl(0.12, 0.25, 0.4, tx + dx, 7.35, -0.06, toon(C.brass1), 8);
   }
-  k.box(3.1, 0.24, 2.7, tx, 9.32, -1.3, trim);
+  k.box(3.1, 0.24, 2.7, tx, 8.82, -1.3, trim);
   for (const dx of [-1.3, 1.3]) {
     for (const z of [-0.2, -2.4]) {
-      k.cyl(0.14, 0.2, 0.35, tx + dx, 9.55, z, trim, 6);
-      k.sphere(0.16, tx + dx, 10.0, z, tile);
+      k.cyl(0.14, 0.2, 0.35, tx + dx, 9.05, z, trim, 6);
+      k.sphere(0.16, tx + dx, 9.5, z, tile);
     }
   }
-  k.cyl(1.0, 1.1, 0.6, tx, 9.56, -1.3, lime, 10);
+  k.cyl(1.0, 1.1, 0.6, tx, 9.06, -1.3, lime, 10);
   // the bell-shaped cupola
   const profile = [
     [1.2, 0],
@@ -243,9 +244,9 @@ export function pilar(k: Kit, night: boolean) {
     [0.2, 1.62],
     [0.12, 1.9],
   ].map(([x, y]) => new THREE.Vector2(x, y));
-  k.add(new THREE.LatheGeometry(profile, 12), tx, 10.16, -1.3, tile);
-  k.sphere(0.2, tx, 12.16, -1.3, toon(C.brass2));
-  cross(k, tx, 12.3, -1.3, 1.1, dark);
+  k.add(new THREE.LatheGeometry(profile, 12), tx, 9.66, -1.3, tile);
+  k.sphere(0.2, tx, 11.66, -1.3, toon(C.brass2));
+  cross(k, tx, 11.8, -1.3, 0.8, dark);
 
   // the nave front
   const nx = 0.9;
@@ -535,7 +536,7 @@ export function kiosk(k: Kit, night: boolean) {
     k.box(0.55, 0.2, 0.36, x, 0.74, 0.22, toon(C.grey5), { rot: [0, (i % 2 ? 1 : -1) * 0.08, 0] });
     k.box(0.4, 0.01, 0.08, x, 0.95, 0.14, toon(C.ink4), { cast: false });
   }
-  board(k, "DIARIOS", C.light, C.green1, 0, 2.55, 0.45, { scale: 1.2 });
+  board(k, "DIARIOS", C.light, C.green1, 0, 2.6, 0.55, { scale: 1.5 });
   if (night) k.box(2.2, 0.06, 0.06, 0, 2.3, 0.2, glow(C.skin1, 1.8), { cast: false });
   k.collide(0, -0.55, 3.1, 1.9);
 }
@@ -583,14 +584,15 @@ export function phoneBox(k: Kit, night: boolean) {
   k.box(0.4, 0.55, 0.14, -0.1, 1.5, -0.36, toon(C.grey4));
   limb(k, [0.18, 1.9, -0.3], [0.2, 1.45, -0.28], 0.05, 0.05, toon(C.ink2), 5);
   for (const y of [0.8, 1.5, 2.2]) k.box(1.0, 0.05, 0.05, 0, y, 0.47, red, { cast: false });
-  board(k, "TELÉFONO", C.light, C.red2, 0, 3.0, 0.62, { scale: 0.8 });
+  // the box is only wide enough for the short form at a size that can be read
+  board(k, "TEL", C.light, C.red2, 0, 3.05, 0.66, { scale: 1.4 });
   if (night) k.box(0.8, 0.05, 0.3, 0, 2.82, 0, glow(C.skin1, 1.6), { cast: false });
   k.collide(0, 0, 1.3, 1.1);
 }
 
 export function busStop(k: Kit) {
   k.cyl(0.06, 0.06, 2.9, 0, 0, 0, toon(C.grey3), 7);
-  board(k, "60", C.ink1, C.brass3, 0, 3.05, 0.05, { scale: 1.3 });
+  board(k, "60", C.ink1, C.brass3, 0, 3.15, 0.05, { scale: 1.8 });
   k.collide(0, 0, 0.3, 0.3);
 }
 
@@ -643,7 +645,7 @@ export function taxi(k: Kit, night: boolean) {
   for (const x of [-0.75, 0.25, 1.25]) k.box(0.1, 0.55, 1.42, x, 0.96, 0, yellow);
   k.box(2.2, 0.14, 1.46, 0.25, 1.5, 0, yellow);
   k.box(0.5, 0.2, 0.3, 0.1, 1.64, 0, night ? glow(C.brass3, 1.6) : toon(C.grey6));
-  board(k, "TAXI", C.ink1, C.brass3, 0.1, 1.88, 0.2, { scale: 0.75 });
+  board(k, "TAXI", C.ink1, C.brass3, 0.1, 2.05, 0.2, { scale: 1.35 });
   for (const x of [-1.2, 1.2]) for (const z of [-0.68, 0.68]) wheel(k, x, z, 0.36);
   const lamp = night ? glow(C.light, 2.0) : toon(C.grey6);
   for (const z of [-0.5, 0.5]) {
@@ -663,7 +665,7 @@ export function colectivo(k: Kit, night: boolean) {
   for (let x = -2.75; x <= 2.76; x += 0.69) k.box(0.1, 0.72, 1.5, x, 1.56, 0, yellow);
   k.box(5.7, 0.34, 1.56, 0, 2.28, 0, yellow);
   k.box(5.2, 0.12, 1.3, 0, 2.62, 0, toon(C.grey6));
-  board(k, "60 CONSTITUCIÓN", C.ink1, C.brass3, -0.7, 2.6, 0.82);
+  board(k, "60 CONSTITUCIÓN", C.ink1, C.brass3, -0.4, 2.75, 0.85, { scale: 1.2 });
   k.box(0.7, 1.7, 0.04, 2.2, 0.45, 0.76, toon(C.ink4));
   for (const x of [-1.8, 1.7]) for (const z of [-0.68, 0.68]) wheel(k, x, z, 0.42);
   for (const z of [-0.5, 0.5]) k.box(0.06, 0.18, 0.26, -2.83, 0.75, z, night ? glow(C.light, 2.0) : toon(C.grey6));

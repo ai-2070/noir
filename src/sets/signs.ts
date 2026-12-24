@@ -13,6 +13,14 @@ import { cached, makeCanvas, rect, toTexture } from "../engine/textures";
 /** How far a plate leans back. A little short of the pitch, to stay near the wall. */
 const TILT = 0.85;
 
+/**
+ * Halfway between the play camera's 56 degrees and an arrival view's ten: a
+ * plate leaning so reads from both. Arrival views show fewer than 16 art pixels
+ * to the unit (as few as nine far off), so what they see is hung at a `scale` of
+ * 1.5 to 2: under one art pixel per texel, rows and columns of letters vanish.
+ */
+export const BOTH_VIEWS = 0.55;
+
 /** K, M, N, V and W in three texels read as other letters: here they get room. */
 const WIDE: Record<string, string[]> = {
   K: ["1001", "1010", "1100", "1010", "1001"],
@@ -66,14 +74,16 @@ export function plateTexture(text: string | string[], fg: string, bg: string, ed
  * edge, on the face it is fixed to. A `lit` plate carries its own light, for
  * signs that must be found in an unlit corner.
  */
-export function signPlate(k: Kit, tex: THREE.Texture, opts: { lit?: boolean; scale?: number } = {}) {
+export function signPlate(k: Kit, tex: THREE.Texture, opts: { lit?: boolean; scale?: number; tilt?: number } = {}) {
   const img = tex.image as { width: number; height: number };
   const scale = opts.scale ?? 1;
   const w = (img.width / 16) * 1.04 * scale;
-  const h = (img.height / 16) * 1.04 * scale;
-  const y = (h / 2) * Math.cos(TILT) + 0.02;
-  const z = (h / 2) * Math.sin(TILT) + 0.05;
-  const rot: [number, number, number] = [-TILT, 0, 0];
+  const tilt = opts.tilt ?? TILT;
+  // a plate that leans less than the camera looks down is drawn taller to make up for it
+  const h = (img.height / 16) * 1.04 * scale * (tilt < TILT ? 1.1 : 1);
+  const y = (h / 2) * Math.cos(tilt) + 0.02;
+  const z = (h / 2) * Math.sin(tilt) + 0.05;
+  const rot: [number, number, number] = [-tilt, 0, 0];
   k.add(new THREE.BoxGeometry(w + 0.06, h + 0.06, 0.04), 0, y, z, toon(C.ink1), { rot });
   let face: THREE.Material = toon("#ffffff", { map: tex, emissive: C.ink3 });
   if (opts.lit) {
@@ -81,7 +91,7 @@ export function signPlate(k: Kit, tex: THREE.Texture, opts: { lit?: boolean; sca
     own.color.setScalar(1.5);
     face = own;
   }
-  k.add(new THREE.PlaneGeometry(w, h), 0, y + Math.sin(TILT) * 0.026, z + Math.cos(TILT) * 0.026, face, {
+  k.add(new THREE.PlaneGeometry(w, h), 0, y + Math.sin(tilt) * 0.026, z + Math.cos(tilt) * 0.026, face, {
     rot,
     cast: false,
   });

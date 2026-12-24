@@ -8,6 +8,7 @@ import type { CharacterId } from "../core/types";
 import { toonGradient } from "../engine/materials";
 import { makeCharacter, type Joint } from "../engine/models";
 import { C } from "../engine/palette";
+import { NO_OUTLINE } from "../engine/PixelRenderer";
 
 export type Gait = "stand" | "left" | "right";
 
@@ -172,8 +173,25 @@ function canopyMaterial() {
   return painted;
 }
 
+/** An umbrella as its own mesh, which can turn to vinyl over whoever it would hide. */
+export function canopy(color: string) {
+  const clear = color === "vinyl";
+  const own = clear ? vinylMaterial() : canopyMaterial();
+  const mesh = new THREE.Mesh(umbrellaGeometry(clear ? C.blue5 : color), own);
+  return {
+    mesh,
+    seeThrough: (on: boolean) => {
+      mesh.material = on ? vinylMaterial() : own;
+      // and no outline is drawn across the face behind it
+      mesh.layers.set(on ? NO_OUTLINE : 0);
+    },
+  };
+}
+
 export interface Walker {
   root: THREE.Group;
+  /** Lets whoever stands behind the umbrella show through it, or not. */
+  seeThrough: (on: boolean) => void;
   /** Swaps the legs: called with the distance walked. */
   stride: (distance: number, moving: boolean) => void;
 }
@@ -185,14 +203,11 @@ export function walker(look: Look): Walker {
   const figure = new THREE.Mesh(poses.stand, crowdMaterial());
   figure.receiveShadow = true;
   root.add(figure);
-  if (look.umbrella) {
-    const clear = look.umbrella === "vinyl";
-    const geo = umbrellaGeometry(clear ? C.blue5 : look.umbrella);
-    const material = clear ? vinylMaterial() : canopyMaterial();
-    root.add(new THREE.Mesh(geo, material));
-  }
+  const held = look.umbrella ? canopy(look.umbrella) : null;
+  if (held) root.add(held.mesh);
   return {
     root,
+    seeThrough: (on) => held?.seeThrough(on),
     stride: (distance, moving) => {
       const step = Math.floor(distance / 0.75) % 2;
       figure.geometry = !moving ? poses.stand : step ? poses.left : poses.right;

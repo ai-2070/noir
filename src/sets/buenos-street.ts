@@ -50,7 +50,7 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
   floor(-14.5, 29, -10.6, -3.6, setts, 4);
   floor(-14.5, 29, -3.6, -0.6, tiles, 4);
   floor(-28, -14.5, -26, -9.2, gravel, 4);
-  floor(-14.5, 29, -26, -10.6, gravel, 4);
+  floor(-14.5, 33, -26, -10.6, gravel, 4);
   frontRail(-28, 29, FRONT);
   // the yellow kerb, and the line down the street
   k.box(57, 0.12, 0.3, 0.5, 0, -0.72, toon(C.brass2));
@@ -248,6 +248,19 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
     k.panel(3, 6.4, 27, 3.2, -10.98, B.painted(T.flatsTexture(evening), true));
   }
   k.collide(23.8, -9.4, 7.2, 0.8);
+  // the garden behind the church, which the camera looks over from the rail
+  k.decal(24, 12, 20.6, 0.012, -18, toon(WHITE, { map: T.lawnTexture() }), { worldUV: [4, 4] });
+  for (const [x, z, h] of [
+    [10.6, -15, 4.6],
+    [20.4, -14.4, 5.2],
+    [28.6, -15.6, 4.4],
+  ])
+    at(x!, z!, () => B.cypress(k, h!));
+  for (const [x, z, seed] of [
+    [23.4, -17, 43],
+    [13, -19, 44],
+  ])
+    at(x!, z!, () => B.bareTree(k, seed!, 6));
 
   // ======================================================================
   // The gran gomero and the café under it
@@ -273,8 +286,9 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
       k.cyl(0.32, 0.4, 0.14, x, 0, -3.3, toon(C.ink4), 10);
       k.collide(x, -3.3, 0.7, 0.7);
     }
-    for (const x of [15.6, 18.6]) k.box(0.08, 1.5, 0.08, x, 0, -5.1, toon(C.ink4));
-    B.board(k, "CAFÉ EL GOMERO", C.brass3, C.green1, 17.1, 1.7, -5.0, { scale: 1.2 });
+    // on posts high enough to be read over whoever sits at the tables
+    for (const x of [15.6, 18.0]) k.box(0.08, 2.8, 0.08, x, 0, -5.1, toon(C.ink4));
+    B.board(k, ["CAFÉ", "GOMERO"], C.brass3, C.green1, 16.8, 2.9, -4.95, { scale: 1.5 });
     k.collide(17.1, -5.1, 3.2, 0.4);
   }
 
@@ -283,7 +297,7 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
   // ======================================================================
   at(-11.6, -6.4, () => B.kiosk(k, evening));
   at(-6.9, -6.4, () => B.stall(k, C.blue1, 61, "books"));
-  B.board(k, "LIBROS", C.grey6, C.blue1, -6.9, 2.85, -6.4);
+  B.board(k, "LIBROS", C.grey6, C.blue1, -7.45, 2.95, -6.3, { scale: 1.5 });
   at(5.6, -6.7, () => B.stall(k, C.red3, 62, "flowers"));
   at(11.7, -6.6, () => B.stall(k, C.green3, 63, "leather"));
   // the pole the leather man ties his flag to
@@ -485,7 +499,8 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
       default: { x: -8.4, z: -2.0, yaw: Math.PI },
       gate: { x: -19, z: -4.6, yaw: 0 },
     },
-    cameraBounds: { minX: -13, maxX: 14, minZ: -7, maxZ: -4.6 },
+    // (far enough back that the church's cupola is whole from the atrium rail)
+    cameraBounds: { minX: -13, maxX: 14, minZ: -13, maxZ: -4.6 },
     ambience: "buenos_street",
     fill: evening
       ? { sky: "#34437a", ground: "#231a32", intensity: 2.1 }

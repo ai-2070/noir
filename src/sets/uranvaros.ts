@@ -185,30 +185,30 @@ export const buildUranvaros: SetBuilder = () => {
     k.box(1.6, 0.1, 0.6, -7.0, 0, z + 0.34, concrete);
 
     // the shop: lit window of tins and bottles, an awning, the card in the glass
-    k.box(3.0, 1.7, 0.1, -12.0, 0.9, z + 0.04, toon(C.grey6));
-    k.box(2.8, 1.5, 0.08, -12.0, 1.0, z + 0.08, toon(C.blue1));
-    for (const y of [1.1, 1.6]) {
-      k.box(2.7, 0.06, 0.1, -12.0, y, z + 0.14, toon(C.wood5));
-      for (let i = 0; i < 9; i++)
+    k.box(3.8, 2.1, 0.1, -12.0, 0.7, z + 0.04, toon(C.grey6));
+    k.box(3.6, 1.9, 0.08, -12.0, 0.8, z + 0.08, toon(C.blue1));
+    for (const y of [0.95, 1.55, 2.15]) {
+      k.box(3.5, 0.06, 0.1, -12.0, y, z + 0.14, toon(C.wood5));
+      for (let i = 0; i < 12; i++)
         k.box(
           0.14,
           0.2 + r() * 0.2,
           0.08,
-          -13.2 + i * 0.3,
+          -13.65 + i * 0.3,
           y + 0.06,
           z + 0.15,
           toon([C.red4, C.green4, C.brass3, C.grey5][i % 4]!),
         );
     }
     for (let i = 0; i < 8; i++)
-      k.box(0.42, 0.08, 0.6, -13.47 + i * 0.42, 2.95, z + 0.3, toon(i % 2 ? C.grey6 : C.green4), {
+      k.box(0.5, 0.08, 0.6, -13.75 + i * 0.5, 2.95, z + 0.3, toon(i % 2 ? C.grey6 : C.green4), {
         rot: [0.35, 0, 0],
       });
-    board(-12.0, 3.4, z + 0.4, T.words("ÉLELMISZER", C.grey6, C.green2), -0.5);
-    board(-11.7, 1.25, z + 0.35, T.words("NINCS HITEL", C.ink2, C.grey6), -0.3);
+    board(-12.0, 4.35, z + 0.3, T.words("ABC", C.grey6, C.green2, 3), -0.55);
+    board(-11.4, 1.6, z + 0.6, T.card(["NINCS", "HITEL"], C.ink2, C.grey6, 1.7), -0.5);
     for (const [x, hue] of [
-      [-10.1, C.red3],
-      [-10.6, C.green3],
+      [-9.6, C.red3],
+      [-10.1, C.green3],
     ] as const) {
       k.box(0.46, 0.5, 0.4, x, 0, z + 0.5, toon(hue));
       k.box(0.36, 0.14, 0.3, x, 0.5, z + 0.5, toon(C.wood6));
@@ -240,7 +240,7 @@ export const buildUranvaros: SetBuilder = () => {
     k.pop();
     // conical lamps on thin posts
     for (const [x, z] of [
-      [-2.0, -7.0],
+      [-4.2, -7.0],
       [6.2, -10.6],
       [-12.8, 0.9],
     ]) {
@@ -257,7 +257,7 @@ export const buildUranvaros: SetBuilder = () => {
     for (const [x, z, seed] of [
       [-12.4, -12.4, 3],
       [-9.6, -11.4, 4],
-      [2.8, -7.6, 5],
+      [3.7, -7.9, 5],
       [13.2, -10.6, 6],
       [-17, -5.6, 7],
       [17.5, -5.8, 8],
@@ -323,7 +323,8 @@ export const buildUranvaros: SetBuilder = () => {
     for (const dx of [-0.4, 0.4]) for (const y of [0.9, 1.6]) k.box(0.68, 0.07, 0.09, door + dx, y, z + 0.14, iron);
     k.panel(0.9, 1.25, door + 1.4, 1.5, z + 0.07, flat(T.nameplatesTexture()));
     k.box(2.0, 0.1, 0.7, door, 0, z + 0.4, concrete);
-    board(door + 2.1, 2.55, z + 0.1, T.words("12.", C.grey6, C.blue2), -0.2);
+    // the number painted large, as on every block of the estate
+    board(door + 1.7, 3.55, z + 0.3, T.words("12.", C.grey6, C.blue2, 2), -0.4);
     for (let px = x - w / 2; px <= x + w / 2; px += 1.2) k.collide(px, z - 0.55, 1.3, 1.2);
   }
 
@@ -423,11 +424,17 @@ export const buildUranvaros: SetBuilder = () => {
   let bx = 22;
   let wait = 0;
   let stopped = false;
+  /** A bus standing at the stop would wall off whoever is on the far pavement. */
+  const inBusShadow = () => {
+    const { x, z } = rig.target;
+    return x > BUS.stop - 8 && x < BUS.stop + 8 && z < -4.4 && z > -9;
+  };
   // the car eastbound on the near side gives way at the crossing
   let cx = -20;
 
   const movers: P.Mover[] = [
-    P.walker("cleaner", [-12.5, -5.6], [-0.8, -5.6], { speed: 1.0, rest: 3 }),
+    // her rest is past the shop, not in front of the card in its window
+    P.walker("cleaner", [-9.2, -5.6], [-0.8, -5.6], { speed: 1.0, rest: 3 }),
     P.walker("teaboy", [13.0, -6.0], [3.8, -6.6], { speed: 1.5, offset: 5 }),
     P.walker("neighbor", [13.2, -6.8], [2.4, -7.5], { speed: 0.8, offset: 9, rest: 4 }),
   ];
@@ -458,16 +465,19 @@ export const buildUranvaros: SetBuilder = () => {
     dust: [],
     animate: (t, dt) => {
       for (const m of movers) m.update(t);
+      // with the detective behind its stop it does not stand there: it drives on
+      const shy = inBusShadow();
+      if (shy && stopped && bx > BUS.gone) wait = 0;
       if (wait > 0) wait -= dt;
       else {
         // ease down into the stop, and hold short of anyone on the crossing
         const held = crossing() && bx > ZEBRA[1] + 6.8 && bx < ZEBRA[1] + 12;
-        const toStop = !stopped && bx >= BUS.stop ? bx - BUS.stop : Number.POSITIVE_INFINITY;
+        const toStop = !stopped && !shy && bx >= BUS.stop ? bx - BUS.stop : Number.POSITIVE_INFINITY;
         const speed = Math.min(7, 0.6 + toStop * 0.9);
         if (!held) bx -= speed * dt;
         if (!stopped && bx <= BUS.stop + 0.05) {
           stopped = true;
-          wait = 3.5;
+          if (!shy) wait = 3.5;
         }
         if (bx < BUS.gone) {
           bx = BUS.from;

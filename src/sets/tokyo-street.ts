@@ -16,8 +16,8 @@ import { rig } from "../engine/rig";
 import { rng } from "../engine/textures";
 import { extra } from "./court-people";
 import { shell } from "./shell";
-import { signPlate } from "./signs";
-import { LOOKS, walker, type Walker } from "./tokyo-street-crowd";
+import { BOTH_VIEWS, signPlate } from "./signs";
+import { canopy, LOOKS, walker, type Walker } from "./tokyo-street-crowd";
 import * as T from "./tokyo-street-textures";
 import { vending } from "./tokyo-textures";
 
@@ -63,15 +63,18 @@ const sizeOf = (t: THREE.Texture) => t.image as { width: number; height: number 
 /** A lettered board tipped back to the camera, its foot at (x, y, z). */
 function nameboard(k: Kit, map: THREE.Texture, x: number, y: number, z: number, scale = 1) {
   k.push(x, y, z);
-  signPlate(k, map, { lit: true, scale });
+  signPlate(k, map, { lit: true, scale, tilt: BOTH_VIEWS });
   k.pop();
 }
 
-/** A vertical sign standing out from a wall. */
+/**
+ * A vertical sign standing out from a wall, lettered large: at their own size
+ * the characters lose strokes from across the crossing.
+ */
 function blade(k: Kit, map: THREE.Texture, x: number, y: number, z: number) {
   const { width, height } = sizeOf(map);
-  const w = width / 16;
-  const h = height / 16;
+  const w = (width / 16) * 1.75;
+  const h = (height / 16) * 1.75;
   k.box(w + 0.12, h + 0.12, 0.24, x, y - 0.06, z, toon(C.ink2), { cast: false });
   k.panel(w, h, x, y + h / 2, z + 0.13, shining(map, 1.2));
 }
@@ -91,10 +94,13 @@ function umbrella(k: Kit, x: number, y: number, z: number, color: string | "viny
   k.box(0.05, 1.4, 0.05, x - 0.05, y - 1.25, z + 0.14, toon(C.grey4), { cast: false });
 }
 
+/** Where somebody stands still with an umbrella, to be hung once the set is built. */
+type Held = { color: string; x: number; z: number };
+
 /** Somebody standing still, under an umbrella or not. */
-function waiting(k: Kit, look: (typeof LOOKS)[number], x: number, z: number, yaw: number, head = 0) {
+function waiting(k: Kit, held: Held[], look: (typeof LOOKS)[number], x: number, z: number, yaw: number, head = 0) {
   extra(k, { who: look.who, x, z, yaw, head, pose: "stand", recolor: look.recolor });
-  if (look.umbrella) umbrella(k, x - 0.1, 3.5, z + 0.1, look.umbrella);
+  if (look.umbrella) held.push({ color: look.umbrella, x, z });
   k.collide(x, z, 0.7, 0.7);
 }
 
@@ -207,8 +213,8 @@ function koban(k: Kit, x0: number, x1: number, z0: number, z1: number) {
   // a window and the counter
   k.panel(1.7, 1.0, x1 - 1.25, 1.55, z1 + 0.01, toon(C.blue5, { emissive: C.blue1 }));
   for (const dx of [-0.86, 0, 0.86]) k.box(0.07, 1.1, 0.06, x1 - 1.25 + dx, 1.0, z1 + 0.04, toon(C.grey2));
-  nameboard(k, T.board("交番", C.ink1, C.grey6), cx + 0.5, 1.95, z1 + 0.05, 1.3);
-  nameboard(k, T.board("KOBAN", C.grey6, C.blue1), cx + 0.5, 3.22, z1 - 0.2);
+  nameboard(k, T.board("交番", C.ink1, C.grey6), cx - 0.1, 1.95, z1 + 0.05, 1.3);
+  nameboard(k, T.board("KOBAN", C.grey6, C.blue1), cx - 0.3, 3.22, z1 - 0.2, 1.3);
   // the red lamp
   k.cyl(0.12, 0.16, 0.14, x0 + 0.85, 3.08, z1 - 0.2, toon(C.grey1), 8);
   k.sphere(0.2, x0 + 0.85, 3.36, z1 - 0.2, glow(C.red5, 2.4));
@@ -334,11 +340,12 @@ export const buildTokyoStreet: SetBuilder = () => {
   hachiko(k);
   k.pop();
   // people who have agreed to meet at the dog
-  waiting(k, LOOKS[1]!, -2.3, -0.3, -0.5, 0.3);
-  waiting(k, LOOKS[5]!, -1.2, 0.5, -0.9);
-  waiting(k, LOOKS[10]!, -6.6, -0.5, 0.7, -0.4);
-  waiting(k, LOOKS[7]!, 3.0, -0.6, 0.1, 0.5);
-  waiting(k, LOOKS[3]!, 4.2, 1.6, -2.2);
+  const held: Held[] = [];
+  waiting(k, held, LOOKS[1]!, -2.3, -0.3, -0.5, 0.3);
+  waiting(k, held, LOOKS[5]!, -1.2, 0.5, -0.9);
+  waiting(k, held, LOOKS[10]!, -6.6, -0.5, 0.7, -0.4);
+  waiting(k, held, LOOKS[7]!, 3.0, -0.6, 0.1, 0.5);
+  waiting(k, held, LOOKS[3]!, 4.2, 1.6, -2.2);
   // a flip phone's little light in one hand
   k.box(0.16, 0.22, 0.05, -6.3, 1.95, -0.05, glow(C.neonTealLt, 1.4), { cast: false });
 
@@ -352,9 +359,10 @@ export const buildTokyoStreet: SetBuilder = () => {
   koban(k, 11.6, 15.6, -1.3, 0.8);
 
   // the exit sign for the dog's side of the station
-  for (const x of [-9.9, -8.6]) k.box(0.1, 1.5, 0.1, x, 0, -0.5, toon(C.grey3));
-  nameboard(k, T.board("ハチ公口", C.grey6, C.green3), -9.25, 1.5, -0.5);
-  k.collide(-9.25, -0.5, 1.5, 0.3);
+  // low, and clear of the man waiting by the taxis behind it
+  for (const x of [-9.0, -7.7]) k.box(0.1, 1.2, 0.1, x, 0, -0.5, toon(C.grey3));
+  nameboard(k, T.board("ハチ公口", C.grey6, C.green3), -8.35, 1.2, -0.5, 1.3);
+  k.collide(-8.35, -0.5, 1.5, 0.3);
   vendingMachine(k, -14.6, 1.6, C.red3);
   vendingMachine(k, -13.2, 1.6, C.blue2);
   // the umbrella stand of a shop that has run out of places to put them
@@ -389,7 +397,7 @@ export const buildTokyoStreet: SetBuilder = () => {
 
   // the noodle counter
   house(-13.5, -8.5, 4.6, T.ramenFront(), C.wood1, 0.55);
-  nameboard(k, T.board("ラーメン", C.grey6, C.red3), -11, 2.35, ROW + 0.1, 1.5);
+  nameboard(k, T.board("ラーメン", C.grey6, C.red3), -11.15, 3.15, ROW + 0.1, 1.75);
   for (const x of [-13.0, -9.0]) {
     k.cyl(0.32, 0.32, 0.8, x, 1.55, ROW + 0.45, glow(C.red5, 1.15), 10);
     for (const y of [1.55, 2.3]) k.cyl(0.24, 0.24, 0.08, x, y, ROW + 0.45, toon(C.ink2), 10);
@@ -402,7 +410,7 @@ export const buildTokyoStreet: SetBuilder = () => {
   house(-8.5, -3, 4.6, T.bookFront(), C.wood2, 0.35);
   for (let i = 0; i < 11; i++)
     k.box(0.49, 0.08, 0.9, -8.25 + i * 0.5, 2.55, ROW + 0.42, toon(i % 2 ? C.green2 : C.green3), { rot: [0.3, 0, 0] });
-  nameboard(k, T.board("古本", C.grey6, C.green2), -6.4, 2.75, ROW + 0.55, 1.6);
+  nameboard(k, T.board("古本", C.grey6, C.green2), -5.6, 2.75, ROW + 0.55, 2);
   {
     const x = -7.35;
     const z = ROW + 0.62;
@@ -424,17 +432,17 @@ export const buildTokyoStreet: SetBuilder = () => {
 
   // the paper shop
   house(6.5, 11, 4.6, T.paperFront(), C.wood4, 0.45);
-  nameboard(k, T.board("和紙", C.ink1, C.grey6, C.wood2), 9.45, 2.55, ROW + 0.1, 1.6);
+  nameboard(k, T.board("和紙", C.ink1, C.grey6, C.wood2), 9.3, 2.55, ROW + 0.1, 2);
   for (let i = 0; i < 2; i++)
     k.box(0.52, 0.66, 0.05, 9.65 + i * 0.56, 1.7, ROW + 0.22, toon(C.grey6, { emissive: C.grey1 }), { cast: false });
-  k.panel(0.56, 0.56, 9.93, 2.0, ROW + 0.26, toon(WHITE, { map: T.board("紙", C.blue1, C.grey6, C.grey6, 2) }));
   // a paper lantern, the shop's own wares
   k.cyl(0.34, 0.34, 0.86, 7.0, 1.55, ROW + 0.5, glow("#e9b46a", 1.2), 12);
   for (const y of [1.55, 2.36]) k.cyl(0.26, 0.26, 0.08, 7.0, y, ROW + 0.5, toon(C.ink2), 12);
 
   // the pachinko hall
   house(11, 22, 5.2, T.pachinkoFront(), C.grey0, 0.62);
-  nameboard(k, T.board("パチンコ", C.brass3, C.red3, C.brass2), 15.4, 2.7, ROW + 0.15, 2);
+  // hung clear of the signal and the lamp post: without its first kana it says something else
+  nameboard(k, T.board("パチンコ", C.brass3, C.red3, C.brass2), 17.4, 2.7, ROW + 0.15, 2);
   for (let i = 0; i < 12; i++)
     k.box(0.16, 0.16, 0.1, 11.4 + i * 0.92, 2.56, ROW + 0.14, glow(i % 2 ? C.brass3 : C.neonPinkLt, 2), {
       cast: false,
@@ -474,7 +482,7 @@ export const buildTokyoStreet: SetBuilder = () => {
       k.sphere(0.18, x, 3.85, ROW + 0.15, glow(C.brass3, 1.8));
     }
     k.box(xb - xa, 0.14, 0.14, cx, 3.4, ROW + 0.15, toon(C.grey3));
-    nameboard(k, T.board("センター街", C.grey6, C.red3, C.brass2), cx, 3.45, ROW + 0.2, 1.25);
+    nameboard(k, T.board("センター街", C.grey6, C.red3, C.brass2, 1), cx + 0.1, 3.45, ROW + 0.2, 1.8);
     for (let i = 0; i < 4; i++) {
       const z = ROW - 1.0 - i * 1.7;
       const side = i % 2 ? xb - 0.25 : xa + 0.25;
@@ -501,16 +509,16 @@ export const buildTokyoStreet: SetBuilder = () => {
   house(22, 34, 9, T.block(4, 12, 9, "grey"), C.grey0, 0.5);
 
   // signs up the faces of the buildings
-  blade(k, T.blade("カラオケ", C.light, C.neonPink, C.ink1), -8.75, 3.0, ROW + 0.35);
-  blade(k, T.blade("酒", C.ink1, C.brass3, C.ink1), -13.2, 3.1, ROW + 0.35);
-  blade(k, T.blade("ビール", C.ink1, C.brass3, C.ink1), 11.35, 3.2, ROW + 0.35);
+  blade(k, T.blade("カラオケ", C.light, C.neonPink, C.ink1), -8.15, 3.0, ROW + 0.35);
+  blade(k, T.blade("酒", C.ink1, C.brass3, C.ink1), -14.45, 3.1, ROW + 0.35);
+  blade(k, T.blade("ビール", C.ink1, C.brass3, C.ink1), 11.75, 3.2, ROW + 0.35);
   blade(k, T.blade("カメラ", C.light, C.blue2, C.ink1), 21.6, 3.1, ROW + 0.35);
-  blade(k, T.blade("薬", C.light, C.green4, C.ink1, 2), -23.4, 2.9, ROW + 0.35);
+  blade(k, T.blade("薬", C.light, C.green4, C.ink1), -22.4, 2.9, ROW + 0.35);
 
   // people on the far pavement
-  waiting(k, LOOKS[4]!, -12.0, -12.6, 2.7);
-  waiting(k, LOOKS[9]!, 2.2, -13.3, 3.0);
-  waiting(k, LOOKS[2]!, 12.8, -13.2, -2.6);
+  waiting(k, held, LOOKS[4]!, -12.0, -12.6, 2.7);
+  waiting(k, held, LOOKS[9]!, 2.2, -13.3, 3.0);
+  waiting(k, held, LOOKS[2]!, 12.8, -13.2, -2.6);
 
   // ------------------------------------------------- the railway on its bridge
   {
@@ -521,7 +529,8 @@ export const buildTokyoStreet: SetBuilder = () => {
     for (let x = -32; x < 33; x += 2) k.box(0.08, 0.9, 0.05, x, 5.5, z + 1.03, toon(C.green3), { cast: false });
     for (let x = -30; x < 33; x += 10) k.box(0.7, 5.4, 1.2, x, 0, z, toon(C.grey2));
     const station = T.board("JR 渋谷駅", C.green1, C.grey6);
-    for (const x of [10, -8.6]) k.panel(sizeOf(station).width / 9, 13 / 9, x, 5.95, z + 1.08, shining(station, 1.1));
+    // one name board, where the signs in front leave all of it in sight
+    k.panel(sizeOf(station).width / 8, 13 / 8, 10, 5.95, z + 1.08, shining(station, 1.1));
     for (let x = -34; x < 35; x += 3.2) k.box(0.05, 2.4, 0.05, x, 6.5, z - 0.9, toon(C.grey1), { cast: false });
     k.box(68, 0.04, 0.04, 0, 8.85, z - 0.9, toon(C.grey1), { cast: false });
   }
@@ -718,6 +727,21 @@ export const buildTokyoStreet: SetBuilder = () => {
   ];
   for (const c of crowd) c.who.root.scale.setScalar(c.size);
   for (const c of [...crowd, ...strollers]) group.add(c.who.root);
+  const standing = held.map((h) => {
+    const u = canopy(h.color);
+    u.mesh.position.set(h.x, 0, h.z);
+    group.add(u.mesh);
+    return { ...h, ...u };
+  });
+
+  /** An umbrella just in front of a spot, seen from the play camera, covers who stands there. */
+  const covers = (x: number, z: number, at: { x: number; z: number }) =>
+    Math.abs(x - at.x) < 1.3 && z - at.z > -0.3 && z - at.z < 2.4;
+  /** The people who stand about to be talked to. */
+  const spoken = ["sato", "koban_officer", "bookseller", "paperseller"].map((n) => k.spots[n]!);
+
+  /** Whether an umbrella over (x, z) is in the way of the detective or of one of them. */
+  const hides = (x: number, z: number) => covers(x, z, rig.target) || spoken.some((s) => covers(x, z, s.pos));
 
   /** Nobody walks through the detective: they step round him. */
   const place = (w: Walker, x: number, z: number, aside: THREE.Vector2, dt: number) => {
@@ -729,6 +753,7 @@ export const buildTokyoStreet: SetBuilder = () => {
     aside.x += (dx * push - aside.x) * k;
     aside.y += (dz * push - aside.y) * k;
     w.root.position.set(x + aside.x, 0, z + aside.y);
+    w.seeThrough(hides(w.root.position.x, w.root.position.z));
   };
 
   const moveCrowd = (t: number, dt: number) => {
@@ -751,9 +776,11 @@ export const buildTokyoStreet: SetBuilder = () => {
       const run = ((s.start + t * Math.abs(s.speed)) % 44) - 22;
       const x = s.speed > 0 ? run : -run;
       s.who.root.position.set(x, 0, s.z);
+      s.who.seeThrough(hides(x, s.z));
       s.who.root.rotation.y = s.speed > 0 ? Math.PI / 2 : -Math.PI / 2;
       s.who.stride(t * Math.abs(s.speed) + i, true);
     });
+    for (const u of standing) u.seeThrough(hides(u.x, u.z));
     const green = at < 11 || (at < 14 && Math.floor(at * 3) % 2 === 0);
     for (const b of greens) b.visible = green;
     for (const b of reds) b.visible = at >= 14;
