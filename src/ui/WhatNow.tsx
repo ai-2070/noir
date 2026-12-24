@@ -65,6 +65,7 @@ function Arrow({ id, at, hidden }: { id: string; at: string; hidden: boolean }) 
 function Answer() {
   const chapter = useGame((s) => s.chapter);
   const set = useGame((s) => s.set);
+  const variant = useGame((s) => s.variant);
   const flags = useGame((s) => s.flags);
   const evidence = useGame((s) => s.evidence);
   const anomalies = useGame((s) => s.anomalies);
@@ -84,7 +85,7 @@ function Answer() {
     return true;
   });
 
-  const { objective, hotspot } = advise(CHAPTERS[chapter], set, { flags, evidence, anomalies, solved, used });
+  const { objective, hotspot } = advise(CHAPTERS[chapter], set, { flags, evidence, anomalies, solved, used }, variant);
   return (
     <>
       <div className="whatnow pixel-frame" role="status">

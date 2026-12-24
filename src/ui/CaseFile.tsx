@@ -44,10 +44,11 @@ export function CasePanel() {
   const chapter = useGame((s) => s.chapter);
   const hidden = useGame((s) => !!(s.puzzle || s.card || s.view || s.journalOpen));
   const set = useGame((s) => s.set);
+  const variant = useGame((s) => s.variant);
   const facts = useFacts();
   if (phase !== "play" || hidden) return null;
   // the same objective "what now?" would name: the first one that can be worked on
-  const goal = advise(CHAPTERS[chapter], set, facts).objective;
+  const goal = advise(CHAPTERS[chapter], set, facts, variant).objective;
   return (
     <div className="hud-card">
       <div className="hud-kicker">{CASE_NO}</div>

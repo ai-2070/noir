@@ -12,6 +12,7 @@ import { T } from "./text";
 function RecapCard() {
   const chapter = useGame((s) => s.chapter);
   const set = useGame((s) => s.set);
+  const variant = useGame((s) => s.variant);
   const flags = useGame((s) => s.flags);
   const evidence = useGame((s) => s.evidence);
   const anomalies = useGame((s) => s.anomalies);
@@ -25,7 +26,7 @@ function RecapCard() {
   }, []);
 
   const ch = CHAPTERS[chapter];
-  const { objective } = advise(ch, set, { flags, evidence, anomalies, solved, used });
+  const { objective } = advise(ch, set, { flags, evidence, anomalies, solved, used }, variant);
   const go = () => {
     // long enough to have been seen: the Enter that chose "continue" is still warm
     if (performance.now() - since.current > 600) useUi.setState({ recap: false });

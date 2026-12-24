@@ -7,6 +7,7 @@
 import { activeHotspots, openObjectives, test, type Facts } from "../core/conditions";
 import { chapterSteps, choiceKey, walkSteps } from "../core/store";
 import type { Chapter, Cond, Hotspot, SetId, Step } from "../core/types";
+import { getSet } from "../sets/registry";
 
 export interface Advice {
   /** The open objective to show, or null when the chapter lists none. */
@@ -18,7 +19,8 @@ export interface Advice {
 interface Reach {
   /** "kind:id" of everything a hotspot could still give. */
   gains: Set<string>;
-  moves: Set<SetId>;
+  /** Places it leads to, as `set/variant`. */
+  moves: Set<string>;
 }
 
 type Sim = { flags: string[]; evidence: string[]; anomalies: string[]; solved: string[]; used: readonly string[] };
@@ -59,7 +61,7 @@ function walk(ch: Chapter, steps: Step[], facts: Sim, seen: Set<string>, out: Re
         if (!test(c.if, facts) || (c.once && facts.used.includes(choiceKey(ch.id, c)))) continue;
         walk(ch, c.steps, copy(facts), new Set(seen), out, budget);
       }
-    } else if ("move" in s) out.moves.add(s.move.set);
+    } else if ("move" in s) out.moves.add(`${s.move.set}/${s.move.variant ?? ""}`);
     else if ("end" in s) out.gains.add("end");
   }
 }
@@ -101,14 +103,21 @@ function canGrant(ch: Chapter) {
   return out;
 }
 
-export function advise(ch: Chapter, set: SetId, facts: Facts): Advice {
+/** A set's variants are different rooms: only what has a spot here can be walked to. */
+const spotExists = (set: SetId, variant: string, spot: string) => spot in getSet(set, variant).spots;
+
+export function advise(ch: Chapter, set: SetId, facts: Facts, variant = "", exists = spotExists): Advice {
   const open = openObjectives(ch, facts);
-  const cache = new Map<SetId, { h: Hotspot; r: Reach }[]>();
-  const room = (id: SetId) => {
-    let list = cache.get(id);
+  const start = `${set}/${variant}`;
+  const cache = new Map<string, { h: Hotspot; r: Reach }[]>();
+  const room = (place: string) => {
+    let list = cache.get(place);
     if (!list) {
-      list = activeHotspots(ch, id, facts).map((h) => ({ h, r: reach(ch, h, facts) }));
-      cache.set(id, list);
+      const [id, v] = place.split("/") as [SetId, string];
+      list = activeHotspots(ch, id, facts)
+        .filter((h) => exists(id, v, h.at))
+        .map((h) => ({ h, r: reach(ch, h, facts) }));
+      cache.set(place, list);
     }
     return list;
   };
@@ -116,11 +125,11 @@ export function advise(ch: Chapter, set: SetId, facts: Facts): Advice {
   /** The first thing here that yields a wanted atom, or else the way to a room that does. */
   const toward = (wanted: (atom: string) => boolean): Hotspot | null => {
     const has = (r: Reach) => [...r.gains].some(wanted);
-    const here = room(set).find((x) => has(x.r));
+    const here = room(start).find((x) => has(x.r));
     if (here) return here.h;
     // breadth-first through the doors, remembering which one was taken first
-    const visited = new Set<SetId>([set]);
-    const todo: { to: SetId; door: Hotspot }[] = room(set).flatMap((x) =>
+    const visited = new Set([start]);
+    const todo: { to: string; door: Hotspot }[] = room(start).flatMap((x) =>
       [...x.r.moves].map((to) => ({ to, door: x.h })),
     );
     for (let i = 0; i < todo.length; i++) {
