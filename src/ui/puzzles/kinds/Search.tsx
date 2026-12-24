@@ -72,6 +72,11 @@ export function Search({ def }: { def: Extract<PuzzleDef, { kind: "search" }> })
     return clamp(((e.clientX - r.left) / r.width) * width, ((e.clientY - r.top) / r.height) * height);
   };
 
+  // a long list scrolls: keep what was just found in view
+  useEffect(() => {
+    if (own.length) document.querySelector(".pz-panel .pz-found li:last-child")?.scrollIntoView({ block: "nearest" });
+  }, [own.length]);
+
   useEffect(() => {
     const ctx = loupe.current?.getContext("2d");
     const picture = view.current?.querySelector("canvas");

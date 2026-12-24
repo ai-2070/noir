@@ -61,6 +61,10 @@ const HELP: Record<PuzzleKind, string> = {
   clock: "Húzza a mutatókat, vagy írja be az időt. ↑ ↓ állít, ← → vált.",
 };
 
+/** The chief is quoted; a line written with its own quotation marks is not quoted twice. */
+const quoted = (line = "") =>
+  line.lastIndexOf("„") === 0 && line.indexOf("”") === line.length - 1 ? line : `„${line}”`;
+
 const isConfirm = (e: KeyboardEvent) => e.key === "Enter" || e.key === " ";
 
 export function PuzzleHost() {
@@ -266,7 +270,7 @@ function Puzzle({ id, def }: { id: string; def: PuzzleDef | undefined }) {
             <>
               <ChiefHead />
               <p data-solution>
-                <b>A megoldás:</b> „{def?.solution}”
+                <b>A megoldás:</b> {quoted(def?.solution)}
               </p>
             </>
           ) : shownHint ? (
@@ -276,7 +280,7 @@ function Puzzle({ id, def }: { id: string; def: PuzzleDef | undefined }) {
                 <b>
                   Az öreg főnök ({page! + 1}/{hints.length}):
                 </b>{" "}
-                „{shownHint}”
+                {quoted(shownHint)}
               </p>
             </>
           ) : (

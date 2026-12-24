@@ -29,11 +29,12 @@ export function Present({ def }: { def: Extract<PuzzleDef, { kind: "present" }> 
   const pool = evidencePool(owned, def.rounds, Object.keys(CHAPTERS[chapter].evidence));
   const shown = preview ?? proof;
 
+  // the answer and the reaction to it must be in view, however long the lists are
   useEffect(() => {
-    if (!given) return;
-    for (const selector of [`[data-proof="${answer}"]`, ".pz-reaction"])
+    if (!broken) return;
+    for (const selector of [`[data-proof="${proof}"]`, ".pz-reaction"])
       document.querySelector(`.pz-panel ${selector}`)?.scrollIntoView({ block: "nearest" });
-  }, [given, answer]);
+  }, [broken, proof]);
 
   const focusLater = (selector: string) =>
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`.pz-panel ${selector}`)?.focus());

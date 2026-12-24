@@ -333,4 +333,3 @@ it exports `canonChanges`.
   His original letter from Márta is the one paper from abroad the court uses.
 - **The judge on the ladder** (ch11) leaves the bench and stands at the ladder's
   foot (flags `ch11_judge_down`, `_up`, `_off`); the engine cannot show a climb.
-

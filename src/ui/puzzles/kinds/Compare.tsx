@@ -12,6 +12,9 @@ export function Compare({ def }: { def: Extract<PuzzleDef, { kind: "compare" }> 
   const [own, setMarked] = useState<string[]>([]);
   const marked = given ? def.wrong : own;
 
+  const lengths = def.docs.map((doc) => doc.lines.reduce((n, l) => n + l.text.length, 0));
+  const shortest = Math.min(...lengths);
+
   const toggle = (line: string) => {
     if (solved || given) return;
     sfx("click");
@@ -22,7 +25,11 @@ export function Compare({ def }: { def: Extract<PuzzleDef, { kind: "compare" }> 
   return (
     <div className={`pz-compare docs-${def.docs.length}`}>
       {def.docs.map((doc, d) => (
-        <div key={doc.title} className="pz-doc pz-scroll">
+        <div
+          key={doc.title}
+          className="pz-doc pz-scroll"
+          style={{ "--long": Math.min(1.7, lengths[d]! / shortest) } as React.CSSProperties}
+        >
           <Paper style={doc.style} title={doc.title}>
             {doc.lines.map((l, i) => (
               <button

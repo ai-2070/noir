@@ -13,7 +13,7 @@
   place-items: center;
   background: rgb(10 8 13 / 0.78);
   font-family: var(--font-body), ui-monospace, monospace;
-  font-size: calc(var(--u) * 8);
+  font-size: calc(var(--u) * 8 * var(--text, 1));
   line-height: 1.04;
   font-variant-ligatures: none;
   color: #ece4d4;
@@ -179,7 +179,7 @@
 .pz-help {
   flex: 1;
   min-width: 0;
-  font-size: calc(var(--u) * 6.5);
+  font-size: calc(var(--u) * 6.5 * var(--text, 1));
   color: #8d827b;
   text-align: center;
 }
@@ -437,7 +437,7 @@
 .pz-file > .pz-paper {
   overflow: auto;
   min-height: 0;
-  font-size: calc(var(--u) * 9);
+  font-size: calc(var(--u) * 9 * var(--text, 1));
 }
 .pz-file-list,
 .pz-proof-list {
@@ -477,7 +477,7 @@
   padding: var(--u) calc(var(--u) * 4);
 }
 .pz-question {
-  font-size: calc(var(--u) * 10);
+  font-size: calc(var(--u) * 10 * var(--text, 1));
   text-align: center;
   text-wrap: balance;
   color: #fff1d6;
@@ -596,7 +596,7 @@
   flex: 0 0 calc(var(--u) * 50);
   padding: calc(var(--u) * 3) calc(var(--u) * 4);
   background: #131019;
-  font-size: calc(var(--u) * 7.5);
+  font-size: calc(var(--u) * 7.5 * var(--text, 1));
   color: #cfc4b6;
 }
 
@@ -779,7 +779,7 @@
 }
 .pz-doc {
   padding: var(--u) calc(var(--u) * 3) calc(var(--u) * 3) var(--u);
-  font-size: calc(var(--u) * 7.5);
+  font-size: calc(var(--u) * 7.5 * var(--text, 1));
 }
 .pz-doc > .pz-paper {
   min-height: 100%;
@@ -821,7 +821,7 @@
   align-items: stretch;
   min-height: 100%;
   padding: calc(var(--u) * 4) calc(var(--u) * 10);
-  font-size: calc(var(--u) * 7.5);
+  font-size: calc(var(--u) * 7.5 * var(--text, 1));
 }
 .pz-cork-art,
 .pz-threads {
@@ -907,7 +907,7 @@
   display: flex;
   flex-direction: column;
   gap: calc(var(--u) * 2);
-  font-size: calc(var(--u) * 7);
+  font-size: calc(var(--u) * 7 * var(--text, 1));
 }
 .pz-found li {
   padding-left: calc(var(--u) * 4);
@@ -932,7 +932,7 @@
   padding-block: calc(var(--u) * 4);
 }
 .pz-code {
-  font-size: calc(var(--u) * 11);
+  font-size: calc(var(--u) * 11 * var(--text, 1));
   letter-spacing: 0.12em;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1015,7 +1015,7 @@
   outline-offset: calc(var(--u) * 3);
 }
 .pz-compass {
-  font-size: calc(var(--u) * 7);
+  font-size: calc(var(--u) * 7 * var(--text, 1));
   line-height: 1.6;
   color: #e6c66a;
 }
@@ -1025,13 +1025,13 @@
 .pz-directions {
   flex: 1;
   padding: 0 calc(var(--u) * 3) calc(var(--u) * 3) 0;
-  font-size: calc(var(--u) * 7.5);
+  font-size: calc(var(--u) * 7.5 * var(--text, 1));
 }
 .pz-legend {
   display: flex;
   flex-wrap: wrap;
   gap: calc(var(--u) * 2) calc(var(--u) * 5);
-  font-size: calc(var(--u) * 7);
+  font-size: calc(var(--u) * 7 * var(--text, 1));
 }
 .pz-legend li {
   display: flex;
@@ -1070,7 +1070,7 @@
 .pz-daypart {
   text-align: center;
   color: #95b3cf;
-  font-size: calc(var(--u) * 7);
+  font-size: calc(var(--u) * 7 * var(--text, 1));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1079,4 +1079,53 @@
   .pz-solved span {
     animation: none;
   }
+}
+
+/*
+ * ---------- larger text ----------
+ * The panel cannot grow (it already fills a laptop screen), so the air round the
+ * cards gives way instead. --tight is 1 at the normal size and 0.5 at 1.25.
+ */
+.pz-scrim {
+  --tight: calc(3 - 2 * var(--text, 1));
+}
+.pz-reorder ol {
+  gap: calc(var(--u) * 2 * var(--tight));
+}
+.pz-face,
+.pz-strips .pz-face {
+  padding-block: calc(var(--u) * 3 * var(--tight));
+}
+.pz-board {
+  grid-template-columns: repeat(2, minmax(0, calc(var(--u) * (50 + 100 * var(--text, 1)))));
+  padding-block: calc(var(--u) * 4 * var(--tight));
+}
+.pz-column {
+  gap: calc(var(--u) * 2 * var(--tight));
+}
+.pz-panel .pz-pinned {
+  padding-block: calc(var(--u) * 1.5 * var(--tight));
+}
+.pz-panel .pz-line {
+  padding-block: calc(var(--u) * var(--tight));
+}
+.pz-route {
+  grid-template-columns: minmax(0, 1fr) calc(var(--u) * (84 + 40 * var(--text, 1)));
+}
+.pz-doc .pz-sheet {
+  padding-block: calc(var(--u) * 6 * var(--tight) * var(--tight));
+}
+.pz-doc .pz-paper h3 {
+  margin-bottom: calc(var(--u) * 4 * var(--tight) * var(--tight));
+}
+.pz-doc {
+  padding-bottom: calc(var(--u) * 3 * var(--tight) * var(--tight));
+}
+/* a long document beside a short one takes the width it needs: --long is set per document */
+.pz-compare.docs-2 {
+  display: flex;
+}
+.pz-compare.docs-2 > .pz-doc {
+  flex: calc(1 + (var(--long, 1) - 1) * (var(--text, 1) - 1) * 4) 1 0;
+  min-width: 0;
 }
