@@ -374,7 +374,7 @@
   padding-bottom: calc(var(--u) * 2);
 }
 
-/* ledger: ruled lines and the red margin */
+/* ledger: the red margin; each entry is ruled off under its own text, so a rule never runs through it */
 .pz-ledger .pz-sheet {
   padding-left: calc(var(--u) * 17);
   background:
@@ -385,7 +385,7 @@
       #bb3f33 calc(var(--u) * 11) calc(var(--u) * 12),
       transparent calc(var(--u) * 12)
     ),
-    repeating-linear-gradient(transparent 0 calc(var(--u) * 9), #95b3cf calc(var(--u) * 9) calc(var(--u) * 10)), #ece4d4;
+    #ece4d4;
 }
 .pz-ledger h3 {
   color: #22304a;
@@ -831,6 +831,10 @@
   width: 100%;
   padding: var(--u) calc(var(--u) * 2);
   border: var(--u) solid transparent;
+}
+/* ahead of hover and marked, which colour the whole box */
+.pz-panel .pz-ledger .pz-line {
+  border-bottom-color: #95b3cf;
 }
 .pz-panel .pz-line:hover {
   border-color: #8d827b;

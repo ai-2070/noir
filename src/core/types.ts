@@ -234,6 +234,8 @@ export type PuzzleDef = PuzzleBase &
         /** Interrogation: catch each lie by picking the statement and the evidence that breaks it. */
         kind: "present";
         speaker: CharacterId;
+        /** Overrides the cast name, for a passer-by. */
+        name?: string;
         rounds: {
           statements: string[];
           /** Index into `statements`. */

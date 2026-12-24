@@ -170,6 +170,7 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
     ])
       at(x, -8.6, () => S.pot(k, seed, 0.95));
     at(-25.2, -7.7, () => B.palmTree(k, 4.4));
+    k.collide(-25.6, -8.7, 1.8, 1.8);
     at(-15.4, -8.0, () => S.pot(k, 12, 1.2));
     // the brass plate on the pillar
     B.board(k, "R. ALDANA", C.ink2, C.brass2, -17.0, 1.75, -6.04);
@@ -266,6 +267,10 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
   // The gran gomero and the café under it
   // ======================================================================
   at(24.4, -7.0, () => B.gomero(k));
+  // a low rail keeps feet off its roots, on the side where the crown would hide them
+  at(20.8, -8.1, () => ironRail(k, -1.5, 1.5, 0.7), Math.PI / 2);
+  at(22.2, -6.6, () => ironRail(k, -1.4, 1.4, 0.7));
+  k.collide(22.2, -8.1, 3.0, 3.2);
   at(21.3, -4.2, () => P.bench(k, 2.5));
   {
     const table = (x: number, z: number, turn: number) => {
@@ -279,17 +284,24 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
     table(19.6, -1.9, -0.4);
     table(24.6, -2.8, 0.1);
     // furled parasols wait for spring
-    for (const x of [17.9, 26.0]) {
+    for (const x of [14.9, 26.0]) {
       k.cyl(0.05, 0.05, 2.9, x, 0, -3.3, toon(C.grey5), 6);
       k.cyl(0.06, 0.28, 1.5, x, 1.55, -3.3, toon(C.green3), 9);
       k.cyl(0.2, 0.24, 0.1, x, 2.05, -3.3, toon(C.grey6), 9);
       k.cyl(0.32, 0.4, 0.14, x, 0, -3.3, toon(C.ink4), 10);
       k.collide(x, -3.3, 0.7, 0.7);
     }
-    // on posts high enough to be read over whoever sits at the tables
-    for (const x of [15.6, 18.0]) k.box(0.08, 2.8, 0.08, x, 0, -5.1, toon(C.ink4));
-    B.board(k, ["CAFÉ", "GOMERO"], C.brass3, C.green1, 16.8, 2.9, -4.95, { scale: 1.5 });
-    k.collide(17.1, -5.1, 3.2, 0.4);
+    // the café's board stands on the paving on its own two legs, by the terrace
+    {
+      const [x, z] = [18.1, -4.5];
+      for (const s of [-1, 1]) {
+        k.box(0.14, 2.0, 0.14, x + s * 1.2, 0, z, toon(C.wood5));
+        k.box(0.3, 0.1, 0.75, x + s * 1.2, 0, z, toon(C.wood3));
+      }
+      k.box(2.4, 0.1, 0.12, x, 0.34, z, toon(C.wood4));
+      B.board(k, ["CAFÉ", "GOMERO"], C.brass3, C.green1, x, 1.45, z + 0.14, { scale: 1.25 });
+      k.collide(x, z, 2.6, 0.5);
+    }
   }
 
   // ======================================================================
@@ -300,6 +312,17 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
   B.board(k, "LIBROS", C.grey6, C.blue1, -7.45, 2.95, -6.3, { scale: 1.5 });
   at(5.6, -6.7, () => B.stall(k, C.red3, 62, "flowers"));
   at(11.7, -6.6, () => B.stall(k, C.green3, 63, "leather"));
+  // behind the awnings are the sellers' crates: nobody else goes there
+  for (const [x, w] of [
+    [-6.9, 3.0],
+    [5.6, 3.0],
+    [11.7, 3.0],
+  ]) {
+    k.collide(x!, -7.9, w!, 1.3);
+    for (let i = 0; i < 3; i++)
+      k.box(0.62, 0.4 + (i % 2) * 0.22, 0.5, x! - 1.05 + i * 0.95, 0, -8.35, toon(i % 2 ? C.wood4 : C.wood5));
+  }
+  k.collide(-15.3, -3.6, 1.7, 1.0);
   // the pole the leather man ties his flag to
   k.cyl(0.05, 0.06, 3.6, 13.4, 0, -6.5, toon(C.grey3), 6);
   k.sphere(0.09, 13.4, 3.65, -6.5, toon(C.brass2));
@@ -336,7 +359,7 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
   // People who are only passing
   // ======================================================================
   // the dog walker and her four
-  extra(k, { who: "liaison", x: 2.7, z: -3.9, yaw: -0.9, pose: "stand", recolor: [], head: -0.2 });
+  extra(k, { who: "townwoman", x: 2.7, z: -3.9, yaw: -0.9, pose: "stand", recolor: [[C.red2, C.blue3]], head: -0.2 });
   for (const [x, z, turn, coat, size] of [
     [1.3, -3.2, Math.PI * 0.9, C.wood5, 1.15],
     [1.8, -2.5, -0.5, C.grey6, 0.85],
@@ -349,14 +372,14 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
   k.collide(1.5, -3.4, 2.4, 1.6);
   k.collide(3.6, -2.9, 0.8, 0.6);
   // the stallholders
-  extra(k, { who: "binder", x: -6.9, z: -7.6, yaw: 0.1, pose: "stand" });
-  extra(k, { who: "pensioner", x: 11.6, z: -7.7, yaw: -0.2, pose: "stand" });
+  extra(k, { who: "oldman", x: -6.9, z: -7.6, yaw: 0.1, pose: "stand" });
+  extra(k, { who: "youth", x: 11.6, z: -7.7, yaw: -0.2, pose: "stand" });
   if (!evening) {
     // somebody over a small coffee, and a couple by the church rail
-    extra(k, { who: "lawyer", x: 15.55, z: -2.4, yaw: Math.PI / 2 - 0.4, pose: "sit" });
+    extra(k, { who: "youth", x: 15.55, z: -2.4, yaw: Math.PI / 2 - 0.4, pose: "sit" });
     for (const [who, x, z, yaw] of [
-      ["coroner", 12.4, -4.2, 2.7],
-      ["prosecutor", 13.3, -4.0, -2.9],
+      ["townwoman", 12.4, -4.2, 2.7],
+      ["cabbie", 13.3, -4.0, -2.9],
     ] as const) {
       extra(k, { who, x, z, yaw, pose: "stand" });
       k.collide(x, z, 0.7, 0.7);
@@ -376,7 +399,7 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
   // Spots and spawns
   // ======================================================================
   k.spot("villa_door", -19, 2.4, -8.7, { reach: 3 });
-  k.spot("phonebox", -15.3, 2.2, -1.9, { reach: 2.6 });
+  k.spot("phonebox", -15.3, 4.7, -1.9, { reach: 2.6 });
   k.spot("kiosk", -10.6, 0, -4.7, { face: 0.35, reach: 3 });
   k.spot("books", -6.9, 1.6, -5.6, { reach: 2.8 });
   k.spot("portico", -2, 3.4, -8.7, { reach: 3.4 });
@@ -386,7 +409,8 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
   k.spot("florist", 7.5, 0, -5.2, { face: -0.3, reach: 3 });
   k.spot("street_clock", 8.8, 3.5, -2.3, { reach: 2.8 });
   k.spot("flag", 12.9, 2.6, -6.1, { reach: 2.8 });
-  k.spot("church", 15.3, 3.0, -8.2, { reach: 3.2 });
+  // (a short reach: from the rail the whole cupola is in the frame)
+  k.spot("church", 15.3, 3.0, -8.2, { reach: 2.4 });
   k.spot("cafe", 17.0, 1.7, -2.9, { reach: 2.8 });
   k.spot("bench", 21.3, 1.4, -3.9, { reach: 2.6 });
   k.spot("gomero", 24.4, 2.6, -5.6, { reach: 2.8 });

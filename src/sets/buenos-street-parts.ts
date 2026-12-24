@@ -359,9 +359,10 @@ export function gomero(k: Kit) {
   }
   k.cyl(0.75, 1.0, 3.2, 0, 0, 0, bark, 10);
   k.collide(0, 0, 3.0, 2.4);
+  // (short on the west side, or it hides the church clock)
   const boughs: [number, number, number][] = [
-    [-5.4, 3.9, -1.2],
-    [-3.6, 5.4, -3.4],
+    [-3.3, 4.1, 0.2],
+    [-1.9, 5.4, -3.6],
     [0.2, 6.4, -4.0],
     [3.6, 5.2, -2.6],
     [4.8, 4.2, 0.2],
@@ -375,7 +376,7 @@ export function gomero(k: Kit) {
   }
   // the crutches under the two longest boughs
   for (const [x, y, z] of [
-    [-3.9, 3.95, -0.85],
+    [-2.4, 3.9, 0.15],
     [3.4, 3.85, 0.15],
   ]) {
     for (const s of [-0.45, 0.45]) limb(k, [x + s, 0, z + 0.5], [x, y - 0.2, z], 0.11, 0.09, prop);
@@ -400,7 +401,7 @@ export function gomero(k: Kit) {
   };
   for (const [x, y, z] of boughs) clump(x, y + 0.4, z, 1.7, 26);
   clump(0, 6.6, -2.4, 2.8, 50);
-  clump(-2.8, 5.8, -2.4, 2.0, 26);
+  clump(-1.2, 5.8, -2.4, 1.8, 26);
   clump(2.6, 6.0, -1.8, 2.0, 26);
 }
 
@@ -575,19 +576,30 @@ export function streetClock(k: Kit, night: boolean) {
 /** The red telephone box. */
 export function phoneBox(k: Kit, night: boolean) {
   const red = toon(C.red3);
-  k.box(1.3, 0.12, 1.1, 0, 0, 0, toon(C.grey2));
-  for (const x of [-0.56, 0.56]) for (const z of [-0.46, 0.46]) k.box(0.14, 2.8, 0.14, x, 0.1, z, red);
-  k.box(1.3, 0.25, 1.1, 0, 2.9, 0, red);
-  k.box(1.0, 0.2, 0.85, 0, 3.15, 0, red);
-  k.box(1.0, 2.7, 0.04, 0, 0.12, -0.46, toon(C.ink4));
-  for (const x of [-0.56, 0.56]) k.box(0.03, 1.9, 0.82, x, 0.8, 0, toon(C.blue2, { transparent: true, opacity: 0.45 }));
-  k.box(0.4, 0.55, 0.14, -0.1, 1.5, -0.36, toon(C.grey4));
-  limb(k, [0.18, 1.9, -0.3], [0.2, 1.45, -0.28], 0.05, 0.05, toon(C.ink2), 5);
-  for (const y of [0.8, 1.5, 2.2]) k.box(1.0, 0.05, 0.05, 0, y, 0.47, red, { cast: false });
-  // the box is only wide enough for the short form at a size that can be read
-  board(k, "TEL", C.light, C.red2, 0, 3.05, 0.66, { scale: 1.4 });
-  if (night) k.box(0.8, 0.05, 0.3, 0, 2.82, 0, glow(C.skin1, 1.6), { cast: false });
-  k.collide(0, 0, 1.3, 1.1);
+  const dark = toon(C.red2);
+  const pane = toon(C.blue4, { emissive: night ? C.brass1 : C.blue0 });
+  k.box(1.7, 0.14, 1.5, 0, 0, 0, toon(C.grey2));
+  // a solid red box on a plinth: the panes are set into it, behind their bars
+  k.box(1.4, 0.34, 1.2, 0, 0.14, 0, dark);
+  k.box(1.34, 2.62, 1.14, 0, 0.48, 0, red);
+  for (const x of [-0.66, 0.66]) for (const z of [-0.56, 0.56]) k.box(0.18, 2.72, 0.18, x, 0.44, z, red);
+  k.box(1.0, 2.1, 0.02, 0, 0.66, 0.58, pane, { cast: false });
+  for (const x of [-0.68, 0.68]) k.box(0.02, 2.1, 0.82, x, 0.66, 0, pane, { cast: false });
+  for (const x of [-0.17, 0.17]) k.box(0.06, 2.1, 0.03, x, 0.66, 0.6, red, { cast: false });
+  for (let y = 0.98; y < 2.7; y += 0.36) {
+    k.box(1.0, 0.06, 0.03, 0, y, 0.6, red, { cast: false });
+    for (const x of [-0.7, 0.7]) k.box(0.03, 0.06, 0.82, x, y, 0, red, { cast: false });
+  }
+  k.box(0.07, 0.3, 0.05, 0.4, 1.5, 0.64, toon(C.brass3), { cast: false });
+  // the domed roof, stepped, which is what names it from above
+  k.box(1.62, 0.2, 1.42, 0, 3.1, 0, red);
+  k.box(1.34, 0.18, 1.14, 0, 3.3, 0, dark);
+  k.sphere(0.7, 0, 3.46, 0, red, { squash: [1, 0.42, 0.86] });
+  k.sphere(0.11, 0, 3.8, 0, toon(C.brass3));
+  // the lit sign under the cornice; only the short form can be read at this width
+  board(k, "TEL", C.ink1, C.light, 0, 2.9, 0.74, { scale: 1, tilt: 0.85 });
+  if (night) k.box(0.9, 0.06, 0.4, 0, 3.06, 0.6, glow(C.skin1, 1.6), { cast: false });
+  k.collide(0, 0, 1.7, 1.5);
 }
 
 export function busStop(k: Kit) {

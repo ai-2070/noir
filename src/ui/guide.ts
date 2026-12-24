@@ -143,11 +143,20 @@ export function advise(ch: Chapter, set: SetId, facts: Facts, variant = "", exis
     return null;
   };
 
-  for (const o of open) {
+  const goals = open.map((o) => {
     // a goal nothing ever ticks off is the way out: the chapter ends instead
     const want = new Set([...missing(o.done, facts, new Set())].map((a) => (canGrant(ch).has(a) ? a : "end")));
-    const hotspot = toward((a) => want.has(a));
-    if (hotspot) return { objective: o.text, hotspot };
+    return { text: o.text, wanted: (a: string) => want.has(a) };
+  });
+  // What can be done where the player stands comes before anything behind a door:
+  // someone who has just driven or walked somewhere is not sent straight back.
+  for (const g of goals) {
+    const here = room(start).find((x) => [...x.r.gains].some(g.wanted));
+    if (here) return { objective: g.text, hotspot: here.h };
+  }
+  for (const g of goals) {
+    const hotspot = toward(g.wanted);
+    if (hotspot) return { objective: g.text, hotspot };
   }
   // the objective hangs on something it does not mention: point at anything still new
   const objective = open[0]?.text ?? null;

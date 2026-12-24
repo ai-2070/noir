@@ -345,7 +345,7 @@ export const ch01: Chapter = {
       at: "coat",
       label: "Weisz kabátja",
       steps: [
-        "Barna ballonkabát a fogason, a vállán még nedves folt. Pénteken járt kint az esőben. Hogy mikor, azt a kabát nem mondja meg.",
+        "Barna ballonkabát a fogason, az egyik vállán még nedves folt. Pénteken járt kint az esőben. Hogy mikor, azt a kabát nem mondja meg.",
         "A technikus a zsebeket már kiforgatta, a leltár a fogasra tűzve: buszbérlet, ceruzacsonk, két mentolcukor.",
         "Kulcs nincs benne. Az utcai ajtó kulcsa a nadrágzsebben volt, a karikán. Udvari kulcs azon sem.",
       ],

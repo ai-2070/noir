@@ -279,27 +279,9 @@ export const buildCairoStreet: SetBuilder = () => {
     S.caneSeat(k, -16.05, -0.6, Math.PI / 2 + 0.3);
     S.caneSeat(k, -13.95, -0.6, -Math.PI / 2 + 0.2);
     S.waterPipe(k, -17.3, -3.0);
-    still("osman", -16.85, -3.9, Math.PI / 2, {
-      pose: "sit",
-      recolor: [
-        [C.grey5, C.blue3],
-        [C.grey4, C.blue2],
-        [C.red2, C.blue1],
-        [C.grey6, C.ink2],
-        [C.green3, C.grey6],
-      ],
-    });
-    still("osman", -14.75, -3.9, -Math.PI / 2, {
-      pose: "sit",
-      recolor: [
-        [C.grey5, C.wood5],
-        [C.grey4, C.wood4],
-        [C.red2, C.wood2],
-        [C.grey6, C.grey3],
-        [C.green3, C.grey5],
-      ],
-    });
-    still("teaboy", -13.6, -5.9, 0.4);
+    still("oldman", -16.85, -3.9, Math.PI / 2, { pose: "sit" });
+    still("cabbie", -14.75, -3.9, -Math.PI / 2, { pose: "sit", recolor: [[C.wood3, C.blue2]] });
+    still("teaboy", -13.6, -5.9, 0.35);
   }
 
   // ======================================================================
@@ -367,13 +349,11 @@ export const buildCairoStreet: SetBuilder = () => {
     k.collide(5.8, FACE + 0.6, 4.8, 0.8);
     k.collide(10.2, FACE + 0.55, 1.0, 0.7);
     k.spot("juice", 5.8, 2.0, FACE + 1.1, { reach: 2.5 });
-    still("cleaner", 7.6, -6.0, Math.PI - 0.3, {
+    still("townwoman", 7.6, -6.0, Math.PI - 0.3, {
       recolor: [
-        [C.blue2, C.ink3],
-        [C.blue1, C.ink2],
-        [C.grey4, C.ink3],
-        [C.red3, C.grey6],
-        [C.red2, C.grey5],
+        [C.red2, C.ink3],
+        [C.red1, C.ink2],
+        [C.grey5, C.ink3],
       ],
     });
   }
@@ -441,8 +421,32 @@ export const buildCairoStreet: SetBuilder = () => {
       }
     k.pop();
     board(T.arabicSign("سجائر", 36, 14, C.grey6, C.blue1, C.grey4, 11), x, 3.98, z - 0.5);
-    k.collide(x, z + 0.2, 3.1, 2.1);
+    // its front leaves room to stand and talk from the pavement side
+    k.collide(x, z + 0.15, 3.1, 2.0);
     for (const s of [-1.82, 1.82]) k.collide(x + s, z + 0.95, 0.66, 0.4);
+    // his stock stacked behind, where a man standing would be lost to view
+    for (const [dx, dz, n] of [
+      [-0.9, -1.35, 3],
+      [0.05, -1.45, 2],
+      [0.95, -1.3, 3],
+      [-0.35, -2.2, 2],
+      [0.7, -2.15, 1],
+    ])
+      for (let i = 0; i < n!; i++) {
+        k.box(0.82, 0.38, 0.7, x + dx!, i * 0.42, z + dz!, toon(i % 2 ? C.red3 : C.blue2), { rot: [0, dz! * 0.1, 0] });
+        for (let b = 0; b < 6; b++)
+          k.cyl(
+            0.07,
+            0.07,
+            0.1,
+            x + dx! - 0.22 + (b % 3) * 0.22,
+            i * 0.42 + 0.36,
+            z + dz! - 0.14 + (b > 2 ? 0.28 : 0),
+            toon(C.green4),
+            6,
+          );
+      }
+    k.collide(x, z - 1.9, 3.2, 2.2);
     k.spot("kiosk", x, 0, z + 0.05, { reach: 3.3 });
   }
 
@@ -527,13 +531,10 @@ export const buildCairoStreet: SetBuilder = () => {
     S.donkeyCart(k, true);
     k.pop();
     k.collide(7.35, 1.15, 5.5, 1.75);
-    still("osman", 4.0, 1.5, 0.6, {
+    still("townman", 4.0, 1.5, 0.6, {
       recolor: [
-        [C.grey5, C.grey4],
-        [C.grey4, C.grey3],
-        [C.red2, C.grey2],
-        [C.grey6, C.grey4],
-        [C.green3, C.grey6],
+        [C.blue1, C.green2],
+        [C.blue0, C.green1],
       ],
     });
     k.spot("cart", 6.9, 1.7, 0.7, { reach: 2.8 });
@@ -579,13 +580,30 @@ export const buildCairoStreet: SetBuilder = () => {
   // ======================================================================
   {
     for (const [x, z, turn] of [
-      [13.0, -2.4, 0.55],
-      [12.7, -8.2, 1.25],
+      [13.2, -2.6, 1.42],
+      [12.8, -8.2, 1.6],
     ]) {
       k.push(x!, 0, z!, turn!);
       S.taxi(k);
       k.pop();
     }
+    // the first driver: his door wide open, he dozes on a stool beside it
+    k.box(0.9, 0.9, 0.1, 11.85, 0.55, -2.9, toon(C.ink4), { rot: [0, 0.35, 0] });
+    k.box(0.8, 0.34, 0.12, 11.85, 1.05, -2.9, toon(C.blue4), { rot: [0, 0.35, 0] });
+    k.box(0.6, 0.62, 0.6, 11.75, 0, -1.75, toon(C.wood3));
+    extra(k, {
+      who: "cabbie",
+      x: 11.75,
+      z: -1.75,
+      yaw: -Math.PI / 2 + 0.5,
+      pose: "sit",
+      y: -0.38,
+      head: 0.3,
+      recolor: [
+        [C.wood3, C.blue2],
+        [C.wood2, C.blue1],
+      ],
+    });
     /** A block of flats seen mostly from above: front, roof, water tanks, dishes. */
     const house = (
       x0: number,
@@ -718,25 +736,16 @@ export const buildCairoStreet: SetBuilder = () => {
   const cart = hung(14.6, 0, -12, (a) => {
     a.push(0, 0, 0, -Math.PI / 2);
     S.donkeyCart(a, false);
-    extra(a, {
-      who: "osman",
-      x: 0.45,
-      z: 0.2,
-      y: 0.02,
-      yaw: Math.PI / 2,
-      pose: "sit",
-      recolor: [
-        [C.grey5, C.grey4],
-        [C.grey4, C.grey3],
-        [C.red2, C.blue1],
-        [C.green3, C.grey6],
-      ],
-    });
-    for (const [x, z] of [
-      [-1.0, -0.3],
-      [-0.6, 0.3],
+    extra(a, { who: "oldman", x: 0.45, z: 0.2, y: 0.02, yaw: Math.PI / 2, pose: "sit" });
+    // a load of clover for the animals, tied down
+    for (const [x, z, y] of [
+      [-1.15, -0.35, 1.06],
+      [-1.1, 0.35, 1.06],
+      [-0.4, -0.05, 1.06],
+      [-0.85, 0, 1.4],
     ])
-      a.sphere(0.34, x!, 1.36, z!, toon(C.grey5), { squash: [1.2, 0.8, 1] });
+      a.sphere(0.45, x!, y! + 0.16, z!, toon(y! > 1.2 ? C.green4 : C.green3), { squash: [1.1, 0.6, 0.9] });
+    a.box(0.06, 0.04, 1.3, -0.85, 1.82, 0, toon(C.brass1));
     a.pop();
   });
   const cab = hung(16.6, 0, -20, (a) => {
@@ -755,17 +764,12 @@ export const buildCairoStreet: SetBuilder = () => {
         [C.red2, C.blue3],
       ],
     }),
-    S.walker("juror", [20.0, -2], [20.0, -16], {
+    S.walker("townman", [20.0, -2], [20.0, -16], {
       speed: 1.1,
       offset: 9,
-      recolor: [
-        [C.green4, C.ink3],
-        [C.green3, C.ink2],
-        [C.wood3, C.ink2],
-        [C.grey4, C.grey6],
-      ],
+      recolor: [[C.blue1, C.grey5]],
     }),
-    S.walker("neighbor", [17.6, -24], [17.6, -6], { speed: 1.3, offset: 17, recolor: [[C.blue3, C.grey6]] }),
+    S.walker("youth", [17.6, -24], [17.6, -6], { speed: 1.3, offset: 17 }),
   ];
   group.add(...movers.map((m) => m.object));
 
@@ -789,7 +793,7 @@ export const buildCairoStreet: SetBuilder = () => {
       default: { x: 8.4, z: -4.2, yaw: -Math.PI / 2 },
       door: { x: -4, z: -5.9, yaw: 0 },
     },
-    cameraBounds: { minX: -4.5, maxX: 5, minZ: -5.6, maxZ: -3.6 },
+    cameraBounds: { minX: -7.5, maxX: 5, minZ: -5.6, maxZ: -3.6 },
     ambience: "cairo_street",
     fill: { sky: "#948cb4", ground: "#80583e", intensity: 2.7 },
     views: {

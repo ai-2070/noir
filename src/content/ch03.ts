@@ -41,13 +41,14 @@ export const ch03: Chapter = {
   player: "detective",
 
   intro: [
+    // before the first line: the recap of a game resumed mid-arrival reads it
+    { flag: "ch03_ashore" },
     { view: "arrival" },
     "2006 májusa.",
     "Isztambul meleg, a levegőben kávé, sült hal és kipufogógáz szaga. A nyomozó inge már a taxiban a hátára tapad.",
     "A sofőr Eminönünél megáll, és a domb felé bök. A bazárig ilyenkor gyalog gyorsabb.",
     "Előtte az Aranyszarv-öböl és a Galata híd, a korlátnál sorban a horgászok. A túlparton kúpos torony áll ki a háztetők közül.",
     { view: null },
-    { flag: "ch03_ashore" },
     "Az utaslisták szerint Márta április 21-én, pénteken repült ide. Azóta senki nem hallott róla.",
     "Az öreg főnök a reptéri buszig kísérte. „Ahová a nő ment, fiam, oda ment a könyv is.”",
     "Weisz noteszében egyetlen isztambuli név áll: Osman. Mellette ennyi: „Kapalı Çarşı, könyvek”.",
@@ -422,9 +423,9 @@ export const ch03: Chapter = {
     { who: "officer", set: "bazaar", at: "officer", pose: "desk" },
     { who: "osman", set: "bazaar", at: "osman", pose: "sit" },
     { who: "binder", set: "bazaar", at: "binder", pose: "lean" },
-    { who: "neighbor", set: "istanbul_street", at: "simit", pose: "stand" },
-    { who: "cleaner", set: "istanbul_street", at: "seed", pose: "stand" },
-    { who: "caretaker", set: "istanbul_street", at: "fisher", pose: "sit" },
+    { who: "youth", set: "istanbul_street", at: "simit", pose: "stand" },
+    { who: "florist", set: "istanbul_street", at: "seed", pose: "stand" },
+    { who: "oldman", set: "istanbul_street", at: "fisher", pose: "sit" },
   ],
 
   scripts: {
@@ -445,7 +446,7 @@ export const ch03: Chapter = {
           {
             label: "Vesz egy szimitet",
             steps: [
-              { say: "Friss! Reggeli, déli, esti, mind friss. Fél líra.", who: "neighbor", name: "A szimitárus" },
+              { say: "Friss! Reggeli, déli, esti, mind friss. Fél líra.", who: "youth", name: "A szimitárus" },
               "Még meleg. A szezámmag fele a nyomozó hajtókáján köt ki, és ott is marad egész délelőtt.",
               { goto: "simit_shop" },
             ],
@@ -456,7 +457,7 @@ export const ch03: Chapter = {
             steps: [
               {
                 say: "Magyar nő? Persze hogy láttam. Szőke volt? Barna? Mondja csak, és én megmondom.",
-                who: "neighbor",
+                who: "youth",
                 name: "A szimitárus",
               },
               "Aki így felel, az bármire emlékszik. Kérdezni akkor érdemes, ha van mire, és tudni kell, hogyan.",
@@ -470,11 +471,11 @@ export const ch03: Chapter = {
 
     witness: [
       "Aki a hídfőtől gyalog megy a bazárba, a piros kocsi előtt megy el. Ha a magas úr erre jött, itt is elment.",
-      { say: "Magas európai? Hétfőn? Bey, hétfőn sok volt.", who: "neighbor", name: "A szimitárus" },
+      { say: "Magas európai? Hétfőn? Bey, hétfőn sok volt.", who: "youth", name: "A szimitárus" },
       "A nyomozó nem ír le senkit. Csak azt kérdezi: ki volt hétfőn az, akire emlékszik?",
       {
         say: "Egy hosszú ember. Télikabátban, ilyen melegben. Vett egy szimitet, és megállt rágyújtani. A gyufája eltört.",
-        who: "neighbor",
+        who: "youth",
         name: "A szimitárus",
       },
       "Idáig magától mondta. Innen a nyomozó kérdez rosszul, készakarva: meg akarja tudni, mennyit ér a többi.",
@@ -491,7 +492,7 @@ export const ch03: Chapter = {
     simit_after: [
       {
         say: "Még valami, bey? Kérdezzen bátran, amit kérdez, arra emlékezni fogok.",
-        who: "neighbor",
+        who: "youth",
         name: "A szimitárus",
       },
       "A nyomozó megköszöni. Pontosan ettől tart.",
@@ -505,7 +506,7 @@ export const ch03: Chapter = {
             label: "Vesz egy tányér magot",
             steps: [
               "A nyomozó szétszórja. A tér egy percre csupa szárny, és az asszony elégedetten bólint.",
-              { say: "Egy tányér a madaraknak, egy jókívánság magának.", who: "cleaner", name: "A galambeledel-árus" },
+              { say: "Egy tányér a madaraknak, egy jókívánság magának.", who: "florist", name: "A galambeledel-árus" },
               { goto: "seed_talk" },
             ],
           },
@@ -519,12 +520,12 @@ export const ch03: Chapter = {
                   "A nyomozó nem ír le senkit. Azt kérdezi: a hétvégén látott-e olyat, aki ült itt, és nem etetett.",
                   {
                     say: "Aki nem etet, az kevés. Vasárnap délután egy asszony ült a lépcsőn. Idegen. Csöndes.",
-                    who: "cleaner",
+                    who: "florist",
                     name: "A galambeledel-árus",
                   },
                   {
                     say: "A táskáját két karral tartotta, mint más a gyereket. Magot nem vett. Nem is kínáltam.",
-                    who: "cleaner",
+                    who: "florist",
                     name: "A galambeledel-árus",
                   },
                   "Osman szerint Márta egyszer sem tette le a táskát. A nyomozó ezt írja fel: lehetett ő.",
@@ -533,7 +534,7 @@ export const ch03: Chapter = {
                 else: [
                   {
                     say: "Arcot nem nézek, bey. Kezet nézek: ad-e pénzt, vagy nem.",
-                    who: "cleaner",
+                    who: "florist",
                     name: "A galambeledel-árus",
                   },
                 ],
@@ -556,7 +557,7 @@ export const ch03: Chapter = {
             steps: [
               {
                 say: "Isztavrit. Kicsi, de sok. Aki itt nagyra vár, éhen marad.",
-                who: "caretaker",
+                who: "oldman",
                 name: "Az öreg horgász",
               },
               { goto: "fisher_talk" },
@@ -568,12 +569,12 @@ export const ch03: Chapter = {
             steps: [
               {
                 say: "A Boszporuszban fönt a Fekete-tenger folyik lefelé, lent a Márvány-tenger megy visszafelé.",
-                who: "caretaker",
+                who: "oldman",
                 name: "Az öreg horgász",
               },
               {
                 say: "Aki csak a tetejét nézi, rosszul mondja meg, merre viszi a víz, ami belekerült.",
-                who: "caretaker",
+                who: "oldman",
                 name: "Az öreg horgász",
               },
               "A nyomozó ezt nem írja fel. Aztán mégis.",
@@ -587,12 +588,12 @@ export const ch03: Chapter = {
             steps: [
               {
                 say: "Én a zsinórt nézem. A szimitárus nézi az embereket. Látni sokat lát, ha hagyják.",
-                who: "caretaker",
+                who: "oldman",
                 name: "Az öreg horgász",
               },
               {
                 say: "Csak ne mondja meg neki, mit látott. Mert megköszöni, és attól fogva látta.",
-                who: "caretaker",
+                who: "oldman",
                 name: "Az öreg horgász",
               },
               { goto: "fisher_talk" },

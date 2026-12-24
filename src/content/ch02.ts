@@ -47,12 +47,13 @@ export const ch02: Chapter = {
   player: "detective",
 
   intro: [
+    // before the first line: the recap of a game resumed mid-arrival reads it
+    { flag: "ch02_square" },
     { view: "arrival" },
     "Pécs, Széchenyi tér. Az éjszakai eső után még sötétek a kövek, fölöttük a dzsámi zöld kupolája.",
     "A Jókai tér innen néhány perc, a Ferencesek utcája felé. Ami pénteken ott történt, annak egy-egy darabját itt is láthatta valaki.",
     "A kapitányságra menet megáll, és leteszi a kocsit a téren. A virágos kint van, a taxisok is.",
     { view: null },
-    { flag: "ch02_square" },
   ],
 
   hotspots: [
@@ -100,7 +101,7 @@ export const ch02: Chapter = {
               if: weather,
               then: [
                 "Leül a pad szélére. A virágos és a taxis két órát mond ugyanarról az egy napról.",
-                "A bolt fogasán pedig hajnalban még nyirkos volt a ballonkabát válla.",
+                "A bolt fogasán pedig hajnalban még nyirkos volt a ballonkabát egyik válla. A másik száraz.",
                 { puzzle: "ch02_coat" },
                 { ev: "ch02_coat" },
                 "Weisz péntek délelőtt kint járt, nyitvatartás alatt. Valakit elkísért, vagy a dolga nem várhatott.",
@@ -414,10 +415,11 @@ export const ch02: Chapter = {
           else: [
             {
               if: arrested,
-              then: ["Még nem mehet. A könyv nincs meg, és a nőről még semmi biztosat nem tud."],
-              else: ["Még nem mehet. Baráth ott ül a kettesben, és még semmit sem magyarázott meg."],
+              then: ["Az ügyet még nem hagyhatja itt: a könyv nincs meg, és a nőről még semmi biztosat nem tud."],
+              else: ["Haza még nem mehet: Baráth ott ül a kettesben, és semmit sem magyarázott meg."],
             },
             {
+              prompt: "A kocsi a kapu előtt áll. Egy kitérő a térre belefér.",
               choice: [
                 { label: "Kocsival a Széchenyi térre", steps: [{ goto: "to_square" }] },
                 { label: "Marad", steps: [] },
@@ -430,8 +432,8 @@ export const ch02: Chapter = {
   ],
 
   actors: [
-    { who: "lawyer", set: "pecs_centre", at: "florist", pose: "stand" },
-    { who: "aldana", set: "pecs_centre", at: "taxi", pose: "stand" },
+    { who: "florist", set: "pecs_centre", at: "florist", pose: "stand" },
+    { who: "cabbie", set: "pecs_centre", at: "taxi", pose: "stand" },
     { who: "barath", set: "station", at: "barath", pose: "desk", when: { not: arrested } },
     { who: "chief", set: "station", at: "chief", pose: "stand" },
     { who: "policeman", set: "station", at: "policeman", pose: "desk" },
@@ -466,28 +468,28 @@ export const ch02: Chapter = {
       },
     ],
     florist_first: [
-      { say: "Tulipán, nárcisz, uram? Szombat délután már olcsóbban adom.", who: "lawyer", name: "A virágárus" },
+      { say: "Tulipán, nárcisz, uram? Szombat délután már olcsóbban adom.", who: "florist", name: "A virágárus" },
       { say: "Rendőrségtől vagyok. Tegnap is itt árult?", who: "detective" },
-      { say: "Reggel héttől. Ha ég, ha esik.", who: "lawyer", name: "A virágárus" },
+      { say: "Reggel héttől. Ha ég, ha esik.", who: "florist", name: "A virágárus" },
       { say: "És esett?", who: "detective" },
       {
         say: "Kilenc után rákezdett, tizenegy előtt elállt. Tudom, mert a vödröket hordtam ki-be. Utána estig egy csepp sem.",
-        who: "lawyer",
+        who: "florist",
         name: "A virágárus",
       },
       { say: "Az antikváriust, Weisz urat látta?", who: "detective" },
       {
         say: "Az eső alatt. Vízért mentem a Jókai térre: a Ferencesek sarkán állt egy asszonnyal. Barna kabátban, ernyővel.",
-        who: "lawyer",
+        who: "florist",
         name: "A virágárus",
       },
       {
         say: "Az ernyőt végig az asszony oldalán tartotta, a saját válla meg ázott.",
-        who: "lawyer",
+        who: "florist",
         name: "A virágárus",
       },
       { say: "Az asszony arcát látta?", who: "detective" },
-      { say: "Az ernyő eltakarta. Nem is néztem, mert jött a vevő.", who: "lawyer", name: "A virágárus" },
+      { say: "Az ernyő eltakarta. Nem is néztem, mert jött a vevő.", who: "florist", name: "A virágárus" },
       { flag: "ch02_rain_am" },
       { goto: "florist_menu" },
     ],
@@ -500,10 +502,10 @@ export const ch02: Chapter = {
             steps: [
               {
                 say: "A társát? Szombatonként vesz egy szál szegfűt. A feleségének viszi, a temetőbe.",
-                who: "lawyer",
+                who: "florist",
                 name: "A virágárus",
               },
-              { say: "Ma nem jött.", who: "lawyer", name: "A virágárus" },
+              { say: "Ma nem jött.", who: "florist", name: "A virágárus" },
               "A nyomozó tudja, miért. Nem mondja meg.",
               { goto: "florist_menu" },
             ],
@@ -513,13 +515,13 @@ export const ch02: Chapter = {
       },
     ],
     taxi_first: [
-      { say: "Hova lesz, főnök?", who: "aldana", name: "A taxis" },
+      { say: "Hova lesz, főnök?", who: "cabbie", name: "A taxis" },
       { say: "Sehova. Az éjszaka is itt állt?", who: "detective" },
-      { say: "Este héttől reggel hatig. Hosszú műszak, rövid utak.", who: "aldana", name: "A taxis" },
+      { say: "Este héttől reggel hatig. Hosszú műszak, rövid utak.", who: "cabbie", name: "A taxis" },
       { say: "Milyen idő volt?", who: "detective" },
       {
         say: "Száraz, egész este. Kettő körül kezdett szitálni. Lehúzott ablaknál bóbiskoltam, arra ébredtem.",
-        who: "aldana",
+        who: "cabbie",
         name: "A taxis",
       },
       { flag: "ch02_rain_night" },
@@ -534,7 +536,7 @@ export const ch02: Chapter = {
             steps: [
               {
                 say: "Uram, én az utast nézem, nem a sarkot. Onnan este nem jött senki taxiért.",
-                who: "aldana",
+                who: "cabbie",
                 name: "A taxis",
               },
               { goto: "taxi_menu" },
@@ -546,12 +548,12 @@ export const ch02: Chapter = {
             steps: [
               {
                 say: "Pénteken este? Két nénit a kórháztól. Középkorú urat egyet sem.",
-                who: "aldana",
+                who: "cabbie",
                 name: "A taxis",
               },
               {
                 say: "Aki oda megy, buszra ül. Annyiért, amennyit én kérek, ott egy estét végig lehet inni.",
-                who: "aldana",
+                who: "cabbie",
                 name: "A taxis",
               },
               { goto: "taxi_menu" },
@@ -1169,7 +1171,7 @@ export const ch02: Chapter = {
     },
     ch02_coat: {
       name: "A nedves kabát",
-      text: "Weisz ballonkabátja péntek délelőtt ázott el, kilenc és tizenegy között. A virágárus egy asszonnyal látta a Ferencesek sarkán.",
+      text: "Weisz kabátjának egy válla ázott el, péntek délelőtt: kilenc és tizenegy közt egy asszony fölé tartotta az ernyőt a Ferencesek sarkán.",
     },
     ch02_ticket: {
       name: "Utazási nyugta",
@@ -1189,13 +1191,14 @@ export const ch02: Chapter = {
     ch02_coat: {
       kind: "compare",
       title: "A nedves kabát",
-      intro: "Hajnalban még nyirkos volt Weisz kabátja. Jelölje meg a három sort, amelyből kiderül, mikor ázott el.",
+      intro:
+        "A fűtetlen boltban egy átázott váll lassan szárad. Jelölje meg azt a három sort, amely megmondja, hogyan és mikor ázott el.",
       docs: [
         {
           title: "A boltban, hajnalban",
           style: "paper",
           lines: [
-            { id: "k_coat", text: "A ballonkabát válla még nyirkos." },
+            { id: "k_coat", text: "A kabát egyik válla nyirkos, a másik száraz." },
             { id: "k_lamp", text: "Az olvasólámpa a földön, kikapcsolva." },
             { id: "k_door", text: "A redőny lent, a zár ép." },
             { id: "k_body", text: "Weisz a létra tövében fekszik." },
@@ -1206,21 +1209,21 @@ export const ch02: Chapter = {
           style: "paper",
           lines: [
             { id: "r_am", text: "Kilenc után esett, tizenegy előtt elállt." },
-            { id: "r_day", text: "Utána estig egy csepp sem esett." },
             { id: "r_night", text: "Hajnali kettő körül szitálni kezdett." },
-            { id: "r_umbrella", text: "Barna kabátban, ernyővel állt a sarkon." },
+            { id: "r_umbrella", text: "Az ernyő az asszonyt óvta, az ő válla ázott." },
+            { id: "r_face", text: "Az asszony arcát az ernyő eltakarta." },
           ],
         },
       ],
-      wrong: ["k_coat", "r_am", "r_day"],
-      fail: "Az éjszakai eső akkor esett, amikor Weisz már nem ment sehová. Mikor volt még kint, és mikor nem eshetett rá?",
+      wrong: ["k_coat", "r_am", "r_umbrella"],
+      fail: "Fiam, csak az egyik válla ázott. A szitálás nem válogat: az mindkettőt egyformán éri. Mi takarta el a másikat?",
       hints: [
-        "Fiam, egy sor a kabátról, kettő az égről. Az egyik eső mellé azt is nézze meg, mikor nem esett.",
-        "Ha délután és este száraz volt, a kabát nem akkor ázott el. Éjjel pedig Weisz már nem járt kint.",
-        "Jelölje meg a nyirkos vállat, a délelőtti esőt, és azt, hogy utána estig nem esett.",
+        "Fiam, előbb a kabátot nézze meg jól: nem az egész ázott el. Aztán keresse, ki takarta a többit.",
+        "Szitálásban mindkét váll nyirkos lesz. Egy váll akkor ázik, ha az ember ernyője más fölött van.",
+        "Jelölje meg a nyirkos vállról szóló sort, az asszony fölé tartott ernyőt és a délelőtti esőt.",
       ],
       solution:
-        "A váll nyirkos, tehát esőben járt. Délelőtt kilenc és tizenegy között esett, utána estig nem, éjjel pedig már nem élt, vagy a boltban volt. Péntek délelőtt ment ki.",
+        "Csak az egyik válla nyirkos: ernyő alatt járt, félig kint. A virágárus látta, hogy az ernyőt az asszony fölé tartja, a délelőtti esőben. A hajnali szitálás mindkét vállát érte volna.",
     },
     ch02_clock: {
       kind: "clock",

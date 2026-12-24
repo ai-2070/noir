@@ -1358,6 +1358,17 @@ kbd {
 
 /* ---------- what now? ---------- */
 
+/* a card steps back while what the player is looking for is underneath it */
+.hud-card,
+.whatnow {
+  transition: opacity 0.15s steps(3);
+}
+
+.hud-card:is(.veil-mark, .veil-arrow),
+.whatnow:is(.veil-mark, .veil-arrow) {
+  opacity: 0.2;
+}
+
 .whatnow {
   position: absolute;
   top: calc(var(--ui) * 5);

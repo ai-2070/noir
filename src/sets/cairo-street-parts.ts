@@ -15,43 +15,48 @@ import { rng } from "../engine/textures";
 const flat = (w: number) => [w, 0, 0] as [number, number, number];
 
 /**
- * A Cairo taxi of 2006, nose toward +x: a boxy black saloon with white panels
- * over the wheels, a chrome roof rack and an orange plate.
+ * A Cairo taxi of 2006, nose toward +x: a boxy black saloon with white wings
+ * over the wheels, sloping windscreen and rear window, and a slim roof rack.
  */
 export function taxi(k: Kit) {
   const black = toon(C.ink2);
   const body = toon(C.ink3);
+  const top = toon(C.ink4);
   const white = toon(C.grey6);
-  const chrome = toon(C.grey4);
-  const glass = toon(C.blue2);
-  k.box(4.2, 0.62, 1.84, 0, 0.45, 0, body);
-  k.box(1.3, 0.12, 1.7, 1.45, 1.07, 0, black);
-  k.box(0.95, 0.14, 1.7, -1.6, 1.07, 0, black);
-  // the cabin: pillars, glass, roof
-  k.box(2.0, 0.6, 1.68, -0.3, 1.07, 0, glass);
-  for (const x of [-1.28, -0.35, 0.68]) k.box(0.12, 0.6, 1.72, x, 1.07, 0, black);
-  k.box(2.05, 0.14, 1.74, -0.3, 1.66, 0, body);
-  // roof rack
-  for (const z of [-0.72, 0.72]) k.box(1.8, 0.06, 0.06, -0.3, 1.96, z, chrome);
-  for (const x of [-1.15, -0.6, -0.05, 0.55]) k.box(0.06, 0.06, 1.5, x, 1.96, 0, chrome);
-  for (const x of [-1.15, 0.55]) for (const z of [-0.72, 0.72]) k.box(0.05, 0.18, 0.05, x, 1.8, z, chrome);
+  const chrome = toon(C.grey5);
+  const glass = toon(C.blue4);
+  const side = toon(C.blue1);
+  k.box(4.3, 0.6, 1.76, 0, 0.45, 0, body);
+  // bonnet and boot, a shade lighter than the flanks so the shape reads from above
+  k.box(1.25, 0.1, 1.5, 1.5, 1.05, 0, top);
+  k.box(0.85, 0.1, 1.5, -1.68, 1.05, 0, top);
+  k.box(1.1, 0.03, 0.07, 1.5, 1.15, 0, chrome);
+  // the glasshouse: side windows, a raked screen and rear window, a short roof
+  k.box(1.5, 0.56, 1.56, -0.35, 1.05, 0, side);
+  for (const x of [-1.05, -0.35, 0.35]) k.box(0.1, 0.56, 1.6, x, 1.05, 0, black);
+  k.box(0.08, 0.76, 1.46, 0.64, 1.0, 0, glass, { rot: [0, 0, 0.68] });
+  k.box(0.08, 0.72, 1.46, -1.31, 1.01, 0, glass, { rot: [0, 0, -0.62] });
+  k.box(1.6, 0.14, 1.62, -0.33, 1.6, 0, top);
+  for (const z of [-0.8, 0.8]) k.box(1.6, 0.04, 0.05, -0.33, 1.7, z, chrome, { cast: false });
+  for (const x of [-0.75, 0.1]) k.box(0.07, 0.07, 1.34, x, 1.76, 0, chrome);
   // white wings over the wheels, wide enough to read from above
-  for (const x of [-1.38, 1.38]) {
+  for (const x of [-1.45, 1.45]) {
     for (const z of [-0.93, 0.93]) {
-      k.box(1.3, 0.5, 0.14, x, 0.66, z, white);
-      k.cyl(0.41, 0.41, 0.26, x, 0.28, z * 0.93, toon(C.ink1), 10, { rot: flat(Math.PI / 2) });
-      k.cyl(0.17, 0.17, 0.3, x, 0.26, z * 0.97, chrome, 8, { rot: flat(Math.PI / 2) });
+      k.box(1.2, 0.46, 0.14, x, 0.68, z, white);
+      k.cyl(0.4, 0.4, 0.26, x, 0.27, z * 0.92, toon(C.ink1), 12, { rot: flat(Math.PI / 2) });
+      k.cyl(0.17, 0.17, 0.3, x, 0.25, z * 0.96, chrome, 8, { rot: flat(Math.PI / 2) });
     }
-    for (const z of [-0.74, 0.74]) k.box(1.3, 0.08, 0.5, x, 1.1, z, white);
+    for (const z of [-0.72, 0.72]) k.box(1.2, 0.08, 0.42, x, 1.08, z, white);
   }
-  k.box(0.16, 0.2, 1.9, 2.14, 0.45, 0, chrome);
-  k.box(0.16, 0.2, 1.9, -2.14, 0.45, 0, chrome);
-  for (const z of [-0.62, 0.62]) {
-    k.box(0.06, 0.2, 0.32, 2.11, 0.76, z, toon(C.light, { emissive: C.brass0 }));
-    k.box(0.06, 0.16, 0.3, -2.11, 0.8, z, toon(C.red4));
+  for (const z of [-0.98, 0.98]) k.box(0.14, 0.14, 0.2, 0.75, 1.2, z, black);
+  k.box(0.18, 0.2, 1.92, 2.19, 0.45, 0, chrome);
+  k.box(0.18, 0.2, 1.92, -2.19, 0.45, 0, chrome);
+  for (const z of [-0.6, 0.6]) {
+    k.box(0.08, 0.22, 0.32, 2.15, 0.78, z, toon(C.light, { emissive: C.brass1 }));
+    k.box(0.08, 0.2, 0.3, -2.15, 0.8, z, toon(C.red4, { emissive: C.red1 }));
   }
-  k.box(0.04, 0.2, 0.55, 2.23, 0.46, 0, toon(C.red5));
-  k.box(0.04, 0.2, 0.55, -2.23, 0.46, 0, toon(C.red5));
+  k.box(0.04, 0.2, 0.5, 2.29, 0.46, 0, toon(C.red5));
+  k.box(0.04, 0.2, 0.5, -2.29, 0.46, 0, toon(C.red5));
 }
 
 /** A donkey between the shafts of a flat cart, heading +x. Origin under the bed. */
@@ -76,30 +81,39 @@ export function donkeyCart(k: Kit, melons: boolean) {
       k.cyl(0.13, 0.13, 0.16, x, 0.47, z, iron, 8, { rot: flat(Math.PI / 2) });
     }
   }
-  for (const z of [-0.45, 0.45]) k.box(1.9, 0.08, 0.08, 1.8, 0.95, z, dark);
-  // the donkey
-  const hide = toon(C.wood4);
-  const belly = toon(C.grey4);
-  k.box(1.25, 0.6, 0.6, 2.25, 0.86, 0, hide);
-  k.box(1.0, 0.08, 0.5, 2.25, 0.84, 0, belly);
-  for (const x of [1.76, 2.74])
-    for (const z of [-0.2, 0.2]) {
-      k.box(0.15, 0.9, 0.15, x, 0, z, hide);
-      k.box(0.17, 0.12, 0.17, x, 0, z, iron);
+  // shafts either side of the beast
+  for (const z of [-0.5, 0.5]) k.box(2.1, 0.08, 0.08, 1.95, 0.98, z, dark);
+  // the donkey: a brown-grey barrel, narrow enough that all four legs show, a
+  // long neck reaching forward to a white-muzzled head, and two tall ears
+  const hide = toon(C.wood5);
+  const shade = toon(C.wood2);
+  const pale = toon(C.grey6);
+  for (const [x, lean] of [
+    [1.78, -0.06],
+    [2.78, 0.1],
+  ] as const)
+    for (const z of [-0.34, 0.34]) {
+      k.box(0.14, 1.02, 0.14, x, 0, z, hide, { rot: [0, 0, lean] });
+      k.box(0.19, 0.14, 0.18, x + lean * 0.5, 0, z, iron);
     }
-  k.box(0.4, 0.8, 0.36, 2.95, 1.22, 0, hide, { rot: [0, 0, -0.6] });
-  k.box(0.12, 0.8, 0.1, 2.83, 1.32, 0, iron, { rot: [0, 0, -0.6] });
-  k.box(0.7, 0.4, 0.4, 3.38, 1.7, 0, hide, { rot: [0, 0, -0.35] });
-  k.box(0.26, 0.3, 0.36, 3.7, 1.57, 0, belly, { rot: [0, 0, -0.35] });
-  for (const z of [-0.17, 0.17]) {
-    k.box(0.11, 0.55, 0.12, 3.12, 2.02, z, hide, { rot: [z * 1.6, 0, 0.3] });
-    k.sphere(0.04, 3.45, 1.98, z, iron);
+  k.sphere(0.4, 2.27, 1.16, 0, hide, { squash: [1.65, 0.9, 0.72] });
+  k.box(1.25, 0.05, 0.1, 2.22, 1.5, 0, shade);
+  k.box(0.14, 0.05, 0.5, 2.62, 1.48, 0, shade);
+  // neck, mane, head
+  k.box(0.3, 1.0, 0.28, 3.12, 1.12, 0, hide, { rot: [0, 0, -0.95] });
+  k.box(0.14, 0.92, 0.1, 3.03, 1.3, 0, iron, { rot: [0, 0, -0.95] });
+  k.box(0.52, 0.34, 0.4, 3.66, 1.6, 0, hide, { rot: [0, 0, -0.25] });
+  k.box(0.44, 0.28, 0.3, 4.08, 1.5, 0, pale, { rot: [0, 0, -0.25] });
+  k.box(0.12, 0.12, 0.28, 4.32, 1.52, 0, iron, { rot: [0, 0, -0.25] });
+  for (const s of [-1, 1]) {
+    k.sphere(0.055, 3.82, 1.92, s * 0.19, iron);
+    k.box(0.15, 0.62, 0.1, 3.4, 1.86, s * 0.23, hide, { rot: [s * 0.5, 0, 0.28] });
+    k.box(0.15, 0.16, 0.11, 3.31, 2.36, s * 0.38, iron, { rot: [s * 0.5, 0, 0.28] });
   }
-  k.box(0.06, 0.5, 0.06, 1.58, 0.82, 0, iron, { rot: [0, 0, -0.3] });
-  // a red cloth and the harness
-  k.box(0.5, 0.06, 0.66, 2.55, 1.46, 0, toon(C.red4));
-  k.box(0.12, 0.64, 0.64, 2.75, 0.86, 0, toon(C.red3));
-  k.box(0.38, 0.06, 0.38, 3.22, 1.93, 0, toon(C.red4));
+  // tail, collar, a tassel on the brow
+  k.box(0.08, 0.66, 0.08, 1.5, 0.68, 0, shade, { rot: [0, 0, -0.45] });
+  k.box(0.09, 0.2, 0.11, 1.36, 0.54, 0, iron);
+  k.box(0.13, 0.46, 0.44, 2.92, 1.02, 0, toon(C.red3), { rot: [0, 0, -0.95] });
   if (melons) {
     const r = rng(71);
     for (let layer = 0; layer < 3; layer++)

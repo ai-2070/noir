@@ -24,6 +24,10 @@ export interface Extra {
   recolor?: [string, string][];
   /** Slight turn of the head. */
   head?: number;
+  /** A child or a smaller adult: scales the whole figure. */
+  scale?: number;
+  /** Joints bent after the pose, for someone busy with their hands. */
+  bend?: Partial<Record<Joint, number>>;
 }
 
 /**
@@ -60,6 +64,8 @@ export function extra(k: Kit, e: Extra) {
     }
   }
   if (e.head) rig.joints.head?.rotation.set(0, e.head, 0);
+  for (const [j, x] of Object.entries(e.bend ?? {})) bend(j as Joint, x);
+  if (e.scale) rig.root.scale.setScalar(e.scale);
   // the rigs' materials are keyed with an explicit side (models.materialFor)
   const rigInk = (c: string) => toon(c, { side: THREE.FrontSide });
   const swaps = new Map<THREE.Material, THREE.Material>((e.recolor ?? []).map(([f, t]) => [rigInk(f), rigInk(t)]));

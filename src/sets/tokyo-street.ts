@@ -158,35 +158,45 @@ function tree(k: Kit, x: number, z: number, seed: number) {
   k.collide(x, z, 1.5, 1.5);
 }
 
-/** The bronze Akita on its granite block, turned to watch the exit. */
+/**
+ * The bronze Akita on its granite block, sitting in profile to the camera:
+ * from above it is the long muzzle, the pointed ears (one of them flopped, as
+ * his was) and the tail curled over the back that say dog.
+ */
 function hachiko(k: Kit) {
   const stone = toon(C.grey3);
-  const bronze = toon(C.wood3, { emissive: C.wood0 });
-  const shine = toon(C.wood5, { emissive: C.wood0 });
+  const bronze = toon(C.green2, { emissive: C.green0 });
+  const shine = toon(C.green4, { emissive: C.green0 });
   k.box(1.9, 0.18, 1.5, 0, 0, 0, toon(C.grey2));
   k.box(1.4, 1.05, 1.05, 0, 0.18, 0, stone);
   k.box(1.55, 0.14, 1.2, 0, 1.23, 0, toon(C.grey4));
   k.panel(0.8, 0.42, 0, 0.78, 0.54, toon(C.brass0));
-  // the dog is what everyone looks for, so he is cast a little larger than life
+  // the dog is what everyone looks for, so he is cast a good deal larger than life
   const y = 1.37;
-  const g = 1.3;
+  const g = 1.5;
   const ball = (r: number, x: number, dy: number, z: number, m: THREE.Material, squash?: [number, number, number]) =>
     k.sphere(r * g, x * g, y + dy * g, z * g, m, { squash });
-  const bar = (w: number, h: number, d: number, x: number, dy: number, z: number, m: THREE.Material) =>
-    k.box(w * g, h * g, d * g, x * g, y + dy * g, z * g, m);
-  // sitting: haunches, the straight chest, both forelegs, a pricked head
-  ball(0.34, -0.14, 0.32, -0.05, bronze, [1.15, 1, 1]);
-  ball(0.3, 0.14, 0.58, 0, bronze, [0.95, 1.35, 0.95]);
-  for (const z of [-0.14, 0.14]) {
-    bar(0.14, 0.62, 0.13, 0.33, 0, z, bronze);
-    bar(0.22, 0.1, 0.15, 0.39, 0, z, shine);
+  const bar = (w: number, h: number, d: number, x: number, dy: number, z: number, m: THREE.Material, turn = 0) =>
+    k.box(w * g, h * g, d * g, x * g, y + dy * g, z * g, m, { rot: [0, 0, turn] });
+  // haunches low behind, the back rising to a deep chest: daylight under the belly
+  ball(0.25, -0.3, 0.24, 0, bronze, [1.2, 1, 1.1]);
+  bar(0.66, 0.26, 0.32, -0.08, 0.36, 0, bronze, 0.72);
+  ball(0.22, 0.14, 0.68, 0, bronze, [1, 1.2, 1]);
+  for (const z of [-0.13, 0.13]) {
+    bar(0.09, 0.6, 0.09, 0.25, 0, z, bronze);
+    bar(0.2, 0.08, 0.11, 0.31, 0, z, shine);
+    bar(0.34, 0.11, 0.11, -0.16, 0, z * 1.9, shine);
   }
-  bar(0.5, 0.16, 0.14, -0.1, 0, 0.27, bronze);
-  ball(0.24, 0.24, 1.08, 0, bronze);
-  bar(0.24, 0.14, 0.18, 0.46, 0.96, 0, shine);
-  bar(0.06, 0.06, 0.1, 0.6, 1.04, 0, toon(C.ink1));
-  for (const z of [-0.14, 0.14]) k.cyl(0.0, 0.08 * g, 0.2 * g, 0.16 * g, y + 1.26 * g, z * g, bronze, 4);
-  k.add(new THREE.TorusGeometry(0.16 * g, 0.06 * g, 5, 10, Math.PI * 1.5), -0.48 * g, y + 0.5 * g, 0, shine);
+  // the neck up, the head level, a long muzzle
+  bar(0.2, 0.34, 0.24, 0.2, 0.76, 0, bronze, -0.35);
+  ball(0.19, 0.3, 1.13, 0, bronze, [1.05, 0.95, 1]);
+  bar(0.3, 0.13, 0.15, 0.52, 1.0, 0, shine);
+  bar(0.07, 0.08, 0.11, 0.69, 1.08, 0, toon(C.ink1));
+  for (const z of [-0.09, 0.09]) ball(0.035, 0.44, 1.19, z * 1.5, toon(C.ink1));
+  k.cyl(0.0, 0.09 * g, 0.3 * g, 0.22 * g, y + 1.24 * g, -0.12 * g, shine, 4);
+  k.cyl(0.02, 0.09 * g, 0.24 * g, 0.2 * g, y + 1.19 * g, 0.19 * g, shine, 4, { rot: [1.1, 0, 0] });
+  // the tail curled tight over the rump
+  k.add(new THREE.TorusGeometry(0.15 * g, 0.065 * g, 5, 12, Math.PI * 1.7), -0.46 * g, y + 0.55 * g, 0, shine);
   k.collide(0, 0, 1.9, 1.5);
 }
 
@@ -358,11 +368,14 @@ export const buildTokyoStreet: SetBuilder = () => {
 
   koban(k, 11.6, 15.6, -1.3, 0.8);
 
-  // the exit sign for the dog's side of the station
-  // low, and clear of the man waiting by the taxis behind it
-  for (const x of [-9.0, -7.7]) k.box(0.1, 1.2, 0.1, x, 0, -0.5, toon(C.grey3));
-  nameboard(k, T.board("ハチ公口", C.grey6, C.green3), -8.35, 1.2, -0.5, 1.3);
-  k.collide(-8.35, -0.5, 1.5, 0.3);
+  // the exit sign for the dog's side of the station, on two stout posts that
+  // show under it, at the head of the guiding strip
+  for (const x of [-9.3, -7.4]) {
+    k.box(0.2, 2.1, 0.2, x, 0, -0.5, toon(C.grey5));
+    k.box(0.36, 0.1, 0.36, x, 0, -0.5, toon(C.grey2));
+    k.collide(x, -0.5, 0.3, 0.3);
+  }
+  nameboard(k, T.board("ハチ公口", C.grey6, C.green3), -8.35, 2.05, -0.5, 1.05);
   vendingMachine(k, -14.6, 1.6, C.red3);
   vendingMachine(k, -13.2, 1.6, C.blue2);
   // the umbrella stand of a shop that has run out of places to put them
@@ -432,7 +445,7 @@ export const buildTokyoStreet: SetBuilder = () => {
 
   // the paper shop
   house(6.5, 11, 4.6, T.paperFront(), C.wood4, 0.45);
-  nameboard(k, T.board("和紙", C.ink1, C.grey6, C.wood2), 9.3, 2.55, ROW + 0.1, 2);
+  nameboard(k, T.board("和紙", C.ink1, C.grey6, C.wood2), 9.5, 2.95, ROW + 0.1, 2);
   for (let i = 0; i < 2; i++)
     k.box(0.52, 0.66, 0.05, 9.65 + i * 0.56, 1.7, ROW + 0.22, toon(C.grey6, { emissive: C.grey1 }), { cast: false });
   // a paper lantern, the shop's own wares
@@ -572,7 +585,7 @@ export const buildTokyoStreet: SetBuilder = () => {
 
   // ------------------------------------------------------------------- spots
   k.spot("crossing", 0, 0.3, -6.4, { reach: 3 });
-  k.spot("hachiko", -4.5, 2.0, 0.4, { reach: 2.8 });
+  k.spot("hachiko", -4.5, 3.9, 0.4, { reach: 2.8 });
   k.spot("umbrellas", -10.8, 1.2, 2.1, { reach: 2.4 });
   k.spot("booth", 8.6, 2.0, -0.6, { reach: 2.6 });
   k.spot("koban_officer", 10.8, 0, 1.6, { face: -0.55, reach: 2.8 });
@@ -716,14 +729,14 @@ export const buildTokyoStreet: SetBuilder = () => {
     route,
     delay: r() * 2.6,
     speed: 1.7 + r() * 0.8,
-    aside: new THREE.Vector2(),
+    aside: 0,
     size: 0.92 + r() * 0.1,
   }));
   // and a few who only pass along the far pavement
   const strollers = [
-    { who: walker(LOOKS[8]!), z: -12.1, speed: 1.5, start: 0 },
-    { who: walker(LOOKS[11]!), z: -11.7, speed: -1.3, start: 14 },
-    { who: walker(LOOKS[0]!), z: -12.4, speed: 1.2, start: 27 },
+    { who: walker(LOOKS[8]!), z: -11.6, speed: 1.5, start: 0 },
+    { who: walker(LOOKS[11]!), z: -11.35, speed: -1.3, start: 14 },
+    { who: walker(LOOKS[0]!), z: -11.7, speed: 1.2, start: 27 },
   ];
   for (const c of crowd) c.who.root.scale.setScalar(c.size);
   for (const c of [...crowd, ...strollers]) group.add(c.who.root);
@@ -736,24 +749,27 @@ export const buildTokyoStreet: SetBuilder = () => {
 
   /** An umbrella just in front of a spot, seen from the play camera, covers who stands there. */
   const covers = (x: number, z: number, at: { x: number; z: number }) =>
-    Math.abs(x - at.x) < 1.3 && z - at.z > -0.3 && z - at.z < 2.4;
+    Math.abs(x - at.x) < 1.6 && z - at.z > -0.6 && z - at.z < 3.3;
   /** The people who stand about to be talked to. */
   const spoken = ["sato", "koban_officer", "bookseller", "paperseller"].map((n) => k.spots[n]!);
 
   /** Whether an umbrella over (x, z) is in the way of the detective or of one of them. */
   const hides = (x: number, z: number) => covers(x, z, rig.target) || spoken.some((s) => covers(x, z, s.pos));
 
-  /** Nobody walks through the detective: they step round him. */
-  const place = (w: Walker, x: number, z: number, aside: THREE.Vector2, dt: number) => {
+  /**
+   * Nobody walks through the detective, or stands between him and the camera:
+   * they step aside, giving him a long berth on the near side.
+   */
+  const place = (w: Walker, x: number, z: number, aside: number, dt: number) => {
     const dx = x - rig.target.x;
     const dz = z - rig.target.z;
-    const d = Math.hypot(dx, dz);
-    const push = d < 1.5 && d > 0.01 ? (1.5 - d) / d : 0;
-    const k = 1 - Math.exp(-8 * dt);
-    aside.x += (dx * push - aside.x) * k;
-    aside.y += (dz * push - aside.y) * k;
-    w.root.position.set(x + aside.x, 0, z + aside.y);
-    w.seeThrough(hides(w.root.position.x, w.root.position.z));
+    const near = dz > 0 ? dz / 2.7 : dz / 1.3;
+    const room = Math.abs(near) < 1 ? 1.45 * Math.sqrt(1 - near * near) : 0;
+    const push = Math.abs(dx) < room ? (dx < 0 ? -1 : 1) * (room - Math.abs(dx)) : 0;
+    const next = aside + (push - aside) * (1 - Math.exp(-8 * dt));
+    w.root.position.set(x + next, 0, z);
+    w.seeThrough(hides(w.root.position.x, z));
+    return next;
   };
 
   const moveCrowd = (t: number, dt: number) => {
@@ -766,7 +782,7 @@ export const buildTokyoStreet: SetBuilder = () => {
       const len = Math.hypot(tx - fx, tz - fz);
       const gone = Math.min(len, Math.max(0, (at - c.delay) * c.speed));
       const u = gone / len;
-      place(c.who, fx + (tx - fx) * u, fz + (tz - fz) * u, c.aside, dt);
+      c.aside = place(c.who, fx + (tx - fx) * u, fz + (tz - fz) * u, c.aside, dt);
       const moving = gone > 0 && u < 1;
       // standing, they face the way they will go next
       c.who.root.rotation.y = u < 1 ? Math.atan2(tx - fx, tz - fz) : Math.atan2(fx - tx, fz - tz);

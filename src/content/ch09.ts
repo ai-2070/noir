@@ -464,7 +464,7 @@ export const ch09: Chapter = {
         {
           if: flag("ch09_sieved"),
           then: [
-            { say: "Nem kellek a bíróságra? Na, még jó. Úgyis fáj a derekam.", who: "binder", name: "A bácsi a padon" },
+            { say: "Nem kellek a bíróságra? Na, még jó. Úgyis fáj a derekam.", who: "oldman", name: "A bácsi a padon" },
           ],
           else: [{ goto: "ura_witness" }],
         },
@@ -475,9 +475,9 @@ export const ch09: Chapter = {
   actors: [
     { who: "caretaker", set: "square", at: "caretaker", pose: "stand" },
     { who: "pensioner", set: "square", at: "pensioner", pose: "sit" },
-    { who: "bartender", set: "square", at: "barista", pose: "stand" },
+    { who: "youth", set: "square", at: "barista", pose: "stand" },
     { who: "barkeep", set: "beerhall", at: "barkeep", pose: "stand" },
-    { who: "neighbor", set: "beerhall", at: "regular", pose: "sit" },
+    { who: "cabbie", set: "beerhall", at: "regular", pose: "sit" },
   ],
 
   scripts: {
@@ -491,7 +491,7 @@ export const ch09: Chapter = {
     ],
 
     ura_woman: [
-      { say: "Buszt vár? Akkor várhat, most ment el.", who: "juror", name: "Asszony a megállóban" },
+      { say: "Buszt vár? Akkor várhat, most ment el.", who: "townwoman", name: "Asszony a megállóban" },
       {
         choice: [
           {
@@ -500,12 +500,12 @@ export const ch09: Chapter = {
             steps: [
               {
                 say: "Negyven éve itt lakom. A menetrendből is láttam már vagy százfélét.",
-                who: "juror",
+                who: "townwoman",
                 name: "Asszony a megállóban",
               },
               {
                 say: "A régieket ki tenné el? Ráragasztják az újat, a többi szemét.",
-                who: "juror",
+                who: "townwoman",
                 name: "Asszony a megállóban",
               },
               { goto: "ura_woman" },
@@ -515,10 +515,10 @@ export const ch09: Chapter = {
             label: "Ismerte Baráth urat?",
             once: true,
             steps: [
-              { say: "A tizenkettőből? Látásból. Mindig köszönt.", who: "juror", name: "Asszony a megállóban" },
+              { say: "A tizenkettőből? Látásból. Mindig köszönt.", who: "townwoman", name: "Asszony a megállóban" },
               {
                 say: "Aztán benne volt az újságban, és a lépcsőházban mind azt mondták, sose köszönt. Én is mondtam.",
-                who: "juror",
+                who: "townwoman",
                 name: "Asszony a megállóban",
               },
               "Amit az emberek a letartóztatás után emlékeznek, az már az újságból is van.",
@@ -532,15 +532,15 @@ export const ch09: Chapter = {
 
     ura_witness: [
       "Kötött mellény, fehér bajusz, szemüveg. A pad a lépcsőházzal szemben áll, és láthatóan az övé.",
-      { say: "Maga az ügyvéd, aki a Tibiért jár? Hallom a boltban.", who: "binder", name: "A bácsi a padon" },
+      { say: "Maga az ügyvéd, aki a Tibiért jár? Hallom a boltban.", who: "oldman", name: "A bácsi a padon" },
       {
         say: "Írjon föl tanúnak. Én mindent tudok arról az estéről. Szegény ember, segíteni kell rajta.",
-        who: "binder",
+        who: "oldman",
         name: "A bácsi a padon",
       },
       "A védő leül mellé. A segíteni akaró tanútól jobban fél, mint a hallgatagtól.",
       { puzzle: "ch09_witness" },
-      { say: "Jó, jó. Lehet, hogy összekevertem egy-két estét. Nyolc év.", who: "binder", name: "A bácsi a padon" },
+      { say: "Jó, jó. Lehet, hogy összekevertem egy-két estét. Nyolc év.", who: "oldman", name: "A bácsi a padon" },
       "Nem írja föl tanúnak. Aki jót akar mondani, és rosszul mondja, azt az ügyész a saját tanújává teszi.",
       { ev: "ch09_sieved" },
       { flag: "ch09_sieved" },
@@ -1011,18 +1011,19 @@ export const ch09: Chapter = {
       kind: "present",
       title: "A jóakaró tanú",
       intro: "Segíteni akar. Körönként egy mondata nem igaz: jelölje meg, és mutassa fel, ami megdönti.",
-      speaker: "binder",
+      speaker: "oldman",
+      name: "A bácsi a padon",
       rounds: [
         {
           statements: [
             "A Tibit látásból ismerem vagy húsz éve.",
-            "Azon a pénteken nyolckor már itthon volt, hallottam a rádióját.",
+            "Azon a pénteken nyolctól egész este itthon volt, hallottam a rádióját.",
             "Özvegyember, egyedül élt a negyediken.",
           ],
           lie: 1,
-          evidence: ["neighbor"],
-          broken: "„A postás látta a belvárosban? Kilenc után? Hát akkor valaki más rádiója szólt.”",
-          fail: "„Ebben mi kivetnivaló van? Ezt az egész lépcsőház tudja.”",
+          evidence: ["neighbor", "barath_lie", "ch08_barath", "receipt"],
+          broken: "„Nem volt itthon? Hát akkor valaki más rádiója szólt. Vékonyak itt a falak.”",
+          fail: "„Ezt az egész lépcsőház tudja.” Ide olyan kell, ami a Tibit aznap este máshol mutatja.",
         },
         {
           statements: [
@@ -1031,9 +1032,9 @@ export const ch09: Chapter = {
             "Éjfél körül fizetett, a blokkját is láttam.",
           ],
           lie: 2,
-          evidence: ["ch07_slip"],
-          broken: "„Kilenc óra harmincnyolc? Akkor azt nem láttam. Csak gondoltam, hogy sokáig ült.”",
-          fail: "„Ezt ne vitassa, ezt mindenki tudja errefelé.”",
+          evidence: ["ch07_slip", "receipt"],
+          broken: "„Még tíz előtt fizetett? Akkor azt nem láttam. Csak gondoltam, hogy sokáig ült.”",
+          fail: "„Ezt mindenki tudja errefelé.” Az óra ellen olyan papír kell, amelyen rajta van, mikor fizetett.",
         },
         {
           statements: [
@@ -1042,18 +1043,18 @@ export const ch09: Chapter = {
             "A fia néha meglátogatta vasárnap.",
           ],
           lie: 1,
-          evidence: ["ch02_bank"],
-          broken: "„Kezesség? Négymillió? Nohát. Akkor nem taxizott. Akkor gyalog járt, mint én.”",
-          fail: "„Uram, én láttam, amit láttam. Vagy legalább hallottam.”",
+          evidence: ["ch02_bank", "ch08_barath", "receipt"],
+          broken: "„Nohát. Akkor nem taxizott. Akkor úgy járt, mint én: busszal meg gyalog.”",
+          fail: "„Én láttam, amit láttam.” Olyat mutasson, ami a pénzéről szól, vagy arról, hogyan ment haza.",
         },
       ],
       hints: [
         "Fiam, a jó szándék nem bizonyíték. Azt a mondatot keresse, amelyikre már van papírja vagy tanúja.",
         "Az estét a postás mondja meg. A fizetés óráját a blokk. A pénzt a banki levél.",
-        "„Nyolckor itthon volt”: a postás. „Éjfélkor fizetett”: a sörözői blokk. „Taxival járt”: a banki felszólítás.",
+        "„Egész este itthon volt”: a postás. „Éjfélkor fizetett”: a sörözői blokk. „Taxival járt”: a banki felszólítás.",
       ],
       solution:
-        "Nyolckor nem lehetett otthon: kilenc után a belvárosban látták. Fizetni 21:38-kor fizetett, nem éjfélkor. Taxira pedig annak, akit a bank négymillióért szorongat, aligha futotta.",
+        "Nem ült egész este otthon: kilenc után a belvárosban látták. Fizetni 21:38-kor fizetett, nem éjfélkor. Taxira pedig annak, akit a bank négymillióért szorongat, aligha futotta.",
     },
 
     ch09_keys: {
@@ -1275,10 +1276,10 @@ export const ch09: Chapter = {
     { text: "A kávézóban ül a postás, aki a bolttal szemben lakik.", done: { ev: "ch09_quiet" } },
     {
       text: "Menjen ki kocsival Uránvárosba, a sörözőbe.",
-      when: not(flag("ch09_beer")),
-      done: { ev: "receipt" },
+      when: { all: [no("ch09_ura"), no("ch09_beer")] },
+      done: flag("ch09_ura"),
     },
-    { text: "Menjen be a sörözőbe.", when: { all: [flag("ch09_ura"), no("ch09_beer")] }, done: flag("ch09_beer") },
+    { text: "Uránváros: menjen be a sörözőbe.", when: flag("ch09_ura"), done: flag("ch09_beer") },
     { text: "Kérdezze meg a csapost, mit jegyzett fel.", when: flag("ch09_beer"), done: { ev: "receipt" } },
     { text: "Induljon el a sörözőből: járja be az utat a kapuig.", when: { ev: "receipt" }, done: solvedRoute },
     {

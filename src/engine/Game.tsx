@@ -18,10 +18,16 @@ import { rig } from "./rig";
 import { World } from "./World";
 
 const FX_KEYS: Record<string, keyof Fx> = { Digit1: "pixel", Digit2: "outline", Digit3: "palette", Digit4: "dither" };
+/** A number key this soon after something that takes numbers has closed was still meant for it. */
+const FX_SETTLE_MS = 1500;
 
 /** Movement, examine and view toggles. Dialogue, choices and puzzles listen for themselves. */
 function useKeyboard() {
   useEffect(() => {
+    let closedAt = -Infinity;
+    const stop = useGame.subscribe((s, prev) => {
+      if ((prev.choice && !s.choice) || (prev.puzzle && !s.puzzle)) closedAt = performance.now();
+    });
     const down = (e: KeyboardEvent) => {
       unlockAudio();
       held.add(e.code);
@@ -32,7 +38,8 @@ function useKeyboard() {
       // Number keys pick dialogue answers and type lock codes: a press meant for those, or a
       // moment early for them, must not change the picture. The help card tries them out.
       if (FX_KEYS[e.code]) {
-        if (useUi.getState().help || (g.phase === "play" && !isBusy(g))) g.toggleFx(FX_KEYS[e.code]);
+        const free = g.phase === "play" && !isBusy(g) && performance.now() - closedAt > FX_SETTLE_MS;
+        if (useUi.getState().help || free) g.toggleFx(FX_KEYS[e.code]);
         return;
       }
       if (e.code === "BracketLeft") return g.nudgeScale(-1);
@@ -52,6 +59,7 @@ function useKeyboard() {
     window.addEventListener("blur", blur);
     window.addEventListener("pointerdown", unlockAudio);
     return () => {
+      stop();
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);

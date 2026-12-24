@@ -5,6 +5,7 @@
  */
 import * as THREE from "three";
 import { C } from "../engine/palette";
+import { drawPixelText } from "../engine/pixelFont";
 import { cached, line, makeCanvas, pick, rect, rng, speckle, toTexture } from "../engine/textures";
 import { drawSignText, signTextWidth } from "./signs";
 
@@ -276,17 +277,24 @@ const plain = (text: string) => [...text].map((c) => c.normalize("NFD")[0]).join
 
 /** The ferry company's board: columns of times nobody can read from here. */
 export function timetableTexture() {
-  return paint("timetable", 36, 26, false, (ctx) => {
+  return paint("timetable", 40, 30, false, (ctx) => {
     const r = rng(5);
-    rect(ctx, 0, 0, 36, 26, C.blue0);
-    rect(ctx, 1, 1, 34, 24, C.grey6);
-    rect(ctx, 1, 1, 34, 5, C.blue1);
-    for (let x = 3; x < 32; x += 3) rect(ctx, x, 3, 2, 1, C.grey6);
-    for (let col = 0; col < 3; col++) {
-      const x = 3 + col * 11;
-      rect(ctx, x, 8, 9, 1, C.red3);
-      for (let y = 11; y < 23; y += 2)
-        for (let i = 0; i < 4; i++) rect(ctx, x + i * 2 + (i > 1 ? 1 : 0), y, 1, 1, r() < 0.85 ? C.ink3 : C.grey3);
+    // a blue enamel board of sailings: header, a ferry, two columns of times
+    rect(ctx, 0, 0, 40, 30, C.grey5);
+    rect(ctx, 1, 1, 38, 28, C.blue1);
+    rect(ctx, 1, 1, 38, 8, C.red3);
+    drawPixelText(ctx, "VAPUR", 12, 2, C.grey6);
+    rect(ctx, 3, 5, 7, 2, C.grey6);
+    rect(ctx, 5, 3, 3, 2, C.grey6);
+    rect(ctx, 6, 2, 1, 1, C.brass3);
+    for (let col = 0; col < 2; col++) {
+      const x = 3 + col * 19;
+      rect(ctx, x, 11, 15, 2, C.brass3);
+      for (let y = 15; y < 28; y += 3) {
+        rect(ctx, x, y, 3, 1, C.grey6);
+        rect(ctx, x + 4, y, 3, 1, C.grey6);
+        rect(ctx, x + 10, y, 2 + Math.floor(r() * 4), 1, C.blue5);
+      }
     }
   });
 }
@@ -349,25 +357,6 @@ function suleymaniye(ctx: Ctx, cx: number, foot: number, c: string, lit: string)
   minaret(ctx, cx + 25, foot - 6, 58, 3, c);
 }
 
-/** Genoa's round tower with its two galleries and pointed cap. */
-function galataTower(ctx: Ctx, cx: number, foot: number) {
-  rect(ctx, cx - 8, foot - 46, 17, 46, C.grey3);
-  rect(ctx, cx - 8, foot - 46, 4, 46, C.grey4);
-  rect(ctx, cx + 5, foot - 46, 4, 46, C.grey2);
-  for (let y = foot - 40; y < foot - 4; y += 9) for (const dx of [-4, 1, 5]) rect(ctx, cx + dx, y, 1, 3, C.grey1);
-  rect(ctx, cx - 10, foot - 48, 21, 3, C.grey4);
-  rect(ctx, cx - 9, foot - 57, 19, 9, C.grey3);
-  for (let dx = -7; dx <= 7; dx += 3) rect(ctx, cx + dx, foot - 55, 2, 5, C.blue0);
-  rect(ctx, cx - 11, foot - 59, 23, 2, C.grey4);
-  rect(ctx, cx - 7, foot - 64, 15, 5, C.grey3);
-  for (let y = 0; y < 22; y++) {
-    const half = Math.ceil((y * 9) / 22);
-    rect(ctx, cx - half, foot - 86 + y, half * 2 + 1, 1, C.blue1);
-    rect(ctx, cx - half, foot - 86 + y, Math.ceil(half / 2), 1, C.blue2);
-  }
-  rect(ctx, cx, foot - 92, 1, 6, C.brass2);
-}
-
 /** Old stacked houses climbing a slope between `top(x)` and `foot`. */
 function town(ctx: Ctx, x0: number, x1: number, foot: number, top: (t: number) => number, seed: number) {
   const r = rng(seed);
@@ -424,27 +413,7 @@ export function skylineTexture() {
       const y = 158 + Math.round(Math.sin(x * 0.021) * 4 + Math.sin(x * 0.057) * 2);
       rect(ctx, x, y, 1, H - y, C.blue3);
     }
-    // left: the old city's third hill, with the great mosque on its crown
-    const hill = (x: number) => Math.round(158 + ((x - 298) / 120) ** 2 * 10);
-    for (let x = 0; x < 430; x++) rect(ctx, x, Math.min(187, hill(x)), 1, H - Math.min(187, hill(x)), C.blue1);
-    town(ctx, 0, 420, 186, (t) => hill(t * 420) + 3, 11);
-    suleymaniye(ctx, 298, 162, C.blue1, C.blue4);
-    // right: Beyoğlu stacked up round the tower
-    for (let x = 430; x < W; x++) {
-      const t = (x - 430) / (W - 430);
-      const y = Math.round(174 - Math.sin(Math.min(1, t * 1.5) * 1.9) * 34);
-      rect(ctx, x, y, 1, H - y, C.green2);
-    }
-    galataTower(ctx, 542, 158);
-    town(ctx, 432, W, 188, (t) => 172 - Math.sin(Math.min(1, t * 1.6) * 1.9) * 30, 23);
-    // judas trees in bloom on the slopes, as they are in May
-    for (let i = 0; i < 90; i++) {
-      const x = 430 + Math.floor(r() * 300);
-      const y = 168 + Math.floor(r() * 18);
-      rect(ctx, x, y, 2, 2, r() < 0.5 ? C.dusk1 : C.green3);
-    }
-    // the far quay and the strait
-    rect(ctx, 0, 186, W, 3, C.grey3);
+    // the strait between the two shores, seen between the headlands
     rect(ctx, 0, 189, W, H - 189, C.blue2);
     for (let i = 0; i < 260; i++)
       rect(
@@ -455,6 +424,27 @@ export function skylineTexture() {
         1,
         pick(r, [C.blue3, C.blue1, C.blue4]),
       );
+    // left: our own side of the Golden Horn, climbing from the quay to the third
+    // hill and Süleymaniye. No water lies between: it is the same shore.
+    const hill = (x: number) => Math.round(158 + ((x - 298) / 120) ** 2 * 10);
+    const shore = (x: number) => (x < 350 ? H : Math.round(H - ((x - 350) / 46) * (H - 187)));
+    for (let x = 0; x < 396; x++) rect(ctx, x, Math.min(187, hill(x)), 1, shore(x) - Math.min(187, hill(x)), C.blue1);
+    town(ctx, 0, 372, H, (t) => hill(t * 372) + 3, 11);
+    suleymaniye(ctx, 298, 162, C.blue1, C.blue4);
+    // right: Beyoğlu across the water, stacked up the hill (the tower is built in the set)
+    for (let x = 430; x < W; x++) {
+      const t = (x - 430) / (W - 430);
+      const y = Math.round(184 - Math.sin(Math.min(1, t * 2.2) * 1.55) * 44);
+      rect(ctx, x, y, 1, H - y, C.green2);
+    }
+    town(ctx, 432, W, 188, (t) => 182 - Math.sin(Math.min(1, t * 2.2) * 1.55) * 40, 23);
+    // judas trees in bloom on the slopes, as they are in May
+    for (let i = 0; i < 90; i++) {
+      const x = 440 + Math.floor(r() * 300);
+      const y = 168 + Math.floor(r() * 18);
+      rect(ctx, x, y, 2, 2, r() < 0.5 ? C.dusk1 : C.green3);
+    }
+    rect(ctx, 430, 186, W - 430, 3, C.grey3);
     // small craft out on the water
     for (const [x, y] of [
       [330, 192],

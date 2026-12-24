@@ -11,6 +11,7 @@ import { useSettings } from "./settings";
 import { useUi } from "./state";
 import { T } from "./text";
 import { advanceThrough } from "./transition";
+import { around, veil, type Box } from "./veil";
 import { askWhatNow } from "./WhatNow";
 
 /** How far away a hotspot starts to glint. */
@@ -51,6 +52,7 @@ export function Hotspots() {
     const tick = () => {
       const snap = snapper();
       const near = list.find((h) => h.id === nearby);
+      const marks: Box[] = [];
       for (const h of list) {
         const el = dom.current.get(h.id);
         if (!el) continue;
@@ -62,11 +64,18 @@ export function Hotspots() {
         if (!show) continue;
         el.style.transform = `translate(${snap(p.x)}px, ${snap(p.y)}px)`;
         el.style.opacity = prompt || marked || d < GLINT * 0.6 ? "1" : "0.55";
+        marks.push(around(p.x, p.y));
+        const inner = prompt ? el.firstElementChild : null;
+        if (inner) marks.push(inner.getBoundingClientRect());
       }
+      veil("mark", marks);
       raf = requestAnimationFrame(tick);
     };
     tick();
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      veil("mark", []);
+    };
   });
 
   // an exit that leaves at once still gets its fade

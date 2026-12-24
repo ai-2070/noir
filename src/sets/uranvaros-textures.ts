@@ -224,3 +224,53 @@ export function skyTexture() {
     8,
   );
 }
+
+/*
+ * The ground here is kept apart from the square's: warm and light where one
+ * walks, dark where one does not, so a man in a grey coat is seen on it.
+ */
+function speckle(ctx: Ctx, W: number, H: number, seed: number, n: number, inks: string[]) {
+  const r = rng(seed);
+  for (let i = 0; i < n; i++)
+    rect(
+      ctx,
+      Math.floor(r() * W),
+      Math.floor(r() * H),
+      1 + Math.floor(r() * 2),
+      1,
+      inks[Math.floor(r() * inks.length)]!,
+    );
+}
+
+/** Pavement slabs gone sandy with a winter's grit. */
+export function paveTexture() {
+  return surface("ur-pave", 4, 4, true, (ctx, W, H) => {
+    const r = rng(2014);
+    rect(ctx, 0, 0, W, H, C.grey3);
+    for (let row = 0; row < 8; row++) {
+      let x = -Math.floor(r() * 10);
+      while (x < W) {
+        const w = 12 + Math.floor(r() * 8);
+        rect(ctx, x, row * 8, w - 1, 7, [C.grey5, C.grey5, C.grey4, C.grey5][Math.floor(r() * 4)]!);
+        x += w;
+      }
+    }
+    speckle(ctx, W, H, 5, 90, [C.wood7, C.grey6, C.grey4]);
+  });
+}
+
+/** The courtyard: pale trodden gravel, with February's straw in it. */
+export function yardTexture() {
+  return surface("ur-yard", 4, 4, true, (ctx, W, H) => {
+    rect(ctx, 0, 0, W, H, C.grey4);
+    speckle(ctx, W, H, 11, 420, [C.grey5, C.grey3, C.wood7, C.grey5]);
+  });
+}
+
+/** The main road: dark, a little blue with the morning's wet. */
+export function roadTexture() {
+  return surface("ur-road", 4, 4, true, (ctx, W, H) => {
+    rect(ctx, 0, 0, W, H, C.ink4);
+    speckle(ctx, W, H, 23, 260, [C.ink3, C.grey0, C.ink5]);
+  });
+}

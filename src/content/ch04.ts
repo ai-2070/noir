@@ -147,7 +147,7 @@ export const ch04: Chapter = {
       label: "A dinnyés kordé",
       steps: [
         "Egy szamár, mögötte egy kordényi görögdinnye. A tetején egy felvágva, hogy lássa mindenki, milyen piros.",
-        { say: "Dinnye! Piros, mint a hajnal! Megvágom, uram, megmutatom!", who: "pensioner", name: "A dinnyeárus" },
+        { say: "Dinnye! Piros, mint a hajnal! Megvágom, uram, megmutatom!", who: "townman", name: "A dinnyeárus" },
         "A szamár a sarkon túli forgalmat nézi, a gazdája a nyomozót. Egyik sincs meglepve.",
       ],
     },
@@ -180,7 +180,7 @@ export const ch04: Chapter = {
             "Fekete karosszéria, fehér sárvédők, tetőcsomagtartó. A sofőr nyitott ajtónál szunyókál.",
             {
               say: "Repülőtér, mister? Piramisok? Nagyon olcsó. Holnap még olcsóbb.",
-              who: "teaboy",
+              who: "cabbie",
               name: "A taxisofőr",
             },
             "Kedden hajnalban Márta egy ilyenbe ült be. Hogy onnan hová, az még odabent van valahol.",
@@ -496,9 +496,9 @@ export const ch04: Chapter = {
     { who: "receptionist", set: "hotel", at: "reception", pose: "stand" },
     { who: "oldclerk", set: "hotel", at: "porter", pose: "sit" },
     { who: "bartender", set: "hotel", at: "bar", pose: "stand" },
-    { who: "caretaker", set: "cairo_street", at: "shine", pose: "sit" },
-    { who: "binder", set: "cairo_street", at: "kiosk", pose: "stand" },
-    { who: "neighbor", set: "cairo_street", at: "books", pose: "stand" },
+    { who: "youth", set: "cairo_street", at: "shine", pose: "sit" },
+    { who: "townman", set: "cairo_street", at: "kiosk", pose: "stand" },
+    { who: "oldman", set: "cairo_street", at: "books", pose: "stand" },
   ],
 
   scripts: {
@@ -977,7 +977,7 @@ export const ch04: Chapter = {
       "A kapu mellett, rézszegekkel kivert ládánál ül a cipőtisztító. Előbb a nyomozó cipőjét nézi meg, az arcát csak utána.",
       {
         say: "Cipő, bey? Por ellen nincs orvosság. De öt percre elfelejtjük.",
-        who: "caretaker",
+        who: "youth",
         name: "A cipőtisztító",
       },
       { flag: "ch04_shinemet" },
@@ -993,25 +993,25 @@ export const ch04: Chapter = {
               "A nyomozó fölteszi a lábát a ládára. A kefe ütemre jár, és a férfi beszélni kezd, mert némán dolgozni illetlenség.",
               {
                 say: "Ült itt előbb is európai. Magas, kabátban, pedig már akkor is meleg volt. Szerdán reggel: szerdán fizetem a helypénzt.",
-                who: "caretaker",
+                who: "youth",
                 name: "A cipőtisztító",
               },
               {
                 say: "A cipője poros, a sarka kifelé félretaposva. Abban a sarokban sok út volt, bey.",
-                who: "caretaker",
+                who: "youth",
                 name: "A cipőtisztító",
               },
               {
                 say: "Rá akart gyújtani. Az első gyufa eltört, a második is, a harmadiknál káromkodott.",
-                who: "caretaker",
+                who: "youth",
                 name: "A cipőtisztító",
               },
               {
                 say: "Aztán megkérdezte, hol lehet telefonálni. Nem azt, hogy hol a Windsor. Azt, hogy hol a telefon.",
-                who: "caretaker",
+                who: "youth",
                 name: "A cipőtisztító",
               },
-              { say: "A bódéhoz küldtem. Annak szürke készüléke van.", who: "caretaker", name: "A cipőtisztító" },
+              { say: "A bódéhoz küldtem. Annak szürke készüléke van.", who: "youth", name: "A cipőtisztító" },
               "A magas úr itt ült, a Windsor kapujától két lépésre. És nem a Windsort kereste.",
               { ev: "ch04_shine" },
               { goto: "shine_talk" },
@@ -1023,12 +1023,12 @@ export const ch04: Chapter = {
             steps: [
               {
                 say: "Vászoncipőben járt. Abból nem lehet megélni, bey, de az ember megjegyzi, ki nem ad neki munkát.",
-                who: "caretaker",
+                who: "youth",
                 name: "A cipőtisztító",
               },
               {
                 say: "Hétfőn délután ott állt a könyvesnél, és sokáig lapozott. Kérdezze azt. Ő a vevőire emlékszik.",
-                who: "caretaker",
+                who: "youth",
                 name: "A cipőtisztító",
               },
               { goto: "shine_talk" },
@@ -1042,7 +1042,7 @@ export const ch04: Chapter = {
     // ------------------------------------------------------------------ kiosk
     kiosk_first: [
       "A zöld bódé pultján szürke telefon, mellette érmés konzervdoboz, cigaretta, gyufa, napraforgómag papírtölcsérben.",
-      { say: "Telefon? Helyiben egy font, külföldre drága. Mit óhajt?", who: "binder", name: "A bódés" },
+      { say: "Telefon? Helyiben egy font, külföldre drága. Mit óhajt?", who: "townman", name: "A bódés" },
       { flag: "ch04_kioskmet" },
       { goto: "kiosk_talk" },
     ],
@@ -1055,18 +1055,18 @@ export const ch04: Chapter = {
             steps: [
               {
                 say: "A kabátos? Szerdán, még dél előtt. Kisimított a pulton egy lapot, útikönyvből tépte, és tárcsázni kezdett.",
-                who: "binder",
+                who: "townman",
                 name: "A bódés",
               },
               {
                 say: "Hat hívás, egyik rövidebb, mint a másik. Két mondat angolul, köszönöm, letesz. Mindegyik után húzott egyet a papíron.",
-                who: "binder",
+                who: "townman",
                 name: "A bódés",
               },
-              { say: "A hetedik hosszú volt. A végén azt mondta: „Kedden? És hová?”", who: "binder", name: "A bódés" },
+              { say: "A hetedik hosszú volt. A végén azt mondta: „Kedden? És hová?”", who: "townman", name: "A bódés" },
               {
                 say: "Aztán sokáig nem szólt. Letette, fizetett, és nem tárcsázott többet.",
-                who: "binder",
+                who: "townman",
                 name: "A bódés",
               },
               { ev: "ch04_calls" },
@@ -1080,7 +1080,7 @@ export const ch04: Chapter = {
               "A bódés a gyufásdobozok alól gyűrött lapot húz elő.",
               {
                 say: "Itt hagyta. A hátára írom, ki tartozik a cigarettáért, azért van még meg.",
-                who: "binder",
+                who: "townman",
                 name: "A bódés",
               },
               "Belvárosi szállók, betűrendben, hét név. Hat áthúzva zöld tintával. A hetedik, az utolsó, bekarikázva: Windsor.",
@@ -1095,7 +1095,7 @@ export const ch04: Chapter = {
               "Egy doboz, huszonöt piaszter. A nyomozó kivesz egy szálat, és meghúzza: elsőre ég.",
               {
                 say: "Jó gyufa. Aki ebből kettőt eltör egymás után, az a sajátját hozta.",
-                who: "binder",
+                who: "townman",
                 name: "A bódés",
               },
               { goto: "kiosk_talk" },
@@ -1111,7 +1111,7 @@ export const ch04: Chapter = {
       "A könyvárus egy pillantással besorolja a nyomozót: nem vevő, de nem is turista.",
       {
         say: "Arab, francia, angol. Az apám az Azbakíja kerítésénél árulta őket. Délutánonként itt rakom ki: itt többen állnak meg.",
-        who: "neighbor",
+        who: "oldman",
         name: "A könyvárus",
       },
       { flag: "ch04_bookmet" },
@@ -1127,17 +1127,17 @@ export const ch04: Chapter = {
               "A nyomozó megmutatja Márta fényképét. Az árus a könyveire néz, mintha azok jobban emlékeznének.",
               {
                 say: "Hétfőn délután. Egy kis spanyol–angol társalgót vett, öreget, kopottat.",
-                who: "neighbor",
+                who: "oldman",
                 name: "A könyvárus",
               },
               {
                 say: "Mielőtt fizetett, belenézett a gerincébe, és azt mondta: „Ezt rosszul ragasztották.” Mintha a könyvnek fájna.",
-                who: "neighbor",
+                who: "oldman",
                 name: "A könyvárus",
               },
               {
                 say: "Szóltam, hogy az első ív hiányzik, a köszönések. Azt felelte, nem baj, majd megkérdezi valakitől.",
-                who: "neighbor",
+                who: "oldman",
                 name: "A könyvárus",
               },
               {
@@ -1147,12 +1147,12 @@ export const ch04: Chapter = {
               },
               {
                 say: "Szerdán délután jött egy magas úr. Nem köszönt. Húszdollárost tett a könyvekre: mit adott el magának a magyar nő?",
-                who: "neighbor",
+                who: "oldman",
                 name: "A könyvárus",
               },
               {
                 say: "Azt feleltem, semmit. Igaz is volt: a hölgy vett. Visszavette a pénzét, és ment a következő asztalhoz.",
-                who: "neighbor",
+                who: "oldman",
                 name: "A könyvárus",
               },
               "Azt kereste, mit ad el Márta. A spanyol társalgóról semmit sem tudott meg, mert rosszul kérdezett.",

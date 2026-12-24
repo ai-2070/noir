@@ -20,13 +20,15 @@ function RecapCard() {
   const used = useGame((s) => s.used);
   const recovered = useGame((s) => s.recovered);
   const log = useUi((s) => s.log);
+  // under a title card or an arrival the chapter has not yet said what there is to do
+  const arriving = useGame((s) => !!(s.card || s.view));
   const since = useRef(0);
   useEffect(() => {
     since.current = performance.now();
   }, []);
 
   const ch = CHAPTERS[chapter];
-  const { objective } = advise(ch, set, { flags, evidence, anomalies, solved, used }, variant);
+  const objective = arriving ? null : advise(ch, set, { flags, evidence, anomalies, solved, used }, variant).objective;
   const go = () => {
     // long enough to have been seen: the Enter that chose "continue" is still warm
     if (performance.now() - since.current > 600) useUi.setState({ recap: false });

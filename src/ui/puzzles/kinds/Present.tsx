@@ -83,7 +83,7 @@ export function Present({ def }: { def: Extract<PuzzleDef, { kind: "present" }> 
     <div className="pz-present">
       <figure className="pz-suspect">
         <Suspect who={def.speaker} shaken={broken} />
-        <figcaption>{NAMES[def.speaker]}</figcaption>
+        <figcaption>{def.name ?? NAMES[def.speaker]}</figcaption>
         {def.rounds.length > 1 && (
           <div className="pz-count">
             {round + 1} / {def.rounds.length}

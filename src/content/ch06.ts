@@ -504,7 +504,7 @@ export const ch06: Chapter = {
             "Az öreg a ponyva alatt ül, ölében nyitott könyv. A nyomozó németül köszön, és az öreg fölkapja a fejét.",
             {
               say: "Német filológiát tanultam, ötven éve. Azóta a boltban még senki sem kérdezett rá.",
-              who: "binder",
+              who: "oldman",
               name: "Az öreg könyvárus",
             },
             { flag: "ch06_books_met" },
@@ -631,8 +631,8 @@ export const ch06: Chapter = {
     { who: "marta", set: "tokyo", at: "marta", pose: "sit" },
     { who: "sato", set: "tokyo_street", at: "sato", when: { not: officeSeen } },
     { who: "policeman", set: "tokyo_street", at: "koban_officer" },
-    { who: "binder", set: "tokyo_street", at: "bookseller" },
-    { who: "juror", set: "tokyo_street", at: "paperseller" },
+    { who: "oldman", set: "tokyo_street", at: "bookseller" },
+    { who: "florist", set: "tokyo_street", at: "paperseller" },
   ],
   scripts: {
     ito_menu: [
@@ -900,24 +900,24 @@ export const ch06: Chapter = {
             steps: [
               {
                 say: "Egy magas úr. A bal halántékán fehér tincs. Teát kínáltam, bal kézzel vette el.",
-                who: "binder",
+                who: "oldman",
                 name: "Az öreg könyvárus",
               },
               {
                 say: "Azt mondta angolul: „Könyvkötő nőt keresek.” Külföldit, aki régi kötéseket javít.",
-                who: "binder",
+                who: "oldman",
                 name: "Az öreg könyvárus",
               },
               {
                 say: "Megmondtam, hogy Tokióban sok a könyvkötő, és mind japán.",
-                who: "binder",
+                who: "oldman",
                 name: "Az öreg könyvárus",
               },
               "Az öreg a pénztárfiókból cédulát vesz elő: telefonszám, alatta zöld tintával nagy K, a szárán ferde vonás.",
               { say: "Fölhívta?", who: "detective" },
               {
                 say: "Aki így keres egy asszonyt, annak nem szoktam segíteni.",
-                who: "binder",
+                who: "oldman",
                 name: "Az öreg könyvárus",
               },
               { ev: "ch06_ask_book" },
@@ -930,12 +930,12 @@ export const ch06: Chapter = {
             steps: [
               {
                 say: "A nagy antikváriumok Dzsinbócsóban vannak. Aki ott nem talál valamit, ide jön. Vagy sehova.",
-                who: "binder",
+                who: "oldman",
                 name: "Az öreg könyvárus",
               },
               {
                 say: "Verne Gyulát is tartok. Magyarul még sosem volt a kezemben.",
-                who: "binder",
+                who: "oldman",
                 name: "Az öreg könyvárus",
               },
               "A nyomozó nem mondja meg neki, mennyit érne egy bizonyos kötet. Vagy mibe került.",

@@ -16,7 +16,7 @@ import { rig } from "../engine/rig";
 import { rng } from "../engine/textures";
 import { extra } from "./court-people";
 import * as P from "./pecs-centre-parts";
-import { asphaltTexture, grassTexture, slabsTexture } from "./pecs-centre-textures";
+import { grassTexture } from "./pecs-centre-textures";
 import { shell } from "./shell";
 import * as T from "./uranvaros-textures";
 
@@ -82,9 +82,10 @@ export const buildUranvaros: SetBuilder = () => {
   // ======================================================================
   // Ground: the near pavement, the road, the far pavement, the courtyard
   // ======================================================================
-  floor(-24, 24, -30, FRONT, flat(asphaltTexture(false)), 4);
+  floor(-24, 24, -30, -4.55, flat(T.yardTexture()), 4);
+  floor(-24, 24, -4.55, FRONT, flat(T.roadTexture()), 4);
   frontRail(-24, 24, FRONT);
-  const pave = flat(slabsTexture(false));
+  const pave = flat(T.paveTexture());
   k.decal(48, 2.6, 0, 0.012, 1.65, pave, { worldUV: [4, 4] });
   k.decal(48, 2.1, 0, 0.012, -5.6, pave, { worldUV: [4, 4] });
   for (const z of [0.3, -4.55]) k.box(48, 0.14, 0.16, 0, 0, z, concrete);
@@ -124,16 +125,18 @@ export const buildUranvaros: SetBuilder = () => {
   // The stop toward town: a steel and glass shelter, its post and timetable
   // ======================================================================
   {
-    const x = -5.2;
-    const frame = toon(C.red1);
-    // open toward the road, so what stands inside is seen from across it
+    const x = -6.3;
+    const frame = toon(C.red2);
+    // a clear roof and a low glazed back: whoever stands inside is seen from
+    // both sides of the road
     for (const dx of [-1.9, 1.9]) for (const z of [1.15, 2.45]) k.box(0.1, 2.6, 0.1, x + dx, 0, z, frame);
-    k.box(4.2, 0.1, 0.55, x, 2.6, 2.4, frame);
-    k.box(4.2, 0.1, 0.1, x, 2.6, 1.15, frame);
-    for (const dx of [-1.9, -0.63, 0.63, 1.9]) k.box(0.06, 0.06, 1.3, x + dx, 2.62, 1.8, frame, { cast: false });
-    for (let dx = -1.7; dx <= 1.75; dx += 0.22)
-      k.box(0.03, 1.3, 0.03, x + dx, 0.7, 2.48, toon(C.blue3), { cast: false });
-    k.box(3.8, 0.08, 0.08, x, 2.0, 2.48, frame);
+    k.box(3.9, 0.02, 1.4, x, 2.62, 1.8, toon(C.blue4, { transparent: true, opacity: 0.12 }), { cast: false });
+    k.box(3.9, 0.08, 0.08, x, 2.6, 1.15, frame);
+    k.box(3.9, 0.06, 0.06, x, 2.6, 2.45, frame, { cast: false });
+    for (const dx of [-1.9, 1.9]) k.box(0.08, 0.08, 1.3, x + dx, 2.6, 1.8, frame, { cast: false });
+    for (let dx = -1.7; dx <= 1.75; dx += 0.44)
+      k.box(0.03, 0.55, 0.03, x + dx, 0.55, 2.48, toon(C.blue3), { cast: false });
+    k.box(3.8, 0.07, 0.07, x, 1.1, 2.48, frame);
     k.box(3.0, 0.1, 0.4, x - 0.2, 0.55, 2.2, toon(C.wood5));
     for (const dx of [-1.5, 1.1]) k.box(0.1, 0.55, 0.36, x + dx, 0, 2.2, iron);
     k.collide(x, 2.35, 4.1, 0.55);
@@ -145,8 +148,8 @@ export const buildUranvaros: SetBuilder = () => {
     k.panel(1, 1.25, -2.4, 1.85, 0.86, flat(T.timetableTexture(1)), { rot: [-0.35, 0, 0] });
     k.collide(-2.4, 0.75, 0.35, 0.35);
     // the green litter bin that goes with every stop
-    k.cyl(0.3, 0.22, 0.75, -7.9, 0, 1.2, toon(C.green2), 8);
-    k.collide(-7.9, 1.2, 0.6, 0.6);
+    k.cyl(0.3, 0.22, 0.75, -9.1, 0, 1.2, toon(C.green2), 8);
+    k.collide(-9.1, 1.2, 0.6, 0.6);
   }
 
   // ======================================================================
@@ -157,6 +160,10 @@ export const buildUranvaros: SetBuilder = () => {
   k.box(0.56, 0.34, 0.05, 5.0, 3.42, -4.96, toon(C.grey6), { rot: [-0.45, 0, 0], cast: false });
   k.panel(1, 1.25, 5.0, 1.85, -4.86, flat(T.timetableTexture(2)), { rot: [-0.35, 0, 0] });
   k.collide(5.0, -4.95, 0.35, 0.35);
+  // a litter bin just behind the stop, where the plate would hide a man
+  k.cyl(0.34, 0.28, 0.9, 5.0, 0, -5.7, toon(C.green2), 10);
+  k.cyl(0.38, 0.38, 0.1, 5.0, 0.9, -5.7, toon(C.green1), 10);
+  k.collide(5.0, -5.6, 0.6, 0.9);
 
   // ======================================================================
   // The low block across the road: the beer hall with no name, the little shop
@@ -165,7 +172,39 @@ export const buildUranvaros: SetBuilder = () => {
     const z = -6.9;
     const wall = toon(C.wood6);
     k.box(10.4, 3.6, 3.2, -8.8, 0, -8.5, wall);
-    k.box(10.8, 0.24, 3.6, -8.8, 3.6, -8.5, toon(C.grey2));
+    // a tarred flat roof, seen from above: parapet, seams, chimneys, a
+    // skylight, a dish, and snow where the sun does not reach
+    k.box(10.8, 0.14, 3.6, -8.8, 3.6, -8.5, toon(C.ink4));
+    const coping = toon(C.grey5);
+    for (const rz of [-10.22, -6.78]) k.box(10.9, 0.34, 0.2, -8.8, 3.6, rz, coping);
+    for (const rx of [-14.15, -3.45]) k.box(0.2, 0.34, 3.6, rx, 3.6, -8.5, coping);
+    for (let sx = -13; sx < -4; sx += 1.5) k.box(0.07, 0.02, 3.2, sx, 3.74, -8.5, toon(C.grey0), { cast: false });
+    for (const [cx, cz] of [
+      [-12.7, -9.4],
+      [-6.1, -9.2],
+    ]) {
+      k.box(0.55, 0.8, 0.55, cx!, 3.74, cz!, toon(C.red2));
+      k.box(0.72, 0.12, 0.72, cx!, 4.54, cz!, coping);
+      k.box(0.3, 0.04, 0.3, cx!, 4.66, cz!, toon(C.ink1));
+    }
+    k.box(1.7, 0.26, 1.1, -9.6, 3.74, -8.4, toon(C.grey3));
+    k.box(1.45, 0.06, 0.85, -9.6, 4.0, -8.4, toon(C.blue2, { emissive: C.blue0 }));
+    k.box(0.06, 0.02, 0.85, -9.6, 4.06, -8.4, coping, { cast: false });
+    k.box(0.08, 0.7, 0.08, -4.6, 3.74, -8.0, iron);
+    k.sphere(0.46, -4.6, 4.6, -8.0, toon(C.grey6), { squash: [1, 1, 0.35] });
+    k.box(0.06, 1.6, 0.06, -11.4, 3.74, -9.9, iron);
+    for (const [ay, aw] of [
+      [5.2, 0.9],
+      [4.95, 0.7],
+    ])
+      k.box(aw!, 0.05, 0.05, -11.4, ay!, -9.9, iron, { cast: false });
+    for (const [sx, sz, sr] of [
+      [-13.3, -9.8, 0.6],
+      [-12.1, -10.0, 0.4],
+      [-7.6, -9.95, 0.5],
+      [-4.3, -9.7, 0.45],
+    ])
+      k.sphere(sr!, sx!, 3.72, sz!, toon(C.grey6), { squash: [1.7, 0.2, 0.8] });
     for (let x = -13.6; x < -4; x += 2.4) k.box(0.08, 3.6, 0.04, x, 0, z + 0.01, toon(C.wood5));
     // the beer hall: brown door, yellow curtained windows, a mug on a bracket
     k.box(1.3, 2.5, 0.14, -7.0, 0, z + 0.04, toon(C.wood2));
@@ -214,6 +253,7 @@ export const buildUranvaros: SetBuilder = () => {
       k.box(0.36, 0.14, 0.3, x, 0.5, z + 0.5, toon(C.wood6));
     }
     for (let x = -13.4; x <= -4.2; x += 1.2) k.collide(x, -8.2, 1.3, 2.8);
+    k.collide(-3.95, -8.4, 1.1, 3.2);
   }
 
   // ======================================================================
@@ -357,10 +397,10 @@ export const buildUranvaros: SetBuilder = () => {
   }
 
   // people who only sit and wait
-  extra(k, { who: "binder", x: 5.2, z: -9.15, yaw: 0.15, y: -0.35, head: -0.2, recolor: [[C.grey5, C.grey2]] });
-  extra(k, { who: "juror", x: -3.5, z: 1.5, yaw: Math.PI * 0.82, pose: "stand" });
+  extra(k, { who: "oldman", x: 5.2, z: -9.15, yaw: 0.15, y: -0.35, head: -0.2, pose: "sit" });
+  extra(k, { who: "townwoman", x: -3.5, z: 1.5, yaw: Math.PI * 0.82, pose: "stand" });
   k.collide(-3.5, 1.5, 0.6, 0.6);
-  extra(k, { who: "pensioner", x: -8.5, z: -6.0, yaw: 0.9, pose: "stand" });
+  extra(k, { who: "cabbie", x: -8.5, z: -6.0, yaw: 0.9, pose: "stand" });
   k.collide(-8.5, -6.0, 0.6, 0.6);
 
   k.panel(T.SKY.w, T.SKY.h, 0, 10.5, -29.6, P.unlit(T.skyTexture(), 1.15));
@@ -421,22 +461,25 @@ export const buildUranvaros: SetBuilder = () => {
   };
   // the bus: comes from town, stands at its stop beyond the crossing, leaves west
   const BUS = { from: 34, stop: 12.2, gone: -34, z: -3.3 };
-  let bx = 22;
+  let bx = 34;
   let wait = 0;
   let stopped = false;
-  /** A bus standing at the stop would wall off whoever is on the far pavement. */
+  /**
+   * A bus standing at its stop fills the lower half of the frame for anyone
+   * across the road, or at the east end of the near side: then it drives on.
+   */
   const inBusShadow = () => {
     const { x, z } = rig.target;
-    return x > BUS.stop - 8 && x < BUS.stop + 8 && z < -4.4 && z > -9;
+    return z < -4.4 || x > -1;
   };
   // the car eastbound on the near side gives way at the crossing
   let cx = -20;
 
   const movers: P.Mover[] = [
     // her rest is past the shop, not in front of the card in its window
-    P.walker("cleaner", [-9.2, -5.6], [-0.8, -5.6], { speed: 1.0, rest: 3 }),
-    P.walker("teaboy", [13.0, -6.0], [3.8, -6.6], { speed: 1.5, offset: 5 }),
-    P.walker("neighbor", [13.2, -6.8], [2.4, -7.5], { speed: 0.8, offset: 9, rest: 4 }),
+    P.walker("townwoman", [-9.2, -5.6], [-0.8, -5.6], { speed: 1.0, rest: 3, recolor: [[C.red2, C.blue3]] }),
+    P.walker("youth", [13.0, -6.0], [3.8, -6.6], { speed: 1.5, offset: 5 }),
+    P.walker("townman", [13.2, -6.8], [2.4, -7.5], { speed: 0.8, offset: 9, rest: 4 }),
   ];
   for (const [px, pz, seed] of [
     [2.8, -9.2, 11],

@@ -142,34 +142,33 @@ function ottomanWindow(ctx: Ctx, cx: number, top: number, door: boolean, lit: bo
   for (let yy = y + 3; yy < y + h; yy += 4) rect(ctx, cx - 7, yy, 14, 1, lit ? C.wood5 : C.grey2);
 }
 
-/** The front that faces the square: 9.4u wide, 5.6u tall. */
+/** The front that faces the square: 9.4u wide, 4u tall. */
 export function mosqueFrontTexture(night: boolean) {
-  return surface(`pc-mosque-${night}`, 9.4, 5.6, false, (ctx, W, H) => {
+  return surface(`pc-mosque-${night}`, 9.4, 4, false, (ctx, W, H) => {
     ashlar(ctx, 0, 0, W, H, 1543);
     rect(ctx, 0, 0, W, 2, C.grey5);
     rect(ctx, 0, 2, W, 1, C.grey2);
     const mid = Math.floor(W / 2);
-    // one window above two rows of four
-    ottomanWindow(ctx, mid, 4, false, night);
+    // one window above a row of four, the middle two of them doors
+    ottomanWindow(ctx, mid, 3, false, night);
     const xs = [mid - 52, mid - 19, mid + 19, mid + 52];
-    for (const x of xs) ottomanWindow(ctx, x, 30, false, night);
-    for (const [i, x] of xs.entries()) ottomanWindow(ctx, x, 57, i === 1 || i === 2, night);
+    for (const [i, x] of xs.entries()) ottomanWindow(ctx, x, 31, i === 1 || i === 2, night);
     rect(ctx, 0, H - 2, W, 2, C.grey2);
   });
 }
 
 /** The octagonal drum: one face, with its small arched window; wraps eight times. */
 export function drumTexture(night: boolean) {
-  const tex = surface(`pc-drum-${night}`, 3.3, 1.5, true, (ctx, W, H) => {
+  const tex = surface(`pc-drum-${night}`, 3.3, 0.9, true, (ctx, W, H) => {
     ashlar(ctx, 0, 0, W, H, 1590);
     rect(ctx, 0, 0, W, 2, C.grey5);
     rect(ctx, 0, 0, 1, H, C.grey2);
     const cx = Math.floor(W / 2);
     for (const [dy, half] of [1, 2, 3, 4].entries())
-      rect(ctx, cx - half, 5 + dy, half * 2, 1, night ? C.brass1 : C.ink4);
-    rect(ctx, cx - 4, 9, 8, 10, night ? C.brass2 : C.ink4);
-    for (let y = 11; y < 19; y += 3) rect(ctx, cx - 4, y, 8, 1, C.grey5);
-    for (let x = cx - 3; x < cx + 4; x += 3) rect(ctx, x, 9, 1, 10, C.grey5);
+      rect(ctx, cx - half, 2 + dy, half * 2, 1, night ? C.brass1 : C.ink4);
+    rect(ctx, cx - 4, 6, 8, 7, night ? C.brass2 : C.ink4);
+    for (let y = 8; y < 13; y += 3) rect(ctx, cx - 4, y, 8, 1, C.grey5);
+    for (let x = cx - 3; x < cx + 4; x += 3) rect(ctx, x, 6, 1, 7, C.grey5);
   });
   tex.repeat.set(8, 1);
   return tex;

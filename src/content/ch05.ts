@@ -38,9 +38,9 @@ const enter: Step[] = [
 /** Out to the square: by day until the truth is told, by lamplight after. */
 const leaveHouse = (variant: "" | "evening"): Step => ({ move: { set: "buenos_street", variant, spawn: "gate" } });
 
-const kiosk = (say: string): Step => ({ say, who: "neighbor", name: "Az újságárus" });
-const florist = (say: string): Step => ({ say, who: "juror", name: "A virágárusnő" });
-const driver = (say: string): Step => ({ say, who: "caretaker", name: "A taxisofőr" });
+const kiosk = (say: string): Step => ({ say, who: "townman", name: "Az újságárus" });
+const florist = (say: string): Step => ({ say, who: "florist", name: "A virágárusnő" });
+const driver = (say: string): Step => ({ say, who: "cabbie", name: "A taxisofőr" });
 const ask = (say: string): Step => ({ say, who: "detective" });
 
 /** What can be looked at in the square. */
@@ -641,9 +641,9 @@ export const ch05: Chapter = {
     { who: "aldana", set: "villa", at: "aldana_lib", when: { not: flag("ch05_passed") } },
     { who: "aldana", set: "villa", at: "aldana_bar", pose: "lean", when: flag("ch05_passed") },
     { who: "bartender", set: "villa", at: "bartender" },
-    { who: "neighbor", set: "buenos_street", at: "kiosk" },
-    { who: "juror", set: "buenos_street", at: "florist" },
-    { who: "caretaker", set: "buenos_street", at: "taxi" },
+    { who: "townman", set: "buenos_street", at: "kiosk" },
+    { who: "florist", set: "buenos_street", at: "florist" },
+    { who: "cabbie", set: "buenos_street", at: "taxi" },
   ],
   scripts: {
     aldana_intro: [

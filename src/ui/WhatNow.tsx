@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef } from "react";
 import { CHAPTERS } from "../content/registry";
+import { activeActors } from "../core/conditions";
 import { useGame } from "../core/game";
 import { sfx } from "../engine/audio";
 import { rig, worldToScreen } from "../engine/rig";
@@ -11,6 +12,7 @@ import { advise } from "./guide";
 import { LAYER, useKeys } from "./keys";
 import { useUi } from "./state";
 import { T } from "./text";
+import { around, cardUnder, veil } from "./veil";
 
 const SHOWN_MS = 14_000;
 let asks = 0;
@@ -20,6 +22,18 @@ export function askWhatNow() {
   if (g.phase !== "play" || g.puzzle || g.card || g.journalOpen) return;
   sfx("page");
   useUi.setState((u) => ({ asked: u.asked === null ? ++asks : null }));
+}
+
+/**
+ * The height the arrow points at: over the head where someone stands there (a head
+ * is about 3.1 up, lower sat down) or where the marker is on the floor, so it is
+ * never drawn across a face; else just over the thing.
+ */
+function tipHeight(at: string, y: number) {
+  const g = useGame.getState();
+  const who = activeActors(CHAPTERS[g.chapter], g.set, g).find((a) => a.at === at);
+  if (who && who.pose !== "lie") return who.pose === "sit" || who.pose === "desk" ? 3.1 : 3.6;
+  return y < 0.5 ? y + 3.5 : y + 1.2;
 }
 
 /** Where the arrow goes: over the target, or pinned to the edge on the way to it. */
@@ -36,7 +50,7 @@ function Arrow({ id, at, hidden }: { id: string; at: string; hidden: boolean }) 
       const spot = rig.set?.spots[at];
       if (!spot || !above) return void (el.style.visibility = "hidden");
       above.copy(spot.pos);
-      above.y += 1.2;
+      above.y = tipHeight(at, spot.pos.y);
       const front = worldToScreen(above, p);
       const w = window.innerWidth;
       const h = window.innerHeight;
@@ -49,12 +63,27 @@ function Arrow({ id, at, hidden }: { id: string; at: string; hidden: boolean }) 
       const turn = off ? Math.atan2(y - h / 2, x - w / 2) - Math.PI / 2 : 0;
       x = cx;
       y = cy;
+      // the arrow hangs above its tip
+      const ui = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui")) || 3;
+      const box = (tipY: number) => ({ left: x - ui * 6, right: x + ui * 6, top: tipY - ui * 18, bottom: tipY });
+      const seen = front && !hidden;
+      // pinned to the edge for something out of sight, it goes round the cards rather than over them
+      if (off && !hidden) {
+        const below = cardUnder(box(y));
+        if (below !== null) y = below + ui * 18;
+      }
       el.style.visibility = "visible";
       el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) rotate(${turn}rad)`;
+      // what it points at may be under a card: then the card gives way
+      const onScreen = seen && p.x > 0 && p.x < w && p.y > 0 && p.y < h;
+      veil("arrow", onScreen ? [around(p.x, p.y), ...(off ? [] : [box(y)])] : []);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [at]);
+    return () => {
+      cancelAnimationFrame(raf);
+      veil("arrow", []);
+    };
+  }, [at, hidden]);
   return (
     <div className={hidden ? "way gone" : "way"} ref={dom} data-hotspot={id} aria-hidden>
       <i />

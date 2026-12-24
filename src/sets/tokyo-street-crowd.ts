@@ -23,39 +23,18 @@ export interface Look {
 
 /** Office shirts without ties, summer dresses: nobody here wears a coat. */
 export const LOOKS: Look[] = [
-  { who: "bartender", umbrella: "vinyl" },
-  { who: "liaison", umbrella: C.red4 },
-  { who: "teaboy", umbrella: "vinyl" },
-  { who: "lawyer", recolor: [[C.red2, C.grey6]], umbrella: "vinyl" },
-  { who: "prosecutor", recolor: [[C.ink5, C.grey6]], umbrella: C.ink2 },
-  { who: "juror", umbrella: C.blue2 },
-  {
-    who: "liaison",
-    recolor: [
-      [C.blue2, C.grey5],
-      [C.wood6, C.ink1],
-    ],
-    umbrella: "vinyl",
-  },
-  { who: "bartender", recolor: [[C.ink3, C.blue1]], umbrella: C.ink2 },
-  { who: "prosecutor", recolor: [[C.ink5, C.blue4]], umbrella: "vinyl" },
-  { who: "lawyer", recolor: [[C.red2, C.green4]], umbrella: C.brass2 },
-  {
-    who: "teaboy",
-    recolor: [
-      [C.red2, C.ink3],
-      [C.grey6, C.blue5],
-    ],
-    umbrella: null,
-  },
-  {
-    who: "juror",
-    recolor: [
-      [C.green4, C.neonPinkLt],
-      [C.grey4, C.ink2],
-    ],
-    umbrella: "vinyl",
-  },
+  { who: "townman", recolor: [[C.blue1, C.grey6]], umbrella: "vinyl" },
+  { who: "townwoman", umbrella: C.red4 },
+  { who: "youth", recolor: [[C.green3, C.grey6]], umbrella: "vinyl" },
+  { who: "townwoman", recolor: [[C.red2, C.grey6]], umbrella: "vinyl" },
+  { who: "townman", recolor: [[C.blue1, C.grey5]], umbrella: C.ink2 },
+  { who: "youth", recolor: [[C.green3, C.blue4]], umbrella: C.blue2 },
+  { who: "cabbie", recolor: [[C.wood3, C.grey6]], umbrella: "vinyl" },
+  { who: "townman", recolor: [[C.blue1, C.blue4]], umbrella: C.ink2 },
+  { who: "townwoman", recolor: [[C.red2, C.blue5]], umbrella: "vinyl" },
+  { who: "townwoman", recolor: [[C.red2, C.green4]], umbrella: C.brass2 },
+  { who: "youth", recolor: [[C.green3, C.red4]], umbrella: null },
+  { who: "townwoman", recolor: [[C.red2, C.neonPinkLt]], umbrella: "vinyl" },
 ];
 
 function pose(who: CharacterId, gait: Gait, holding: boolean) {
@@ -173,7 +152,20 @@ function canopyMaterial() {
   return painted;
 }
 
-/** An umbrella as its own mesh, which can turn to vinyl over whoever it would hide. */
+let ghost: THREE.MeshToonMaterial | undefined;
+/** What an umbrella turns into over somebody who must be seen: barely there. */
+function ghostMaterial() {
+  ghost ??= new THREE.MeshToonMaterial({
+    vertexColors: true,
+    gradientMap: toonGradient(),
+    transparent: true,
+    opacity: 0.16,
+    depthWrite: false,
+  });
+  return ghost;
+}
+
+/** An umbrella as its own mesh, which all but vanishes over whoever it would hide. */
 export function canopy(color: string) {
   const clear = color === "vinyl";
   const own = clear ? vinylMaterial() : canopyMaterial();
@@ -181,7 +173,7 @@ export function canopy(color: string) {
   return {
     mesh,
     seeThrough: (on: boolean) => {
-      mesh.material = on ? vinylMaterial() : own;
+      mesh.material = on ? ghostMaterial() : own;
       // and no outline is drawn across the face behind it
       mesh.layers.set(on ? NO_OUTLINE : 0);
     },

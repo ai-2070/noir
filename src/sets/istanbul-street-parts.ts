@@ -54,8 +54,11 @@ export function figure(
   yaw: number,
   scale: number,
   arms = 0,
+  recolor: [string, string][] = [],
 ) {
   const rig = makeCharacter(who);
+  const ink = (c: string) => toon(c, { side: THREE.FrontSide });
+  const swaps = new Map<THREE.Material, THREE.Material>(recolor.map(([f, t]) => [ink(f), ink(t)]));
   for (const s of ["L", "R"] as const) {
     if (!arms) break;
     rig.joints[`upperArm${s}`]?.rotation.set(-arms * 0.5, 0, 0);
@@ -78,7 +81,7 @@ export function figure(
       g.setAttribute(name, new THREE.BufferAttribute(data, a.itemSize));
     }
     g.setIndex(mesh.geometry.index);
-    k.add(g.applyMatrix4(mesh.matrixWorld), 0, 0, 0, mesh.material);
+    k.add(g.applyMatrix4(mesh.matrixWorld), 0, 0, 0, swaps.get(mesh.material) ?? mesh.material);
   });
 }
 
@@ -180,7 +183,21 @@ export function galataBridge(k: Kit, x0: number, x1: number) {
   strip(k, T.fasciaTexture(), 4, w, 0.5, cx, DECK_Y - 0.22, -11.53);
   k.decal(w, 1.5, cx, DECK_Y + 0.006, -13.25, toon(C.grey1));
   for (const z of [-13.65, -13.05]) k.box(w, 0.02, 0.07, cx, DECK_Y, z, toon(C.grey4), { cast: false });
-  // the front railing: capped posts and a lattice
+  railing(k, x0, x1);
+  const rail = toon(C.blue3);
+  k.box(w, 0.08, 0.08, cx, DECK_Y + 0.66, -14.5, rail);
+  for (let x = x0 + 0.2; x < x1; x += 1.25) k.box(0.1, 0.7, 0.1, x, DECK_Y, -14.5, rail, { cast: false });
+  for (let x = x0 + 3; x < x1; x += 6.4) {
+    k.box(0.1, 2.9, 0.1, x, DECK_Y, -14.3, toon(C.grey4));
+    k.box(0.7, 0.07, 0.07, x + 0.3, DECK_Y + 2.9, -14.3, toon(C.grey4));
+    k.box(0.28, 0.14, 0.2, x + 0.66, DECK_Y + 2.8, -14.3, toon(C.grey6));
+  }
+}
+
+/** The front railing: capped posts and a lattice. */
+function railing(k: Kit, x0: number, x1: number) {
+  const w = x1 - x0;
+  const cx = (x0 + x1) / 2;
   const rail = toon(C.blue3);
   k.box(w, 0.09, 0.12, cx, DECK_Y + 0.72, -11.6, rail);
   k.box(w, 0.05, 0.08, cx, DECK_Y + 0.12, -11.6, rail, { cast: false });
@@ -190,13 +207,89 @@ export function galataBridge(k: Kit, x0: number, x1: number) {
     for (const s of [-1, 1])
       k.box(0.055, 0.76, 0.05, x + 0.62, DECK_Y + 0.07, -11.6, rail, { rot: [0, 0, s * 0.95], cast: false });
   }
-  k.box(w, 0.08, 0.08, cx, DECK_Y + 0.66, -14.5, rail);
-  for (let x = x0 + 0.2; x < x1; x += 1.25) k.box(0.1, 0.7, 0.1, x, DECK_Y, -14.5, rail, { cast: false });
-  for (let x = x0 + 3; x < x1; x += 6.4) {
-    k.box(0.1, 2.9, 0.1, x, DECK_Y, -14.3, toon(C.grey4));
-    k.box(0.7, 0.07, 0.07, x + 0.3, DECK_Y + 2.9, -14.3, toon(C.grey4));
-    k.box(0.28, 0.14, 0.2, x + 0.66, DECK_Y + 2.8, -14.3, toon(C.grey6));
+}
+
+export const TOWER_X = 10.2;
+
+/**
+ * The north bank at the far end of the bridge: Karaköy's quay at deck height,
+ * and Beyoğlu's houses climbing away behind it.
+ */
+export function karakoy(k: Kit, x0: number, x1: number) {
+  const w = x1 - x0;
+  const cx = (x0 + x1) / 2;
+  const stone = flat(T.ashlarTexture());
+  k.box(w, DECK_Y + 0.44, 19.4, cx, -0.45, -21.3, stone, { worldUV: [4, 4] });
+  // the roadway carries on across it, with the tram's rails
+  k.decal(w, 1.5, cx, DECK_Y + 0.006, -13.25, toon(C.grey1));
+  for (const z of [-13.65, -13.05]) k.box(w, 0.02, 0.07, cx, DECK_Y, z, toon(C.grey4), { cast: false });
+  k.box(w, 0.12, 0.3, cx, DECK_Y - 0.14, -11.52, toon(C.grey4));
+  strip(k, T.diningTexture(), 8, w, 1.5, cx, 1.0, -11.58);
+  railing(k, x0 + 0.1, x1);
+  const h = rng(1348);
+  const tones = [C.grey5, C.wood6, C.skin0, C.wood7, C.red2, C.grey4];
+  const roofs = [C.red3, C.red3, C.wood4, C.red2];
+  for (const [z, base, lo, hi] of [
+    [-17.2, DECK_Y, 0.9, 1.7],
+    [-20.4, DECK_Y + 0.4, 1.2, 2.6],
+    [-24.4, DECK_Y + 1.0, 1.6, 3.4],
+    [-28.4, DECK_Y + 1.6, 2.0, 4.0],
+  ] as const) {
+    for (let x = x0 + 0.2; x < x1 - 1;) {
+      const hw = 1.4 + h() * 1.6;
+      // kept low round the tower, so that it stands clear of the roofs
+      const clear = Math.abs(x + hw / 2 - TOWER_X) < 3.4 ? 0.45 : 1;
+      const tall = (lo + h() * (hi - lo) + base - DECK_Y) * clear;
+      k.box(hw, tall, 2.2, x + hw / 2, DECK_Y, z, toon(tones[Math.floor(h() * tones.length)]!));
+      // a pitched roof of two slopes, seen from above
+      const roof = toon(roofs[Math.floor(h() * roofs.length)]!);
+      for (const s of [-1, 1])
+        k.box(hw + 0.16, 0.14, 1.35, x + hw / 2, DECK_Y + tall + 0.16, z + s * 0.58, roof, { rot: [s * 0.38, 0, 0] });
+      for (let i = 0.3; i < hw - 0.25; i += 0.5)
+        for (let y = 0.35; y < tall - 0.3; y += 0.7)
+          k.box(0.2, 0.32, 0.04, x + i, DECK_Y + y, z + 1.11, toon(C.blue1), { cast: false });
+      x += hw + 0.14;
+    }
   }
+}
+
+/**
+ * The Galata Tower: a stone drum with rows of small windows, the corbelled
+ * gallery, the narrower storey above it and the dark cone. Origin at its foot.
+ */
+export function galataTower(k: Kit, x: number, y: number, z: number) {
+  const stone = toon(C.grey5);
+  const dark = toon(C.blue0);
+  const ring = toon(C.grey6);
+  k.cyl(1.0, 1.12, 2.4, x, y, z, stone, 16);
+  k.cyl(1.16, 1.16, 0.14, x, y + 0.95, z, ring, 16);
+  const windows = (r: number, wy: number, h: number, n: number, ww: number) => {
+    for (let i = 0; i < n; i++) {
+      const a = ((i - (n - 1) / 2) * Math.PI * 1.1) / n;
+      k.box(ww, h, 0.08, x + Math.sin(a) * r, y + wy, z + Math.cos(a) * r, dark, { rot: [0, a, 0], cast: false });
+    }
+  };
+  windows(1.09, 0.35, 0.4, 5, 0.16);
+  windows(1.05, 1.3, 0.4, 5, 0.16);
+  windows(1.02, 1.85, 0.34, 7, 0.22);
+  y -= 0.4;
+  // corbels and the gallery with its rail
+  k.cyl(1.34, 1.0, 0.24, x, y + 2.8, z, ring, 16);
+  k.cyl(1.34, 1.34, 0.08, x, y + 3.04, z, toon(C.grey3), 16);
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    k.box(0.06, 0.34, 0.06, x + Math.sin(a) * 1.27, y + 3.12, z + Math.cos(a) * 1.27, toon(C.ink3), { cast: false });
+  }
+  k.add(new THREE.TorusGeometry(1.27, 0.045, 4, 24), x, y + 3.46, z, toon(C.ink3), {
+    rot: [Math.PI / 2, 0, 0],
+    cast: false,
+  });
+  k.cyl(0.9, 0.9, 0.62, x, y + 3.12, z, stone, 16);
+  windows(0.9, 3.2, 0.44, 7, 0.24);
+  k.cyl(1.06, 1.06, 0.12, x, y + 3.74, z, ring, 16);
+  k.cyl(0.06, 1.0, 1.5, x, y + 3.86, z, toon(C.ink4), 16);
+  k.cyl(0.04, 0.04, 0.4, x, y + 5.3, z, toon(C.brass2), 4);
+  k.sphere(0.09, x, y + 5.72, z, toon(C.brass3));
 }
 
 /** The bascule's towers, in pairs across the deck, hung with red flags. */
@@ -219,17 +312,17 @@ export function bridgeTowers(k: Kit, x: number) {
   }
 }
 
-/** An angler's rod, leant out over the rail; the line goes in `lines`. */
+/** An angler's rod, from his hands out over the rail; the line goes in `lines`. */
 export function rod(k: Kit, lines: Kit, x: number, hue: string) {
-  const len = 1.9;
-  const tilt = 0.95;
-  k.box(0.055, len, 0.055, x, DECK_Y + 1.0, -11.55, toon(hue), { rot: [tilt, 0, 0], cast: false });
-  // box() turns about its middle, so the tip is half a length each way from there
-  const mid = DECK_Y + 1.0 + len / 2;
-  const tipY = mid + (Math.cos(tilt) * len) / 2;
-  const tipZ = -11.55 + (Math.sin(tilt) * len) / 2;
-  lines.box(0.03, tipY + 0.35, 0.03, x, -0.35, tipZ, toon(C.blue4), { cast: false });
-  return tipZ;
+  const [handY, handZ] = [DECK_Y + 1.0, -11.95];
+  const [tipY, tipZ] = [DECK_Y + 2.15, -10.1];
+  const len = Math.hypot(tipY - handY, tipZ - handZ);
+  // box() turns about its middle
+  k.box(0.085, len, 0.085, x, (handY + tipY) / 2 - len / 2, (handZ + tipZ) / 2, toon(hue), {
+    rot: [Math.atan2(tipZ - handZ, tipY - handY), 0, 0],
+    cast: false,
+  });
+  lines.box(0.05, tipY + 0.35, 0.05, x, -0.35, tipZ, toon(C.grey4), { cast: false });
 }
 
 /** A tram of the T1 line, as it ran across the bridge from 2005. */
@@ -416,7 +509,7 @@ export function grillCart(k: Kit, sign: THREE.Texture) {
   k.box(0.08, 1.9, 0.08, 1.05, 1.2, -0.45, toon(C.grey4));
   // a shallow striped umbrella, wedge by wedge
   for (let i = 0; i < 10; i++) {
-    const wedge = new THREE.ConeGeometry(1.05, 0.5, 2, 1, true, (i / 10) * Math.PI * 2, Math.PI / 5);
+    const wedge = new THREE.ConeGeometry(0.8, 0.4, 2, 1, true, (i / 10) * Math.PI * 2, Math.PI / 5);
     k.add(wedge, 1.05, 3.1, -0.45, toon(i % 2 ? C.red4 : C.grey5, { side: THREE.DoubleSide }));
   }
   k.sphere(0.08, 1.05, 3.4, -0.45, toon(C.brass2));
@@ -471,12 +564,18 @@ export function rabbitTable(k: Kit) {
       toon([C.grey6, C.neonPinkLt, C.brass3, C.blue4][Math.floor(r() * 4)]!),
       { rot: [0, (r() - 0.5) * 0.3, 0] },
     );
-  const fur = toon(C.grey6, { emissive: C.ink2 });
-  k.sphere(0.2, -0.36, 1.1, 0, fur, { squash: [1.2, 1, 1] });
-  k.sphere(0.13, -0.19, 1.3, 0.1, fur);
-  for (const dz of [-0.06, 0.06]) k.box(0.07, 0.3, 0.04, -0.23, 1.36, 0.08 + dz, fur, { rot: [dz * 3, 0, 0.25] });
-  k.sphere(0.025, -0.1, 1.33, 0.19, toon(C.red5));
-  k.sphere(0.07, -0.6, 1.1, 0, fur);
+  // a big white rabbit sitting up: haunches, head, two long pink-lined ears
+  const fur = toon(C.grey6, { emissive: C.grey1 });
+  k.sphere(0.3, -0.4, 1.16, -0.02, fur, { squash: [1.15, 0.95, 1] });
+  k.sphere(0.21, -0.22, 1.47, 0.1, fur);
+  for (const s of [-1, 1]) {
+    k.box(0.11, 0.5, 0.06, -0.24 + s * 0.11, 1.58, 0.04, fur, { rot: [-0.15, 0, -s * 0.22] });
+    k.box(0.05, 0.36, 0.02, -0.24 + s * 0.11, 1.65, 0.08, toon(C.neonPinkLt), { rot: [-0.15, 0, -s * 0.22] });
+    k.sphere(0.035, -0.22 + s * 0.09, 1.52, 0.29, toon(C.red4));
+    k.sphere(0.09, -0.3 + s * 0.14, 0.99, 0.28, fur, { squash: [1, 0.6, 1.4] });
+  }
+  k.sphere(0.035, -0.22, 1.44, 0.32, toon(C.neonPinkLt));
+  k.sphere(0.11, -0.72, 1.14, 0, fur);
   k.collide(0, 0, 1.4, 0.8);
 }
 
