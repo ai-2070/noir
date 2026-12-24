@@ -33,3 +33,13 @@ test("finishing the game leaves nothing to continue", () => {
   game.getState().toTitle();
   expect(game.getState().continueGame()).toBe(false);
 });
+
+test("a view never outlives its script, so the player is never stuck looking", () => {
+  const chapter = (id: ChapterId) => ({ ...emptyChapter(id), intro: [{ view: "ladder_top" }, "lenéz"] });
+  const game = createGameStore({ chapter });
+  game.getState().newGame();
+  game.getState().dismissCard();
+  expect(game.getState().view).toBe("ladder_top");
+  game.getState().advance();
+  expect(game.getState().view).toBeNull();
+});

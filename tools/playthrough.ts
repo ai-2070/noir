@@ -132,7 +132,11 @@ try {
         tried.set(key(s.choices[pick]!), least + 1);
         await page.evaluate((i) => __noir.game.getState().choose(i), pick);
       } else if (s.puzzle) await page.evaluate((id) => __noir.game.getState().solve(id), s.puzzle);
-      else {
+      else if (s.view) {
+        // a real player cannot move or examine while a view is up
+        problems.push(`soft lock: stuck in view "${s.view}" in ${s.chapter}`);
+        break;
+      } else {
         // nothing on screen: walk up to something, preferring what has been touched least
         const least = Math.min(...s.hotspots.map((h) => tried.get(h) ?? 0));
         const open = s.hotspots.filter((h) => (tried.get(h) ?? 0) === least);

@@ -82,7 +82,7 @@ function ChoiceList({ options, prompt }: { options: Choice[]; prompt?: string })
 
   const pick = (i: number) => {
     const c = options[i];
-    if (!c || performance.now() - since.current < 250) return;
+    if (!c || performance.now() - since.current < 450) return;
     const g = useGame.getState();
     addLine({ who: CHAPTERS[g.chapter].player, text: c.label, picked: true });
     advanceThrough([...c.steps, ...g.queue], () => g.choose(i));

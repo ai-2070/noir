@@ -167,7 +167,8 @@ export const buildStation: SetBuilder = (variant) => {
     k.push(-0.6, 1.75, -9.97);
     P.framed(k, X.caseBoard(), 3.5, 2.125);
     k.pop();
-    k.spot("board", -0.6, 3.0, -9.0, { reach: 3.7 });
+    // toward its left edge: the duty officer stands under the middle and would take the prompt
+    k.spot("board", -2.1, 3.0, -9.0, { reach: 3.7 });
 
     // the city map, right of the window
     k.push(7.7, 1.9, -9.97);
@@ -335,7 +336,11 @@ export const buildStation: SetBuilder = (variant) => {
     k.box(1.0, 0.1, 0.1, -1.4, 1.25, 2.6, toon(C.wood4));
     k.decal(2.0, 1.4, -0.75, 0.014, 2.0, toon(C.ink3));
     k.push(0.4, 1.7, 2.62);
+    // the exit sign stands in the unlit front of the room, so it carries its own light
+    const exit = new THREE.MeshBasicMaterial({ map: signTexture("KIJÁRAT", C.grey6, C.green2, 2) });
+    exit.color.setScalar(1.6);
     sign("KIJÁRAT", C.grey6, C.green2);
+    k.panel((textWidth("KIJÁRAT") + 6) / 16, (11 / 16) * SIGN_STRETCH, 0, ((11 / 16) * SIGN_STRETCH) / 2, 0.045, exit);
     k.pop();
     k.spot("exit", -0.75, 1.6, 2.0, { reach: 2.4 });
     // a potted rubber plant and stacked files where the corner would be empty

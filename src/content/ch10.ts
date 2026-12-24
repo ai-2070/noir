@@ -651,6 +651,7 @@ export const ch10: Chapter = {
         "Menjen haza.",
         "A védő a létra tetején áll, és azt látja, amit Weisz látott utoljára: a néma boltot, az utcai ajtót, a redőnyt.",
         "Alatta, a polcsor takarásában, mozdul valami.",
+        { view: null },
         { flag: "ch10_g3" },
       ],
     },

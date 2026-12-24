@@ -247,6 +247,9 @@ export function createGameStore(deps: Deps) {
           }
         }
       }
+      // movement is blocked while a view is up, so one must never outlive its script
+      const end = get();
+      if (end.view && !isBusy(end) && !end.queue.length) set({ view: null });
       persist();
     };
 
@@ -354,7 +357,8 @@ export function createGameStore(deps: Deps) {
       toggleFx: (k) => set((s) => ({ fx: { ...s.fx, [k]: !s.fx[k] } })),
       nudgeScale: (d) => {
         const cur = get().pixelScale ?? get().activeScale;
-        set({ pixelScale: Math.min(8, Math.max(1, cur + d)) });
+        // 1x would shrink the picture to a thumbnail in the middle of the screen
+        set({ pixelScale: Math.min(8, Math.max(2, cur + d)) });
       },
       setActiveScale: (s) => {
         if (get().activeScale !== s) set({ activeScale: s });

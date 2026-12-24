@@ -616,7 +616,8 @@ export const buildShop: SetBuilder = (variant) => {
     k.light({ kind: "point", pos: [-2.9, 3.4, -9.0], color: "#6f8fd8", intensity: 4, distance: 5, decay: 1.4 });
     k.light({ kind: "point", pos: [0.4, 3.2, -6.6], color: "#7f98d0", intensity: 4, distance: 7, decay: 1.4 });
     k.light({ kind: "point", pos: [7.7, 3.2, -8.8], color: "#5f86d8", intensity: 6, distance: 7, decay: 1.4 });
-    k.light({ kind: "point", pos: [-7.0, 3.6, 0.0], color: "#4a5ea8", intensity: 4, distance: 8, decay: 1.4 });
+    k.light({ kind: "point", pos: [-7.0, 3.6, 0.0], color: "#4a5ea8", intensity: 7, distance: 9, decay: 1.4 });
+    k.light({ kind: "point", pos: [-2.4, 4.0, -2.6], color: "#7488c8", intensity: 7, distance: 9, decay: 1.4 });
   }
 
   // =====================================================================
@@ -668,7 +669,7 @@ export const buildShop: SetBuilder = (variant) => {
     cameraBounds: { minX: -1.2, maxX: 1.2, minZ: -6.4, maxZ: -3.4 },
     ambience: night ? "night" : "rain",
     fill: night
-      ? { sky: "#4a68a8", ground: "#221c42", intensity: 3.7 }
+      ? { sky: "#5578b8", ground: "#332a5c", intensity: 5.2 }
       : { sky: "#55618c", ground: "#2c1d26", intensity: 3.1 },
     occluders: [{ pos: new THREE.Vector3(0, 10, BACK - 0.35), size: new THREE.Vector3(20.5, 10.8, 0.7) }],
     dust: night
@@ -810,11 +811,11 @@ function buildDivider(night: boolean) {
     const w = 33 / 16;
     const x = -0.55 - w / 2;
     // tipped back a little, so it reads from below the camera and from the ladder alike
-    k.push(x, 3.5, 1.0);
-    const tilt: [number, number, number] = [-0.6, 0, 0];
+    k.push(x, 3.5, 1.0, -DIV.angle);
+    const tilt: [number, number, number] = [-0.8, 0, 0];
     k.add(new THREE.BoxGeometry(w + 0.08, 0.76, 0.05), 0, 0, 0, toon(C.ink2), { rot: tilt });
     const plate = toon("#ffffff", { map: yardSignTexture(), emissive: C.ink3 });
-    k.panel(w, 11 / 16, 0, Math.sin(0.6) * 0.035, Math.cos(0.6) * 0.035, plate, { rot: tilt });
+    k.panel(w, 11 / 16, 0, Math.sin(0.8) * 0.035, Math.cos(0.8) * 0.035, plate, { rot: tilt });
     k.pop();
     k.box(w + 0.2, 0.05, 0.05, x + 0.06, 3.86, 0.8, toon(C.ink4));
   }

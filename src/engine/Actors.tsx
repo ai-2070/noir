@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { activeActors, activeHotspots } from "../core/conditions";
 import { useGame } from "../core/game";
+import { nearestHotspot } from "../core/select";
 import { isBusy } from "../core/store";
 import type { ActorPlacement, Chapter, CharacterId, Pose, SetDef } from "../core/types";
 import { sfx } from "./audio";
@@ -141,27 +142,7 @@ export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; w
     }
     rig.target.copy(s.pos);
 
-    // nearest hotspot, biased toward what the player is facing
-    let best: string | null = null;
-    if (free) {
-      let bestScore = Infinity;
-      const fx = Math.sin(s.yaw);
-      const fz = Math.cos(s.yaw);
-      for (const h of activeHotspots(chapter, g.set, g)) {
-        const spot = def.spots[h.at];
-        if (!spot) continue;
-        const dx = spot.pos.x - s.pos.x;
-        const dz = spot.pos.z - s.pos.z;
-        const d = Math.hypot(dx, dz);
-        if (d > spot.reach) continue;
-        const score = d - (0.9 * (dx * fx + dz * fz)) / Math.max(d, 0.001);
-        if (score < bestScore) {
-          bestScore = score;
-          best = h.id;
-        }
-      }
-    }
-    g.setNearby(best);
+    g.setNearby(free ? nearestHotspot(activeHotspots(chapter, g.set, g), def.spots, s.pos.x, s.pos.z, s.yaw) : null);
   });
 
   return (

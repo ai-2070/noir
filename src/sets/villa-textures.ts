@@ -202,12 +202,21 @@ export function filete() {
     curl(4, 9, 1, -1, C.green5);
     curl(W - 5, 7, -1, 1, C.brass3);
     curl(W - 5, 9, -1, -1, C.green5);
-    const t = "ALDANA";
-    const x = Math.floor((W / 2 - textWidth(t)) / 2);
+    // at sign size the 3x5 N reads as an M, so this one is drawn wider
+    const N = ["10001", "11001", "10101", "10011", "10001"];
+    const width = textWidth("ALDA") + textWidth("A") + 7;
+    const x = Math.floor((W / 2 - width) / 2);
     ctx.save();
     ctx.scale(2, 2);
-    drawPixelText(ctx, t, x + 0.5, 2, C.ink1);
-    drawPixelText(ctx, t, x, 1.5, C.light);
+    for (const [dx, dy, color] of [
+      [1, 2, C.ink1],
+      [0, 2, C.light],
+    ] as const) {
+      drawPixelText(ctx, "ALDA", x + dx, dy, color);
+      const nx = x + textWidth("ALDA") + 1;
+      N.forEach((row, j) => [...row].forEach((bit, i) => bit === "1" && rect(ctx, nx + i + dx, dy + j, 1, 1, color)));
+      drawPixelText(ctx, "A", nx + 6 + dx, dy, color);
+    }
     ctx.restore();
     return toTexture(canvas, false);
   });

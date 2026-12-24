@@ -1,9 +1,11 @@
 /** Every spot the story uses exists in its set and can be walked to. */
 import { describe, expect, test } from "bun:test";
-import { walkSteps, chapterSteps } from "../src/core/store";
-import type { Chapter, SetDef, SetId } from "../src/core/types";
+import { activeActors, activeHotspots } from "../src/core/conditions";
+import { nearestHotspot } from "../src/core/select";
+import { walkSteps, chapterSteps, createGameStore } from "../src/core/store";
+import type { Chapter, ChapterId, SetDef, SetId } from "../src/core/types";
 import { resolve } from "../src/engine/collision";
-import { chapters, tested } from "./load";
+import { chapters, emptyChapter, tested } from "./load";
 
 const R = 0.45; // player radius
 const STEP = 0.2;
@@ -39,6 +41,66 @@ function visits(ch: Chapter) {
     if (typeof s === "object" && "move" in s) list.push([s.move.set, s.move.variant ?? ""]);
   }
   return list;
+}
+
+/**
+ * Plays a chapter and checks that each hotspot it uses can really be picked:
+ * somewhere the player can stand, E offers that one and not a neighbour.
+ */
+async function playSelecting(id: ChapterId, seed: number) {
+  const { getSet } = await import("../src/sets/registry");
+  let a = seed;
+  const rand = () => (a = (a * 48271) % 2147483647) / 2147483647;
+  const game = createGameStore({ chapter: (c) => chapters[c] ?? emptyChapter(c) });
+  game.getState().jump(id);
+  const ch = chapters[id]!;
+  const visits = new Map<string, number>();
+  const floors = new Map<string, [number, number][]>();
+  const checked = new Set<string>();
+  const least = <T>(items: T[], key: (t: T) => string) => {
+    const min = Math.min(...items.map((i) => visits.get(key(i)) ?? 0));
+    const pool = items.filter((i) => (visits.get(key(i)) ?? 0) === min);
+    const chosen = pool[Math.floor(rand() * pool.length)];
+    visits.set(key(chosen), min + 1);
+    return chosen;
+  };
+  for (let i = 0; i < 6000; i++) {
+    const s = game.getState();
+    if (s.chapter !== id || s.phase === "end") return;
+    if (s.card) s.dismissCard();
+    else if (s.dialogue) s.advance();
+    else if (s.choice) s.choose(s.choice.options.indexOf(least(s.choice.options, (o) => `choice:${o.label}`)));
+    else if (s.puzzle) s.solve(s.puzzle);
+    else {
+      const def = getSet(s.set, s.variant);
+      // as in the game: a hotspot whose spot is in another room of the set is not there
+      const open = activeHotspots(ch, s.set, s).filter((h) => def.spots[h.at]);
+      expect(open.length, `${id}: nothing to do in ${s.set}:${s.variant}`).toBeGreaterThan(0);
+      const target = least(open, (h) => h.id);
+      const actors = activeActors(ch, s.set, s).filter((p) => def.spots[p.at]);
+      const scene = `${s.set}:${s.variant}:${actors.map((p) => p.at).join()}`;
+      let floor = floors.get(scene);
+      if (!floor) {
+        const boxes = actors.map((p) => {
+          const at = def.spots[p.at].pos;
+          const rx = p.pose === "lie" ? 0.9 : R;
+          return { minX: at.x - rx, maxX: at.x + rx, minZ: at.z - R, maxZ: at.z + R };
+        });
+        floors.set(scene, (floor = reachable(def, def.spawns[s.spawn] ?? def.spawns.default, boxes)));
+      }
+      const key = `${scene}|${open.map((h) => h.id).join()}|${target.id}`;
+      if (!checked.has(key)) {
+        checked.add(key);
+        const spot = def.spots[target.at];
+        const pickable = floor.some(
+          ([x, z]) => nearestHotspot(open, def.spots, x, z, Math.atan2(spot.pos.x - x, spot.pos.z - z)) === target.id,
+        );
+        expect(pickable, `${id} in ${s.set}: "${target.id}" can never be picked with E`).toBe(true);
+      }
+      s.interact(target.id);
+    }
+  }
+  throw new Error(`${id} never ended with variant-aware selection (seed ${seed})`);
 }
 
 for (const id of tested) {
@@ -79,6 +141,10 @@ for (const id of tested) {
         }
       }
     });
+
+    test("every hotspot can be picked while it is needed", async () => {
+      for (const seed of [1, 7, 42]) await playSelecting(id, seed);
+    }, 120_000);
 
     test("named spawns and views exist", async () => {
       const { getSet } = await import("../src/sets/registry");
