@@ -6,6 +6,7 @@
  */
 import { create } from "zustand";
 import { activeHotspots, test } from "./conditions";
+import { readSave, type Progress, type SaveData } from "./save";
 import {
   CHAPTER_IDS,
   type AnomalyId,
@@ -13,11 +14,14 @@ import {
   type ChapterId,
   type CharacterId,
   type Choice,
+  type Cond,
   type SetId,
   type SfxId,
   type StampId,
   type Step,
 } from "./types";
+
+export type { SaveData };
 
 export interface Fx {
   pixel: boolean;
@@ -26,26 +30,10 @@ export interface Fx {
   dither: boolean;
 }
 
-/** Everything that goes into a save file. */
-export interface SaveData {
-  v: 1;
-  chapter: ChapterId;
-  set: SetId;
-  variant: string;
-  spawn: string;
-  flags: string[];
-  evidence: string[];
-  anomalies: AnomalyId[];
-  stamps: StampId[];
-  solved: string[];
-  used: string[];
-  queue: Step[];
-  view: string | null;
-  hints: Record<string, number>;
-}
-
-export interface GameState extends Omit<SaveData, "v" | "queue"> {
+export interface GameState extends Omit<SaveData, "v" | "queue" | "build"> {
   phase: "title" | "play" | "end";
+  /** The save just loaded was damaged or unplayable, so the chapter began again. */
+  recovered: boolean;
   /** The blocking step on screen, if any; `queue` is what follows it. */
   current: Step | null;
   queue: Step[];
@@ -65,7 +53,14 @@ export interface GameState extends Omit<SaveData, "v" | "queue"> {
   activeScale: number;
 
   newGame: () => void;
+  /** False when there is nothing to continue. Never destroys what it cannot read. */
   continueGame: () => boolean;
+  /** The way out of any dead end: the current chapter from its beginning. */
+  restartChapter: () => void;
+  /** The save as text, for carrying it elsewhere. Null when there is none. */
+  saveText: () => string | null;
+  /** Replace the save with `text` and continue it. False, and nothing changes, if it is not a save. */
+  loadText: (text: string) => boolean;
   toTitle: () => void;
   /** Dev and test aid: start a chapter with everything earlier chapters grant. */
   jump: (id: ChapterId) => void;
@@ -83,9 +78,20 @@ export interface GameState extends Omit<SaveData, "v" | "queue"> {
   setActiveScale: (s: number) => void;
 }
 
+export interface Slot {
+  get: () => string | null;
+  set: (v: string) => void;
+}
+
 export interface Deps {
   chapter: (id: ChapterId) => Chapter;
-  storage?: { get: () => string | null; set: (v: string) => void };
+  storage?: Slot;
+  /** Holds the state at the start of the chapter, in case the main save is lost. */
+  backup?: Slot;
+  /** Somewhere to set aside a save that is about to be replaced. */
+  rescue?: (raw: string) => void;
+  /** Fingerprint of the story, to notice a save from an older build. */
+  build?: () => string;
   sfx?: (id: SfxId) => void;
   /** Toast text for the case file. */
   logged?: (name: string) => string;
@@ -95,7 +101,7 @@ export interface Deps {
 export const isBusy = (s: Pick<GameState, "dialogue" | "choice" | "puzzle" | "card">) =>
   !!(s.dialogue || s.choice || s.puzzle || s.card);
 
-const choiceKey = (chapter: ChapterId, c: Choice) => `choice:${chapter}:${c.label}`;
+export const choiceKey = (chapter: ChapterId, c: Choice) => `choice:${chapter}:${c.label}`;
 
 /** Every step reachable from a list, including nested branches and choices. */
 export function* walkSteps(steps: Step[]): Generator<Step> {
@@ -112,6 +118,55 @@ export function* walkSteps(steps: Step[]): Generator<Step> {
 
 export function chapterSteps(ch: Chapter): Step[] {
   return [...ch.intro, ...ch.hotspots.flatMap((h) => h.steps), ...Object.values(ch.scripts).flat()];
+}
+
+const progress = (p: Progress): Progress => ({
+  flags: p.flags,
+  evidence: p.evidence,
+  anomalies: p.anomalies,
+  stamps: p.stamps,
+  solved: p.solved,
+  used: p.used,
+  hints: p.hints,
+});
+
+/** Flags, evidence and the like that a chapter can hand out, as "kind:id". */
+function grants(ch: Chapter) {
+  const out = new Set<string>(Object.keys(ch.evidence).map((e) => `ev:${e}`));
+  for (const s of walkSteps(chapterSteps(ch))) {
+    if (typeof s === "string") continue;
+    if ("flag" in s) out.add(`flag:${s.flag}`);
+    else if ("ev" in s) out.add(`ev:${s.ev}`);
+    else if ("an" in s) out.add(`an:${s.an}`);
+    else if ("stamp" in s) out.add(`stamp:${s.stamp}`);
+  }
+  return out;
+}
+
+/** The evidence a chapter asks about, in conditions and interrogations. */
+function asksFor(ch: Chapter) {
+  const out = new Set<string>();
+  const read = (c: Cond | undefined) => {
+    if (!c) return;
+    if ("ev" in c) out.add(c.ev);
+    else if ("all" in c) c.all.forEach(read);
+    else if ("any" in c) c.any.forEach(read);
+    else if ("not" in c) read(c.not);
+  };
+  for (const s of walkSteps(chapterSteps(ch))) {
+    if (typeof s === "string") continue;
+    if ("if" in s) read(s.if);
+    else if ("choice" in s) for (const c of s.choice) read(c.if);
+  }
+  for (const x of [...ch.hotspots, ...ch.actors]) read(x.when);
+  for (const o of ch.objectives) {
+    read(o.when);
+    read(o.done);
+  }
+  for (const p of Object.values(ch.puzzles)) {
+    if (p.kind === "present") for (const r of p.rounds) for (const e of r.evidence) out.add(e);
+  }
+  return out;
 }
 
 export function createGameStore(deps: Deps) {
@@ -139,28 +194,57 @@ export function createGameStore(deps: Deps) {
       nearby: null,
       toast: null,
       journalOpen: false,
+      recovered: false,
     });
 
-    const persist = () => {
+    const chaptersBefore = (id: ChapterId) => CHAPTER_IDS.slice(0, CHAPTER_IDS.indexOf(id)).map(deps.chapter);
+
+    /** The progress as it stood when chapter `id` began. */
+    const atStartOf = (id: ChapterId, p: Progress): Progress => {
+      const earlier = new Set(chaptersBefore(id).flatMap((c) => [...grants(c)]));
+      const ch = deps.chapter(id);
+      const mine = grants(ch);
+      const keep = (kind: string) => (x: string) => earlier.has(`${kind}:${x}`) || !mine.has(`${kind}:${x}`);
+      return {
+        flags: p.flags.filter(keep("flag")),
+        evidence: p.evidence.filter(keep("ev")),
+        anomalies: p.anomalies.filter(keep("an")),
+        stamps: p.stamps.filter(keep("stamp")),
+        solved: p.solved.filter((x) => !Object.hasOwn(ch.puzzles, x)),
+        used: p.used.filter((x) => !x.startsWith(`${id}.`) && !x.startsWith(`choice:${id}:`)),
+        hints: p.hints,
+      };
+    };
+
+    /**
+     * A newer build may ask for something an older save never had the chance to
+     * pick up in a chapter already behind the player. Hand it over.
+     */
+    const upToDate = <S extends Progress & { chapter: ChapterId; build?: string }>(save: S): S => {
+      if (!deps.build || save.build === deps.build()) return save;
+      const before = chaptersBefore(save.chapter);
+      const asked = new Set(CHAPTER_IDS.slice(before.length).flatMap((c) => [...asksFor(deps.chapter(c))]));
+      const owed = before.flatMap((c) => Object.keys(c.evidence).filter((e) => asked.has(e)));
+      return { ...save, evidence: [...new Set([...save.evidence, ...owed])] };
+    };
+
+    const snapshot = (): SaveData => {
       const s = get();
-      if (s.phase !== "play" || !deps.storage) return;
-      const save: SaveData = {
+      return {
         v: 1,
         chapter: s.chapter,
         set: s.set,
         variant: s.variant,
         spawn: s.spawn,
-        flags: s.flags,
-        evidence: s.evidence,
-        anomalies: s.anomalies,
-        stamps: s.stamps,
-        solved: s.solved,
-        used: s.used,
+        ...progress(s),
         queue: s.current ? [s.current, ...s.queue] : s.queue,
         view: s.view,
-        hints: s.hints,
+        build: deps.build?.(),
       };
-      deps.storage.set(JSON.stringify(save));
+    };
+
+    const persist = () => {
+      if (get().phase === "play") deps.storage?.set(JSON.stringify(snapshot()));
     };
 
     const toast = (text: string) => set({ toast: { text, key: ++seq } });
@@ -186,6 +270,7 @@ export function createGameStore(deps: Deps) {
         nearby: null,
         queue: [{ card: { title: ch.title, sub: ch.dateline } }, ...ch.intro],
       }));
+      deps.backup?.set(JSON.stringify({ ...snapshot(), queue: [] }));
     };
 
     /** Run queued steps until one blocks or the queue drains. */
@@ -243,6 +328,7 @@ export function createGameStore(deps: Deps) {
           else {
             // a finished game has nothing to continue
             deps.storage?.set("");
+            deps.backup?.set("");
             set({ phase: "end", queue: [], nearby: null });
           }
         }
@@ -263,6 +349,8 @@ export function createGameStore(deps: Deps) {
       activeScale: 3,
 
       newGame: () => {
+        const raw = deps.storage?.get();
+        if (raw && !readSave(raw, deps.chapter)) deps.rescue?.(raw);
         set({ ...fresh(), phase: "play" });
         enter("ch01");
         pump();
@@ -270,24 +358,58 @@ export function createGameStore(deps: Deps) {
 
       continueGame: () => {
         const raw = deps.storage?.get();
-        if (!raw) return false;
-        let save: SaveData;
-        try {
-          save = JSON.parse(raw);
-        } catch {
-          return false;
+        if (raw === "") return false; // a finished game
+        const main = readSave(raw, deps.chapter);
+        if (main?.intact) {
+          const { v: _, build: __, queue, ...rest } = upToDate(main.save);
+          set((s) => ({ ...fresh(), ...rest, queue, phase: "play", spawnSeq: s.spawnSeq + 1 }));
+          pump();
+          return true;
         }
-        if (save.v !== 1 || !CHAPTER_IDS.includes(save.chapter)) return false;
-        const { v: _, queue, ...rest } = save;
-        set((s) => ({ ...fresh(), ...rest, queue, phase: "play", spawnSeq: s.spawnSeq + 1 }));
+        // damaged or unplayable: fall back to the start of the chapter
+        const start = readSave(deps.backup?.get(), deps.chapter)?.save;
+        const from = main?.save ?? start;
+        if (!from) return false;
+        if (raw) deps.rescue?.(raw);
+        const base = start?.chapter === from.chapter ? start : { ...from, ...atStartOf(from.chapter, from) };
+        const kept = upToDate(base);
+        set({ ...fresh(), ...progress(kept), hints: from.hints, recovered: true, phase: "play" });
+        enter(from.chapter);
         pump();
         return true;
+      },
+
+      restartChapter: () => {
+        const s = get();
+        if (s.phase !== "play") return;
+        const start = readSave(deps.backup?.get(), deps.chapter)?.save;
+        const base = start?.chapter === s.chapter ? start : atStartOf(s.chapter, s);
+        set({ ...fresh(), ...progress(base), hints: s.hints, phase: "play" });
+        enter(s.chapter);
+        pump();
+      },
+
+      saveText: () => {
+        if (get().phase === "play") return JSON.stringify(snapshot());
+        const found = [deps.storage?.get(), deps.backup?.get()].find((raw) => readSave(raw, deps.chapter));
+        return found ?? null;
+      },
+
+      loadText: (text) => {
+        const read = readSave(text, deps.chapter);
+        if (!read) return false;
+        const old = deps.storage?.get();
+        if (old) deps.rescue?.(old);
+        const start = { ...read.save, ...atStartOf(read.save.chapter, read.save), queue: [] };
+        deps.storage?.set(text);
+        deps.backup?.set(JSON.stringify(start));
+        return get().continueGame();
       },
 
       toTitle: () => set({ ...fresh(), phase: "title" }),
 
       jump: (id) => {
-        const before = CHAPTER_IDS.slice(0, CHAPTER_IDS.indexOf(id)).map(deps.chapter);
+        const before = chaptersBefore(id);
         const steps = before.flatMap((c) => [...walkSteps(chapterSteps(c))]);
         const collect = <T>(pickFrom: (s: Exclude<Step, string>) => T | undefined) => [
           ...new Set(steps.flatMap((s) => (typeof s === "string" ? [] : (pickFrom(s) ?? [])))),

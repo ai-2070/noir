@@ -925,6 +925,8 @@ export const ch02: Chapter = {
         "Délben hét perccel több volt rajta. Akkor este is hét perccel több van rajta.",
         "Huszonegy óra tíz mínusz hét perc: 21:03.",
       ],
+      solution:
+        "21:03. Az óra hét percet siet: délben 12:07-et mutatott, tehát este is hét perccel több van rajta az igaznál. Baráth három perccel kilenc után ment el a bolt előtt.",
     },
 
     ch02_motive: {
@@ -962,6 +964,8 @@ export const ch02: Chapter = {
         "Weisz engedélye nélkül nem adhatott el semmit. Weisz halálával kié lesz a rész? És mikor jön a végrehajtó?",
         "Jelölje meg az eladáshoz kellő engedélyt, a halál esetén átszálló részt és a május 31-i határidőt.",
       ],
+      solution:
+        "Akadály: társ nélkül nem adhatott el semmit. Nyereség: Weisz halálával a rész az övé. Határidő: május 31. Ettől ez még nem bizonyíték, csak indíték.",
     },
 
     ch02_present: {
@@ -1020,6 +1024,8 @@ export const ch02: Chapter = {
         "A veszekedést hallották. A kezességet a banki levél mondja ki. A részt a szerződés. Az estét a látó.",
         "Sorban: „csak beszélgettünk” – veszekedés; „nincs szükségem” – bank; „fogalmam sincs” – szerződés; „otthon” – szomszéd.",
       ],
+      solution:
+        "A veszekedést a postás hallotta. A pénzszűkét a banki felszólítás mondja ki. Az öröklésről a saját aláírásával ellátott szerződés beszél. Az estéről a szomszéd, aki kilenc után látta az utcán.",
     },
 
     ch02_table: {
@@ -1035,6 +1041,8 @@ export const ch02: Chapter = {
         "Balra lent egy irodai nyugta, középen nyitott notesz, jobbra lent valami ragacsos.",
         "A repülős nyugta bal alul, a nyitott füzet középen, és az enyvesbögre a papírcsíkokkal jobb alul.",
       ],
+      solution:
+        "A repülőjegy: M. Isztambulba ment, Weisz pénzén. A notesz: Márta, és Osman a bazárban. Az enyvesbögre: könyvrestaurátor. Utazás, név, mesterség: ennyiből már el lehet indulni.",
     },
   },
 

@@ -18,8 +18,9 @@ interface Board {
 }
 
 export function Connect({ def }: { def: Extract<PuzzleDef, { kind: "connect" }> }) {
-  const { id, u, fail, say, win, solved } = useFrame();
-  const [links, setLinks] = useState<Links>({});
+  const { id, u, fail, say, win, solved, given } = useFrame();
+  const [own, setLinks] = useState<Links>({});
+  const links: Links = given ? Object.fromEntries(def.pairs.map((r, l) => [l, r])) : own;
   const [picked, setPicked] = useState<{ side: Side; i: number } | null>(null);
   const [rights] = useState(() => rightOrder(def.right.length, def.pairs, seedOf(id)));
   const [board, setBoard] = useState<Board | null>(null);
@@ -54,7 +55,7 @@ export function Connect({ def }: { def: Extract<PuzzleDef, { kind: "connect" }> 
   const partnerOfRight = (r: number) => Object.keys(links).find((l) => links[Number(l)] === r);
 
   const click = (side: Side, i: number) => {
-    if (solved) return;
+    if (solved || given) return;
     say(null);
     if (picked && picked.side !== side) {
       const [l, r] = side === "r" ? [picked.i, i] : [i, picked.i];
@@ -91,7 +92,7 @@ export function Connect({ def }: { def: Extract<PuzzleDef, { kind: "connect" }> 
       setPicked(null);
       return true;
     }
-    if (e.key !== "Delete" && e.key !== "Backspace") return false;
+    if (given || (e.key !== "Delete" && e.key !== "Backspace")) return false;
     const l = focused?.dataset.l ?? (focused?.dataset.r && partnerOfRight(Number(focused.dataset.r)));
     if (l === undefined || l === "") return false;
     sfx("click");

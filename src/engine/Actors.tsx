@@ -1,37 +1,41 @@
-/** The player and everyone else: posing and animating the character rigs. */
+/** The player and everyone else: moving, posing and animating the character rigs. */
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { activeActors, activeHotspots } from "../core/conditions";
 import { useGame } from "../core/game";
 import { nearestHotspot } from "../core/select";
-import { isBusy } from "../core/store";
-import type { ActorPlacement, Chapter, CharacterId, Pose, SetDef } from "../core/types";
+import { isBusy, type GameState } from "../core/store";
+import type { ActorPlacement, Chapter, CharacterId, SetDef } from "../core/types";
+import { advanceThrough } from "../ui/transition";
+import { applyFrame, basePose, climb, idle, makeFrame, STRIDE, talk, walk } from "./animate";
 import { sfx } from "./audio";
 import { resolve } from "./collision";
-import { axis } from "./input";
+import { cuesFor, speaking } from "./cues";
+import { axis, mouse } from "./input";
 import type { AABB } from "./kit";
-import { makeCharacter, type CharacterRig, type Joint } from "./models";
+import { makeCharacter } from "./models";
+import { actorBox, approach, findPath, RADIUS, type Point } from "./nav";
 import { C } from "./palette";
 import { NO_OUTLINE } from "./PixelRenderer";
 import { rig } from "./rig";
 
 const damp = (a: number, b: number, lambda: number, dt: number) =>
   THREE.MathUtils.lerp(a, b, 1 - Math.exp(-lambda * dt));
-const HIP = 1.45;
-const WALK = 5.8;
-const RUN = 9.5;
+const WALK = 5.2;
+const RUN = 9;
+/** A click a long way off is walked briskly. */
+const BRISK = 6.8;
+/** Rungs climbed: enough to put a man's eye level with the top shelf. */
+const RUNGS = 5;
+const RUNG = 0.41;
+/** How far a face tips up toward the camera, so it can be seen from above. */
+const CHIN = 0.2;
+
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 function turnToward(a: number, b: number, maxStep: number) {
-  let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
-  if (d < -Math.PI) d += Math.PI * 2;
-  return a + THREE.MathUtils.clamp(d, -maxStep, maxStep);
-}
-
-/** Set one joint's rotation about X (negative swings the limb forward). */
-function bend(c: CharacterRig, j: Joint, x: number, z = 0) {
-  const node = c.joints[j];
-  if (node) node.rotation.set(x, 0, z);
+  return a + THREE.MathUtils.clamp(wrap(b - a), -maxStep, maxStep);
 }
 
 /** Soft contact shadow; dithered by the palette pass, never outlined. */
@@ -46,13 +50,78 @@ function BlobShadow({ radius = 0.6, opacity = 0.45 }: { radius?: number; opacity
   );
 }
 
+/** Walls, furniture and everybody standing about. */
+function blockers(def: SetDef, chapter: Chapter, g: GameState) {
+  const boxes: AABB[] = def.colliders.slice();
+  for (const p of activeActors(chapter, g.set, g)) {
+    const spot = def.spots[p.at];
+    if (spot) boxes.push(actorBox(spot, p.pose));
+  }
+  return boxes;
+}
+
 // ---------------------------------------------------------------------------
 // Player
 // ---------------------------------------------------------------------------
 
+interface Walk {
+  points: Point[];
+  /** World units per second. */
+  speed: number;
+  /** Examine this on arrival. */
+  hotspot?: string;
+  stuck: number;
+}
+
+/** A click becomes a walk. */
+function plan(def: SetDef, chapter: Chapter, g: GameState, from: Point): Walk | null {
+  const order = mouse.order;
+  mouse.order = null;
+  mouse.heading = null;
+  if (!order) return null;
+  const boxes = blockers(def, chapter, g);
+  let hotspot: string | undefined;
+  let path;
+  if ("hotspot" in order) {
+    const h = activeHotspots(chapter, g.set, g).find((x) => x.id === order.hotspot);
+    const spot = h && def.spots[h.at];
+    if (!spot) return null;
+    path = approach(boxes, from, spot);
+    if (path.reached) hotspot = order.hotspot;
+  } else {
+    path = findPath(boxes, from, order);
+  }
+  let length = 0;
+  let prev = from;
+  for (const p of path.points) {
+    length += Math.hypot(p.x - prev.x, p.z - prev.z);
+    prev = p;
+  }
+  if (!("hotspot" in order)) mouse.heading = path.points.at(-1) ?? null;
+  return { points: path.points, speed: order.run ? RUN : length > 11 ? BRISK : WALK, hotspot, stuck: 0 };
+}
+
+/** Where the ladder stands, which way up it faces and where its foot is. */
+function ladderOf(def: SetDef) {
+  const ladder = def.spots.ladder?.pos;
+  const shelf = def.spots.shelf_top?.pos;
+  if (!ladder || !shelf) return null;
+  const yaw = Math.atan2(shelf.x - ladder.x, shelf.z - ladder.z);
+  /** A point `out` in front of the ladder, on the side one climbs. */
+  const at = (out: number) => ({ x: ladder.x - Math.sin(yaw) * out, z: ladder.z - Math.cos(yaw) * out });
+  return { yaw, at, foot: at(1.15) };
+}
+
 export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; who: CharacterId }) {
-  const character = useMemo(() => makeCharacter(who), [who]);
+  const character = useMemo(() => {
+    const c = makeCharacter(who);
+    const f = makeFrame();
+    basePose(f, "stand");
+    applyFrame(c, f, 1);
+    return c;
+  }, [who]);
   const root = useRef<THREE.Group>(null);
+  const shadow = useRef<THREE.Group>(null);
   const st = useRef({
     pos: new THREE.Vector3(),
     yaw: Math.PI,
@@ -62,76 +131,179 @@ export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; w
     phase: 0,
     spawnSeq: -1,
     lastStep: 0,
+    path: null as Walk | null,
+    /** Rungs off the floor. */
+    rung: 0,
+    frame: makeFrame(),
   });
 
+  // a click made in another room, or before this body existed, means nothing here
+  useEffect(() => {
+    mouse.order = mouse.heading = null;
+  }, [def]);
+
   useFrame(({ clock }, delta) => {
-    const g = useGame.getState();
+    let g = useGame.getState();
     const dt = Math.min(delta, 1 / 20);
+    const t = clock.elapsedTime;
     const s = st.current;
     if (s.spawnSeq !== g.spawnSeq) {
       const sp = def.spawns[g.spawn] ?? def.spawns.default;
       s.spawnSeq = g.spawnSeq;
       s.pos.set(sp.x, def.heightAt?.(sp.x, sp.z) ?? 0, sp.z);
       s.yaw = s.yawTarget = sp.yaw ?? Math.PI;
-      s.speed = 0;
+      s.speed = s.rung = 0;
+      s.path = null;
+      mouse.order = mouse.heading = null;
       rig.target.copy(s.pos);
       rig.snap = true;
     }
     if (rig.warp) {
       s.pos.copy(rig.warp);
       rig.warp = null;
+      s.path = null;
       rig.target.copy(s.pos);
       rig.snap = true;
     }
 
-    const free = g.phase === "play" && !isBusy(g) && !g.journalOpen && !g.view;
+    const busy = isBusy(g);
+    const cues = cuesFor(chapter, g.set, g.current, g.queue);
+    const ladder = ladderOf(def);
+    // up while the script has him up there, then down again in his own time
+    const up = !!ladder && cues.climbing && !g.card;
+    const onLadder = !!ladder && (up || s.rung > 0);
+    const free = g.phase === "play" && !busy && !g.journalOpen && !g.view && !onLadder;
+
     const a = free ? axis() : { x: 0, z: 0, run: false };
     const len = Math.hypot(a.x, a.z);
-    if (len > 0) {
-      s.dir.set(a.x / len, a.z / len);
-      s.yawTarget = Math.atan2(s.dir.x, s.dir.y);
+    // the keys take over from the mouse
+    if (!free || len > 0) {
+      s.path = null;
+      mouse.order = mouse.heading = null;
     }
-    s.speed = damp(s.speed, len > 0 ? (a.run ? RUN : WALK) : 0, 12, dt);
-    const step = s.speed * dt;
+    if (mouse.order) s.path = plan(def, chapter, g, { x: s.pos.x, z: s.pos.z });
 
-    const boxes: AABB[] = def.colliders.slice();
-    for (const p of activeActors(chapter, g.set, g)) {
-      const spot = def.spots[p.at];
-      if (spot) {
-        const r = p.pose === "lie" ? 0.9 : 0.45;
-        boxes.push({ minX: spot.pos.x - r, maxX: spot.pos.x + r, minZ: spot.pos.z - 0.45, maxZ: spot.pos.z + 0.45 });
+    let climbing = 0;
+    let moved = 0;
+    if (onLadder) {
+      const dx = ladder.foot.x - s.pos.x;
+      const dz = ladder.foot.z - s.pos.z;
+      const d = Math.hypot(dx, dz);
+      if (s.rung === 0 && d > 0.05 && d < 5) {
+        // to the foot of the ladder first
+        moved = Math.min(d, WALK * 0.7 * dt);
+        s.pos.x += (dx / d) * moved;
+        s.pos.z += (dz / d) * moved;
+        s.yawTarget = Math.atan2(dx, dz);
+        s.speed = moved / dt;
+      } else {
+        const before = s.rung;
+        s.rung = THREE.MathUtils.clamp(s.rung + (up ? 1 : -1) * 2.4 * dt, 0, RUNGS);
+        climbing = s.rung === before ? 0 : 1;
+        if (Math.floor(s.rung) !== Math.floor(before)) sfx("footstep");
+        const out = THREE.MathUtils.lerp(1.15, 0.85 - 0.066 * s.rung, Math.min(1, s.rung));
+        const p = ladder.at(out);
+        s.pos.set(p.x, s.rung * RUNG, p.z);
+        s.yawTarget = ladder.yaw;
+        s.speed = 0;
+        // back on the floor, he steps clear
+        if (s.rung === 0 && !up) s.pos.y = def.heightAt?.(p.x, p.z) ?? 0;
+      }
+    } else {
+      const walkTo = s.path;
+      let want = len > 0 ? (a.run ? RUN : WALK) : 0;
+      if (len > 0) {
+        s.dir.set(a.x / len, a.z / len);
+        s.yawTarget = Math.atan2(s.dir.x, s.dir.y);
+      } else if (walkTo?.points.length) want = walkTo.speed;
+      s.speed = damp(s.speed, want, 12, dt);
+      const step = s.speed * dt;
+      let x = s.pos.x;
+      let z = s.pos.z;
+      if (walkTo) {
+        let left = step;
+        while (left > 0 && walkTo.points.length) {
+          const p = walkTo.points[0]!;
+          const d = Math.hypot(p.x - x, p.z - z);
+          if (d > 1e-4) {
+            s.dir.set((p.x - x) / d, (p.z - z) / d);
+            s.yawTarget = Math.atan2(s.dir.x, s.dir.y);
+          }
+          if (d <= left) {
+            x = p.x;
+            z = p.z;
+            left -= d;
+            walkTo.points.shift();
+          } else {
+            x += s.dir.x * left;
+            z += s.dir.y * left;
+            left = 0;
+          }
+        }
+      } else {
+        x += s.dir.x * step;
+        z += s.dir.y * step;
+      }
+      const [nx, nz] = resolve(x, z, RADIUS, blockers(def, chapter, g));
+      moved = Math.hypot(nx - s.pos.x, nz - s.pos.z);
+      s.pos.set(nx, damp(s.pos.y, def.heightAt?.(nx, nz) ?? 0, 18, dt), nz);
+
+      if (walkTo) {
+        // something got in the way that was not there when the route was drawn
+        walkTo.stuck = moved < step * 0.3 ? walkTo.stuck + dt : 0;
+        if (!walkTo.points.length || walkTo.stuck > 0.4) {
+          s.path = null;
+          mouse.heading = null;
+          s.speed = 0;
+          const h = activeHotspots(chapter, g.set, g).find((x) => x.id === walkTo.hotspot);
+          const spot = h && def.spots[h.at];
+          if (h && spot && Math.hypot(spot.pos.x - nx, spot.pos.z - nz) <= spot.reach) {
+            s.yawTarget = Math.atan2(spot.pos.x - nx, spot.pos.z - nz);
+            advanceThrough(h.steps, () => useGame.getState().interact(h.id));
+            g = useGame.getState();
+          }
+        }
+      } else if (busy && moved < 0.01) {
+        // in conversation he turns to whoever is speaking, or to what he is looking at
+        const actors = activeActors(chapter, g.set, g);
+        const partner =
+          actors.find((p) => p.who === g.dialogue?.who) ?? actors.find((p) => cues.spots.has(p.at)) ?? undefined;
+        const spot = def.spots[partner?.at ?? [...cues.spots][0] ?? ""];
+        if (spot && Math.hypot(spot.pos.x - nx, spot.pos.z - nz) > 0.4) {
+          s.yawTarget = Math.atan2(spot.pos.x - nx, spot.pos.z - nz);
+        }
       }
     }
-    const [nx, nz] = resolve(s.pos.x + s.dir.x * step, s.pos.z + s.dir.y * step, 0.45, boxes);
-    s.pos.x = nx;
-    s.pos.z = nz;
-    s.pos.y = damp(s.pos.y, def.heightAt?.(nx, nz) ?? 0, 18, dt);
     s.yaw = turnToward(s.yaw, s.yawTarget, 11 * dt);
 
+    // --- pose -------------------------------------------------------------
+    const f = s.frame;
+    basePose(f, "stand");
     // walk cycle, driven by distance so feet don't skate
-    s.phase += step * 1.15;
+    s.phase += (moved / STRIDE) * Math.PI * 2;
     const k = Math.min(1, s.speed / WALK);
-    const sw = Math.sin(s.phase);
-    const cs = Math.cos(s.phase);
-    bend(character, "thighL", -sw * 0.6 * k);
-    bend(character, "thighR", sw * 0.6 * k);
-    bend(character, "shinL", Math.max(0, cs) * 0.8 * k);
-    bend(character, "shinR", Math.max(0, -cs) * 0.8 * k);
-    bend(character, "upperArmL", sw * 0.45 * k);
-    bend(character, "upperArmR", -sw * 0.45 * k);
-    bend(character, "foreArmL", -(0.12 + Math.max(0, -sw) * 0.35 * k));
-    bend(character, "foreArmR", -(0.12 + Math.max(0, sw) * 0.35 * k));
-    bend(character, "tail", 0.08 * k + Math.sin(s.phase * 2) * 0.03 * k);
-    const hips = character.joints.hips;
-    const rest = character.rest.hips;
-    if (hips && rest) {
-      const breathe = Math.sin(clock.elapsedTime * 1.6) * 0.012 * (1 - k);
-      hips.position.y = rest.y + Math.abs(cs) * 0.09 * k + breathe;
+    if (s.rung > 0) {
+      climb(f, s.rung, climbing);
+      if (!climbing && cues.spots.has("shelf_top")) {
+        // reaching into the gap on the top shelf
+        f.upperArmR[0] = -2.55;
+        f.foreArmR[0] = -0.3;
+        f.head[0] = -0.25;
+      }
+    } else {
+      if (k < 0.99) idle(f, who, t, false, busy ? 0 : 1 - k);
+      if (k > 0.01) walk(f, s.phase, k, THREE.MathUtils.clamp((s.speed - WALK) / (RUN - WALK), 0, 1));
+      else f.head[0] += Math.sin(t * 0.6) * 0.02;
+      if (g.dialogue?.who === who && speaking(g.dialogue, t)) talk(f, who, t, false);
+      f.head[0] -= CHIN * Math.max(0, Math.cos(s.yaw));
     }
-    bend(character, "torso", 0.06 * k);
+    applyFrame(character, f, 1 - Math.exp(-18 * dt));
+    const torso = character.joints.torso;
+    if (torso) torso.scale.y = 1 + Math.sin(t * 1.6) * 0.008 * (1 - k);
     // one footfall each time the stride crosses over
-    if (k > 0.5 && Math.sign(sw) !== s.lastStep) {
-      s.lastStep = Math.sign(sw);
+    const foot = Math.sign(Math.sin(s.phase));
+    if (k > 0.5 && s.rung === 0 && foot !== s.lastStep) {
+      s.lastStep = foot;
       sfx("footstep");
     }
 
@@ -140,6 +312,8 @@ export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; w
       root.current.position.copy(s.pos);
       root.current.rotation.y = s.yaw;
     }
+    // the contact shadow stays on the boards while he climbs
+    if (shadow.current) shadow.current.position.y = s.rung > 0 ? -s.pos.y : 0;
     rig.target.copy(s.pos);
 
     g.setNearby(free ? nearestHotspot(activeHotspots(chapter, g.set, g), def.spots, s.pos.x, s.pos.z, s.yaw) : null);
@@ -149,7 +323,9 @@ export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; w
     <group ref={root}>
       {/* a dim personal key light, so the lead never dissolves into the dark */}
       <pointLight position={[0.6, 4.2, 1.6]} color="#c9b48f" intensity={3.2} distance={5.5} decay={1.4} />
-      <BlobShadow radius={0.7} />
+      <group ref={shadow}>
+        <BlobShadow radius={0.7} />
+      </group>
       <primitive object={character.root} />
     </group>
   );
@@ -159,66 +335,70 @@ export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; w
 // Everyone else
 // ---------------------------------------------------------------------------
 
-/** Static part of a pose; animation is layered on top every frame. */
-function applyPose(c: CharacterRig, pose: Pose) {
-  const hips = c.joints.hips;
-  const rest = c.rest.hips;
-  if (pose === "sit" || pose === "desk") {
-    if (hips && rest) hips.position.y = rest.y - (HIP - 1.15);
-    // thighs slope down to the knee so the feet reach the floor from a 1.0 seat
-    bend(c, "thighL", -1.15);
-    bend(c, "thighR", -1.15);
-    bend(c, "shinL", 1.15);
-    bend(c, "shinR", 1.15);
-    const arm = pose === "desk" ? -0.55 : -0.2;
-    bend(c, "upperArmL", arm);
-    bend(c, "upperArmR", arm);
-    bend(c, "foreArmL", pose === "desk" ? -1.05 : -0.9);
-    bend(c, "foreArmR", pose === "desk" ? -1.05 : -0.9);
-  } else if (pose === "lean") {
-    bend(c, "torso", 0.16);
-    bend(c, "upperArmL", -0.4);
-    bend(c, "foreArmL", -0.8);
-  } else if (pose === "lie") {
-    c.root.rotation.set(-Math.PI / 2, 0, 0);
-    c.root.position.set(0, 0.32, 1.5);
-    bend(c, "upperArmL", 0, -0.5);
-    bend(c, "upperArmR", 0, 0.9);
-    bend(c, "thighL", -0.25);
-    bend(c, "shinL", 0.5);
-  }
-}
-
-function Npc({ def, placement }: { def: SetDef; placement: ActorPlacement }) {
+function Npc({ def, chapter, placement }: { def: SetDef; chapter: Chapter; placement: ActorPlacement }) {
   const pose = placement.pose ?? "stand";
   const spot = def.spots[placement.at];
+  const who = placement.who;
   const character = useMemo(() => {
-    const c = makeCharacter(placement.who);
-    applyPose(c, pose);
+    const c = makeCharacter(who);
+    const f = makeFrame();
+    basePose(f, pose);
+    applyFrame(c, f, 1);
+    if (pose === "lie") {
+      c.root.rotation.set(-Math.PI / 2, 0, 0);
+      c.root.position.set(0, 0.32, 1.5);
+    }
     return c;
-  }, [placement.who, pose]);
-  const look = useRef(0);
+  }, [who, pose]);
+  const st = useRef({
+    frame: makeFrame(),
+    /** Whole-body turn away from the spot's own facing. */
+    turn: 0,
+    /** 1 when going about their own business. */
+    calm: 1,
+  });
+  // nobody moves in step with anybody else
+  // (kept positive: the habit timers count up from it)
+  const offset = spot ? Math.abs(spot.pos.x * 2.3 + spot.pos.z * 1.7) + who.length : 0;
 
   useFrame(({ clock }, delta) => {
     if (!spot || pose === "lie") return;
-    const t = clock.elapsedTime + spot.pos.x;
+    const g = useGame.getState();
+    const t = clock.elapsedTime + offset;
     const dt = Math.min(delta, 0.05);
+    const s = st.current;
+    const seated = pose === "sit" || pose === "desk";
+
+    const cues = cuesFor(chapter, g.set, g.current, g.queue);
+    const engaged = isBusy(g) && (cues.speakers.has(who) || cues.spots.has(placement.at) || g.dialogue?.who === who);
+    s.calm = damp(s.calm, engaged ? 0 : 1, 6, dt);
+
     const p = rig.target;
     const near = Math.hypot(p.x - spot.pos.x, p.z - spot.pos.z) < 6;
-    const speaking = useGame.getState().dialogue?.who === placement.who;
-    let want = Math.sin(t * 0.4) * 0.08;
-    if (near || speaking) {
-      let d = Math.atan2(p.x - spot.pos.x, p.z - spot.pos.z) - spot.face;
-      d = Math.atan2(Math.sin(d), Math.cos(d));
-      want = THREE.MathUtils.clamp(d, -0.9, 0.9);
+    const toPlayer = wrap(Math.atan2(p.x - spot.pos.x, p.z - spot.pos.z) - spot.face);
+
+    const f = s.frame;
+    basePose(f, pose);
+    idle(f, who, t, seated, s.calm);
+
+    // spoken to: the body comes round; sitting people manage it from the waist
+    const bodyTurn = engaged && !seated && pose !== "lean" ? THREE.MathUtils.clamp(toPlayer, -2.4, 2.4) : 0;
+    s.turn = damp(s.turn, bodyTurn, 5, dt);
+    const twist = engaged && (seated || pose === "lean") ? THREE.MathUtils.clamp(toPlayer * 0.45, -0.45, 0.45) : 0;
+    f.torso[1] += twist;
+    const yaw = spot.face + s.turn + twist;
+    if (engaged || near) {
+      const rest = THREE.MathUtils.clamp(wrap(toPlayer - s.turn - twist), -0.9, 0.9);
+      // watching him go by should not stop their own glances altogether
+      f.head[1] = engaged ? rest : f.head[1] * 0.4 + rest * 0.8;
     }
-    look.current = damp(look.current, want, 4, dt);
-    const head = character.joints.head;
-    if (head) head.rotation.set(speaking ? Math.sin(t * 7) * 0.05 : 0, look.current, 0);
+    f.head[0] -= CHIN * Math.max(0, Math.cos(yaw + f.head[1]));
+    if (g.dialogue?.who === who && speaking(g.dialogue, clock.elapsedTime)) talk(f, who, t, seated);
+
+    applyFrame(character, f, 1 - Math.exp(-9 * dt));
+    character.root.rotation.y = s.turn;
     const torso = character.joints.torso;
     if (torso) torso.scale.y = 1 + Math.sin(t * 1.5) * 0.008;
-    if (pose === "stand" && speaking) bend(character, "foreArmR", -0.55 + Math.sin(t * 3.1) * 0.25);
-    else if (pose === "stand") bend(character, "foreArmR", -0.1);
   });
 
   if (!spot) return null;
@@ -242,7 +422,7 @@ export function Npcs({ def, chapter }: { def: SetDef; chapter: Chapter }) {
   return (
     <>
       {list.map((p) => (
-        <Npc key={`${p.who}:${p.at}:${p.pose ?? ""}`} def={def} placement={p} />
+        <Npc key={`${p.who}:${p.at}:${p.pose ?? ""}`} def={def} chapter={chapter} placement={p} />
       ))}
     </>
   );

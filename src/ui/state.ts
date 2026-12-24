@@ -1,7 +1,8 @@
 /**
  * Interface-only state: the things the story store has no business knowing
  * (the black curtain, stamp and anomaly flourishes, stacked toasts, the
- * scrollback). It listens to the game store and never writes to it.
+ * scrollback, the recap and the "what now?" card). It listens to the game
+ * store and never writes to it.
  */
 import { create } from "zustand";
 import { useGame } from "../core/game";
@@ -29,6 +30,10 @@ interface UiState {
   log: LogLine[];
   help: boolean;
   tab: number;
+  /** "Previously", over a game just resumed. */
+  recap: boolean;
+  /** The "what now?" card is up; the number changes each time it is asked. */
+  asked: number | null;
 }
 
 const LOG_KEY = "az-utolso-peldany:log";
@@ -54,6 +59,8 @@ export const useUi = create<UiState>()(() => ({
   log: loadLog(),
   help: false,
   tab: 0,
+  recap: false,
+  asked: null,
 }));
 
 let seq = 0;
@@ -123,5 +130,10 @@ useGame.subscribe((s, prev) => {
     liftCurtain(260);
   }
 
-  if (s.phase === "title" && prev.phase !== "title") useUi.setState({ stamp: null, banner: null, toasts: [] });
+  // an answer is only good for the room and chapter it was asked in
+  if (s.set !== prev.set || s.chapter !== prev.chapter) useUi.setState({ asked: null });
+
+  if (s.phase === "title" && prev.phase !== "title") {
+    useUi.setState({ stamp: null, banner: null, toasts: [], recap: false, asked: null });
+  }
 });

@@ -806,6 +806,8 @@ export const ch01: Chapter = {
         "A deszkát a hézagban, a cédulát alatta, a kötetet balra, és a port jobbra, a polc elején.",
         "Négy kattintás: a tiszta folt, a cédula, a bal oldali gerincek, a sima por a hézagtól jobbra.",
       ],
+      solution:
+        "A tiszta folt: itt állt a kötet, és nemrég vették le. A cédula: melyik. Az egyenes szomszédok: senki nem kapkodott. A sima por: aki levette, nem kapaszkodott. Ismerte a polcot.",
     },
     ch01_afternoon: {
       kind: "order",
@@ -825,6 +827,8 @@ export const ch01: Chapter = {
         "A térkép előbb csak érdekli a vevőt, aztán elkel. A kávét előbb rendelik, aztán hagyják kihűlni.",
         "Előjegyzés, térképnyugta, cetli a cukrásznak, a kávéblokk, Jókai-nyugta, végül a zárószalag.",
       ],
+      solution:
+        "Előbb az előjegyzés, aztán a térkép eladása, a kávérendelés, a kihűlt kávé, a Jókai-nyugta, végül 18:03-kor a zárószalag. A veszekedés fél öt körül volt, és Weisz utána még eladott. Élt, és rendben volt.",
     },
     ch01_desk: {
       kind: "lock",
@@ -838,6 +842,8 @@ export const ch01: Chapter = {
         "Az asztalon fekvő francia kiadás éve becsapós. A felső polc cédulája a magyarét írja.",
         "Az első magyar kiadás éve: ezernyolcszázhetvenöt. Üsse be: 1875.",
       ],
+      solution:
+        "1875. A cédula a polcon az első magyar kiadás évét írja; a francia eredeti az asztalon korábbi, az nem számít. A fiók arra az évre nyílik, amikor Fogg úr magyarul is elindult.",
     },
     ch01_telegram: {
       kind: "assemble",
@@ -858,6 +864,8 @@ export const ch01: Chapter = {
         "Az előleg után az jön, kinek adták. Az „Ő” után az, hogy mit fog csinálni.",
         "Fejléc, előleg, közvetítő, jelentkezik, a kötetet neki, a többi pénz és Ito.",
       ],
+      solution:
+        "Fejléc, előleg, közvetítő, „jelentkezik”, „a kötetet neki adja át”, a többi pénz és az aláírás. Vagyis: a japán vevő valakit küld a könyvért, és az az ember előlegpénzzel jár.",
     },
     ch01_report: {
       kind: "compare",
@@ -887,6 +895,8 @@ export const ch01: Chapter = {
         "Nézze meg az ajtót, a lámpát, a kasszát, és gondolja meg, mondott-e percet az orvos.",
         "Négy sor hamis: a hátsó ajtó, a lámpa, a rablás és a percre megadott időpont.",
       ],
+      solution:
+        "A hátsó ajtó zárva volt, nem nyitva. A lámpa ép és kikapcsolva. A bevétel megvan, tehát rablásról nincs szó. A halál percét az orvos nem mondta meg. Ami nincs a noteszében, az ne legyen a jelentésben.",
     },
   },
 

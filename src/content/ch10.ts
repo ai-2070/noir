@@ -339,7 +339,7 @@ export const ch10: Chapter = {
         "A horog alatt a fán fényes folt: ahol az udvari kulcs évtizedekig a deszkához koccant.",
         "2006-ban a kulcs nem került elő. Nem volt a testen, nem volt a boltban, és Baráthnál sem.",
         "Akkor ez egy sor volt a jegyzőkönyvben. A sort senki nem olvasta el kétszer.",
-        "Nyolc évig egy panziós cipősdobozában feküdt. Most lezárt borítékban vár a bíróságra.",
+        "Egy panziós cipősdobozában nyolc évig hevert egy cédula nélküli kulcs. Hogy ez lógott-e itt, nem a szeme dönti el.",
       ],
     },
     {
@@ -681,7 +681,7 @@ export const ch10: Chapter = {
         "Keller egy percig áll fölötte. A boríték még a kezében. Aztán eszébe jut, hogy a lámpa fénye az udvarra is kilátszik.",
         "Lekapcsolja a lámpát, és leakasztja a kulcsot a horogról.",
         "Keller nem gyilkolni jött; pánikba esett, Weisz kulcsával bezárta maga mögött az udvari ajtót, és hajnalban elutazott.",
-        "A kulcs a panzió szobájának fiókjában marad. Egy kulcs a sok közül, gondolhatta.",
+        "Ha a fiókban maradt kulcs ez, akkor itt hagyta a panzióban. Egy kulcs a sok közül, gondolhatta.",
         { sfx: "lock" },
         "Reggel hatkor nyílik a kapu. Addig az marad bent, akinek ott van ágya.",
         { flag: "ch10_g5" },
@@ -811,6 +811,10 @@ export const ch10: Chapter = {
       "Az aktában két papír: Baráth bírósági tárgyaláson is hivatkozott, de „hiteltelennek” minősített blokkja — uránvárosi söröző, 21:38 —",
       "ezért hazudta az otthonlétet: szégyellte, hogy a veszekedés után leitta magát.",
       "És az Interpol-számla: Keller panziója — az udvarra nyíló épületben.",
+      "Kelemen doktornő még délután átküldte a 2006-os menetrendet a közlekedési vállalat irattárából.",
+      "Befelé, a sörözővel szemközti megállóból: 21:31, aztán csak 22:01. Kifelé, a templomtól: 21:05, Uránvárosban 21:16.",
+      "A 21:05-ös egybevág a csapos negyed tízével. A befelé menőt meg jobb most végiggondolni, mielőtt az ügyész hozza szóba.",
+      { ev: "ch10_timetable" },
       { puzzle: "ch10_clock" },
       "Baráth legkorábban 22:04-re ért volna oda.",
       "Négy perccel a kapuzárás után.",
@@ -840,6 +844,10 @@ export const ch10: Chapter = {
     ch10_keys: {
       name: "Lefoglalási jegyzőkönyv: kulcsok",
       text: "Baráth kulcscsomóján a bolt utcai kulcsa. Udvari kulcs nem került elő sem nála, sem a lakásán, sem Weisz zsebében, sem a boltban.",
+    },
+    ch10_timetable: {
+      name: "A 2006-os buszmenetrend",
+      text: "Kifelé: 21:05 a templomtól, 21:16 Uránvárosban. Befelé: 21:31, majd csak 22:01; a menetidő 11 perc, a megállótól a kapu még 3 perc.",
     },
     ch10_barkeep: {
       name: "A csapos nyilatkozata",
@@ -884,6 +892,8 @@ export const ch10: Chapter = {
         "A padlón a lakat és a lámpa, a polc tetején a hézag, a pulton a könyv. A kulcsnak csak a helye van meg.",
         "Jobb alul a lakat, fent a polc hézaga, lent a zöld lámpa, balra a pult teteje, az ajtó mellett az üres horog.",
       ],
+      solution:
+        "A hézag a polcon, fölötte a létra; a lámpa a krétarajz mellett; a főkönyv a pulton; a harmadik horog üres; és a pincén érintetlen a por. Ez utóbbi kettő mondja meg, merre nem, és merre ment.",
     },
 
     ch10_t1: {
@@ -901,12 +911,18 @@ export const ch10: Chapter = {
           text: "A pincéből",
           fail: "A pinceajtót kívülről lakat zárta, a por érintetlen volt rajta. A szoba mást mond. Nézd meg újra.",
         },
+        {
+          text: "Sehonnan: Weisz magától esett le a létráról",
+          fail: "Az udvari kulcs horga üres. Aki magától esik le, az nem viszi el a kulcsot. A szoba mást mond. Nézd meg újra.",
+        },
       ],
       hints: [
         "Fiam, ne a vádiratot olvassa. Azt mondja meg, mit látott odafönt, és mit nem.",
         "Az utcai ajtó fölött csengő, a redőny dörög. A pincén lakat, a por érintetlen.",
         "Egyetlen ajtót takarnak el a polcok. A hátsó, udvari ajtót.",
       ],
+      solution:
+        "A hátsó, udvari ajtón. A létra tetejéről az utcai ajtó és a csengő tisztán látszik, a pincén lakat volt. Egyetlen ajtót takar a polc.",
     },
 
     ch10_t2: {
@@ -919,6 +935,14 @@ export const ch10: Chapter = {
           text: "A Verne-kötet — a tettes azt vitte el",
           fail: "A fax péntek este ment el, Márta pecsétje szombat előtti. A kötet útja dokumentált. A szoba — és a fax — mást mond. Nézd meg újra.",
         },
+        {
+          text: "Márta saját, későbbi kiadása, amelyet cserébe hagyott ott",
+          fail: "A sajátját Márta Isztambulban adta el, útiköltségre. A szoba mást mond. Nézd meg újra.",
+        },
+        {
+          text: "A tokiói előleg borítékja",
+          fail: "Az előleget Keller vette fel Tokióban, jenben. A boltba pénz nem érkezett. Nézd meg újra.",
+        },
         { text: "Semmi. Üres hely. Weisz már pénteken Mártának adta a kötetet", correct: true },
       ],
       hints: [
@@ -926,21 +950,26 @@ export const ch10: Chapter = {
         "Márta pénteken már külföldön volt, és a kötet Tokióban, trezorban került elő.",
         "Semmi nem volt ott. A könyvet Márta már pénteken elvitte.",
       ],
+      solution:
+        "Semmi. Weisz a kötetet péntek reggel Mártának adta, és délután már Törökországban járt vele. A tettes üres polcot talált.",
     },
 
     ch10_clock: {
       kind: "clock",
-      title: "A blokk és a stopper",
-      intro: "Uránvárosi söröző, a blokkon 21:38. A legrövidebb út az udvari kapuig, sietve, stopperrel: 26 perc.",
-      question: "Ha Baráth a fizetés percében elindul, mikor ér leghamarabb a kapuhoz?",
+      title: "A blokk, a busz és a stopper",
+      intro:
+        "A blokk 21:38. Gyalog sietve 26 perc a kapu. Busz befelé 21:31-kor és 22:01-kor: 11 perc, a megállótól még 3.",
+      question: "Ha Baráth a fizetés percében elindul, akár gyalog, akár busszal: mikor érhet leghamarabb a kapuhoz?",
       answer: "22:04",
       start: "21:38",
-      fail: "A blokk idejéhez hozzá kell adni az utat, nem levonni belőle.",
+      fail: "Számolja ki mind a két utat, és azt vegye, amelyik előbb ér a kapuhoz.",
       hints: [
-        "Fiam, előbb a tíz óráig hiányzó perceket számolja meg, aztán a maradékot.",
-        "21:38-tól tízig huszonkét perc. A huszonhatból marad még négy.",
-        "21:38 meg 26 perc: 22:04.",
+        "Fiam, két útja volt: gyalog vagy busszal. Számolja ki mind a kettőt, aztán vegye a korábbit.",
+        "A 21:31-es már elment. A következővel: 22:01, meg 11, meg 3. Gyalog: 21:38 meg 26.",
+        "Gyalog 22:04, busszal 22:15. A leghamarabbi tehát 22:04.",
       ],
+      solution:
+        "22:04. Gyalog 21:38 meg 26 perc. Busszal csak a 22:01-essel mehetett volna, és 22:15-re ért volna oda. A legjobb esetben is négy perccel a kapuzárás után.",
     },
 
     ch10_t3: {
@@ -953,6 +982,10 @@ export const ch10: Chapter = {
           text: "Baráth — mégis odaérhetett",
           fail: "A kapu 22:00-kor zárt. Baráth blokkja 21:38, az út 26 perc. A matematika nem vallomás — nem lehet megfélemlíteni. A szoba mást mond.",
         },
+        {
+          text: "Márta — titokban hazajött a kötet miatt",
+          fail: "Márta péntek délután már Törökországban volt, pecsét van róla. A matematika nem vallomás. Nézd meg újra.",
+        },
         { text: "Keller — a panziója az udvarra nyílik, és aznap éjjel ott aludt", correct: true },
       ],
       hints: [
@@ -960,6 +993,8 @@ export const ch10: Chapter = {
         "Baráthnak nem volt kapukulcsa, és négy percet késett volna. Valaki más ott aludt, az udvarban.",
         "Keller: a panziója ajtaja az udvarra nyílik.",
       ],
+      solution:
+        "Keller. A kapu tízkor zárt, Baráth leghamarabb 22:04-re ért volna oda, kulcsa nem volt. Keller a panzióban aludt, az ajtaja az udvarra nyílik.",
     },
 
     ch10_p1: {
@@ -985,6 +1020,8 @@ export const ch10: Chapter = {
         "Valaki szemben lakik, és aznap nem aludt. A vallomása ott van a táskájában.",
         "A harmadik mondat a hamis. Rá a postás éjszakáját mutassa.",
       ],
+      solution:
+        "A harmadik mondat hamis: kulccsal sem jöhetett be senki az utcáról észrevétlenül. Sipos Ferenc a nyitott ablaknál ült éjfél utánig, se redőnyt, se csengőt nem hallott.",
     },
 
     ch10_p2: {
@@ -1010,31 +1047,39 @@ export const ch10: Chapter = {
         "Márta elmondta, mikor kapta a kezébe. A határon pedig pecsétet kapott.",
         "A második mondat hamis. Márta vallomását vagy a beutazó pecsétjét mutassa.",
       ],
+      solution:
+        "A második hamis. A könyv már reggel elment Mártával, délután ő Törökországban volt. A „Vidd el” nem azt jelenti, hogy a kötet még a polcon állt.",
     },
 
     ch10_p3: {
-      kind: "present",
-      title: "Mivel bizonyítja? – a vendég",
-      intro: "Az idegen ott aludt, mondja. Az ügyész szerint ez csak egy másolat. Mi döntheti meg?",
-      speaker: "chief",
-      rounds: [
+      kind: "compare",
+      title: "A vendég: mi áll már biztosan?",
+      intro: "Az ügyész minden sort külön feszeget majd. Jelölje meg, amit ma még nem mondhat bizonyítottnak.",
+      docs: [
         {
-          statements: [
-            "A kapu 22:00-kor zárt, és Weisz akkor még élt.",
-            "A panzió ajtaja hat lépésre van a bolt hátsó küszöbétől.",
-            "Hogy a vendég ott aludt, azt csak egy külföldről küldött fénymásolat mutatja.",
+          title: "Jegyzet a panzió vendégéről",
+          style: "paper",
+          lines: [
+            { id: "g_name", text: "A panzió eredeti könyvében: „Keller”." },
+            { id: "g_time", text: "Április 21-én, 20.10-kor érkezett." },
+            { id: "g_door", text: "A szobája ajtaja az udvarra nyílik." },
+            { id: "g_creak", text: "Fél tizenegy körül nyikorgott az ajtó." },
+            { id: "g_cross", text: "Az éjjel átment a boltba." },
+            { id: "g_key", text: "A fiókban hagyott kulcs a hátsó ajtót nyitja." },
+            { id: "g_hand", text: "A könyvbeli zöld K az ő keze írása." },
+            { id: "g_left", text: "Hatkor, kapunyitáskor ment el." },
           ],
-          lie: 2,
-          evidence: ["register", "ch09_night", "ch09_key"],
-          broken: "„Megvan a panzió könyve eredetiben, az asszony emlékezete, és a kulcs a szoba fiókjából.”",
-          fail: "„Ne a kaput bizonyítsa újra. Azt mutassa meg, hogy a vendég tényleg ott volt.”",
         },
       ],
+      wrong: ["g_cross", "g_key", "g_hand"],
+      fail: "„Ami mellett nincs tanú, papír vagy elvégzett vizsgálat, azt ne mondja bizonyítottnak. Ami megvan, azt meg ne adja ki a kezéből.”",
       hints: [
-        "Fiam, a másolatot 2006-ban is félretették. Mi van ma, ami nem másolat?",
-        "A panzióban három dolgot talált: egy könyvet, egy emléket és egy kulcsot.",
-        "A harmadik mondat hamis. A vendégkönyvet, az asszony emlékét vagy a kulcsot mutassa.",
+        "Fiam, a tanú arról beszélhet, amit látott és hallott. A szakértő meg arról, amit még meg kell néznie.",
+        "Három dolog még nincs kész: amit senki sem látott, amit senki nem próbált ki, és amit senki nem vizsgált meg.",
+        "Jelölje: átment a boltba; a fiók kulcsa a hátsó ajtót nyitja; a zöld K az ő keze. Ehhez még próba és szakértő kell.",
       ],
+      solution:
+        "A könyv, az érkezés, az udvari ajtó, a nyikorgás és a reggeli indulás irattal vagy tanúval áll. Hogy átment, mit nyit a kulcs és ki írta a K-t, azt még senki nem látta vagy vizsgálta. Ne mondja ki előre.",
     },
 
     ch10_objections: {
@@ -1051,7 +1096,7 @@ export const ch10: Chapter = {
             "Reggel a bolt ajtaja zárva volt, a redőny lehúzva.",
           ],
           lie: 1,
-          evidence: ["ch10_keys", "backdoor", "ch09_quiet", "ch09_key"],
+          evidence: ["ch10_keys", "backdoor", "ch09_quiet"],
           broken:
             "„A redőny nem mozdult, az udvari kulcs pedig eltűnt a horogról. Aki kiment, hátul ment ki, az udvarba.”",
           fail: "„Ez még belefér az én történetembe. Mondjon valamit, ami nem fér bele: mi történt hátul?”",
@@ -1063,7 +1108,7 @@ export const ch10: Chapter = {
             "A kulcs a testen sem volt.",
           ],
           lie: 0,
-          evidence: ["ch10_keys", "ch09_key"],
+          evidence: ["ch10_keys", "backdoor"],
           broken:
             "„Aki az udvar felé terelné a gyanút, nyitva hagyja az ajtót. A bezárt ajtó éppen rá mutatott, a kulcsos társra. Maga ellen nem gyárt az ember.”",
           fail: "„Ebben nincs mit vitatnia. Azt mondja meg, hol volt az a kulcs, és hol nem.”",
@@ -1110,6 +1155,8 @@ export const ch10: Chapter = {
         "Ajtó és kulcs: a jegyzőkönyv. Késő zárás: a füzet. Taxi: a csapos. Korábbi gyilkosság: tízkor Weisz még élt.",
         "Rendre: „az utcán ment ki”, „ő vitte el”: kulcsok. „elhúzhatta”: napló. „Taxiba ült”: csapos. „előtt ölte meg”: napló.",
       ],
+      solution:
+        "Hátul ment ki, nem az utcán. A kulcsot nem a gyanú terelésére vitte el. A kapu nem késett: ott a napló. Taxira nem maradt pénze. És nem ölhetett korábban: tízkor Weisz még élt.",
     },
   },
 

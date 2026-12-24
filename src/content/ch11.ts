@@ -146,14 +146,23 @@ export const ch11: Chapter = {
       when: during("ch11_ordered", "ch11_climbed"),
       steps: [
         "Kelemen doktornő feláll. „A védelem indítványozza, hogy a tanács elnöke maga győződjön meg a látószögről.”",
+        // the bench empties and the judge walks out onto the shop floor
+        { flag: "ch11_judge_down" },
+        { sfx: "footstep" },
+        "Az elnök lejön a pulpitusról, átvág a krétavonalakon, és megáll a létra lábánál.",
         "A bírót meghívja a létra tetejére — a bíró, némi habozás után, felmászik, és lenéz az utcai ajtóra.",
         { sfx: "footstep" },
+        "A törvényszolga mindkét kezével fogja a létrát. A bíró a talárt a térde fölé húzza. Az ötödik fok megreccsen.",
+        // he is up the ladder: what the screen shows next is what he sees
+        { flag: "ch11_judge_up" },
         { view: "ladder_top" },
         "Hosszan néz.",
         "A teremben csend.",
         { say: "Innen az utcai ajtót látom. A csengőt is.", who: "judge" },
         { say: "Azt a sarkot ott hátul, a polcok mögött, nem.", who: "judge" },
         { view: null },
+        { flag: "ch11_judge_off" },
+        { sfx: "footstep" },
         "A bíró lemászik. A talárja ujján porcsík, és nem söpri le.",
         { say: "Jegyzőkönyvbe: a tanács elnöke a látószöget maga ellenőrizte.", who: "judge" },
         { flag: "ch11_climbed" },
@@ -177,6 +186,11 @@ export const ch11: Chapter = {
         "A blokk.",
         "A csapos a tanúk helyére áll, és a sapkáját gyűrögeti.",
         { say: "Az utolsó forintját a pulton hagyta. Buszra se maradt neki. Gyalog indult, láttam.", who: "barkeep" },
+        { say: "És ha mégis volt bérlete?", who: "prosecutor" },
+        {
+          say: "A menetrend szerint a fizetése után a legközelebbi busz 22:01-kor indult. Bérlettel is később ért volna oda.",
+          who: "defender",
+        },
         { say: "Nyolc év után erre hogy emlékszik?", who: "prosecutor" },
         {
           say: "Mert visszaszólt az ajtóból: a többit majd Gábor kifizeti. Ilyet nálam senki nem mondott.",
@@ -192,6 +206,7 @@ export const ch11: Chapter = {
         { say: "A magas úr reggel hatkor ment el, kapunyitáskor. A számlát este kifizette előre.", who: "pensioner" },
         "Aztán a bíró elé teszi a lepecsételt borítékot: a kulcsot az udvari szoba fiókjából.",
         "A zárszakértő a boltból kiszerelt záron próbálja ki, a tanács előtt. A kulcs könnyen fordul: zár, és nyit.",
+        "Nyolc évig senki sem tudta, mit nyit. Most a jegyzőkönyvben áll.",
         "A kairói fax.",
         { sfx: "paper" },
         "A 2006-os jogsegélykérelmekre nyolc év alatt nem jött válasz. A megismételtekre igen.",
@@ -368,7 +383,23 @@ export const ch11: Chapter = {
   ],
 
   actors: [
-    { who: "judge", set: "court", at: "judge", pose: "sit" },
+    {
+      who: "judge",
+      set: "court",
+      at: "judge",
+      pose: "sit",
+      when: { any: [no("ch11_judge_down"), flag("ch11_climbed")] },
+    },
+    // at the foot of the ladder, before he goes up and after he comes down
+    {
+      who: "judge",
+      set: "court",
+      at: "shelf",
+      pose: "stand",
+      when: {
+        all: [flag("ch11_judge_down"), no("ch11_climbed"), { any: [no("ch11_judge_up"), flag("ch11_judge_off")] }],
+      },
+    },
     { who: "juror", set: "court", at: "assessor", pose: "sit" },
     { who: "juror", set: "court", at: "assessor2", pose: "sit" },
     { who: "guard", set: "court", at: "guard", pose: "stand", when: no("ch11_verdict") },
@@ -462,6 +493,8 @@ export const ch11: Chapter = {
         "Kezdje azzal, ami kizárja az utcai ajtót. Az időnél előbb a kapu, aztán Baráth, végül a vendég.",
         "Látószög, hátsó ajtó, üres polc, bezárt ajtó, kapu, huszonhat perc, panzió.",
       ],
+      solution:
+        "Látószög, hátsó ajtó, üres polc, bezárt ajtó; aztán a kapu, a huszonhat perc és a panzió. Előbb a hely, aztán az óra: így nem hagy rést.",
     },
     ch11_objections: {
       kind: "present",
@@ -552,6 +585,8 @@ export const ch11: Chapter = {
         "Redőny: a szemközti ablak. Ajtó: a létra. Könyv: hol volt. Blokk: aki látta. Levél: a levél. Vendég: miért jött.",
         "„Senki sem figyelt”: postás. „Észrevétlenül”: látószög. „Levenni”: üres polc. „Nincs név”: csapos. „Életét”: levél. „Semmi köze”: hívás.",
       ],
+      solution:
+        "A redőnyt a postás, a csengőt a látószög, a létrát az üres polc, a nevet a csapos, a félelmet maga a levél, a vendéget a hívás dönti meg. Az ügyész mindig ott téved, ahol feltételez.",
     },
     ch11_backdoor: {
       kind: "quiz",
@@ -578,6 +613,8 @@ export const ch11: Chapter = {
         "Két adat kell: mikor zárt a kapu, és mennyi a séta a sörözőtől.",
         "A kapu 22:00-kor zárt, kulcsa nem volt hozzá, és leghamarabb 22:04-re ért volna oda.",
       ],
+      solution:
+        "Mert az udvarba nem jutott volna be. A kapu 22:00-kor zárt, kulcsa nem volt hozzá, gyalog pedig leghamarabb 22:04-re ért volna oda.",
     },
   },
 

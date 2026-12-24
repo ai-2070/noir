@@ -509,7 +509,7 @@
   color: #922c2a;
   font-size: calc(var(--u) * 10);
 }
-.pz-card.struck {
+.pz-card.pz-struck {
   background: #8d827b;
   text-decoration: line-through;
   text-decoration-color: #6a1f22;

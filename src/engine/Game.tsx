@@ -1,4 +1,4 @@
-/** Canvas, keyboard and overlay wiring. */
+/** Canvas, keyboard, mouse and overlay wiring. */
 import { Canvas } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 import { CHAPTERS } from "../content/registry";
@@ -12,6 +12,7 @@ import { setAmbience, setMuted, unlockAudio } from "./audio";
 import { held } from "./input";
 import { loadModels } from "./models";
 import { PixelRenderer } from "./PixelRenderer";
+import { Pointer } from "./Pointer";
 import { rig } from "./rig";
 import { World } from "./World";
 
@@ -70,6 +71,7 @@ function Scene() {
       <World key={key} def={def} />
       <Player key={`player:${key}:${chapterId}`} def={def} chapter={chapter} who={chapter.player} />
       <Npcs key={`npcs:${key}:${chapterId}`} def={def} chapter={chapter} />
+      <Pointer key={`mouse:${key}:${chapterId}`} def={def} chapter={chapter} />
     </>
   );
 }

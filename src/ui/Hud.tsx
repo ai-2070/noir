@@ -1,4 +1,4 @@
-/** In-world prompts and markers, notices, the key hints and the help card. */
+/** In-world prompts and markers, notices and the key hints. */
 import { useEffect, useRef, useState } from "react";
 import { ANOMALIES } from "../content/canon";
 import { CHAPTERS } from "../content/registry";
@@ -7,12 +7,16 @@ import { useGame } from "../core/game";
 import { isBusy, type Fx } from "../core/store";
 import { rig, worldToScreen } from "../engine/rig";
 import { LAYER, useKeys } from "./keys";
+import { useSettings } from "./settings";
 import { useUi } from "./state";
 import { T } from "./text";
 import { advanceThrough } from "./transition";
+import { askWhatNow } from "./WhatNow";
 
 /** How far away a hotspot starts to glint. */
 const GLINT = 8.5;
+/** This long without anything new, and the "what now?" hint begins to pulse. */
+const STUCK_MS = 120_000;
 
 /** Snap a CSS length to the art-pixel grid so UI and scene share pixels. */
 function snapper() {
@@ -32,6 +36,8 @@ export function Hotspots() {
   const anomalies = useGame((s) => s.anomalies);
   const solved = useGame((s) => s.solved);
   const used = useGame((s) => s.used);
+  // marked: every examinable thing shows, however far
+  const marked = useSettings((s) => s.highlight);
   const dom = useRef(new Map<string, HTMLDivElement>());
 
   const list =
@@ -51,11 +57,11 @@ export function Hotspots() {
         const spot = rig.set?.spots[h.at];
         const d = spot ? Math.hypot(spot.pos.x - rig.target.x, spot.pos.z - rig.target.z) : Infinity;
         const prompt = h.id === nearby;
-        const show = !!spot && (prompt || (d < GLINT && h.at !== near?.at)) && worldToScreen(spot.pos, p);
+        const show = !!spot && (prompt || ((marked || d < GLINT) && h.at !== near?.at)) && worldToScreen(spot.pos, p);
         el.style.visibility = show ? "visible" : "hidden";
         if (!show) continue;
         el.style.transform = `translate(${snap(p.x)}px, ${snap(p.y)}px)`;
-        el.style.opacity = prompt || d < GLINT * 0.6 ? "1" : "0.55";
+        el.style.opacity = prompt || marked || d < GLINT * 0.6 ? "1" : "0.55";
       }
       raf = requestAnimationFrame(tick);
     };
@@ -79,7 +85,7 @@ export function Hotspots() {
       {list.map((h) => (
         <div
           key={h.id}
-          className={h.id === nearby ? "prompt" : "glint"}
+          className={h.id === nearby ? "prompt" : marked ? "glint marked" : "glint"}
           ref={(el) => {
             if (!el) return;
             dom.current.set(h.id, el);
@@ -154,12 +160,32 @@ function useFxNote() {
   return note;
 }
 
+/** True once nothing new has happened for a long while. */
+function useStuck() {
+  const progress = useGame((s) => `${s.chapter}:${s.set}:${s.flags.length}:${s.evidence.length}:${s.solved.length}`);
+  const [stuckAt, setStuckAt] = useState<string | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setStuckAt(progress), STUCK_MS);
+    return () => clearTimeout(t);
+  }, [progress]);
+  return stuckAt === progress;
+}
+
 export function Corner() {
   const phase = useGame((s) => s.phase);
   const muted = useGame((s) => s.muted);
-  const busy = useGame((s) => !!(s.puzzle || s.card));
+  // the hints would sit on top of a wide dialogue box
+  const busy = useGame((s) => !!(s.puzzle || s.card || s.dialogue || s.choice));
   const note = useFxNote();
+  const stuck = useStuck();
   if (phase === "end") return null;
+  // the hints are buttons too, for a hand that is on the mouse
+  const hint = (key: string, label: string, run: () => void, extra = "") => (
+    <button className={extra} tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={run}>
+      <kbd>{key}</kbd>
+      {label}
+    </button>
+  );
   return (
     <div className={busy ? "corner busy" : "corner"}>
       {note && <div className="corner-note">{note}</div>}
@@ -170,74 +196,10 @@ export function Corner() {
         </div>
       )}
       <div className="corner-keys">
-        {phase === "play" && (
-          <span>
-            <kbd>J</kbd>
-            {T.file}
-          </span>
-        )}
-        <span>
-          <kbd>H</kbd>
-          {T.help}
-        </span>
+        {phase === "play" && hint("T", T.askKey, askWhatNow, stuck ? "nudge" : "")}
+        {phase === "play" && hint("J", T.file, () => useGame.getState().toggleJournal(true))}
+        {hint("H", T.help, () => useUi.setState({ help: true }))}
       </div>
     </div>
   );
-}
-
-function HelpCard() {
-  const fx = useGame((s) => s.fx);
-  const scale = useGame((s) => s.activeScale);
-  const close = () => useUi.setState({ help: false });
-
-  useKeys(LAYER.help, (e) => {
-    // the picture keys stay live, so their effect can be tried from here
-    if (/^(Digit[1-4]|Bracket(Left|Right)|KeyM)$/.test(e.code)) return false;
-    if (!e.repeat && ["KeyH", "Escape", "Enter", "Space", "KeyE"].includes(e.code)) close();
-    return true;
-  });
-
-  return (
-    <div className="journal-veil help-veil" onClick={close}>
-      <div className="help pixel-frame" role="dialog" aria-label={T.controls}>
-        <div className="journal-title">{T.controls}</div>
-        <dl>
-          {T.keys.map(([key, what]) => (
-            <div key={key}>
-              <dt>{key}</dt>
-              <dd>{what}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="hud-label">{T.picture}</div>
-        <dl>
-          {FX.map(([k, key]) => (
-            <div key={k}>
-              <dt>{key}</dt>
-              <dd>
-                {T.fx[k]}: {fx[k] ? T.on : T.off}
-              </dd>
-            </div>
-          ))}
-          <div>
-            <dt>+ −</dt>
-            <dd>
-              {T.zoom}: {scale}×
-            </dd>
-          </div>
-        </dl>
-      </div>
-    </div>
-  );
-}
-
-export function Help() {
-  const help = useUi((s) => s.help);
-  useKeys(LAYER.world, (e) => {
-    // a puzzle may want the letter for itself
-    if (e.code !== "KeyH" || useGame.getState().puzzle) return false;
-    if (!e.repeat) useUi.setState({ help: true });
-    return true;
-  });
-  return help ? <HelpCard /> : null;
 }

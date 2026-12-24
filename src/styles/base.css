@@ -27,6 +27,8 @@ button {
   --px: 2px;
   /* One art pixel the interface is laid out in; follows the window size only. */
   --ui: 4px;
+  /* The text size setting: 1, or larger for reading. Applies to prose, not to headings or keys. */
+  --text: 1;
 
   --ink-0: #0a080d;
   --ink-1: #131019;
@@ -164,7 +166,7 @@ kbd {
   position: absolute;
   top: calc(var(--ui) * 5);
   left: calc(var(--ui) * 5);
-  width: calc(var(--ui) * 100);
+  width: calc(var(--ui) * 100 * var(--text));
   padding: calc(var(--ui) * 3) calc(var(--ui) * 3.5);
 }
 
@@ -201,7 +203,7 @@ kbd {
 .goals li {
   display: flex;
   gap: calc(var(--ui) * 2);
-  font-size: calc(var(--ui) * 5.75);
+  font-size: calc(var(--ui) * 5.75 * var(--text));
   line-height: 1;
   color: var(--grey-3);
 }
@@ -248,7 +250,7 @@ kbd {
   margin-top: calc(var(--ui) * 2.5);
   padding-top: calc(var(--ui) * 2);
   border-top: var(--px) solid var(--ink-5);
-  font-size: calc(var(--ui) * 6);
+  font-size: calc(var(--ui) * 6 * var(--text));
   line-height: 1;
   color: var(--paper);
   animation: goal 0.9s steps(3);
@@ -278,7 +280,7 @@ kbd {
   bottom: calc(var(--ui) * 2.5);
   white-space: nowrap;
   padding: calc(var(--ui) * 1) calc(var(--ui) * 2.5) calc(var(--ui) * 1) calc(var(--ui) * 2);
-  font-size: calc(var(--ui) * 6.5);
+  font-size: calc(var(--ui) * 6.5 * var(--text));
   line-height: 1;
   color: var(--paper);
   animation: bob 1.6s steps(2, jump-none) infinite;
@@ -328,7 +330,8 @@ kbd {
   align-items: center;
   gap: calc(var(--ui) * 2.5);
   width: max-content;
-  max-width: calc(100vw - var(--ui) * 230);
+  /* clear of the case panel on the left, and the same on the right */
+  max-width: calc(100vw - var(--ui) * (30 + 200 * var(--text)));
   pointer-events: none;
   z-index: 31;
 }
@@ -337,7 +340,7 @@ kbd {
   padding: calc(var(--ui) * 2.5) calc(var(--ui) * 5) calc(var(--ui) * 3);
   border-color: var(--red);
   text-align: center;
-  font-size: calc(var(--ui) * 7.5);
+  font-size: calc(var(--ui) * 7.5 * var(--text));
   line-height: 1;
   text-wrap: balance;
   animation: slam-in 0.4s steps(5) both;
@@ -370,7 +373,7 @@ kbd {
   padding: calc(var(--ui) * 1.5) calc(var(--ui) * 3.5);
   text-align: center;
   font-family: var(--font-display), monospace;
-  font-size: calc(var(--ui) * 4);
+  font-size: calc(var(--ui) * 4 * var(--text));
   letter-spacing: 0.08em;
   color: var(--paper);
   background: var(--oxblood-dk);
@@ -440,7 +443,7 @@ kbd {
 }
 
 .dialogue p {
-  font-size: calc(var(--ui) * 9);
+  font-size: calc(var(--ui) * 9 * var(--text));
   line-height: 1.08;
   color: var(--paper);
   text-wrap: pretty;
@@ -466,7 +469,7 @@ kbd {
 }
 
 .dialogue.choices .choice {
-  font-size: calc(var(--ui) * 8);
+  font-size: calc(var(--ui) * 8 * var(--text));
 }
 
 /* ---------- corner: key hints ---------- */
@@ -488,6 +491,31 @@ kbd {
 .corner-keys {
   display: flex;
   gap: calc(var(--ui) * 4);
+  pointer-events: auto;
+}
+
+.corner-keys button {
+  line-height: 1;
+}
+
+.corner-keys button:hover {
+  color: var(--paper);
+}
+
+/* stuck for a while: the way to ask draws a little attention to itself */
+.corner-keys .nudge {
+  color: var(--brass-lt);
+  animation: nudge 1.4s steps(2, jump-none) infinite;
+}
+
+.corner-keys .nudge kbd {
+  background: var(--brass-lt);
+}
+
+@keyframes nudge {
+  50% {
+    translate: 0 calc(var(--ui) * -1);
+  }
 }
 
 .corner.busy .corner-keys {
@@ -713,14 +741,16 @@ kbd {
 }
 
 .card p {
-  font-size: calc(var(--ui) * 10);
+  font-size: calc(var(--ui) * 10 * var(--text));
   line-height: 1;
   color: var(--brass-lt);
 }
 
 .card .more {
   right: 50%;
+  translate: 50% 0;
   bottom: calc(var(--ui) * 14);
+  border-width: calc(var(--ui) * 2.5) calc(var(--ui) * 2.5) 0;
 }
 
 .card-click {
@@ -836,6 +866,11 @@ kbd {
   background: rgb(10 8 13 / 0.94);
 }
 
+/* the corner hints are buttons: above the title screen (15), under the curtain and any open card */
+.corner {
+  z-index: 16;
+}
+
 .journal {
   display: flex;
   flex-direction: column;
@@ -900,7 +935,7 @@ kbd {
 
 .journal h4 {
   font-weight: 400;
-  font-size: calc(var(--ui) * 7.5);
+  font-size: calc(var(--ui) * 7.5 * var(--text));
   color: var(--paper);
   padding-bottom: calc(var(--ui) * 1);
   margin: calc(var(--ui) * 4) 0 calc(var(--ui) * 2.5);
@@ -918,26 +953,26 @@ kbd {
 }
 
 .journal dt {
-  font-size: calc(var(--ui) * 6.5);
+  font-size: calc(var(--ui) * 6.5 * var(--text));
   line-height: 1;
   color: var(--brass-lt);
 }
 
 .journal dd {
-  font-size: calc(var(--ui) * 6.5);
+  font-size: calc(var(--ui) * 6.5 * var(--text));
   line-height: 1.05;
   color: var(--paper);
   text-wrap: pretty;
 }
 
 .journal .dim {
-  font-size: calc(var(--ui) * 6.5);
+  font-size: calc(var(--ui) * 6.5 * var(--text));
   color: var(--grey-3);
 }
 
 .journal .slots li,
 .journal .goals li {
-  font-size: calc(var(--ui) * 6.5);
+  font-size: calc(var(--ui) * 6.5 * var(--text));
 }
 
 .goals {
@@ -965,7 +1000,7 @@ kbd {
 }
 
 .log li {
-  font-size: calc(var(--ui) * 6.5);
+  font-size: calc(var(--ui) * 6.5 * var(--text));
   line-height: 1.05;
   color: var(--paper);
 }
@@ -1125,28 +1160,42 @@ kbd {
   }
 }
 
-/* ---------- help ---------- */
+/* ---------- help and settings ---------- */
 
 .help-veil {
-  z-index: 40;
+  z-index: 60;
 }
 
 .help {
-  width: min(calc(var(--ui) * 190), calc(100vw - var(--ui) * 14));
+  width: min(calc(var(--ui) * 340), calc(100vw - var(--ui) * 10));
   max-height: calc(100vh - var(--ui) * 8);
   overflow-y: auto;
   padding: calc(var(--ui) * 5) calc(var(--ui) * 8);
+  scrollbar-color: var(--ink-5) var(--ink-2);
+}
+
+.help.narrow {
+  width: min(calc(var(--ui) * 220), calc(100vw - var(--ui) * 10));
+}
+
+.help-columns {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: calc(var(--ui) * 10);
+}
+
+.help .hud-label {
+  margin: calc(var(--ui) * 2) 0 calc(var(--ui) * 1.5);
 }
 
 .help dl {
   display: grid;
   gap: calc(var(--ui) * 0.5);
-  margin-bottom: calc(var(--ui) * 3);
 }
 
 .help dl div {
   display: grid;
-  grid-template-columns: calc(var(--ui) * 80) 1fr;
+  grid-template-columns: calc(var(--ui) * 72) 1fr;
   font-size: calc(var(--ui) * 6);
   line-height: 1.1;
 }
@@ -1155,8 +1204,301 @@ kbd {
   color: var(--brass-lt);
 }
 
+.rows {
+  display: grid;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--ui) * 3);
+  border-left: calc(var(--ui) * 1.5) solid transparent;
+  font-size: calc(var(--ui) * 6.5);
+  line-height: 1;
+  color: var(--paper-dim);
+}
+
+.row.sel {
+  color: var(--paper);
+  background: var(--oxblood-dk);
+  border-left-color: var(--brass-lt);
+}
+
+.row-label {
+  flex: 1;
+  padding: calc(var(--ui) * 1.6) calc(var(--ui) * 2);
+  text-align: left;
+}
+
+.row-value {
+  display: flex;
+  align-items: center;
+  color: var(--brass-lt);
+}
+
+.row-value > span {
+  display: inline-block;
+  min-width: calc(var(--ui) * 34);
+  text-align: center;
+}
+
+.row-value button {
+  padding: calc(var(--ui) * 1) calc(var(--ui) * 3);
+}
+
+.pips {
+  display: inline-flex !important;
+  justify-content: center;
+  gap: calc(var(--ui) * 1);
+}
+
+.pips i {
+  width: calc(var(--ui) * 4);
+  height: calc(var(--ui) * 4);
+  background: var(--ink-5);
+}
+
+.pips i.on {
+  background: var(--brass-lt);
+}
+
+.help-hint {
+  margin-top: calc(var(--ui) * 3);
+  font-size: calc(var(--ui) * 5);
+  line-height: 1;
+  color: var(--grey-3);
+}
+
+.help-warning {
+  font-size: calc(var(--ui) * 6);
+  line-height: 1.05;
+  color: var(--red-lt);
+}
+
+.help-page {
+  display: grid;
+  gap: calc(var(--ui) * 3);
+  font-size: calc(var(--ui) * 6.5);
+  line-height: 1.05;
+}
+
+.help-page .journal-title {
+  margin-bottom: 0;
+}
+
+.help-page label {
+  display: grid;
+  gap: calc(var(--ui) * 1.5);
+  color: var(--brass-lt);
+}
+
+.help-page textarea {
+  width: 100%;
+  resize: none;
+  padding: calc(var(--ui) * 2);
+  font-size: calc(var(--ui) * 5);
+  line-height: 1.05;
+  word-break: break-all;
+  color: var(--paper);
+  background: var(--ink-0);
+  border: var(--px) solid var(--ink-5);
+  user-select: text;
+}
+
+.help-page textarea:focus {
+  outline: none;
+  border-color: var(--brass-lt);
+}
+
+.help-page .choice:focus,
+.help-page .choice:hover:not(:disabled) {
+  outline: none;
+  color: var(--paper);
+  background: var(--oxblood-dk);
+  border-left-color: var(--brass-lt);
+}
+
+.help-page .choice:disabled {
+  color: var(--grey-2);
+  cursor: default;
+}
+
+.help-note {
+  color: var(--paper);
+}
+
+.help-page .dim {
+  color: var(--grey-3);
+}
+
+/* ---------- what now? ---------- */
+
+.whatnow {
+  position: absolute;
+  top: calc(var(--ui) * 5);
+  right: calc(var(--ui) * 5);
+  z-index: 13;
+  width: calc(var(--ui) * 110 * var(--text));
+  padding: calc(var(--ui) * 3) calc(var(--ui) * 3.5);
+  font-size: calc(var(--ui) * 6 * var(--text));
+  line-height: 1.05;
+  animation: appear 0.3s steps(4);
+}
+
+.whatnow-where {
+  margin-top: calc(var(--ui) * 2);
+  color: var(--paper-soft);
+}
+
+.whatnow b {
+  font-weight: 400;
+  color: var(--brass-lt);
+}
+
+.whatnow small {
+  display: block;
+  margin-top: calc(var(--ui) * 2.5);
+  font-size: calc(var(--ui) * 5);
+  color: var(--grey-3);
+}
+
+/* a fat pixel arrow whose tip is the element's origin */
+.way {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 11;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.way.gone {
+  display: none;
+}
+
+.way i {
+  position: absolute;
+  left: calc(var(--ui) * -5);
+  top: calc(var(--ui) * -13);
+  width: calc(var(--ui) * 10);
+  height: calc(var(--ui) * 12);
+  background: var(--brass-lt);
+  clip-path: polygon(30% 0, 70% 0, 70% 50%, 100% 50%, 50% 100%, 0 50%, 30% 50%);
+  filter: drop-shadow(var(--ui) 0 0 var(--ink-0)) drop-shadow(calc(var(--ui) * -1) 0 0 var(--ink-0))
+    drop-shadow(0 var(--ui) 0 var(--ink-0)) drop-shadow(0 calc(var(--ui) * -1) 0 var(--ink-0));
+  animation: point 0.9s steps(3, jump-none) infinite alternate;
+}
+
+@keyframes point {
+  to {
+    translate: 0 calc(var(--ui) * -4);
+  }
+}
+
+/* every examinable thing, when the setting asks for it: four corner ticks around the spark */
+.glint.marked::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--px) * -5);
+  top: calc(var(--px) * -5);
+  width: calc(var(--px) * 10);
+  height: calc(var(--px) * 10);
+  --tick: linear-gradient(var(--brass-lt), var(--brass-lt));
+  background:
+    var(--tick) 0 0 / 30% var(--px),
+    var(--tick) 0 0 / var(--px) 30%,
+    var(--tick) 100% 0 / 30% var(--px),
+    var(--tick) 100% 0 / var(--px) 30%,
+    var(--tick) 0 100% / 30% var(--px),
+    var(--tick) 0 100% / var(--px) 30%,
+    var(--tick) 100% 100% / 30% var(--px),
+    var(--tick) 100% 100% / var(--px) 30%;
+  background-repeat: no-repeat;
+  opacity: 0.75;
+}
+
+/* ---------- previously ---------- */
+
+.recap {
+  position: absolute;
+  inset: 0;
+  z-index: 55;
+  display: flex;
+  overflow-y: auto;
+  padding: calc(var(--ui) * 6);
+  background: var(--ink-0);
+}
+
+.recap-page {
+  display: grid;
+  gap: calc(var(--ui) * 2.5);
+  width: min(calc(var(--ui) * 270 * var(--text)), 100%);
+  margin: auto;
+  font-size: calc(var(--ui) * 7 * var(--text));
+  line-height: 1.05;
+  text-wrap: pretty;
+  animation: appear 0.6s steps(6);
+}
+
+.recap h2 {
+  font-family: var(--font-display), monospace;
+  font-weight: 400;
+  font-size: calc(var(--ui) * 10);
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--paper);
+}
+
+.recap-date {
+  margin-top: calc(var(--ui) * -2);
+  color: var(--brass-lt);
+}
+
+.recap .hud-label {
+  margin: calc(var(--ui) * 1.5) 0 0;
+}
+
+.recap .slots li {
+  font-size: calc(var(--ui) * 6 * var(--text));
+}
+
+.recap-line {
+  color: var(--paper-dim);
+}
+
+.recap-line b {
+  font-weight: 400;
+  color: var(--red-lt);
+}
+
+.recap .choice {
+  width: auto;
+  justify-self: start;
+  margin-top: calc(var(--ui) * 2);
+}
+
+/* ---------- something broke ---------- */
+
+.crash {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: calc(var(--ui) * 3);
+  padding: calc(var(--ui) * 8);
+  font-family: var(--font-body), monospace;
+  font-size: calc(var(--ui) * 8);
+  color: var(--paper);
+  background: var(--ink-1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .more.on,
+  .corner-keys .nudge,
+  .way i,
+  .whatnow,
+  .recap-page,
   .slots li.fresh,
   .slots li.fresh .box,
   .hud-goal,

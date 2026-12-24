@@ -23,13 +23,15 @@ const KEYS: Record<string, Dir> = {
 const MARKS = [C.red3, C.green3, C.blue2, C.dusk0, C.brass1, C.wood5, C.red2, C.blue1];
 
 export function Route({ def }: { def: Extract<PuzzleDef, { kind: "route" }> }) {
-  const { fail, say, win, solved } = useFrame();
+  const { fail, say, win, solved, given } = useFrame();
   const [town] = useState(() => parseTown(def.grid));
-  const [walk, setWalk] = useState<{ at: Cell; facing: Dir; trail: Cell[] }>(() => ({
+  const [own, setWalk] = useState<{ at: Cell; facing: Dir; trail: Cell[] }>(() => ({
     at: town.start,
     facing: "up",
     trail: [],
   }));
+  // no trail for a given answer: the shortest way need not be the one described
+  const walk = given ? { at: town.goal, facing: own.facing, trail: [] } : own;
   const [queue, setQueue] = useState<Cell[]>([]);
   const map = useRef<HTMLDivElement>(null);
   // as large as the map area allows; odd sizes keep the walker centred
@@ -57,6 +59,7 @@ export function Route({ def }: { def: Extract<PuzzleDef, { kind: "route" }> }) {
   });
 
   const restart = () => {
+    if (given) return;
     sfx("page");
     setQueue([]);
     say(null);
@@ -75,7 +78,7 @@ export function Route({ def }: { def: Extract<PuzzleDef, { kind: "route" }> }) {
       restart();
       return true;
     }
-    if (focused !== map.current || solved) return false;
+    if (focused !== map.current || solved || given) return false;
     const dir = KEYS[e.key] ?? KEYS[e.key.toLowerCase()];
     if (dir) {
       setQueue([]);
@@ -97,7 +100,7 @@ export function Route({ def }: { def: Extract<PuzzleDef, { kind: "route" }> }) {
       x: Math.floor(((e.clientX - r.left) / r.width) * town.w),
       y: Math.floor(((e.clientY - r.top) / r.height) * town.h),
     };
-    const path = pathTo(town, walk.at, target);
+    const path = given ? null : pathTo(town, walk.at, target);
     if (path) setQueue(path);
   };
 
@@ -123,6 +126,7 @@ export function Route({ def }: { def: Extract<PuzzleDef, { kind: "route" }> }) {
             paint={(ctx) => {
               paintTown(ctx, town, cell, def.landmarks);
               for (const t of walk.trail) box(ctx, C.wood6, t.x * cell + (cell >> 1), t.y * cell + (cell >> 1), 1, 1);
+              if (given) paintAnswer(ctx, walk.at, cell);
               paintWalker(ctx, walk.at, walk.facing, cell);
             }}
           />
@@ -144,11 +148,13 @@ export function Route({ def }: { def: Extract<PuzzleDef, { kind: "route" }> }) {
           ))}
         </ul>
       </aside>
-      <Actions>
-        <button className="pz-btn quiet" data-restart onClick={restart}>
-          <kbd>R</kbd>Elölről
-        </button>
-      </Actions>
+      {!given && (
+        <Actions>
+          <button className="pz-btn quiet" data-restart onClick={restart}>
+            <kbd>R</kbd>Elölről
+          </button>
+        </Actions>
+      )}
       <Check onClick={arrive}>Itt van</Check>
     </div>
   );
@@ -189,6 +195,22 @@ function paintTown(ctx: CanvasRenderingContext2D, town: Town, cell: number, land
         box(ctx, C.brass2, px + cell - 2, py + 1, 1, cell - 2);
       }
     }
+  }
+}
+
+/** A lit frame round the place the directions lead to. */
+function paintAnswer(ctx: CanvasRenderingContext2D, at: Cell, cell: number) {
+  const x = at.x * cell - 2;
+  const y = at.y * cell - 2;
+  const size = cell + 4;
+  for (const [color, o] of [
+    [C.ink0, 1],
+    [C.brass3, 0],
+  ] as const) {
+    box(ctx, color, x + o, y + o, size, 1);
+    box(ctx, color, x + o, y + size - 1 + o, size, 1);
+    box(ctx, color, x + o, y + o, 1, size);
+    box(ctx, color, x + size - 1 + o, y + o, 1, size);
   }
 }
 

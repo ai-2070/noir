@@ -699,6 +699,8 @@ export const ch08: Chapter = {
         "A szerződés meg a postás megáll. Ami aznap este a boltban történt, arra egy irat sincs.",
         "Jelölje: saját kulccsal bement; a kötetért ment vissza; ő rántotta meg a létrát. A többi megáll.",
       ],
+      solution:
+        "A szerződés, a postás és az alibi megáll. De hogy a saját kulcsával bement, a kötetért ment vissza, és ő rántotta meg a létrát: egyik mögött sincs irat. Ez a történet, nem a bizonyíték.",
     },
     ch08_anomalies: {
       kind: "connect",
@@ -726,6 +728,8 @@ export const ch08: Chapter = {
         "A pecsétet a határ tudja, a faxot a címzett, az arcot a szakértő, a számlát a saját könyve.",
         "Pecsét: török adat. Fax: Márta. Fotó: arcképszakértő. Panziószámla: vendégkönyv.",
       ],
+      solution:
+        "Mindegyikhez külső igazolás kell: a pecséthez török adat jogsegéllyel, a faxhoz a címzett vallomása, a fényképhez arcképszakértő, a számlához a panzió eredeti vendégkönyve.",
     },
     ch08_path: {
       kind: "order",
@@ -746,6 +750,8 @@ export const ch08: Chapter = {
         "Nem a bíróságnál kezdi: az ügyésznél. A tábla csak elrendel, a tárgyalás a törvényszéken van.",
         "Bizonyíték, ügyészség, tábla megkapja, tábla elrendel, törvényszék tárgyal, törvényszék dönt.",
       ],
+      solution:
+        "Bizonyíték, indítvány az ügyészségen, az ügyész az ítélőtáblához küldi, a tábla elrendeli, a törvényszék tárgyal, aztán dönt. Aki sort ugrik, annak visszaadják.",
     },
   },
 

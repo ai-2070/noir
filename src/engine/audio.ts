@@ -1,9 +1,11 @@
 /**
- * Procedural WebAudio: per-set ambience and UI effects. No audio files.
- * OWNER: the audio lane. Keep these four exports.
+ * Procedural WebAudio: per-set ambience, a generated score and UI effects. No
+ * audio files. OWNER: the audio lane. Keep these exports.
  *
- * audio-engine (lifecycle, crossfade), audio-ambience (places), audio-music
- * (phrases), audio-sfx (effects), audio-core (synth and output chain).
+ * audio-engine (lifecycle, crossfade, volumes), audio-ambience (places),
+ * audio-score (themes and composer), audio-music (instruments), audio-sfx
+ * (effects), audio-core (synth and output chain).
+ * `bun tools/audio-render.ts` renders and measures all of it.
  */
 import type { AmbienceId, SfxId } from "../core/types";
 import { createAudio } from "./audio-engine";
@@ -28,7 +30,10 @@ export function unlockAudio() {
   quietly(() => audio.unlock());
 }
 
-/** Cross-fade to a loop. Calling with the current id does nothing. */
+/**
+ * Cross-fade to a place and its theme. Calling with the current id does nothing;
+ * places that share a theme leave the music playing.
+ */
 export function setAmbience(id: AmbienceId) {
   quietly(() => audio.setAmbience(id));
 }
@@ -39,4 +44,14 @@ export function sfx(id: SfxId) {
 
 export function setMuted(muted: boolean) {
   quietly(() => audio.setMuted(muted));
+}
+
+/** 0..1, default 1. The score only. Remembered if set before the first gesture. */
+export function setMusicVolume(volume: number) {
+  quietly(() => audio.setMusicVolume(volume));
+}
+
+/** 0..1, default 1. Everything that is not music: places and effects. */
+export function setSfxVolume(volume: number) {
+  quietly(() => audio.setSfxVolume(volume));
 }

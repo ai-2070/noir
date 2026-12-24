@@ -1,12 +1,15 @@
 /**
  * Audio without a sound card: a fake context that keeps the books on nodes and
- * rejects the values real WebAudio throws on. How it sounds is not tested here.
+ * rejects the values real WebAudio throws on, and the score as pure data. How it
+ * sounds is measured by `bun tools/audio-render.ts`, which needs Chrome.
  */
 import { describe, expect, test } from "bun:test";
 import type { AmbienceId, SfxId } from "../src/core/types";
 import * as api from "../src/engine/audio";
-import { loopNoise, seeded } from "../src/engine/audio-core";
+import { hz, loopNoise, seeded } from "../src/engine/audio-core";
 import { createAudio } from "../src/engine/audio-engine";
+import { stringBuffer, stringRate } from "../src/engine/audio-music";
+import { composer, degree, pitchAt, read, SCORE, THEMES, type Phrase, type ThemeId } from "../src/engine/audio-score";
 
 // `satisfies Record` makes a new id in types.ts a type error here until it is listed
 const AMBIENCES = Object.keys({
@@ -81,6 +84,7 @@ class Node {
   ratio = new Param();
   attack = new Param();
   release = new Param();
+  playbackRate = new Param();
   outputs = 0;
   stopAt = Infinity;
   started = false;
@@ -170,6 +174,8 @@ describe("audio", () => {
       api.sfx("stamp");
       api.setAmbience("rain");
       api.setMuted(true);
+      api.setMusicVolume(0.4);
+      api.setSfxVolume(2);
       api.unlockAudio();
       api.unlockAudio();
       api.setAmbience("tokyo");
@@ -179,7 +185,14 @@ describe("audio", () => {
       console.warn = warn;
     }
     expect(warnings).toEqual([]);
-    expect(Object.keys(api).sort()).toEqual(["setAmbience", "setMuted", "sfx", "unlockAudio"]);
+    expect(Object.keys(api).sort()).toEqual([
+      "setAmbience",
+      "setMusicVolume",
+      "setMuted",
+      "setSfxVolume",
+      "sfx",
+      "unlockAudio",
+    ]);
   });
 
   test("nothing exists before the first gesture", () => {
@@ -271,6 +284,81 @@ describe("audio", () => {
     audio.dispose();
   });
 
+  test("places that share a theme leave the music playing", () => {
+    const { audio, run } = rig();
+    audio.unlock();
+    const heard = (id: AmbienceId) => {
+      audio.setAmbience(id);
+      run(5);
+      return audio.theme;
+    };
+    expect(heard("rain")).toBe("pecs");
+    expect(heard("station")).toBe("pecs");
+    expect(heard("office")).toBe("pecs");
+    expect(heard("night")).toBe("room");
+    expect(heard("court")).toBe("verdict");
+    expect(heard("tokyo")).toBe("tokyo");
+    expect(heard("beerhall")).toBeNull();
+    audio.dispose();
+  });
+
+  test("volumes are remembered, clamped and silence what they name", () => {
+    const { ctx, audio, run } = rig();
+    audio.setMusicVolume(0);
+    audio.setSfxVolume(0.5);
+    audio.unlock();
+    audio.setAmbience("title");
+    ctx.advance(1);
+    // busses are the only gains at these values: the settings squared
+    const gains = () => ctx.nodes.map((n) => n.gain.value);
+    expect(gains()).toContain(0.25);
+    const quiet = ctx.nodes.length;
+    run(60);
+    const withoutMusic = ctx.nodes.length - quiet;
+    audio.setMusicVolume(7);
+    audio.setMusicVolume(Number.NaN);
+    run(60);
+    expect(ctx.nodes.length - quiet - withoutMusic).toBeGreaterThan(withoutMusic + 50);
+    const count = ctx.nodes.length;
+    audio.setSfxVolume(-1);
+    audio.sfx("stamp");
+    expect(ctx.nodes.length).toBe(count);
+    audio.dispose();
+  });
+
+  test("a stalled timer does not release a backlog", () => {
+    const { ctx, audio, run } = rig();
+    audio.unlock();
+    audio.setAmbience("title");
+    run(10);
+    ctx.advance(3600);
+    const before = ctx.nodes.length;
+    audio.pump();
+    expect(ctx.nodes.length - before).toBeLessThan(40);
+    audio.dispose();
+  });
+
+  test("the plucked strings are in tune", () => {
+    const ctx = new Context();
+    ctx.sampleRate = 48_000;
+    for (const midi of [45, 57, 62, 71, 79]) {
+      const data = stringBuffer(ctx as unknown as BaseAudioContext, midi, "koto").getChannelData(0);
+      // the pitch of the loop: the lag at which it best matches itself
+      const match = (lag: number) => {
+        let sum = 0;
+        for (let i = 4800; i < 24_000; i++) sum += data[i] * data[i + lag];
+        return sum;
+      };
+      const rough = Math.round(48_000 / hz(midi));
+      let best = rough - 3;
+      for (let lag = rough - 3; lag <= rough + 3; lag++) if (match(lag) > match(best)) best = lag;
+      const [a, b, c] = [match(best - 1), match(best), match(best + 1)];
+      const period = best + (a - c) / (2 * (a - 2 * b + c));
+      const cents = 1200 * Math.log2(((48_000 / period) * stringRate(48_000, midi)) / hz(midi));
+      expect(Math.abs(cents), `midi ${midi}`).toBeLessThan(6);
+    }
+  });
+
   test("noise loops without a step at the seam", () => {
     for (const kind of ["white", "pink", "brown"] as const) {
       const data = loopNoise(kind, 40_000, 2000, seeded(5));
@@ -278,5 +366,92 @@ describe("audio", () => {
       for (let i = 1; i < data.length; i++) largest = Math.max(largest, Math.abs(data[i] - data[i - 1]));
       expect(Math.abs(data[0] - data[data.length - 1]), kind).toBeLessThanOrEqual(largest);
     }
+  });
+});
+
+describe("score", () => {
+  const themes = Object.keys(THEMES) as ThemeId[];
+
+  /** Phrases until `minutes` of music have gone by. */
+  function listen(id: ThemeId, minutes: number, seed = 3) {
+    const score = composer(id, seeded(seed));
+    const phrases: (Phrase & { start: number })[] = [];
+    let at = score.first;
+    while (at < minutes * 60) {
+      const phrase = score.next();
+      phrases.push({ ...phrase, start: at });
+      at += phrase.span;
+    }
+    return phrases;
+  }
+
+  /** What the ear follows: the line on the instrument that carries it. */
+  const tuneOf = (id: ThemeId, p: Phrase) => {
+    const lead = new Set([THEMES[id].lead, THEMES[id].second]);
+    const notes = p.notes.filter((n) => lead.has(n.voice));
+    return notes.map((n) => `${n.midi}:${Math.round((n.at - notes[0].at) * 4)}`).join(" ");
+  };
+
+  test("every theme is used somewhere and every motif fills its bars", () => {
+    const used = new Set(Object.values(SCORE).map((s) => s?.theme));
+    for (const id of themes) {
+      expect(used.has(id), id).toBe(true);
+      for (const motif of THEMES[id].motifs) {
+        const beats = motif.line.reduce((sum, [, len]) => sum + len, 0);
+        expect(beats, id).toBe(motif.chords.length * 4);
+        // written in the theme's own scale
+        for (const note of read(motif.line)) {
+          expect(pitchAt(THEMES[id].scale, degree(THEMES[id].scale, note.pitch)), `${id} ${note.pitch}`).toBe(
+            note.pitch,
+          );
+        }
+      }
+    }
+  });
+
+  test("half an hour never plays the same line twice", () => {
+    for (const id of themes) {
+      // openings are accompaniment only; very short lines may well come round
+      const lines = listen(id, 30)
+        .filter((p) => p.kind !== "intro")
+        .map((p) => tuneOf(id, p))
+        .filter((line) => line.split(" ").length > (id === "prison" || id === "verdict" ? 5 : 3));
+      expect(lines.length, id).toBeGreaterThan(10);
+      expect(new Set(lines).size, id).toBe(lines.length);
+    }
+  });
+
+  test("it is sparse, playable and different for every theme", () => {
+    const openings = new Set<string>();
+    for (const id of themes) {
+      const phrases = listen(id, 30);
+      let sounding = 0;
+      let longestRest = 0;
+      for (const [i, p] of phrases.entries()) {
+        expect(p.span, id).toBeGreaterThan(1);
+        const next = phrases[i + 1];
+        const notes = p.notes.length ? Math.max(...p.notes.map((n) => n.at)) : 0;
+        sounding += Math.min(p.span, notes + 2);
+        if (next && next.tune !== p.tune) longestRest = Math.max(longestRest, p.span - notes);
+        for (const n of p.notes) {
+          expect(n.at).toBeGreaterThanOrEqual(0);
+          expect(n.at).toBeLessThan(p.span);
+          expect(n.vel).toBeGreaterThan(0);
+          expect(n.vel).toBeLessThanOrEqual(1);
+          // nothing shrill and nothing below what a small speaker can do
+          if (n.voice !== "swish" && n.voice !== "tap") {
+            expect(n.midi, `${id} ${n.voice}`).toBeGreaterThanOrEqual(28);
+            expect(n.midi, `${id} ${n.voice}`).toBeLessThanOrEqual(96);
+          }
+        }
+        expect(p.notes.length, `${id} notes in one phrase`).toBeLessThan(120);
+      }
+      expect(sounding / (30 * 60), id).toBeLessThan(0.75);
+      expect(longestRest, id).toBeGreaterThan(8);
+      const theme = phrases.find((p) => p.kind === "theme")!;
+      openings.add(tuneOf(id, theme));
+    }
+    // title and Pécs share their theme; every other place has its own
+    expect(openings.size).toBeGreaterThanOrEqual(themes.length - 1);
   });
 });

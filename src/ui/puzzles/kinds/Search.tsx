@@ -13,10 +13,11 @@ const LOUPE = 18;
 const ZOOM = 3;
 
 export function Search({ def }: { def: Extract<PuzzleDef, { kind: "search" }> }) {
-  const { u, say, win, solved } = useFrame();
+  const { u, say, win, solved, given } = useFrame();
   const { width, height, targets } = def;
   const [cursor, setCursor] = useState(() => ({ x: width >> 1, y: height >> 1 }));
-  const [found, setFound] = useState<number[]>([]);
+  const [own, setFound] = useState<number[]>([]);
+  const found = given ? targets.map((_, i) => i) : own;
   const view = useRef<HTMLDivElement>(null);
   const loupe = useRef<HTMLCanvasElement>(null);
   const misses = useRef(0);
@@ -33,7 +34,7 @@ export function Search({ def }: { def: Extract<PuzzleDef, { kind: "search" }> })
   });
 
   const examine = (x: number, y: number) => {
-    if (solved || all) return;
+    if (solved || all || given) return;
     const hit = hitTarget(targets, x, y, found);
     if (hit >= 0) {
       sfx("lock");
@@ -160,7 +161,7 @@ export function Search({ def }: { def: Extract<PuzzleDef, { kind: "search" }> })
       {all && (
         <Actions>
           <button className="pz-btn" data-next data-check onClick={win}>
-            Megvan mind – tovább
+            {given ? "Tovább" : "Megvan mind – tovább"}
           </button>
         </Actions>
       )}

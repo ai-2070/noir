@@ -1,5 +1,5 @@
 /** Interrogation: mark the lie, then lay the thing that breaks it on the table. */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NAMES } from "../../../content/cast";
 import { CHAPTERS } from "../../../content/registry";
 import { useGame } from "../../../core/game";
@@ -12,17 +12,28 @@ import { checkPresent, evidencePool } from "../logic";
 import { evidenceDef } from "../Paper";
 
 export function Present({ def }: { def: Extract<PuzzleDef, { kind: "present" }> }) {
-  const { fail, say, win, solved } = useFrame();
+  const { fail, say, win, solved, given } = useFrame();
   const owned = useGame((s) => s.evidence);
   const [round, setRound] = useState(0);
-  const [statement, setStatement] = useState<number | null>(null);
-  const [proof, setProof] = useState<string | null>(null);
+  const [picked, setStatement] = useState<number | null>(null);
+  const [laid, setProof] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [broken, setBroken] = useState(false);
+  const [caught, setBroken] = useState(false);
   const r = def.rounds[round];
+  // the answer to this round, laid out as if the player had found it
+  const answer = r.evidence.find((id) => owned.includes(id)) ?? r.evidence[0];
+  const statement = given ? r.lie : picked;
+  const proof = given ? answer : laid;
+  const broken = given || caught;
   const chapter = useGame((s) => s.chapter);
   const pool = evidencePool(owned, def.rounds, Object.keys(CHAPTERS[chapter].evidence));
   const shown = preview ?? proof;
+
+  useEffect(() => {
+    if (!given) return;
+    for (const selector of [`[data-proof="${answer}"]`, ".pz-reaction"])
+      document.querySelector(`.pz-panel ${selector}`)?.scrollIntoView({ block: "nearest" });
+  }, [given, answer]);
 
   const focusLater = (selector: string) =>
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`.pz-panel ${selector}`)?.focus());

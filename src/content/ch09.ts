@@ -576,8 +576,9 @@ export const ch09: Chapter = {
         say: "Az udvari szoba fiókjában maradt, miután elment. Azt hittem, az övé. Eltettem, hátha ír érte.",
         who: "pensioner",
       },
-      "A karikán kartonbiléta, rajta apró, dőlt betűkkel: UDVAR.",
-      "Nem nyúl hozzá. Nyolc éve egy üres horgot jegyzett fel, és nem kereste, ami rajta lógott. Hat lépésre volt.",
+      "Se cédula, se szám. Kopott sárgaréz, amilyet minden második pécsi udvarban talál az ember.",
+      "Nem nyúl hozzá. Nyolc éve egy üres horgot jegyzett fel, és nem kereste, ami rajta lógott.",
+      "Hogy ez az-e, azt nem a szeme fogja eldönteni. Előbb tudni kell, merre ment ki, aki elvitte.",
       { say: "Ezt is borítékba. Ugyanúgy, leragasztva, aláírva.", who: "defender" },
       { sfx: "camera" },
       { ev: "ch09_key" },
@@ -748,7 +749,7 @@ export const ch09: Chapter = {
       "A téri padon ül, az ölében a jegyzettömb. Papírja van elég. Most sorrend kell.",
       { puzzle: "ch09_timeline" },
       "Este tíz után az udvarba kapukulcs nélkül nem lehetett bejutni. Az udvarban aznap éjjel aludt valaki, aki nem volt lakó.",
-      "Az utcai redőny hatkor lement, és nem mozdult többet. A hátsó ajtó kulcsa pedig a panzióban maradt.",
+      "Az utcai redőny hatkor lement, és nem mozdult többet. A vendég fiókjában meg maradt egy kulcs. Hogy mit nyit, még nem tudja.",
       "Ez még nem ítélet. Hogy a támadó az udvar felől jött-e, arra a szoba felel. Hogy Baráth odaérhetett-e tízig, arra a stopper.",
       "Baráth hazudott arról, hol volt. És a jelentés, amely ebből gyilkost csinált, a nyomozó aláírásával ment az ügyészségre.",
       "Sokáig nézi a saját nevét az akta borítóján.",
@@ -767,8 +768,8 @@ export const ch09: Chapter = {
       text: "Sipos Ferenc: a redőnyt Weisz hatkor húzta le, reggelig nem mozdult. Szemben, nyitott ablaknál ült éjfél utánig: redőnyt, csengőt nem hallott.",
     },
     ch09_key: {
-      name: "Kulcs „UDVAR” bilétával",
-      text: "A panziós talált tárgyai közül: a vendég távozása után az udvari szoba fiókjában maradt. A bilétán Weisz betűivel: UDVAR.",
+      name: "Kulcs a vendég fiókjából",
+      text: "A panziós talált tárgyai közül: a vendég után az udvari szoba fiókjában maradt. Kopott sárgaréz, cédula nélkül. Hogy melyik zárba való, még senki sem tudja.",
     },
     gate: {
       name: "Házirend: a kapu tízkor zár",
@@ -817,6 +818,8 @@ export const ch09: Chapter = {
         "Lakónak kapukulcs, vendégnek a szobaajtó, Weisznek a saját hátsó ajtaja. Baráthnak csak bolti kulcsa volt.",
         "Lakó: kapukulcs. Vendég: a szobája ajtaja. Weisz: a bolt hátsó ajtaja. Baráth: a kapun sehogy.",
       ],
+      solution:
+        "A lakónak kapukulcsa volt, a vendégnek a szobaajtaja nyílt az udvarra, Weisznek a saját hátsó ajtaja. Baráthnak csak utcai kulcsa: tíz után az udvarba sehogy, legfeljebb a bolton át.",
     },
 
     ch09_rozi: {
@@ -867,6 +870,8 @@ export const ch09: Chapter = {
         "Elsőre a panzió saját számlája. Másodikra a három galamb a dobozon. Harmadikra egy fénykép a temetésről.",
         "„Külföldi nem aludt”: a panziószámla. „Gyufát nem adtunk”: a gyufásdoboz. „Be nem tette a lábát”: temetési fotó.",
       ],
+      solution:
+        "Külföldi igenis aludt nála: ott a számla. Gyufát adtak: három galambbal, a férje nyomatta. És az idegen nem tűnt el örökre: a temetésen ott állt. Félelemből mondott mást.",
     },
 
     ch09_register: {
@@ -882,33 +887,38 @@ export const ch09: Chapter = {
         "Április 21-én ketten érkeztek. Zöld tinta, a K szárán ferde vonás; az idő ugyanabban a sorban van.",
         "Keller sora: jobbra az aláírás, középen az érkezés, 20.10, a lap jobb szélén a ceruzás két szó.",
       ],
+      solution:
+        "A zöld, áthúzott szárú K, mellette az érkezés, 20.10, és a margón ceruzával: „reggeli nélkül”. Fél órával a fax után már itt írta alá a nevét, a bolt udvarában.",
     },
 
     ch09_hand: {
       kind: "connect",
-      title: "Öt K",
-      intro: "Négy minta négy városból, és most a pécsi lap. Melyik honnan való? Az aktában mind megvan.",
+      title: "Öt zöld K",
+      intro: "Ha egy kéztől valók, mit mond el az öt lap a gazdájáról? Mindegyikhez azt, amit az a lap elbír.",
       left: [
-        "„K. — francia zsebkönyv — 100 USD”",
-        "„04.22. — K. — 19-es”",
-        "„Señor Aldana, köszönöm a tokiói címet…”",
-        "Aláírás bélyeges elismervényen, előlegről",
-        "„Keller” — érkezés 20.10, udvari szoba",
+        "Isztambul, Osman füzete: „K. — 100 USD”",
+        "Kairó, vendégkönyv: „04.22. — K. — 19-es”",
+        "Buenos Aires: „Köszönöm a tokiói címet…”",
+        "Tokió: bélyeges elismervény az előlegről",
+        "Pécs, panzió: „Keller”, érkezés 20.10",
       ],
       right: [
-        "Isztambul: Osman füzete",
-        "Kairó: a szálló vendégkönyve, visszakeltezve",
-        "Buenos Aires: levél a gyűjtőnek",
-        "Tokió: Ito úr papírja",
-        "Pécs: a panzió könyve, a gyilkosság estéje",
+        "Hétfőn a bazárban fizetett azért, hogy hová ment a nő",
+        "26-án járt ott, de 22-ét írt: az érkezését leplezte",
+        "A nő tokiói címét a gyűjtőtől szerezte meg",
+        "Ő vette fel az előleget; Weisz neve sehol",
+        "A gyilkosság estéjén a bolt udvarában szállt meg",
+        "A gyilkosság éjjelén ő volt bent a boltban",
       ],
       pairs: [0, 1, 2, 3, 4],
-      fail: "Valamelyik lap rossz városhoz került. Az aktában mindegyiknek megvan a helye.",
+      fail: "Egy lapról csak azt olvassa le, ami rajta van. Amit a helyszín dönt el, azt ne az aláírásra bízza.",
       hints: [
-        "Fiam, a nyelv és a pénz elárulja. Dollár a bazárban, szobaszám a szállóban.",
-        "A lírás könyvárus, a vendégkönyv, a spanyol megszólítás, a japán vevő. A galambos ház marad Pécsnek.",
-        "Zsebkönyv: Isztambul. 19-es: Kairó. Aldana: Buenos Aires. Előleg: Tokió. Keller: Pécs.",
+        "Fiam, mindegyik lap egy dolgot tud: hol járt a gazdája, mikor, vagy mit kapott. Többet ne kérjen tőle.",
+        "A 22-re írt sor Kairóban a 25-ei alatt áll. A boltba egyik lap sem viszi be: az a szoba dolga.",
+        "Bazár: fizetett a hírért. Kairó: visszakeltezett. Buenos Aires: címet szerzett. Tokió: előleg. Pécs: az udvarban aludt.",
       ],
+      solution:
+        "Isztambulban a hírt vette meg, Kairóban visszakeltezte magát, Buenos Airesben címet szerzett, Tokióban előleget vett fel, Pécsett az udvarban aludt. A boltba egyik aláírás sem viszi be. Azt a szoba mondja meg.",
     },
 
     ch09_tab: {
@@ -936,6 +946,8 @@ export const ch09: Chapter = {
         "A falióra tíz perccel előre jár. A pénztárgép pontos, a blokk 21:38.",
         "9.50 a faliórán: 21:40 a valóságban. Két perccel a blokk után.",
       ],
+      solution:
+        "21:40. A falióra tíz percet siet, a 9.50 tehát két perccel a 21:38-as blokk után volt: ugyanaz a fizetés, és most már név és aláírás is van mellette.",
     },
 
     ch09_route: {
@@ -970,6 +982,8 @@ export const ch09: Chapter = {
         "A nevek sorrendben jönnek: Tüzér utca, Megyeri tér, Kórház tér, templom, Jókai tér.",
         "A Jókai téren forduljon lefelé, és két lépéssel lejjebb álljon meg.",
       ],
+      solution:
+        "Kelet felé a Tüzér utcán, a Megyeri téren és a Kórház téren át, el a ferences templom mellett a Jókai térig, ott dél felé két lépés, és ott a kapu.",
     },
 
     ch09_timeline: {
@@ -992,6 +1006,8 @@ export const ch09: Chapter = {
         "Fax 19.42, vendégkönyv 20.10, postás kilenc után. A kapu 22.00-kor, a tokiói hívás 22.12-kor.",
         "Fax, vendégkönyv, postás, söröző, kapu, hívás, ajtónyikorgás, reggeli indulás.",
       ],
+      solution:
+        "Fax 19:42, vendégkönyv 20:10, a postás kilenc után, a blokk 21:38, a kapu 22:00, a hívás 22:12, az ajtónyikorgás, végül a reggeli indulás. Minden sorhoz papír vagy tanú tartozik.",
     },
   },
 

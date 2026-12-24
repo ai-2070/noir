@@ -1,11 +1,11 @@
 /**
  * One place per AmbienceId: a continuous bed (looped noise, hums, babble) plus
  * events scheduled a little ahead of the clock, so nothing audibly repeats.
+ * No music here: that is audio-score.ts.
  * OWNER: the audio lane.
  */
 import type { AmbienceId } from "../core/types";
-import { between, burst, LOOP_SECONDS, noiseBuffer, pick, reverb, tone, type NoiseKind, type Rand } from "./audio-core";
-import { bandoneon, phrase, type MusicStyle } from "./audio-music";
+import { between, burst, LOOP_SECONDS, noiseBuffer, reverb, tone, type NoiseKind, type Rand } from "./audio-core";
 
 export interface Scene {
   /** Crossfade handle. Connected to the destination given to createScene. */
@@ -155,14 +155,15 @@ function rain(r: Room, level: number, brightness: number, drops: number) {
   });
 }
 
-/** A pendulum clock: alternating tick and tock. */
+/** A pendulum clock: alternating tick and tock. It is heard for hours: keep it low. */
 function clock(r: Room, pitch: number, level: number, period = 1) {
   let tock = false;
   r.every(0.2, (t) => {
     tock = !tock;
     const f = tock ? pitch * 0.8 : pitch;
-    burst(r.ctx, r.both, { t, f, q: 9, g: level, d: 0.035 }, r.rand);
-    tone(r.ctx, r.dry, { t, f: f * 0.22, g: level * 0.16, d: 0.06 });
+    const g = level * r.between(0.8, 1.1);
+    burst(r.ctx, r.both, { t, f: f * r.between(0.99, 1.01), q: 7, g, a: 0.003, d: 0.035 }, r.rand);
+    tone(r.ctx, r.dry, { t, f: f * 0.22, g: g * 0.16, a: 0.004, d: 0.06 });
     return period;
   });
 }
@@ -235,10 +236,6 @@ function babble(r: Room, voices: number, level: number, muffle: number, lively: 
   }
 }
 
-function music(r: Room, style: MusicStyle) {
-  r.every(r.between(...style.first), (t) => phrase(r.ctx, r.both, t, style, r.rand) + r.between(...style.gap));
-}
-
 // ---------------------------------------------------------------------------
 // Places
 // ---------------------------------------------------------------------------
@@ -253,21 +250,17 @@ interface Place {
 
 const PLACES: Record<Exclude<AmbienceId, "silence">, Place> = {
   title: {
-    level: 0.95,
+    level: 1.3,
     space: [3.2, 0.9],
     build(r) {
-      rain(r, 0.35, 3200, 2);
-      const low = r.hum("sine", 73.42, 0.02);
-      r.hum("sine", 73.9, 0.016); // beats slowly against the other
-      r.lfo(0.05, 0.008, low.gain.gain);
-      r.hum("triangle", 110, 0.006, 400);
-      music(r, { first: [1.5, 2.5], gap: [3, 9], level: 0.1, root: 62 });
+      rain(r, 0.4, 3000, 2);
+      r.bed({ kind: "brown", type: "lowpass", f: 120, g: 0.05 });
     },
   },
 
   /** Pécs: rain on the glass. */
   rain: {
-    level: 0.8,
+    level: 0.7,
     space: [2.2, 0.8],
     build(r) {
       rain(r, 1, 5200, 7);
@@ -277,7 +270,6 @@ const PLACES: Record<Exclude<AmbienceId, "silence">, Place> = {
         burst(r.ctx, r.both, { t, noise: "brown", filter: "lowpass", f: 180, to: 60, g: 0.22, a: 0.9, d }, r.rand);
         return r.between(100, 260);
       });
-      music(r, { first: [9, 18], gap: [40, 95], level: 0.075, root: 62 });
     },
   },
 
@@ -306,18 +298,17 @@ const PLACES: Record<Exclude<AmbienceId, "silence">, Place> = {
         }
         return r.between(70, 190);
       });
-      music(r, { first: [7, 14], gap: [45, 110], level: 0.07, root: 60 });
     },
   },
 
   station: {
-    level: 2.1,
+    level: 2.55,
     space: [1.4, 0.6],
     build(r) {
       // fluorescent tubes on 50 Hz mains
-      r.hum("sawtooth", 100, 0.012, 700);
-      const buzz = r.hum("square", 300, 0.0014, 2400);
-      r.lfo(7.3, 0.0006, buzz.gain.gain);
+      r.hum("sawtooth", 100, 0.006, 500);
+      const buzz = r.hum("triangle", 300, 0.0012);
+      r.lfo(0.13, 0.0006, buzz.gain.gain);
       r.bed({ kind: "pink", type: "bandpass", f: 500, q: 0.6, g: 0.045 });
       babble(r, 2, 0.05, 650, 0.6);
       r.every(r.between(2, 6), (t) => {
@@ -340,7 +331,7 @@ const PLACES: Record<Exclude<AmbienceId, "silence">, Place> = {
 
   /** Istanbul: a covered market, coppersmiths at work. */
   bazaar: {
-    level: 0.9,
+    level: 0.82,
     space: [2.6, 0.9],
     build(r) {
       r.bed({ kind: "pink", type: "bandpass", f: 550, q: 0.5, g: 0.075, pan: 0.2 });
@@ -377,16 +368,19 @@ const PLACES: Record<Exclude<AmbienceId, "silence">, Place> = {
     space: [1.6, 0.5],
     build(r) {
       const air = r.bed({ kind: "pink", type: "lowpass", f: 520, g: 0.11 });
-      r.lfo(3.1, 0.065, air.gain.gain); // blade passes
-      r.lfo(3.1, 130, air.filter.frequency);
-      r.hum("sine", 58, 0.014);
+      r.lfo(3.1, 0.022, air.gain.gain); // blade passes
+      r.lfo(3.1, 50, air.filter.frequency);
+      r.hum("sine", 58, 0.008);
       const traffic = r.bed({ kind: "brown", type: "bandpass", f: 260, q: 0.6, g: 0.11, pan: -0.4 });
       r.lfo(0.11, 0.035, traffic.gain.gain);
       r.lfo(0.037, 0.028, traffic.gain.gain);
       r.every(0.4, (t) => {
         // the loose pull chain, once a turn
-        burst(r.ctx, r.both, { t, f: 3800, q: 6, g: 0.018, d: 0.02, pan: 0.25 }, r.rand);
-        return 1.29;
+        if (r.rand() < 0.7) {
+          const f = r.between(2600, 3200);
+          burst(r.ctx, r.both, { t, f, q: 6, g: r.between(0.006, 0.014), d: 0.02, pan: 0.25 }, r.rand);
+        }
+        return r.between(1.2, 1.42);
       });
       r.every(r.between(3, 9), (t) => {
         // car horns, far down the street
@@ -399,57 +393,46 @@ const PLACES: Record<Exclude<AmbienceId, "silence">, Place> = {
         }
         return r.between(7, 24);
       });
-      music(r, { first: [14, 28], gap: [60, 130], level: 0.065, root: 64 });
     },
   },
 
-  /** Buenos Aires: a collector's library, a clock, a bandoneón in another house. */
+  /** Buenos Aires: a collector's library, a clock, the avenue behind shutters. */
   buenos: {
-    level: 1.35,
+    level: 1.45,
     space: [2, 0.7],
     build(r) {
       r.bed({ kind: "brown", type: "lowpass", f: 140, g: 0.07 });
       r.bed({ kind: "pink", type: "bandpass", f: 460, q: 0.6, g: 0.048 });
-      r.bed({ kind: "pink", type: "highpass", f: 2500, g: 0.006 });
-      clock(r, 2100, 0.085);
-      const chords = [
-        [57, 60, 64],
-        [62, 65, 69],
-        [56, 59, 64],
-        [57, 60, 65],
-      ];
-      r.every(r.between(3, 7), (t) => {
-        let at = t;
-        for (let i = 2 + Math.floor(r.rand() * 3); i > 0; i--) {
-          const dur = r.between(2.6, 4.2);
-          bandoneon(r.ctx, r.wet, at, pick(r.rand, chords), dur, 0.006);
-          at += dur;
-        }
-        return at - t + r.between(22, 55);
-      });
+      r.bed({ kind: "pink", type: "bandpass", f: 2600, q: 0.6, g: 0.008 });
+      const avenue = r.bed({ kind: "brown", type: "bandpass", f: 330, q: 0.7, g: 0.04, pan: -0.6 });
+      r.lfo(0.053, 0.022, avenue.gain.gain);
+      clock(r, 1500, 0.05);
       r.every(r.between(15, 30), (t) => {
         creak(r, t, 0.07);
-        return r.between(30, 90);
+        return r.between(18, 70);
+      });
+      r.every(r.between(8, 20), (t) => {
+        // pages turned at the far table
+        rustle(r, t, 0.012);
+        return r.between(14, 55);
       });
     },
   },
 
   /** Tokyo: rain on a steel roof, a neon tube, a train line. */
   tokyo: {
-    level: 1.05,
+    level: 0.95,
     space: [1.8, 0.7],
     build(r) {
       rain(r, 0.55, 7500, 11);
-      const neon = r.hum("sawtooth", 100, 0.016, 1400);
-      const whine = r.hum("square", 1200, 0.0011, 2600);
-      r.lfo(11, 0.0005, whine.gain.gain);
+      const neon = r.hum("sawtooth", 100, 0.008, 900);
       r.every(r.between(3, 7), (t) => {
         // the tube stutters
         for (let i = 0; i < 3; i++) {
           const at = t + i * r.between(0.05, 0.12);
-          neon.gain.gain.setValueAtTime(0.002, at);
-          neon.gain.gain.setValueAtTime(0.016, at + 0.035);
-          burst(r.ctx, r.dry, { t: at, f: 4200, q: 2, g: 0.02, d: 0.02, pan: 0.5 }, r.rand);
+          neon.gain.gain.setTargetAtTime(0.001, at, 0.004);
+          neon.gain.gain.setTargetAtTime(0.008, at + 0.035, 0.006);
+          burst(r.ctx, r.dry, { t: at, f: 2400, q: 2, g: 0.012, d: 0.02, pan: 0.5 }, r.rand);
         }
         return r.between(5, 19);
       });
@@ -461,7 +444,6 @@ const PLACES: Record<Exclude<AmbienceId, "silence">, Place> = {
         }
         return r.between(45, 110);
       });
-      music(r, { first: [12, 24], gap: [55, 120], level: 0.06, root: 65 });
     },
   },
 
@@ -496,13 +478,12 @@ const PLACES: Record<Exclude<AmbienceId, "silence">, Place> = {
       r.bed({ kind: "brown", type: "lowpass", f: 160, g: 0.08 });
       const street = r.bed({ kind: "pink", type: "lowpass", f: 700, g: 0.045, pan: -0.5 });
       r.lfo(0.047, 0.018, street.gain.gain);
-      r.bed({ type: "bandpass", f: 6200, q: 2, g: 0.0035, pan: 0.6 }); // radiator
-      clock(r, 1300, 0.055, 1.02);
+      r.bed({ kind: "pink", type: "bandpass", f: 2900, q: 2, g: 0.006, pan: 0.6 }); // radiator
+      clock(r, 1200, 0.04, 1.02);
       r.every(r.between(8, 20), (t) => {
         ping(r, t, r.between(620, 700), 0.008, 0.5, 0.6);
         return r.between(16, 50);
       });
-      music(r, { first: [6, 14], gap: [35, 85], level: 0.08, root: 62 });
     },
   },
 
@@ -517,8 +498,9 @@ const PLACES: Record<Exclude<AmbienceId, "silence">, Place> = {
       r.lfo(0.031, 0.03, vent.gain.gain);
       r.hum("sine", 49, 0.014);
       r.every(r.between(1, 3), (t) => {
-        tone(r.ctx, r.wet, { t, f: 1250, to: 1900, g: 0.05, d: 0.05, pan: 0.3 });
-        return r.between(2.6, 4.2);
+        const f = r.between(1050, 1400);
+        tone(r.ctx, r.wet, { t, f, to: f * r.between(1.35, 1.6), g: r.between(0.02, 0.045), d: 0.05, pan: 0.3 });
+        return r.rand() < 0.2 ? r.between(6, 14) : r.between(2.4, 4.8);
       });
       r.every(r.between(7, 16), (t) => {
         // a gate, two corridors off
@@ -530,14 +512,12 @@ const PLACES: Record<Exclude<AmbienceId, "silence">, Place> = {
         for (let i = 0; i < 7; i++) thud(r, t + i * 0.62, 0.02 + 0.006 * (3 - Math.abs(i - 3)), 130, -0.7 + i * 0.2);
         return r.between(40, 110);
       });
-      music(r, { first: [20, 40], gap: [60, 140], level: 0.06, root: 58, bassOnly: true });
     },
   },
 
-  /** Uránváros beer hall: warm talk and glass. */
   /** Jókai tér by day: the fountain, sparrows, talk at the café tables. */
   square: {
-    level: 1.3,
+    level: 1.55,
     space: [1.8, 0.5],
     build(r) {
       r.bed({ kind: "brown", type: "lowpass", f: 220, g: 0.06 });
@@ -559,12 +539,12 @@ const PLACES: Record<Exclude<AmbienceId, "silence">, Place> = {
         ping(r, t, r.between(1500, 2100), 0.016, 0.25, r.between(0.2, 0.7));
         return r.between(14, 40);
       });
-      music(r, { first: [10, 20], gap: [50, 110], level: 0.06, root: 65 });
     },
   },
 
+  /** Uránváros beer hall: warm talk and glass. */
   beerhall: {
-    level: 0.95,
+    level: 0.8,
     space: [1.3, 0.6],
     build(r) {
       r.bed({ kind: "brown", type: "lowpass", f: 300, g: 0.085 });
@@ -602,8 +582,8 @@ export function createScene(ctx: BaseAudioContext, id: AmbienceId, to: AudioNode
     out,
     schedule(until) {
       for (const e of r.emitters) {
-        // after a stalled timer, carry on from now: never fire a backlog at once
-        if (e.next < ctx.currentTime) e.next = ctx.currentTime + 0.05;
+        // after a stalled timer, carry on from now: no backlog, and not all at once
+        if (e.next < ctx.currentTime) e.next = ctx.currentTime + between(rand, 0.05, 6);
         while (e.next < until) e.next += Math.max(0.01, e.fire(e.next));
       }
     },

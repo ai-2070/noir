@@ -18,7 +18,16 @@ export function Check({
   disabled?: boolean;
   children?: ReactNode;
 }) {
-  const { typing } = useFrame();
+  const { typing, given, win } = useFrame();
+  // with the answer on the table there is nothing left to check
+  if (given)
+    return (
+      <Actions>
+        <button className="pz-btn" data-check data-next onClick={win}>
+          <kbd>{typing ? "Enter" : "K"}</kbd>Tovább
+        </button>
+      </Actions>
+    );
   return (
     <Actions>
       <button className="pz-btn" data-check onClick={onClick} disabled={disabled}>

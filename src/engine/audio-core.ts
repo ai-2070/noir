@@ -27,8 +27,12 @@ export function seeded(seed: number): Rand {
 
 export type NoiseKind = "white" | "pink" | "brown";
 
-/** Loop lengths in seconds. Unrelated, so layered beds do not repeat together. */
-export const LOOP_SECONDS: Record<NoiseKind, number> = { white: 5.3, pink: 7.9, brown: 11.3 };
+/**
+ * Loop lengths in seconds. Unrelated, so layered beds do not repeat together,
+ * and long, because an 11 s loop of low rumble can be heard coming round.
+ */
+export const LOOP_SECONDS: Record<NoiseKind, number> = { white: 17.3, pink: 23.9, brown: 31.7 };
+const NOISE_SEED: Record<NoiseKind, number> = { white: 1, pink: 2, brown: 3 };
 
 /**
  * Noise of RMS 0.2 that loops without a step: the samples that run on past the
@@ -69,7 +73,7 @@ export function loopNoise(kind: NoiseKind, length: number, fade: number, rand: R
 
 const buffers = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>();
 
-function cached(ctx: BaseAudioContext, key: string, make: () => AudioBuffer) {
+export function cached(ctx: BaseAudioContext, key: string, make: () => AudioBuffer) {
   let map = buffers.get(ctx);
   if (!map) buffers.set(ctx, (map = new Map()));
   let buffer = map.get(key);
@@ -80,7 +84,12 @@ function cached(ctx: BaseAudioContext, key: string, make: () => AudioBuffer) {
 export function noiseBuffer(ctx: BaseAudioContext, kind: NoiseKind) {
   return cached(ctx, kind, () => {
     const rate = ctx.sampleRate;
-    const data = loopNoise(kind, Math.round(LOOP_SECONDS[kind] * rate), Math.round(0.25 * rate), seeded(kind.length));
+    const data = loopNoise(
+      kind,
+      Math.round(LOOP_SECONDS[kind] * rate),
+      Math.round(0.25 * rate),
+      seeded(NOISE_SEED[kind]),
+    );
     const buffer = ctx.createBuffer(1, data.length, rate);
     buffer.getChannelData(0).set(data);
     return buffer;
@@ -121,7 +130,7 @@ export function reverb(ctx: BaseAudioContext, out: AudioNode, seconds: number, l
 // Output chain
 // ---------------------------------------------------------------------------
 
-export const MASTER_GAIN = 0.8;
+export const MASTER_GAIN = 1.2;
 /** Takes back the makeup gain that DynamicsCompressorNode adds on its own. */
 const MAKEUP_TRIM = 0.535;
 export const CEILING = 0.89; // -1 dBFS
@@ -145,7 +154,7 @@ export function createOutput(ctx: BaseAudioContext) {
   const ceiling = ctx.createWaveShaper();
   const mute = ctx.createGain();
   input.gain.value = MASTER_GAIN;
-  limiter.threshold.value = -12;
+  limiter.threshold.value = -9;
   limiter.knee.value = 6;
   limiter.ratio.value = 12;
   limiter.attack.value = 0.003;

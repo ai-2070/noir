@@ -6,9 +6,10 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { unlockAudio } from "../engine/audio";
 
-type Handler = (e: KeyboardEvent) => boolean;
+/** True: the key is used up. "native": the browser may act on it, but nothing else in the game. */
+type Handler = (e: KeyboardEvent) => boolean | "native";
 
-export const LAYER = { curtain: 100, help: 90, journal: 80, screen: 50, story: 40, world: 10 };
+export const LAYER = { curtain: 100, help: 90, journal: 80, recap: 70, screen: 50, story: 40, world: 10 };
 
 const layers: { priority: number; handler: { current: Handler } }[] = [];
 
@@ -16,11 +17,15 @@ window.addEventListener(
   "keydown",
   (e) => {
     unlockAudio();
-    // browser shortcuts stay with the browser
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // browser shortcuts stay with the browser; while typing, the game must not see them either
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      if (e.target instanceof HTMLTextAreaElement) e.stopImmediatePropagation();
+      return;
+    }
     for (const layer of layers) {
-      if (!layer.handler.current(e)) continue;
-      e.preventDefault();
+      const used = layer.handler.current(e);
+      if (!used) continue;
+      if (used !== "native") e.preventDefault();
       e.stopImmediatePropagation();
       return;
     }

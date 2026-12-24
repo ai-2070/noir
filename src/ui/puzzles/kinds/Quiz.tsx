@@ -1,15 +1,16 @@
 import { useState } from "react";
 import type { PuzzleDef } from "../../../core/types";
+import { Check } from "../Actions";
 import { useFrame, useKeys } from "../frame";
 import { checkQuiz } from "../logic";
 
 export function Quiz({ def }: { def: Extract<PuzzleDef, { kind: "quiz" }> }) {
-  const { fail, win, solved } = useFrame();
+  const { fail, win, solved, given } = useFrame();
   const [struck, setStruck] = useState<number[]>([]);
   const [right, setRight] = useState<number | null>(null);
 
   const pick = (i: number) => {
-    if (solved) return;
+    if (solved || given) return;
     if (checkQuiz(def.options, i)) {
       setRight(i);
       win();
@@ -33,7 +34,9 @@ export function Quiz({ def }: { def: Extract<PuzzleDef, { kind: "quiz" }> }) {
         {def.options.map((o, i) => (
           <button
             key={o.text}
-            className={`pz-card${struck.includes(i) ? " struck" : ""}${right === i ? " right" : ""}`}
+            className={`pz-card${struck.includes(i) || (given && !o.correct) ? " pz-struck" : ""}${
+              right === i || (given && o.correct) ? " right" : ""
+            }`}
             data-autofocus={i === 0 || undefined}
             onClick={() => pick(i)}
           >
@@ -42,6 +45,7 @@ export function Quiz({ def }: { def: Extract<PuzzleDef, { kind: "quiz" }> }) {
           </button>
         ))}
       </div>
+      {given && <Check onClick={win} />}
     </div>
   );
 }

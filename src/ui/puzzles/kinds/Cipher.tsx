@@ -10,20 +10,21 @@ import { Paper } from "../Paper";
 const ROWS = ["0123456789ÖÜÓ", "QWERTZUIOPŐÚ", "ASDFGHJKLÉÁŰ", "ÍYXCVBNM-"];
 
 export function Cipher({ def }: { def: Extract<PuzzleDef, { kind: "cipher" }> }) {
-  const { fail, say, win, solved } = useFrame();
-  const [text, setText] = useState("");
+  const { fail, say, win, solved, given } = useFrame();
+  const [own, setText] = useState("");
+  const text = given ? def.answer : own;
   const input = useRef<HTMLInputElement>(null);
   const limit = Math.max(24, def.answer.length + 8);
 
   const edit = (next: (t: string) => string) => {
-    if (solved) return;
+    if (solved || given) return;
     sfx("tick");
     say(null);
     setText((t) => next(t).slice(0, limit));
   };
 
   const attempt = () => {
-    if (solved || !text.trim()) return;
+    if (solved || given || !text.trim()) return;
     if (checkCipher(def.answer, text)) win();
     else {
       fail(def.fail);
@@ -71,6 +72,7 @@ export function Cipher({ def }: { def: Extract<PuzzleDef, { kind: "cipher" }> })
         autoComplete="off"
         aria-label="A megfejtés"
         data-autofocus
+        readOnly={given}
         onChange={(e) => edit(() => e.target.value)}
       />
       <div className="pz-keys">

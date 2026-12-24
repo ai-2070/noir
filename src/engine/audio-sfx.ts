@@ -31,9 +31,10 @@ function wood(k: Kit, at: number, f: number, g: number) {
 
 const EFFECTS: Record<SfxId, (k: Kit) => void> = {
   tick(k) {
-    const f = k.between(2400, 3400);
-    k.burst(0, { f, q: 3, g: 0.11, d: 0.016 });
-    k.tone(0, { f: k.between(170, 210), g: 0.022, d: 0.025 });
+    // heard thousands of times: a dull, felted key, never the same twice
+    const f = k.between(1300, 2100);
+    k.burst(0, { noise: "pink", f, q: 1.6, g: k.between(0.1, 0.16), a: 0.003, d: 0.018 });
+    k.tone(0, { f: k.between(160, 220), g: k.between(0.018, 0.028), a: 0.003, d: 0.028 });
   },
   stamp(k) {
     k.tone(0, { f: 135, to: 48, glide: 0.14, g: 0.55, a: 0.003, d: 0.24 }, true);
@@ -45,7 +46,7 @@ const EFFECTS: Record<SfxId, (k: Kit) => void> = {
   paper(k) {
     for (let i = 0; i < 6; i++) {
       k.burst(i * k.between(0.03, 0.06), {
-        f: k.between(2200, 6000),
+        f: k.between(1600, 4500),
         q: 0.9,
         g: k.between(0.07, 0.15),
         a: 0.012,
@@ -94,9 +95,9 @@ const EFFECTS: Record<SfxId, (k: Kit) => void> = {
     for (let i = 0; i < 9; i++) k.burst(0.22 + i * 0.028, { f: 2000 + i * 90, q: 6, g: 0.07, d: 0.016 });
   },
   stopwatch(k) {
-    clack(k, 0, 4200, 0.25);
-    k.tone(0, { f: 2350, g: 0.03, d: 0.25 });
-    for (let i = 1; i <= 8; i++) clack(k, i * 0.2, i % 2 ? 5200 : 4400, 0.09);
+    clack(k, 0, 2900, 0.25);
+    k.tone(0, { f: 1760, g: 0.025, d: 0.22 });
+    for (let i = 1; i <= 8; i++) clack(k, i * 0.2, i % 2 ? 2700 : 2200, 0.09);
   },
   gavel(k) {
     wood(k, 0, 210, 0.5);
@@ -126,11 +127,11 @@ const EFFECTS: Record<SfxId, (k: Kit) => void> = {
     // the handshake: two data tones hopping, then carrier noise
     for (let i = 0; i < 26; i++) {
       const at = 1.05 + i * 0.032;
-      k.tone(at, { f: k.rand() < 0.5 ? 1650 : 1850, type: "square", lp: 3200, g: 0.026, h: 0.022, d: 0.02 });
+      k.tone(at, { f: k.rand() < 0.5 ? 1650 : 1850, type: "triangle", a: 0.004, g: 0.026, h: 0.022, d: 0.02 });
       k.tone(at, { f: k.between(900, 1300), g: 0.02, h: 0.022, d: 0.02 });
     }
-    k.burst(1.9, { f: 1800, q: 0.7, g: 0.13, a: 0.02, h: 0.55, d: 0.25 });
-    k.tone(1.9, { f: 2400, to: 1200, type: "sawtooth", lp: 3000, g: 0.012, a: 0.02, h: 0.5, d: 0.3 });
+    k.burst(1.9, { noise: "pink", f: 1500, q: 0.9, g: 0.13, a: 0.04, h: 0.55, d: 0.25 });
+    k.tone(1.9, { f: 2000, to: 1100, type: "triangle", g: 0.012, a: 0.04, h: 0.5, d: 0.3 });
   },
   footstep(k) {
     k.tone(0, { f: k.between(95, 125), to: 60, g: 0.085, d: 0.08 });
@@ -141,26 +142,26 @@ const EFFECTS: Record<SfxId, (k: Kit) => void> = {
 
 /** Balances the effects against each other and against the ambiences. */
 const LEVEL: Record<SfxId, number> = {
-  tick: 4.2,
-  stamp: 0.95,
-  paper: 4.5,
-  door: 0.95,
-  click: 2.8,
-  lock: 1.15,
-  success: 0.9,
-  fail: 0.85,
-  page: 2.6,
-  camera: 4.5,
-  stopwatch: 3.2,
-  gavel: 0.95,
-  knock: 1,
-  phone: 2.6,
-  fax: 2.2,
-  footstep: 1.5,
+  tick: 2.6,
+  stamp: 0.8,
+  paper: 3.4,
+  door: 0.75,
+  click: 2.2,
+  lock: 0.95,
+  success: 0.48,
+  fail: 0.4,
+  page: 2,
+  camera: 3.4,
+  stopwatch: 2.6,
+  gavel: 0.75,
+  knock: 0.8,
+  phone: 1.9,
+  fax: 1.1,
+  footstep: 1.2,
 };
 
 /** Shortest time between two of the same effect; anything closer is dropped. */
-export const SFX_GAP: Partial<Record<SfxId, number>> = { tick: 0.035, footstep: 0.18, fax: 2, phone: 2 };
+export const SFX_GAP: Partial<Record<SfxId, number>> = { tick: 0.09, footstep: 0.18, fax: 2, phone: 2 };
 
 export function playSfx(ctx: BaseAudioContext, id: SfxId, dry: AudioNode, wet: AudioNode, t: number, rand: Rand) {
   const out = (room?: boolean) => (room ? [dry, wet] : dry);

@@ -448,10 +448,13 @@ export const ch05: Chapter = {
       },
     ],
     exam: [
-      { say: "Jó. Kilenc kártya, Phileas Fogg útjának kilenc pillanata. Tegye sorba.", who: "aldana" },
-      { say: "Aki olvasta, annak tíz perc. Aki csak a filmet látta, annak egy élet.", who: "aldana" },
+      {
+        say: "Jó. Fix a regényben végig Fogg nyomában liheg. Lássuk, maga sorba tudja-e rakni a hölgyét és az árnyékát.",
+        who: "aldana",
+      },
+      { say: "Nyolc kártya. Aki jól rakja ki, az látja, ki ment elöl, és ki loholt utána.", who: "aldana" },
       { puzzle: "ch05_route" },
-      "Aldana végigpörgeti a lapokat, aztán elégedetten megemeli a poharát.",
+      "Aldana sokáig nézi a két utat, aztán elégedetten megemeli a poharát.",
       { say: "Nem rossz. Most a nehezebbik.", who: "aldana" },
       {
         say: "Fogg Londonba ér, és azt hiszi, pár perccel lekéste a határidőt. Hogyhogy mégsem késte le?",
@@ -780,7 +783,7 @@ export const ch05: Chapter = {
     },
     funeral_photo: {
       name: "Két fénykép",
-      text: "A bárbeli kép tükrében látható magas férfi Weisz temetésén is ott állt, a hátsó sorban: fehér tincs a bal halántékán.",
+      text: "A bárbeli kép tükrében látható magas férfi Weisz május 5-i temetésén is ott állt, a hátsó sorban: fehér tincs a bal halántékán.",
     },
     green_ink: {
       name: "Zöld tintás levél",
@@ -818,25 +821,27 @@ export const ch05: Chapter = {
   puzzles: {
     ch05_route: {
       kind: "order",
-      title: "Fogg útja",
-      intro: "Kilenc kártya, Phileas Fogg útjának kilenc pillanata. Rakja sorba Londontól Londonig.",
+      title: "A hölgy és az árnyéka",
+      intro:
+        "Nyolc kártya két útról: a magyar hölgyéről és a magas úréról. Rakja időrendbe; a napokat az aktából szedje össze.",
       items: [
-        "Húszezer fontos fogadás a Reform Klubban, és Fogg még aznap este útnak indul",
-        "Egy Fix nevű detektív a körözött banktolvajt véli felismerni Foggban",
-        "A vasút a dzsungel közepén véget ér: Fogg elefántot vesz",
-        "Fiatal özvegyet mentenek ki a máglyáról",
-        "Passepartout ópiumtól kábán, gazdája nélkül száll hajóra",
-        "Passepartout hosszú álorrban, cirkuszi mutatványban lép fel",
-        "Indiánok támadják meg a vonatot",
-        "Elfogy a szén: a hajó saját faberendezését tüzelik el",
-        "Fix végre letartóztatja Foggot",
+        "A hölgy beutazó pecsétet kap Isztambulban",
+        "Pécsről fax indul Kairóba: „Vidd el.”",
+        "Osman nyugtát ír a hölgynek egy Verne-kötetről",
+        "A hölgy a Windsor lépcsőjén olvassa a faxot",
+        "A magas úr zöld tintával ír Osman füzetébe",
+        "A hölgy a kairói szállóból Buenos Airest hívja",
+        "A hölgy hajnalban kiköltözik a Windsorból",
+        "A magas úr megkapja a kiürült 21-es kulcsát",
       ],
-      fail: "Aldana megcsóválja a fejét. „Kelet felé, nyomozó. Mindig kelet felé.”",
+      fail: "Aldana megcsóválja a fejét. „Nem, nyomozó. A hölgy minden lépése mellé oda van írva a dátum. A maga aktájában.”",
       hints: [
-        "„Fiam, a térképet olvassa, ne a szivarfüstöt. London, aztán végig kelet felé.”",
-        "„Szuez, India, Hongkong, Japán, Amerika, óceán, Liverpool. A jegyzet minden helyhez megmondja, mi történt.”",
-        "„Fogadás, Fix, elefánt, özvegy, ópium, cirkusz, indiánok, szén, letartóztatás. Ebben a sorrendben.”",
+        "„Fiam, ne a történetet mesélje, a napokat keresse ki. Az aktában mindegyik kártyához van papír.”",
+        "„Péntek: pecsét, aztán fax. Szombat: nyugta. A lépcső a hívás előtti éjszaka. A zöld tinta hétfő, napközben.”",
+        "„Pecsét, fax, nyugta, lépcső, zöld tinta, hívás, kiköltözés, 21-es kulcs. A magas úr mindig egy lépéssel hátrébb.”",
       ],
+      solution:
+        "Pecsét, fax, nyugta, lépcső, zöld tinta, hívás, kiköltözés, 21-es kulcs. A magas úr mindkét városban akkor ért oda, amikor a nő már elment. Nem együtt utaztak: a nyomában járt.",
     },
     ch05_day: {
       kind: "quiz",
@@ -848,11 +853,11 @@ export const ch05: Chapter = {
           text: "A Reform Klub órája késett, ezért a határidő kitolódott",
           fail: "„Egy londoni klubban az óra nem késik, nyomozó. A klub abból él.”",
         },
-        { text: "Kelet felé haladva nyert egy napot: egy nappal korábban van, mint hitte", correct: true },
         {
           text: "Fix visszaállította a naptárát, hogy jóvátegye a tévedését",
           fail: "„Fix sok mindent elrontott, de a naptárhoz nem nyúlt.”",
         },
+        { text: "Kelet felé haladva nyert egy napot: egy nappal korábban van, mint hitte", correct: true },
         {
           text: "A fogadás szabályai szerint a vasárnap nem számított",
           fail: "„Akkor minden szélhámos vasárnap utazna.”",
@@ -863,6 +868,8 @@ export const ch05: Chapter = {
         "„Fokonként négy perc, háromszázhatvan fok. Szorozza össze.”",
         "„Keletnek ment, és nyert egy napot. Azt hitte, vasárnap van, pedig még csak szombat volt.”",
       ],
+      solution:
+        "Kelet felé haladva a nap elé siet az ember: minden foknyi útért négy percet nyer, a teljes körön egy egész napot. Fogg azt hitte, vasárnap van, pedig még csak szombat volt.",
     },
     ch05_photo: {
       kind: "search",
@@ -878,6 +885,8 @@ export const ch05: Chapter = {
         "„A temetésen leghátul áll egy, a többinél egy fejjel magasabb, fehér tinccsel. A pulton meg három fehér pötty.”",
         "„Bal kép: a leghátsó magas alak a fehér tinccsel. Jobb kép: ugyanez a tükörben, és a gyufásskatulya a pulton.”",
       ],
+      solution:
+        "A temetés hátsó sorában a fehér tincses magas férfi; a bárban ugyanő a tükörben, fordított tinccsel; a pulton a három galambos skatulya. Egy arc két világrészben, ugyanazzal a gyufával.",
     },
     ch05_clock: {
       kind: "clock",
@@ -892,6 +901,8 @@ export const ch05: Chapter = {
         "„A tükörképet tizenkét órából kell kivonni. És ne feledje: este van.”",
         "„Tizenkettőből egy óra negyven perc: tíz óra húsz. Este, tehát huszonkettő húsz.”",
       ],
+      solution:
+        "22:20. A tükör fordít: a látott időt tizenkét órából kell kivonni, 12:00 mínusz 1:40 az 10:20, és este volt. A magas férfi tíz után még a pultnál állt.",
     },
     ch05_note: {
       kind: "assemble",
@@ -912,6 +923,8 @@ export const ch05: Chapter = {
         "„Előbb a köszönet, aztán a feltétel meg az ígéret. Az utazás a vége felé jön.”",
         "„Megszólítás, cím, »Ha a hölgy…«, ajánlat, szerda, magyarok, K.”",
       ],
+      solution:
+        "Megszólítás, köszönet a tokiói címért, az ígéret a kötetről, a szerdai repülő, a figyelmeztetés és a K. Aldana tehát megadta a címet, és most fél.",
     },
     ch05_aldana: {
       kind: "present",
@@ -958,6 +971,8 @@ export const ch05: Chapter = {
         "„Hazudott a zárásról, a szalvétáról és a hallgatásáról. Mindegyikre van papírja.”",
         "„Elsőre a tükörbeli órát, másodikra a mixer vallomását, harmadikra a zöld tintás levelet mutassa.”",
       ],
+      solution:
+        "Tíz órakor nem zárt: a tükörbeli óra 22:20-at mutat. A nő írt valamit: a mixer látta a szalvétát. És ő mondta meg Kellernek, hová ment: a zöld tintás levél meg is köszöni.",
     },
   },
   objectives: [

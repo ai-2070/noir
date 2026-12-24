@@ -24,8 +24,9 @@ function tear(seed: number): CSSProperties {
 }
 
 function Reorder({ items, wrong, torn }: { items: string[]; wrong: string; torn?: Doc["style"] }) {
-  const { id, u, fail, say, win, solved } = useFrame();
-  const [order, setOrder] = useState(() => scrambled(items.length, seedOf(id), (o) => checkOrder(items, o)));
+  const { id, u, fail, say, win, solved, given } = useFrame();
+  const [own, setOrder] = useState(() => scrambled(items.length, seedOf(id), (o) => checkOrder(items, o)));
+  const order = given ? items.map((_, i) => i) : own;
   const [held, setHeld] = useState<number | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const refocus = useRef<number | null>(null);
@@ -37,9 +38,10 @@ function Reorder({ items, wrong, torn }: { items: string[]; wrong: string; torn?
     if (refocus.current === null) return;
     list.current?.querySelector<HTMLElement>(`[data-item="${refocus.current}"]`)?.focus();
     refocus.current = null;
-  }, [order]);
+  }, [own]);
 
   const place = (item: number, slot: number) => {
+    if (solved || given) return;
     const from = order.indexOf(item);
     const to = Math.max(0, Math.min(order.length - 1, slot));
     if (from === to) return;
@@ -50,6 +52,7 @@ function Reorder({ items, wrong, torn }: { items: string[]; wrong: string; torn?
   };
 
   const click = (item: number) => {
+    if (given) return;
     if (dropped.current) {
       dropped.current = false;
       return;

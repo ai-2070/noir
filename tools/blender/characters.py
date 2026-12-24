@@ -64,6 +64,11 @@ BASE = dict(
     patches=None,
     check=None,  # second colour of a checked shirt
     pipe=False,
+    face=(1.0, 1.0),  # (breadth, length) of the face
+    nose=1.0,
+    shawl=None,
+    bag=None,  # a doctor's bag in the right hand
+    tray=False,  # a tea carrier hanging from the right hand
 )
 
 
@@ -75,42 +80,57 @@ def spec(**kw):
 
 FEMALE = dict(sex="f", hip=1.40, torso=1.06, sx=0.39, chest=(0.37, 0.24), waist=(0.27, 0.185), bulk=0.86)
 
+# The head is a size up from life: at 16 px per unit a true-to-scale face is four
+# pixels wide and nobody has eyes. Shoulders are drawn in a little to match.
+HEAD = 1.13
+SHOULDER = 0.93
+
+# One step down each ramp. Sleeves take it, so an arm reads apart from the body.
+SHADE = {
+    "ink3": "ink2", "ink4": "ink3", "ink5": "ink4", "blue0": "ink3", "blue1": "blue0", "blue2": "blue1",
+    "blue3": "blue2", "blue4": "blue3", "grey0": "ink4", "grey1": "grey0", "grey2": "grey1", "grey3": "grey2",
+    "grey4": "grey3", "grey5": "grey4", "grey6": "grey5", "wood2": "wood1", "wood3": "wood2", "wood4": "wood3",
+    "wood6": "wood5", "red2": "red1", "red3": "red2", "green2": "green1", "green3": "green2", "green4": "green3",
+    "brass1": "brass0", "dusk0": "ink5", "dusk1": "dusk0",
+}
+
 PEOPLE = {
     # The lead, 2006: long tan coat with a belt, dark fedora tipped low.
     "detective": spec(
         top="wood6", trim="wood5", coat=(0.66, "wood6"), belt="wood4", tie="red3", collar_up=True,
-        hat=("fedora", "ink4", "ink1"), hair=("short", "wood1"), legs="ink4", shoes="wood1", buttons="wood2",
+        hat=("fedora", "grey0", "wood3"), hair=("short", "wood1"), legs="ink4", shoes="wood1", buttons="wood2",
     ),
     # The same man in 2014: greyer, dark overcoat, hatless.
     "defender": spec(
         top="grey1", trim="grey0", coat=(0.66, "grey1"), tie="blue1", scarf="blue2", hair=("receding", "grey3"),
-        brows="grey1", beard=("stubble", "grey2"), legs="ink3", stoop=0.03, buttons="ink2",
+        brows="grey1", beard=("stubble", "grey2"), legs="ink3", stoop=0.03, buttons="ink2", face=(0.97, 1.06),
     ),
     "chief": spec(
         top="wood3", trim="wood2", vest="brass1", chest=(0.54, 0.31), waist=(0.47, 0.30), belly=0.07, sx=0.52,
         bulk=1.12, tie="green3", legs="grey1", hair=("bald", "grey5"), brows="grey5", moustache=("walrus", "grey6"),
-        shoes="wood2", pipe=True, pocket="grey6", skin="skin0",
+        shoes="wood2", pipe=True, pocket="grey6", skin="skin0", face=(1.1, 0.96), nose=1.25,
     ),
     "barath": spec(
         top="green3", trim="green2", chest=(0.50, 0.29), waist=(0.43, 0.28), belly=0.06, sx=0.49, bulk=1.08,
         shirt="blue4", tie=None, legs="grey1", hair=("bald", "wood2"), brows="wood2", moustache=("thick", "wood2"),
-        belt="wood1", shoes="wood2", skin="skin0", buttons="green1",
+        belt="wood1", shoes="wood2", skin="skin0", buttons="green1", face=(1.08, 1.0),
     ),
     "weisz": spec(
         top="brass1", trim="brass0", torso=1.06, stoop=0.04, chest=(0.43, 0.25), waist=(0.36, 0.23), shirt="grey6",
         bow="red3", legs="grey1", hair=("bald", "grey4"), brows="grey5", beard=("short", "grey5"),
-        glasses="brass2", shoes="wood2", buttons="wood2", patches="wood2", skin="skin1",
+        glasses="brass2", shoes="wood2", buttons="wood2", patches="wood2", skin="skin1", face=(0.92, 1.04),
+        nose=1.2,
     ),
     "marta": spec(
         **FEMALE, top="dusk0", trim="dusk1", coat=(0.82, "dusk0"), skirt=(0.50, "ink4"), legs="grey1",
         scarf="grey5", shirt="grey5", hair=("bun", "wood2"), brows="wood1", sad=True, lips="red3",
-        shoes="ink2", belt="ink5", skin="skin1",
+        shoes="ink2", belt="ink5", skin="skin1", face=(0.93, 1.03), nose=0.85,
     ),
     "cleaner": spec(
         **{**FEMALE, "hip": 1.30, "torso": 1.02, "chest": (0.45, 0.30), "waist": (0.40, 0.29), "bulk": 1.08},
         belly=0.04, stoop=0.07, top="blue2", trim="blue1", open_front=False, skirt=(0.52, "blue1"), legs="grey2",
         apron="grey4", forearm="skin0", hat=("headscarf", "red3", "red2"), hair=("tuft", "grey3"), brows="grey2",
-        shoes="wood1", buttons="grey5", lips="red3",
+        shoes="wood1", buttons="grey5", lips="red3", face=(1.08, 0.94),
     ),
     "neighbor": spec(
         top="blue3", trim="blue1", open_front=False, shirt="grey5", legs="wood3", hat=("flatcap", "green1", "green0"),
@@ -120,27 +140,29 @@ PEOPLE = {
     "policeman": spec(
         top="blue1", trim="blue0", shirt="blue4", tie="ink2", legs="blue0", belt="ink1", buckle="grey5",
         hat=("peaked", "blue1", "ink1"), badge="brass3", epaulettes="brass2", holster="ink2", hair=("short", "wood2"),
-        sx=0.50, buttons="brass2",
+        sx=0.50, buttons="brass2", face=(0.94, 1.0),
     ),
     "sergeant": spec(
         top="blue1", trim="blue0", shirt="blue4", tie="ink2", legs="blue0", belt="ink1", buckle="grey5",
         hat=("peaked", "blue1", "ink1"), badge="brass3", epaulettes="brass2", holster="ink2", hair=("short", "grey2"),
-        brows="grey2", sx=0.52, bulk=1.08, buttons="brass2", moustache=("walrus", "grey3"),
+        brows="grey2", sx=0.52, bulk=1.08, buttons="brass2", moustache=("walrus", "grey4"), face=(1.1, 1.0),
+        belly=0.04,
     ),
     "coroner": spec(
         top="grey5", trim="grey4", coat=(0.78, "grey5"), shirt="blue4", tie="ink4", legs="ink4", hair=("short", "grey3"),
-        brows="grey2", glasses="ink2", hand="blue4", badge="blue2", shoes="ink2", buttons="grey3",
+        brows="grey2", glasses="grey1", hand="blue4", badge="blue2", shoes="ink2", buttons="grey3", bag="wood2",
+        face=(0.95, 1.05),
     ),
     "osman": spec(
         hip=1.38, torso=1.08, stoop=0.08, top="grey5", trim="grey4", vest="red2", open_front=False, skirt=(0.90, "grey5"),
         legs="ink5", shoes="wood4", hat=("skullcap", "green3", "green2"), hair=("fringe", "grey5"), brows="grey6",
         beard=("full", "grey6"), moustache=("thick", "grey6"), glasses="brass1", skin="wood7", sleeve="grey5",
-        belt="brass1", belly=0.03,
+        belt="brass1", belly=0.03, nose=1.3, face=(0.96, 1.04),
     ),
     "binder": spec(
         hip=1.40, torso=1.08, stoop=0.05, top="blue4", trim="blue3", open_front=False, forearm="wood7", skin="wood7",
         apron="wood4", legs="grey0", hair=("bald", "grey3"), brows="grey3", moustache=("thick", "grey3"),
-        glasses="ink2", shoes="wood1", bulk=1.02,
+        glasses="grey1", shoes="wood1", bulk=1.02, nose=1.15,
     ),
     "officer": spec(
         top="blue4", trim="blue3", open_front=False, forearm="wood7", skin="wood7", legs="blue0", belt="ink1",
@@ -149,19 +171,19 @@ PEOPLE = {
     ),
     "receptionist": spec(
         top="red3", trim="red2", skin="wood7", shirt="grey6", tie="ink2", legs="ink3", hair=("slick", "ink2"),
-        brows="ink2", moustache=("thin", "ink2"), buttons="brass3", badge="brass3", torso=1.12,
+        brows="ink2", moustache=("thin", "ink2"), buttons="brass3", badge="brass3", torso=1.12, face=(0.94, 1.06),
         chest=(0.43, 0.25), waist=(0.31, 0.20),
     ),
     "oldclerk": spec(
         hip=1.34, torso=1.04, stoop=0.14, chest=(0.40, 0.24), waist=(0.33, 0.21), bulk=0.9, top="blue3",
         trim="blue2", open_front=False, robe=(0.20, "blue3"), legs="blue2", skin="wood6", shoes="wood4",
         hat=("tarboosh", "red3", "ink2"), hair=("fringe", "grey5"), brows="grey5", moustache=("walrus", "grey5"),
-        buttons="blue1",
+        buttons="blue1", face=(0.94, 1.0), nose=1.2,
     ),
     "aldana": spec(
         top="red2", trim="ink3", chest=(0.49, 0.29), waist=(0.40, 0.27), belly=0.05, skin="wood7", shirt="grey6",
         tie="brass2", legs="ink3", hair=("slick", "grey4"), brows="grey2", moustache=("thin", "grey2"), belt="ink3",
-        buckle="red2", pocket="brass3", shoes="ink1",
+        buckle="red2", pocket="brass3", shoes="ink1", face=(1.06, 1.02),
     ),
     "bartender": spec(
         top="grey6", trim="grey5", vest="ink3", open_front=False, bow="ink1", legs="ink2", hair=("slick", "ink1"),
@@ -169,12 +191,13 @@ PEOPLE = {
     ),
     "teaboy": spec(
         top="grey6", trim="grey5", vest="red2", open_front=False, legs="ink2", hair=("slick", "ink0"),
-        brows="ink0", skin="skin1", chest=(0.40, 0.235), waist=(0.28, 0.18), apron="grey4", bib=False,
+        brows="ink0", skin="skin1", chest=(0.40, 0.235), waist=(0.28, 0.18), apron="grey4", bib=False, tray=True,
+        face=(0.92, 0.95), hip=1.38, torso=1.05,
     ),
     "ito": spec(
-        hip=1.36, torso=1.07, sx=0.43, chest=(0.42, 0.245), waist=(0.32, 0.205), top="blue0", trim="blue1",
+        hip=1.36, torso=1.07, sx=0.43, chest=(0.42, 0.245), waist=(0.32, 0.205), top="blue1", trim="blue2",
         shirt="grey6", tie="grey4", legs="blue0", hair=("parted", "ink1"), brows="ink2", glasses="grey4",
-        pocket="grey6", skin="skin1", shoes="ink0", buttons="ink2",
+        pocket="grey6", skin="skin1", shoes="ink0", buttons="ink2", face=(1.02, 0.95),
     ),
     "liaison": spec(
         **{**FEMALE, "hip": 1.46, "torso": 1.08}, top="blue2", trim="blue1", shirt="grey6", legs="blue1",
@@ -182,48 +205,51 @@ PEOPLE = {
         belt="blue0",
     ),
     "lawyer": spec(
-        **{**FEMALE, "hip": 1.44, "torso": 1.06}, top="ink3", trim="ink4", shirt="grey6", legs="ink3",
-        hair=("bun", "wood4"), brows="wood2", lips="red3", glasses="ink1", shoes="ink1", belt="ink2", skin="skin1",
+        **{**FEMALE, "hip": 1.44, "torso": 1.06}, top="red2", trim="red3", shirt="grey6", legs="ink4",
+        hair=("bun", "wood4"), brows="wood2", lips="red3", glasses="wood2", shoes="ink1", belt="ink2", skin="skin1",
     ),
     "prosecutor": spec(
-        hip=1.54, torso=1.17, chest=(0.42, 0.24), waist=(0.30, 0.19), sx=0.44, bulk=0.92, top="ink4", trim="ink5",
-        shirt="grey6", tie="red4", legs="ink3", hair=("slick", "ink2"), brows="ink2", glasses="ink1", skin="skin1",
-        shoes="ink1", buttons="ink2", pocket="grey5",
+        hip=1.54, torso=1.17, chest=(0.42, 0.24), waist=(0.30, 0.19), sx=0.44, bulk=0.92, top="ink5", trim="grey1",
+        shirt="grey6", tie="red4", legs="ink4", hair=("slick", "ink2"), brows="ink2", glasses="grey1", skin="skin1",
+        shoes="ink1", buttons="ink2", pocket="grey5", face=(0.9, 1.1), nose=1.15,
     ),
     "judge": spec(
-        top="ink3", trim="ink5", open_front=False, robe=(0.24, "ink3"), legs="ink2", hair=("parted", "grey4"),
-        brows="grey3", glasses="ink1", chest=(0.50, 0.30), waist=(0.40, 0.28), sx=0.50,
+        top="ink4", trim="ink5", open_front=False, robe=(0.24, "ink4"), legs="ink2", hair=("parted", "grey5"),
+        brows="grey3", glasses="grey2", chest=(0.50, 0.30), waist=(0.40, 0.28), sx=0.50, shirt="grey6",
+        bow="grey6", face=(1.02, 1.04),
     ),
     "juror": spec(
         **{**FEMALE, "hip": 1.36, "chest": (0.41, 0.27), "waist": (0.33, 0.23), "bulk": 0.95},
         top="green4", trim="green3", shirt="grey6", skirt=(0.62, "wood3"), legs="grey3", hair=("curly", "grey4"),
-        brows="grey2", glasses="red2", lips="red3", shoes="wood2", buttons="grey5",
+        brows="grey2", glasses="red3", lips="red3", shoes="wood2", buttons="grey5", face=(1.06, 0.95),
     ),
     "guard": spec(
         hip=1.50, torso=1.16, sx=0.54, chest=(0.56, 0.31), waist=(0.43, 0.28), bulk=1.18, top="green2", trim="green1",
         shirt="grey4", tie="ink1", legs="grey0", belt="ink1", buckle="grey5", hat=("peaked", "green1", "ink1"),
         badge="grey6", epaulettes="ink2", keys=True, holster="ink2", hair=("crop", "wood2"), brows="wood1",
-        buttons="grey4", shoes="ink0",
+        buttons="grey4", shoes="ink0", face=(1.1, 1.04),
     ),
     "caretaker": spec(
         top="red3", trim="red2", check="red1", open_front=False, vest="green2", chest=(0.47, 0.28),
         waist=(0.40, 0.27), belly=0.05, legs="wood2", belt="wood1", keys=True, hair=("bald", "grey2"),
-        brows="grey1", moustache=("thick", "grey2"), glasses="ink2", shoes="wood1",
+        brows="grey1", moustache=("thick", "grey2"), glasses="grey1", shoes="wood1", nose=1.2,
     ),
     "pensioner": spec(
         **{**FEMALE, "hip": 1.32, "torso": 1.03, "chest": (0.43, 0.28), "waist": (0.36, 0.26)},
         stoop=0.08, top="dusk1", trim="dusk0", shirt="grey6", skirt=(0.56, "grey1"), legs="grey3",
         hair=("bun", "grey5"), brows="grey4", glasses="brass2", lips="red3", shoes="wood2", buttons="grey5",
-        scarf="blue4",
+        shawl="blue3", face=(1.04, 0.93),
     ),
     "barkeep": spec(
         hip=1.48, torso=1.16, sx=0.57, chest=(0.57, 0.34), waist=(0.53, 0.35), belly=0.08, bulk=1.2, top="grey5",
         trim="grey4", open_front=False, check="blue2", forearm="skin0", apron="grey6", legs="ink4", towel="red4",
         hair=("bald", "wood2"), brows="wood1", moustache=("walrus", "wood2"), skin="skin0", braces="red2",
+        face=(1.14, 0.98), nose=1.2,
     ),
     # The tall European: narrow, long black coat, upturned collar, pale slicked hair, gloves, a green tie.
     "keller": spec(
-        hip=1.62, torso=1.22, sx=0.45, chest=(0.43, 0.24), waist=(0.30, 0.19), bulk=0.94, top="ink3", trim="ink5",
+        hip=1.62, torso=1.22, sx=0.45, chest=(0.43, 0.24), waist=(0.30, 0.19), bulk=0.94, top="ink3", trim="grey1",
+        face=(0.88, 1.14), nose=1.2,
         coat=(0.56, "ink3"), collar_up=True, shirt="grey6", tie="green4", legs="ink2", hair=("slick", "brass3"),
         brows="brass1", skin="skin1", hand="ink1", shoes="ink0", belt=None, buttons="ink1", pocket="green4",
     ),
@@ -242,7 +268,9 @@ class Rig:
         self.neck = self.hip + self.L
         self.sy = self.hip + 0.84 * self.L
         self.knee = self.hip * 0.55
+        self.sx = s["sx"] * SHOULDER
         cx, cz = s["chest"]
+        cx *= SHOULDER
         wx, wz = s["waist"]
         b = s["belly"]
         st = s["stoop"]
@@ -299,16 +327,20 @@ class Rig:
         b.loft(mat, rings, n=N, sq=0.82, caps=(False, True))
 
 
+def sleeve_of(s):
+    return s["sleeve"] or SHADE.get(s["top"], s["top"])
+
+
 def torso(r):
     s, b, L, h = r.s, r.parts["torso"], r.L, r.hip
     top = s["top"]
     trim = s["trim"] or top
     b.loft(top, r.profile, n=N, sq=0.82)
     neck = r.neck
-    sh = s["sx"]
+    sh = r.sx
     # shoulder caps so a raised or splayed arm never shows a gap
     for side in (-1, 1):
-        b.ball(s["sleeve"] or top, (side * (sh - 0.045), r.sy + 0.0, s["stoop"] * 0.7), (0.125, 0.115, 0.135), n=6, m=4)
+        b.ball(sleeve_of(s), (side * (sh - 0.045), r.sy + 0.0, s["stoop"] * 0.7), (0.12, 0.11, 0.13), n=6, m=4)
 
     if s["check"]:
         for i in (-2, -1, 1, 2):
@@ -392,6 +424,12 @@ def torso(r):
     else:
         b.loft(trim, [(neck - 0.04, 0.16, 0.15, 0, s["stoop"]), (neck + 0.035, 0.125, 0.12, 0, s["stoop"])], n=8,
                caps=(False, True))
+    if s["shawl"]:
+        sc = s["shawl"]
+        st = s["stoop"]
+        b.loft(sc, [(r.sy - 0.14, sh + 0.075, 0.33, 0, st * 0.7), (r.sy + 0.11, sh - 0.01, 0.24, 0, st * 0.8),
+                    (neck + 0.03, 0.15, 0.14, 0, st)], n=10, caps=(False, True))
+        r.strip(b, sc, [(h + 0.35 * L, -0.02, 0.02), (h + 0.62 * L, -0.2, 0.2), (r.sy - 0.1, -0.3, 0.3)], off=0.075)
     if s["scarf"]:
         sc = s["scarf"]
         b.loft(sc, [(neck - 0.08, 0.19, 0.18, 0, s["stoop"]), (neck + 0.05, 0.14, 0.135, 0, s["stoop"])], n=8)
@@ -541,18 +579,21 @@ def legs(r, side, tag):
     )
 
 
+SPLAY = 0.085  # how far the elbow hangs out from the shoulder: a pixel of daylight by the ribs
+
+
 def arms(r, side, tag):
     s = r.s
     w = s["bulk"]
-    sleeve = s["sleeve"] or s["top"]
+    sleeve = sleeve_of(s)
     trim = s["trim"] or sleeve
     upper = r.parts[f"upperArm{tag}"]
     fore = r.parts[f"foreArm{tag}"]
-    sx, sy, z = side * s["sx"], r.sy, s["stoop"] * 0.6
+    sx, sy, z = side * r.sx, r.sy, s["stoop"] * 0.6
     ey = sy - 0.52
-    ex = sx + side * 0.05
+    ex = sx + side * SPLAY
     wy = ey - 0.47
-    wx = ex + side * 0.02
+    wx = ex + side * 0.045
     upper.loft(
         sleeve,
         [
@@ -594,7 +635,7 @@ def arms(r, side, tag):
         if s["patches"]:
             fore.box(s["patches"], (ex, ey - 0.02, z - 0.1 * w), (0.13, 0.19, 0.04))
     hand = s["hand"] or s["skin"]
-    hw = min(w, 1.12)
+    hw = min(w, 1.12) * 1.2
     # palm, curled fingers and a thumb toward the front
     fore.taper(hand, wy - 0.12, wy + 0.01, 0.085 * hw, 0.135 * hw, 0.075 * hw, 0.10 * hw, x0=wx, z0=z + 0.012,
                z1=z)
@@ -602,6 +643,31 @@ def arms(r, side, tag):
                z0=z + 0.012, x1=wx, z1=z + 0.012)
     fore.tube(hand, (wx - side * 0.012, wy - 0.02, z + 0.055), (wx - side * 0.05, wy - 0.125, z + 0.10), 0.034 * hw,
               0.026 * hw, n=5)
+    if side > 0 and s["bag"]:
+        bag(fore, s["bag"], wx + 0.02, wy - 0.16, z)
+    if side > 0 and s["tray"]:
+        tray(fore, wx + 0.05, wy - 0.16, z + 0.02)
+
+
+def bag(b, col, x, y, z):
+    """A doctor's bag, hanging by its handle from a hand at (x, y, z)."""
+    b.path("ink2", [(x, y, z - 0.09), (x, y + 0.07, z - 0.05), (x, y + 0.07, z + 0.05), (x, y, z + 0.09)], 0.022)
+    b.taper(col, y - 0.28, y - 0.08, 0.2, 0.42, 0.18, 0.38, x0=x, z0=z)
+    b.taper(col, y - 0.08, y, 0.18, 0.38, 0.06, 0.34, x0=x, z0=z)
+    b.box("brass2", (x, y + 0.005, z), (0.07, 0.03, 0.09))
+
+
+def tray(b, x, y, z):
+    """The Istanbul tea carrier: a brass tray on three chains, glasses aboard."""
+    low = y - 0.36
+    b.ball("brass2", (x, y, z), 0.045, n=6, m=3)
+    for i in range(3):
+        a = TAU * i / 3 + 0.5
+        b.tube("brass1", (x, y, z), (x + 0.19 * math.sin(a), low + 0.03, z + 0.19 * math.cos(a)), 0.012, n=4)
+    b.cyl("brass2", 0.23, 0.22, 0.035, x, low, z, n=10)
+    for dx, dz in ((-0.09, 0.05), (0.08, 0.08), (0.02, -0.09)):
+        b.cyl("red4", 0.045, 0.036, 0.07, x + dx, low + 0.035, z + dz, n=6)
+        b.cyl("grey6", 0.05, 0.047, 0.025, x + dx, low + 0.105, z + dz, n=6)
 
 
 def head(r):
@@ -610,9 +676,15 @@ def head(r):
     zc = s["stoop"] + s["stoop"] * 0.35
     f = 0.94 if s["sex"] == "f" else 1.0
     skin = s["skin"]
-    b.loft(skin, [(n - 0.09, 0.098 * f, 0.098 * f, 0, s["stoop"]), (n + 0.13, 0.088 * f, 0.09 * f, 0, zc)], n=8)
+    wide, long = s["face"]
+    b.loft(skin, [(n - 0.09, 0.098 * f, 0.098 * f, 0, s["stoop"]), (n + 0.13, 0.088 * f, 0.09 * f, 0, zc)], n=8,
+           smooth=True)
 
     def ring(y, rx, rz, oz=0.0):
+        # breadth and length of face act below the brow, so hats still fit the crown
+        if y < 0.3:
+            rx *= wide
+            y = 0.3 - (0.3 - y) * long
         return (n + y, rx * f, rz * f, 0, zc + oz)
 
     skull = [
@@ -623,42 +695,46 @@ def head(r):
         ring(0.465, 0.165, 0.175, -0.008),
         ring(0.515, 0.085, 0.095, -0.01),
     ]
-    b.loft(skin, skull, n=10, phase=math.pi / 10)
+    b.loft(skin, skull, n=10, phase=math.pi / 10, smooth=True)
     front = zc + 0.188 * f
 
-    # eyes, brows, nose, mouth, ears
+    # eyes, brows, nose, mouth, ears: each at least a pixel at the play camera
     for side in (-1, 1):
-        ex = side * 0.078 * f
-        b.box("ink2", (ex, n + 0.285, front), (0.056, 0.046, 0.03))
+        ex = side * 0.083 * f
+        b.box("ink2", (ex, n + 0.283, front + 0.004), (0.05, 0.056, 0.03))
         tilt = side * 0.24 if s["sad"] else -side * 0.08
-        b.box(s["brows"] or s["hair"][1], (ex + side * 0.008, n + 0.344 - (0.006 if s["sad"] else 0), front + 0.008),
-              (0.108, 0.034, 0.042), rot=(0, side * 0.2, -tilt))
+        b.box(s["brows"] or s["hair"][1], (ex + side * 0.008, n + 0.358 - (0.006 if s["sad"] else 0), front + 0.008),
+              (0.115, 0.034, 0.042), rot=(0, side * 0.2, -tilt))
         b.box(skin, (side * 0.198 * f, n + 0.265, zc - 0.025), (0.05, 0.11, 0.08), rot=(0, side * 0.3, 0))
     nose = zc + 0.19 * f
+    k = s["nose"]
+    low = n + 0.19 - 0.03 * (long - 1) * 4
     b.hexa(
         skin,
-        [(-0.047, n + 0.185, nose + 0.05), (0.047, n + 0.185, nose + 0.05), (0.04, n + 0.2, nose - 0.04),
-         (-0.04, n + 0.2, nose - 0.04)],
-        [(-0.022, n + 0.31, nose + 0.008), (0.022, n + 0.31, nose + 0.008), (0.022, n + 0.31, nose - 0.04),
-         (-0.022, n + 0.31, nose - 0.04)],
+        [(-0.04 * k, low, nose + 0.04 * k), (0.04 * k, low, nose + 0.04 * k), (0.035 * k, low + 0.015, nose - 0.04),
+         (-0.035 * k, low + 0.015, nose - 0.04)],
+        [(-0.02, n + 0.3, nose + 0.006), (0.02, n + 0.3, nose + 0.006), (0.02, n + 0.3, nose - 0.04),
+         (-0.02, n + 0.3, nose - 0.04)],
     )
     if not s["moustache"] or s["moustache"][0] == "thin":
-        lip = s["lips"] or ("wood6" if skin != "wood6" else "wood4")
-        b.box(lip, (0, n + 0.132, zc + 0.028 + 0.158 * f - 0.005), (0.095 if s["lips"] else 0.105, 0.03, 0.028))
+        lip = s["lips"] or ("wood4" if skin != "wood6" else "wood3")
+        y = 0.3 - (0.3 - 0.128) * long
+        b.box(lip, (0, n + y, zc + 0.028 + 0.158 * f - 0.002), (0.105 if s["lips"] else 0.1, 0.034, 0.028))
 
     hair(r, zc, f, front)
     facial_hair(r, zc, f, front)
     if s["glasses"]:
         g = s["glasses"]
-        z = front + 0.028
+        z = front + 0.03
         for side in (-1, 1):
-            x = side * 0.092 * f
-            b.box(g, (x, n + 0.325, z), (0.135, 0.028, 0.025))
-            b.box(g, (x, n + 0.243, z), (0.115, 0.025, 0.025))
-            for dx in (-0.062, 0.062):
-                b.box(g, (x + dx, n + 0.284, z), (0.022, 0.09, 0.025))
-            b.tube(g, (side * 0.155 * f, n + 0.315, z), (side * 0.212 * f, n + 0.30, zc - 0.02), 0.013, n=4)
-        b.box(g, (0, n + 0.31, z), (0.05, 0.022, 0.022))
+            x = side * 0.096 * f
+            b.box(g, (x, n + 0.335, z), (0.15, 0.016, 0.02))
+            b.box(g, (x, n + 0.228, z), (0.12, 0.014, 0.02))
+            for dx in (-0.07, 0.07):
+                b.box(g, (x + dx, n + 0.282, z), (0.012, 0.1, 0.02))
+            b.tube(g, (side * 0.168 * f, n + 0.315, z), (side * 0.215 * f, n + 0.30, zc - 0.02), 0.011, n=4)
+        b.box(g, (0, n + 0.315, z), (0.05, 0.016, 0.02))
+        b.box("blue5", (-0.14 * f, n + 0.318, z + 0.006), (0.028, 0.028, 0.012))
     if s["pipe"]:
         base = (0.045, n + 0.125, front - 0.01)
         tip = (0.15, n + 0.08, front + 0.14)
@@ -686,6 +762,7 @@ def hair(r, zc, f, front):
                 ring(0.545 + lift, 0.095, 0.105, -0.02 - back),
             ],
             n=10,
+            smooth=True,
         )
 
     def sides(lo, hi=0.45, gap=1.05, grow=0.02):
@@ -720,9 +797,9 @@ def hair(r, zc, f, front):
         sides(0.18, gap=0.95)
         cap(0.45, -0.005, 0.05)
     elif style == "bald":
-        sides(0.17, 0.39, gap=1.25)
+        sides(0.15, 0.43, gap=1.15, grow=0.035)
     elif style == "fringe":
-        sides(0.19, 0.36, gap=1.3)
+        sides(0.16, 0.41, gap=1.2, grow=0.042)
     elif style == "tuft":
         sides(0.2, gap=1.0)
         cap(0.43)
@@ -783,9 +860,9 @@ def hat(r, zc):
     n = r.neck
     if style == "fedora":
         # pivoted at the hairline and tipped forward over the eyes
-        b.push(0, n + 0.435, zc - 0.015, rx=0.12, rz=-0.05)
-        b.loft(col, [(0.0, 0.35, 0.375), (0.035, 0.365, 0.39)], n=12, caps=(True, False))
-        b.loft(col, [(0.035, 0.365, 0.39), (0.052, 0.24, 0.255)], n=12, caps=(False, False))
+        b.push(0, n + 0.445, zc - 0.035, rx=-0.04, rz=-0.05)
+        b.loft(col, [(0.0, 0.305, 0.318), (0.035, 0.32, 0.333)], n=12, caps=(True, False))
+        b.loft(col, [(0.035, 0.32, 0.333), (0.052, 0.24, 0.255)], n=12, caps=(False, False))
         b.loft(band, [(0.04, 0.243, 0.257), (0.125, 0.232, 0.245)], n=12, caps=(False, False))
         b.loft(col, [(0.12, 0.228, 0.241), (0.25, 0.205, 0.215), (0.30, 0.165, 0.18)], n=12, caps=(False, True))
         # the pinched, creased crown
@@ -793,10 +870,10 @@ def hat(r, zc):
             b.taper(col, 0.29, 0.34, 0.09, 0.30, 0.055, 0.24, x0=side * 0.085, z0=-0.01)
         b.pop()
     elif style == "peaked":
-        b.push(0, n + 0.43, zc - 0.012, rx=0.04)
+        b.push(0, n + 0.45, zc - 0.028, rx=-0.05)
         b.loft(band, [(0.0, 0.212, 0.222), (0.075, 0.212, 0.222)], n=12, caps=(True, False))
         b.loft(col, [(0.075, 0.216, 0.226), (0.14, 0.29, 0.30), (0.185, 0.25, 0.26)], n=12, caps=(False, True))
-        b.prism_y(band, [(-0.19, 0.12), (-0.12, 0.31), (0.12, 0.31), (0.19, 0.12)][::-1], 0.0, 0.035, bottom=True)
+        b.prism_y(band, [(-0.19, 0.12), (-0.12, 0.275), (0.12, 0.275), (0.19, 0.12)][::-1], 0.0, 0.035, bottom=True)
         b.box(s["badge"] or "brass2", (0, 0.095, 0.245), (0.09, 0.09, 0.035))
         b.pop()
     elif style == "flatcap":
@@ -842,12 +919,19 @@ def joint_origins(r):
         "tail": ("hips", (0, r.hip + 0.12, 0)),
     }
     for side, tag in ((-1, "L"), (1, "R")):
-        sx = side * s["sx"]
+        sx = side * r.sx
         out[f"upperArm{tag}"] = ("torso", (sx, r.sy, st * 0.6))
-        out[f"foreArm{tag}"] = (f"upperArm{tag}", (sx + side * 0.05, r.sy - 0.52, st * 0.6))
+        out[f"foreArm{tag}"] = (f"upperArm{tag}", (sx + side * SPLAY, r.sy - 0.52, st * 0.6))
         out[f"thigh{tag}"] = ("hips", (side * lx, r.hip, 0))
         out[f"shin{tag}"] = (f"thigh{tag}", (side * lx, r.knee, 0))
     return out
+
+
+def enlarge(part, pivot, k):
+    part.parts = [
+        (m, [tuple(pivot[i] + (v[i] - pivot[i]) * k for i in range(3)) for v in verts], faces, smooth)
+        for m, verts, faces, smooth in part.parts
+    ]
 
 
 def model(cid):
@@ -856,6 +940,7 @@ def model(cid):
     torso(r)
     tail(r)
     head(r)
+    enlarge(r.parts["head"], (0, r.neck, r.s["stoop"]), HEAD)
     for side, tag in ((-1, "L"), (1, "R")):
         arms(r, side, tag)
         legs(r, side, tag)

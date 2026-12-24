@@ -4,11 +4,14 @@
  */
 import { useEffect } from "react";
 import { CasePanel, Journal } from "./CaseFile";
-import { Corner, Help, Hotspots, Notices } from "./Hud";
+import { Help } from "./Help";
+import { Corner, Hotspots, Notices } from "./Hud";
 import { Choices, Dialogue } from "./Narration";
 import { StampSlam } from "./Passport";
 import { PuzzleHost } from "./puzzles/PuzzleHost";
+import { Recap } from "./Recap";
 import { Curtain, End, Title } from "./Screens";
+import { WhatNow } from "./WhatNow";
 
 /**
  * `--ui` is the art pixel the interface is laid out in. It follows the window
@@ -33,6 +36,7 @@ export function Overlay() {
   return (
     <>
       <Hotspots />
+      <WhatNow />
       <CasePanel />
       <Dialogue />
       <Choices />
@@ -44,6 +48,7 @@ export function Overlay() {
       <Notices />
       <StampSlam />
       <Journal />
+      <Recap />
       <Help />
     </>
   );

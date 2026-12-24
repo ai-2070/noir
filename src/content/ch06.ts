@@ -886,6 +886,8 @@ export const ch06: Chapter = {
         "„Előbb a pacsinkó, utána az automata, aztán a piros kapu, végül a bicikliknél fordul.”",
         "„Észak a pacsinkóig, kelet az automatáig, észak a kapuig, kelet a bicikliboltig, észak a fenyőig.”",
       ],
+      solution:
+        "A rendőrőrsről északra a pacsinkóig, keletre a második saroknál álló automatáig, északra a piros kapuig, keletre a bicikliboltig, és északra, ahol a fenyő hajol.",
     },
     ch06_clock: {
       kind: "clock",
@@ -901,6 +903,8 @@ export const ch06: Chapter = {
         "„Kilencből kettő: hét óra. Tokió jár elöl.”",
         "„Öt óra tizenkettőből hét óra: előző este huszonkét óra tizenkettő.”",
       ],
+      solution:
+        "Előző este 22:12. Tokió hét órával jár Pécs előtt, ezt le kell vonni: 05:12-ből 22:12 lesz, április 21-én.",
     },
     ch06_call: {
       kind: "quiz",
@@ -927,6 +931,8 @@ export const ch06: Chapter = {
         "„Este tízkor még azt hiszi, meglesz. Mit akar, és mikor?”",
         "„Péntek este még várt a könyvre, és éjszakára tervezett vele. Ennyi, de ennyi biztos.”",
       ],
+      solution:
+        "Azt, hogy péntek este tízkor még várt a könyvre, és éjszakára tervezett vele. Gyilkosságot nem bizonyít, és azt sem, hogy Weisz tudott a pénzről. De hogy akkor még nem volt nála semmi, azt igen.",
     },
     ch06_bills: {
       kind: "compare",
@@ -961,6 +967,8 @@ export const ch06: Chapter = {
         "„Ha háromnegyed nyolckor érkezett a vonata, hol járt délután kettőkor? És tizenegykor?”",
         "„A délutáni átadás is, a pesti vacsora is hamis. Jelölje meg mindkettőt.”",
       ],
+      solution:
+        "Kettőkor még úton volt, a vonata csak 19:44-kor ért be: a délutáni átadás kitaláció. Tizenegykor nem lehetett Budapesten, ha nyolctól Pécsett aludt. Az előleget magánál tartotta.",
     },
     ch06_trust: {
       kind: "present",
@@ -1008,6 +1016,8 @@ export const ch06: Chapter = {
         "„Mikor lépte át a határt, mit adott el Isztambulban, és mit kapott Kairóban. Mindhárom az aktában van.”",
         "„Sorban: a szombati indulás ellen a pecsét, Gábor kötete ellen az eladott könyv, az »egy sort sem« ellen a fax.”",
       ],
+      solution:
+        "Nem szombaton indult, hanem pénteken: ott a pecsét. Nem Gábor kötetét adta el, hanem a sajátját. És kapott tőle egy sort: a faxot. Mindhárom próbára a saját útja felel.",
     },
     ch06_letter: {
       kind: "assemble",
@@ -1028,6 +1038,8 @@ export const ch06: Chapter = {
         "„Látogató, mérés, baj esetén elvinni, és utána kinek ne szóljon.”",
         "„Márta; a tokiói úr embere; megmérte; ha baj lesz; Tibornak egy szót se; G.”",
       ],
+      solution:
+        "Megszólítás, a tokiói úr embere, aki megmérte a kötetet, „ha baj lesz, vidd el”, és „Tibornak egy szót se”. Tehát Márta nem lopott: megőrzött. És Weisz a vevő emberétől félt, nem a társától.",
     },
   },
   objectives: [

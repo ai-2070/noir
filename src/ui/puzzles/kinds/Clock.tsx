@@ -13,14 +13,15 @@ const SIZE = 128;
 const MID = 64;
 
 export function Clock({ def }: { def: Extract<PuzzleDef, { kind: "clock" }> }) {
-  const { fail, say, win, solved } = useFrame();
-  const [time, setTime] = useState(() => parseTime(def.start));
+  const { fail, say, win, solved, given } = useFrame();
+  const [own, setTime] = useState(() => parseTime(def.start));
+  const time = given ? parseTime(def.answer) : own;
   const grabbed = useRef<"hour" | "minute" | null>(null);
   const typed = useRef<{ field: string; digit: string; at: number }>({ field: "", digit: "", at: 0 });
   const [hh, mm] = formatTime(time).split(":");
 
   const change = (next: (t: number) => number) => {
-    if (solved) return;
+    if (solved || given) return;
     say(null);
     setTime((t) => {
       const n = next(t);
@@ -31,7 +32,7 @@ export function Clock({ def }: { def: Extract<PuzzleDef, { kind: "clock" }> }) {
   const turn = (field: string, d: number) => change((t) => (field === "hour" ? turnHour(t, d) : turnMinute(t, d)));
 
   const attempt = () => {
-    if (solved) return;
+    if (solved || given) return;
     if (checkClock(def.answer, time)) win();
     else fail(def.fail);
   };

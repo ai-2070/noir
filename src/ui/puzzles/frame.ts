@@ -18,6 +18,8 @@ export interface Frame {
   typing: boolean;
   /** Set while the solved flourish plays. */
   solved: boolean;
+  /** The player asked for the answer: the puzzle shows it and only lets him go on. */
+  given: boolean;
   say: (m: Message | null) => void;
   /** Buzzer, shake and the fail line. */
   fail: (text: string) => void;

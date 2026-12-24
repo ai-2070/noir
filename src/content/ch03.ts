@@ -368,6 +368,7 @@ export const ch03: Chapter = {
       { say: "Márta asszony április 21-én, pénteken lépett be. Maga most azt kérdezi: hánykor.", who: "officer" },
       { say: "De mondja: a maga órája szerint akarja tudni, vagy az enyém szerint?", who: "officer" },
       "A nyomozó tudja, hogy ez nem szőrszálhasogatás. Egy alibi percekből áll, és a percnek országa is van.",
+      "Aydın a monitorra bök: 17:50. A nyomozó a margón visszafelé számol. A menetidőket még Ferihegyen írta ki magának.",
       { puzzle: "ch03_clock" },
       { ev: "entry_stamp" },
       {
@@ -789,7 +790,7 @@ export const ch03: Chapter = {
     },
     entry_stamp: {
       name: "Márta beutazó pecsétje",
-      text: "GİRİŞ — 2006.04.21. Atatürk repülőtér, helyi idő szerint 17:50. Pécsett akkor 16:50 volt.",
+      text: "GİRİŞ — 2006.04.21. Atatürk repülőtér, helyi idő szerint 17:50. Pécsett akkor 16:50 volt. Pécsről legkésőbb 11:05-kor indulhatott.",
     },
     matches: {
       name: "Három galambos gyufa",
@@ -861,6 +862,8 @@ export const ch03: Chapter = {
         "A kútig észak felé megy, onnan nyugatnak. Aki nyugatnak megy, annak a jobbja észak, a balja dél.",
         "A kapuból nyugatra, a második felfelé vivő utca, a kútnál balra, a teaház után az első felfelé nyíló sikátor vége.",
       ],
+      solution:
+        "A kapun be nyugatra, a második felfelé vivő utcán a kútig, ott balra, a lámpaárus mellett el, és a teaház utáni első sikátor legvégén ül Osman.",
     },
 
     ch03_stall: {
@@ -876,6 +879,8 @@ export const ch03: Chapter = {
         "A füzetben minden sor fekete, egy kivételével. A tűn egy cédula dátumot visel. A sarokban doboz hever.",
         "A nyitott füzet zöld sora, a tűre szúrt nyugta, és a jobb alsó sarokban a három galambos gyufásdoboz.",
       ],
+      solution:
+        "Az idegen a helyétől a gyufásdoboz: nem török. A más tinta a zöld bejegyzés, ferde vonású K-val. A szombati a tűre szúrt nyugta. Aki a gyufát itt hagyta, az írt a füzetbe.",
     },
 
     ch03_editions: {
@@ -915,6 +920,8 @@ export const ch03: Chapter = {
         "Három sor buktatja le: a pénz neve, a szó írásmódja, és az, amit a kiadás magáról mond.",
         "Jelölje meg a címlap „nyolcvan” szavát, az „Ötödik kiadás” sort és a 4 koronás árat.",
       ],
+      solution:
+        "1875-ben még nem volt korona, a régi címlapon „nyolczvan” áll, és az első kiadás nem nevezi magát ötödiknek. A kopás, a javítás és az ajánlás semmit nem mond a korról. Ez Márta saját példánya.",
     },
 
     ch03_present: {
@@ -963,22 +970,26 @@ export const ch03: Chapter = {
         "Az asszonyt a könyvkötőnél lévő kötet bizonyítja. A keresőt a gyufa. A fizetséget a zöld sor.",
         "Elsőre: „Nem emlékszem”, rá Márta könyve. Másodikra: „senki sem kereste”, rá a gyufa. Harmadikra: „semmi mást”, rá a zöld bejegyzés.",
       ],
+      solution:
+        "Hogy a nő nem járt itt: a saját kötete megcáfolja. Hogy senki sem kereste: a gyufa. Hogy a magas úr csak zsebkönyvet vett: a zöld bejegyzés, száz dollár egy ötlírás könyvért. A hírt fizette meg.",
     },
 
     ch03_clock: {
       kind: "clock",
-      title: "Az órák",
-      intro: "A nyomtatvány helyi időt ír. Ön pécsi alibit keres.",
+      title: "Meddig volt Pécsett?",
+      intro: "A beutazó pecsét percre szól. Számoljon vissza: meddig lehetett a nő legkésőbb Pécsett?",
       question:
-        "„Belépés 2006.04.21., 17:50, Atatürk repülőtér.” Törökországban ekkor egy órával előbbre jártak, mint Magyarországon. Hány óra volt Pécsett?",
-      answer: "16:50",
-      start: "12:00",
-      fail: "Aydın megkocogtatja a karóráját. „Az én órám előre jár a magáéhoz képest, nem hátra.”",
+        "Belépés 17:50, helyi idő; ott egy órával előbbre járnak. A repülőút 2 óra, a beszállást 45 perccel indulás előtt zárják, Pécsről Ferihegyig 3 óra. Legkésőbb mikor indult el Pécsről?",
+      answer: "11:05",
+      start: "17:50",
+      fail: "Aydın megkocogtatja a karóráját. „Előbb az órát váltsa át, aztán menjen visszafelé: repülő, beszállás, vonat.”",
       hints: [
-        "Fiam, ha náluk előrébb járnak az órák, otthon korábban van, vagy később?",
-        "Ami Isztambulban már elmúlt, az Pécsett még csak közeledik. Egy órát le kell vonni.",
-        "Tizenhét óra ötven mínusz egy óra: 16:50.",
+        "Fiam, visszafelé számoljon: a pecséttől a pécsi küszöbig. És előbb legyen mindenből pécsi idő.",
+        "A pecsét pécsi idő szerint 16:50. Ebből jön le a repülés, a beszállás zárása és a Ferihegyig tartó út.",
+        "16:50-ből két óra: 14:50. Még 45 perc: 14:05. Még három óra: 11:05.",
       ],
+      solution:
+        "11:05. Pécsi idő szerint 16:50-kor ért le; a gép 14:50-kor szállt fel, a beszállás 14:05-kor zárult, Ferihegyre pedig három óra az út. A délutáni veszekedéskor a nő már rég úton volt.",
     },
 
     ch03_morning: {
@@ -1000,6 +1011,8 @@ export const ch03: Chapter = {
         "A könyv csak azután megy a préshez, hogy Osman megvette, és megírta a nyugtát. A friss tinta még zöld a mester ajtajában.",
         "Érkezés, Kairó, pénz, nyugta, prés, zöld bejegyzés, és végül a magas úr a mester ajtajában.",
       ],
+      solution:
+        "Érkezés, az első teánál a kairói út, a másodiknál a pénz, a nyugta, aztán a prés alá kerül a kötet. Hétfőn a magas úr zöld tintával ír, és még zöld ujjal áll Selim ajtajában. Egy nappal a nő mögött.",
     },
 
     ch03_code: {
@@ -1015,6 +1028,8 @@ export const ch03: Chapter = {
         "H=1, Ű=2, S=3, É=4, G=5, K=6, Ö=7, N=8, Y=9, V=0.",
         "É a negyedik, V a tizedik, vagyis nulla: négyszáz.",
       ],
+      solution:
+        "400. A HŰSÉGKÖNYV betűi sorban 1-től 9-ig, a tizedik nulla: É a negyedik, V a tizedik. Négyszáz líra egy negyvenlírás könyvért: az öreg nem kihasználta Mártát, hanem segített neki.",
     },
   },
 

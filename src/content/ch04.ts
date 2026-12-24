@@ -535,7 +535,7 @@ export const ch04: Chapter = {
     // ------------------------------------------------------------- the fax log
     fax_check: [
       "A napló egy keskeny papírcsík, rajta minden adás és vétel: dátum, idő, oldalszám.",
-      "„04.21. 19:59 — vétel, Pécs, 2 oldal.” A fejléc 19:42-t mond. Tizenhét perc a különbség.",
+      "„04.21. 19:59 — vétel, Pécs, 2 oldal.” A fejléc 19:42-t mond. Melyik óra téved, és mennyit?",
       { puzzle: "ch04_clock" },
       "A gép tizenhét percet siet. Amit 19:59-nek ír, az valójában 19:42-kor érkezett.",
       "Április 21-én Kairóban és Pécsett ugyanannyi volt az óra: az egyiptomi nyári időszámítás csak egy héttel később kezdődött.",
@@ -879,6 +879,8 @@ export const ch04: Chapter = {
         "Az egyik sor dátuma régebbi, mint a fölötte lévőé. A másikban valaki más szobájának kulcsát kapja meg.",
         "A vendégkönyvben a zöld K. sora, a kulcskönyvben a 04.26-i kiadás a 21-eshez.",
       ],
+      solution:
+        "A vendégkönyv időrendben íródik, mégis a 04.26. elé került egy 04.22-es sor: visszakeltezték. A kulcskönyvben pedig valaki, aki a 19-esben lakik, a nő kiürült 21-es szobájának kulcsát kapta meg.",
     },
 
     ch04_nights: {
@@ -900,6 +902,8 @@ export const ch04: Chapter = {
         "A hölgy érkezése, a lépcsőn olvasás, a reggeli enyv, az esti telefon, a hajnali taxi. Utána jön az idegen.",
         "Lift fel; papír a lépcsőn; enyv; telefon; hajnal; magas úr délben; faxgép este.",
       ],
+      solution:
+        "Fel a lifttel, papír a lépcsőn, mert a lift már áll, reggel enyv, este telefon, hajnalban gyalog le. Aztán a megjavított lift, a magas úr délben, este a faxgépnél. A magas úr egy nappal később érkezett.",
     },
 
     ch04_cover: {
@@ -922,6 +926,8 @@ export const ch04: Chapter = {
         "„Egy magyar” után „vendégüké” jön. „És senki” után „másnak”.",
         "Fejléc, Tisztelt Porta, vendégüké, zárt borítékban, másnak, aláírás, legalul az újranyomás.",
       ],
+      solution:
+        "Feladó, „Tisztelt Porta”, egy magyar vendégüké, zárt borítékban, senki másnak, aláírás, és legalul a gép sora: újranyomás 04.26-án. Vagyis valaki más is elolvasta.",
     },
 
     ch04_present: {
@@ -969,23 +975,37 @@ export const ch04: Chapter = {
         "Az idegenre a zöld betű, a faxra a fedlap alja, az estére a saját kézírása.",
         "Elsőre a K. bejegyzés, másodikra Weisz fedlapja, harmadikra a kulcskönyv 21-es sora.",
       ],
+      solution:
+        "Magas idegen igenis kereste: a zöld betű a könyvben. A faxot más is látta: az újranyomás a gép sorában. És tíz után ott volt a pultnál: a saját kezével adta ki a 21-es kulcsát.",
     },
 
     ch04_clock: {
-      kind: "clock",
-      title: "A gép órája",
-      intro:
-        "Cédula a gépen: „A londoni iroda kairói idő szerint percre pontosan 14:00-kor küld.” Április 21-én a naplóban 14:17 áll.",
-      question:
-        "Pécs faxa a napló szerint aznap 19:59-kor érkezett. A gép este ugyanazzal a hibával járt, mint délután. Mikor érkezett valójában?",
-      answer: "19:42",
-      start: "19:59",
-      fail: "Hany úr a falióra felé bök. „Ha a gép többet mutat az igaznál, akkor merre kell tekerni?”",
-      hints: [
-        "Fiam, előbb a gépet mérje meg, csak aztán a faxot. A londoni küldemény a hiteles óra.",
-        "14:00 helyett 14:17: a gép tizenhét percet siet. Ennyit kell mindenből levonni.",
-        "19 óra 59 percből tizenhét perc: 19:42.",
+      kind: "connect",
+      title: "Négy időpont",
+      intro: "A londoni iroda percre 14:00-kor küld, a kairói naplóban mégis 14:17 áll. Melyik bejegyzés mit bizonyít?",
+      left: [
+        "A londoni küldemény a naplóban: 14:17",
+        "Pécs faxa a kairói naplóban: 19:59",
+        "A pécsi gép fejléce: 19:42",
+        "Újranyomás a memóriából: 04.26. 22:14",
       ],
+      right: [
+        "A kairói gép órája tizenhét percet siet",
+        "A fax valójában 19:42-kor ért Kairóba",
+        "Ennyit mutatott a pécsi órája; magában még nem igazolás",
+        "26-án, valójában 21:57-kor valaki újra kinyomtatta",
+        "A fax valójában 20:16-kor ért Kairóba",
+        "Márta 26-án este vette át a faxot a pultnál",
+      ],
+      pairs: [0, 1, 2, 3],
+      fail: "Hany úr a falióra felé bök. „A gépem siet, uram. Amit leír, abból le kell vonni. Mindig.”",
+      hints: [
+        "Fiam, előbb azt mérje meg, mennyit téved a kairói gép. A londoni küldemény a hiteles óra.",
+        "Tizenhét percet siet. Ezt vonja le a 19:59-ből és a 22:14-ből is. A fejléc a pécsi gép saját órája.",
+        "London: a gép siet. 19:59: valójában 19:42. Fejléc: a pécsi óra, magában nem bizonyíték. 22:14: 21:57-es újranyomás.",
+      ],
+      solution:
+        "A londoni küldemény méri meg a gépet: tizenhét percet siet. A 19:59 így 19:42, egyezik a pécsi fejléccel: két független óra. A 22:14 ugyanígy 21:57: valaki öt nappal később újra kinyomtatta.",
     },
 
     ch04_room: {
@@ -1001,6 +1021,8 @@ export const ch04: Chapter = {
         "Egy könyvrestaurátor eszközt hord magával, papírt nyír, és jegyez. Ezt a hármat keresse.",
         "A lapos, világos csont, a barna papírcsíkok a fonallal, és a jegyzettömb.",
       ],
+      solution:
+        "A hajtócsont, a barna papír a kenderfonállal és a jegyzettömb. Egy könyvrestaurátor holmija: itt még egy réteg papírt tett a csomagra.",
     },
 
     ch04_box: {
@@ -1015,6 +1037,8 @@ export const ch04: Chapter = {
         "A takarítónő is mondta, és a notesz is: pedig akkor már nem volt gyerek.",
         "„Kislány”, ékezet nélkül: K, I, S, L, A, N, Y.",
       ],
+      solution:
+        "KISLANY. Weisz így hívta Mártát, a takarítónő mondta, a noteszben is ott áll. Aki Gábortól jön, ezt tudja.",
     },
   },
 

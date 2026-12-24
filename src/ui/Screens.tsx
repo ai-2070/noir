@@ -11,7 +11,7 @@ import {
   TITLE,
   TITLE_LINES,
 } from "../content/canon";
-import { hasSave, useGame } from "../core/game";
+import { saveStatus, storageWorks, useGame } from "../core/game";
 import { isConfirm, LAYER, reducedMotion, useKeys, vertical } from "./keys";
 import { clearLog, useUi } from "./state";
 import { T } from "./text";
@@ -31,13 +31,14 @@ function startOver() {
 
 function resume() {
   cutTo(() => {
-    const g = useGame.getState();
-    if (!g.continueGame()) g.newGame();
+    // never fall back to a new game here: that would overwrite what is saved
+    if (useGame.getState().continueGame()) useUi.setState({ recap: true });
   });
 }
 
 function TitleScreen() {
-  const [saved] = useState(hasSave);
+  const [status] = useState(saveStatus);
+  const saved = status === "ok";
   const [confirm, setConfirm] = useState(false);
   const [sel, setSel] = useState(0);
 
@@ -83,6 +84,8 @@ function TitleScreen() {
         <div className="title-dedication">{DEDIKACIO}</div>
         <div className="menu">
           {confirm && <p className="menu-warning">{T.overwrite}</p>}
+          {!storageWorks() && <p className="menu-warning">{T.noStorage}</p>}
+          {status === "broken" && <p className="menu-warning">{T.brokenSave}</p>}
           {items.map((item, i) => (
             <button
               key={item.label}

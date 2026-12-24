@@ -7,14 +7,15 @@ import type { CharacterId, Choice } from "../core/types";
 import { sfx } from "../engine/audio";
 import { digit, isConfirm, LAYER, reducedMotion, useKeys, vertical } from "./keys";
 import { portrait, PORTRAIT_H, PORTRAIT_W } from "./portrait";
-import { addLine } from "./state";
+import { CPS, useSettings } from "./settings";
+import { addLine, useUi } from "./state";
 import { advanceThrough } from "./transition";
 
-const CPS = 52;
-
 function Line({ who, text }: { who?: CharacterId; text: string }) {
-  const [shown, setShown] = useState(() => (reducedMotion() ? text.length : 0));
+  const cps = CPS[useSettings((s) => s.speed)];
+  const [typed, setShown] = useState(() => (reducedMotion() ? text.length : 0));
   const [face] = useState(() => (who ? portrait(who) : null));
+  const shown = cps === Infinity ? text.length : typed;
   const done = shown >= text.length;
 
   useEffect(() => {
@@ -22,16 +23,16 @@ function Line({ who, text }: { who?: CharacterId; text: string }) {
     const start = performance.now();
     let last = 0;
     const id = setInterval(() => {
-      const n = Math.min(text.length, Math.floor(((performance.now() - start) * CPS) / 1000));
+      const n = Math.min(text.length, Math.floor(((performance.now() - start) * cps) / 1000));
       // one soft key stroke for every few letters
       if (n - last >= 4 && text[n - 1] !== " " && !useGame.getState().journalOpen) {
         last = n;
         sfx("tick");
       }
       setShown((s) => Math.max(s, n));
-    }, 1000 / CPS);
+    }, 1000 / cps);
     return () => clearInterval(id);
-  }, [done, text]);
+  }, [done, text, cps]);
 
   const next = () => {
     if (!done) return setShown(text.length);
@@ -69,7 +70,9 @@ function Line({ who, text }: { who?: CharacterId; text: string }) {
 
 export function Dialogue() {
   const d = useGame((s) => s.dialogue);
-  return d ? <Line key={d.key} who={d.who} text={d.text} /> : null;
+  // the line waits until the recap over it is closed
+  const recap = useUi((s) => s.recap);
+  return d && !recap ? <Line key={d.key} who={d.who} text={d.text} /> : null;
 }
 
 function ChoiceList({ options, prompt }: { options: Choice[]; prompt?: string }) {
@@ -125,6 +128,7 @@ function ChoiceList({ options, prompt }: { options: Choice[]; prompt?: string })
 
 export function Choices() {
   const c = useGame((s) => s.choice);
-  if (!c) return null;
+  const recap = useUi((s) => s.recap);
+  if (!c || recap) return null;
   return <ChoiceList key={c.options.map((o) => o.label).join("|")} options={c.options} prompt={c.prompt} />;
 }

@@ -9,16 +9,17 @@ import { useFrame, useKeys } from "../frame";
 import { alphabetFor, checkLock, startWheels, wheelStep } from "../logic";
 
 export function Lock({ def }: { def: Extract<PuzzleDef, { kind: "lock" }> }) {
-  const { fail, say, win, solved } = useFrame();
+  const { fail, say, win, solved, given } = useFrame();
   const alphabet = alphabetFor(def.code);
-  const [wheels, setWheels] = useState(() => startWheels(def.code));
+  const [own, setWheels] = useState(() => startWheels(def.code));
+  const wheels = given ? [...def.code] : own;
   const row = useRef<HTMLDivElement>(null);
 
   const focusWheel = (i: number) =>
     row.current?.querySelector<HTMLElement>(`[data-wheel="${Math.max(0, Math.min(def.code.length - 1, i))}"]`)?.focus();
 
   const set = (i: number, char: string) => {
-    if (solved) return;
+    if (solved || given) return;
     sfx("tick");
     say(null);
     setWheels((w) => w.map((c, j) => (j === i ? char : c)));
@@ -26,7 +27,7 @@ export function Lock({ def }: { def: Extract<PuzzleDef, { kind: "lock" }> }) {
   const turn = (i: number, d: number) => set(i, wheelStep(alphabet, wheels[i], d));
 
   const attempt = () => {
-    if (solved) return;
+    if (solved || given) return;
     if (checkLock(def.code, wheels)) {
       sfx("lock");
       win();
@@ -65,12 +66,12 @@ export function Lock({ def }: { def: Extract<PuzzleDef, { kind: "lock" }> }) {
           w={64}
           h={50}
           paint={(ctx) => {
-            const lift = solved ? 8 : 0;
+            const lift = solved || given ? 8 : 0;
             oval(ctx, C.grey4, 32, 24 - lift, 17, 19);
             oval(ctx, C.grey2, 34, 25 - lift, 13, 15);
             ctx.clearRect(21, 14 - lift, 23, 30);
             box(ctx, C.grey4, 15, 24 - lift, 6, 12);
-            box(ctx, C.grey2, 44, 24 - lift, 5, solved ? 6 : 12);
+            box(ctx, C.grey2, 44, 24 - lift, 5, solved || given ? 6 : 12);
             box(ctx, C.ink0, 7, 27, 50, 23);
             box(ctx, C.brass1, 8, 28, 48, 21);
             box(ctx, C.brass3, 8, 28, 48, 2);

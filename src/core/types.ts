@@ -171,6 +171,11 @@ interface PuzzleBase {
   intro: string;
   /** At least two, from gentle to nearly the answer. Spoken in the old chief's voice. */
   hints: string[];
+  /**
+   * The answer and why, in the old chief's voice. After the last hint the player
+   * may have the puzzle done for him: the screen shows the answer and this says it.
+   */
+  solution: string;
 }
 
 export interface DocLine {

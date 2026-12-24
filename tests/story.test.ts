@@ -13,6 +13,9 @@ function allSteps(ch: Chapter) {
 
 function checkPuzzle(id: string, p: PuzzleDef) {
   expect(p.hints.length, `${id}: at least two hints`).toBeGreaterThanOrEqual(2);
+  // the way past a puzzle: the answer and why, short enough for the message strip
+  expect(p.solution.length, `${id}: solution explains`).toBeGreaterThan(40);
+  expect(p.solution.length, `${id}: solution fits the screen`).toBeLessThanOrEqual(260);
   switch (p.kind) {
     case "quiz":
       expect(p.options.filter((o) => o.correct).length, `${id}: one correct option`).toBe(1);

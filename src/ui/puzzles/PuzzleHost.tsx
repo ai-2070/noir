@@ -78,6 +78,7 @@ function Puzzle({ id, def }: { id: string; def: PuzzleDef | undefined }) {
   const [message, setMessage] = useState<(Message & { key: number }) | null>(null);
   const [page, setPage] = useState<number | null>(null);
   const [solved, setSolved] = useState(false);
+  const [given, setGiven] = useState(false);
   const [fileOpen, setFileOpen] = useState(false);
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const [shake, setShake] = useState(0);
@@ -113,8 +114,8 @@ function Puzzle({ id, def }: { id: string; def: PuzzleDef | undefined }) {
   // where letters are the answer, H, J and K are just letters
   const typing = def?.kind === "cipher" || (def?.kind === "lock" && !/^\d+$/.test(def.code));
   const frame = useMemo<Frame>(
-    () => ({ id, u, typing, solved, say, fail, win, register, actions }),
-    [id, u, typing, solved, say, fail, win, register, actions],
+    () => ({ id, u, typing, solved, given, say, fail, win, register, actions }),
+    [id, u, typing, solved, given, say, fail, win, register, actions],
   );
 
   // the flourish, then back to the story (store.solve ignores a second call)
@@ -132,9 +133,24 @@ function Puzzle({ id, def }: { id: string; def: PuzzleDef | undefined }) {
   }, []);
 
   const hints = def?.hints ?? [];
+  // the way out of being stuck: offered only once every hint has been heard
+  const canGive = !solved && !given && hints.length > 0 && revealed >= hints.length;
+
+  const giveUp = () => {
+    sfx("page");
+    say(null);
+    setPage(null);
+    setGiven(true);
+  };
+
+  useEffect(() => {
+    if (!given) return;
+    const raf = requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>("[data-check]")?.focus());
+    return () => cancelAnimationFrame(raf);
+  }, [given]);
 
   const hint = () => {
-    if (!hints.length) return;
+    if (!hints.length || given) return;
     if (revealed < hints.length) {
       revealHint(id);
       sfx("page");
@@ -245,8 +261,15 @@ function Puzzle({ id, def }: { id: string; def: PuzzleDef | undefined }) {
             </button>
           )}
         </div>
-        <div className={`pz-message ${shownHint ? "hint" : (message?.tone ?? "")}`} aria-live="polite">
-          {shownHint ? (
+        <div className={`pz-message ${shownHint || given ? "hint" : (message?.tone ?? "")}`} aria-live="polite">
+          {given ? (
+            <>
+              <ChiefHead />
+              <p data-solution>
+                <b>A megoldás:</b> „{def?.solution}”
+              </p>
+            </>
+          ) : shownHint ? (
             <>
               <ChiefHead />
               <p>
@@ -261,7 +284,7 @@ function Puzzle({ id, def }: { id: string; def: PuzzleDef | undefined }) {
           )}
         </div>
         <footer className="pz-foot">
-          {hints.length > 0 && (
+          {hints.length > 0 && !given && (
             <button className="pz-btn quiet" data-hint onClick={hint}>
               <kbd>{typing ? "F1" : "H"}</kbd>Tipp{" "}
               <small>
@@ -272,7 +295,12 @@ function Puzzle({ id, def }: { id: string; def: PuzzleDef | undefined }) {
           <button className="pz-btn quiet" data-file onClick={() => openFile(true)}>
             <kbd>{typing ? "F2" : "J"}</kbd>Az akta
           </button>
-          <span className="pz-help">{def && HELP[def.kind]}</span>
+          {canGive && (
+            <button className="pz-btn quiet" data-give onClick={giveUp}>
+              Mutassa meg a megoldást
+            </button>
+          )}
+          <span className="pz-help">{def && !canGive && !given && HELP[def.kind]}</span>
           <div className="pz-actions" ref={setActions} />
         </footer>
         {fileOpen && <CaseFile onClose={() => openFile(false)} />}

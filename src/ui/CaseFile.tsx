@@ -6,6 +6,7 @@ import { CHAPTERS } from "../content/registry";
 import { openObjectives, test } from "../core/conditions";
 import { useGame } from "../core/game";
 import { CHAPTER_IDS } from "../core/types";
+import { advise } from "./guide";
 import { digit, LAYER, useKeys, vertical } from "./keys";
 import { Passport } from "./Passport";
 import { useUi } from "./state";
@@ -42,18 +43,20 @@ export function CasePanel() {
   const phase = useGame((s) => s.phase);
   const chapter = useGame((s) => s.chapter);
   const hidden = useGame((s) => !!(s.puzzle || s.card || s.view || s.journalOpen));
+  const set = useGame((s) => s.set);
   const facts = useFacts();
   if (phase !== "play" || hidden) return null;
-  const goal = openObjectives(CHAPTERS[chapter], facts)[0];
+  // the same objective "what now?" would name: the first one that can be worked on
+  const goal = advise(CHAPTERS[chapter], set, facts).objective;
   return (
     <div className="hud-card">
       <div className="hud-kicker">{CASE_NO}</div>
       <div className="hud-title">{TITLE}</div>
       <Slots anomalies={facts.anomalies} />
       {goal && (
-        <div className="hud-goal" key={goal.text}>
+        <div className="hud-goal" key={goal}>
           <div className="hud-label">{T.todo}</div>
-          {goal.text}
+          {goal}
         </div>
       )}
     </div>

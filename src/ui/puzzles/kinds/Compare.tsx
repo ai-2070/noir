@@ -8,11 +8,12 @@ import { checkCompare } from "../logic";
 import { Paper } from "../Paper";
 
 export function Compare({ def }: { def: Extract<PuzzleDef, { kind: "compare" }> }) {
-  const { fail, say, win, solved } = useFrame();
-  const [marked, setMarked] = useState<string[]>([]);
+  const { fail, say, win, solved, given } = useFrame();
+  const [own, setMarked] = useState<string[]>([]);
+  const marked = given ? def.wrong : own;
 
   const toggle = (line: string) => {
-    if (solved) return;
+    if (solved || given) return;
     sfx("click");
     say(null);
     setMarked((m) => (m.includes(line) ? m.filter((x) => x !== line) : [...m, line]));

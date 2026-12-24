@@ -107,7 +107,9 @@ two or three threads that can be followed in any order, people with something to
 hide and a few things that only reward the curious, then a deduction that needs
 what they found, then the draft's closing beat. `objectives` must always tell a
 stuck player where to look next. Puzzles are solvable from in-game information
-alone; each has three hints in the old chief's voice.
+alone; each has three hints in the old chief's voice. After the last hint the
+player may have the puzzle done for him: the screen shows the answer and the
+puzzle's `solution` text says why.
 
 Time targets assume an attentive first-time player. Reach them with substance
 (people, places, contradictions, deductions), never with filler, repetition or
@@ -287,10 +289,11 @@ it exports `canonChanges`.
   shutter down at six; Sipos sat at his open window until after midnight and
   heard neither shutter nor bell. Nobody used the street door. Given in ch09 at
   the café (`ch09_quiet`, required), used in ch10 and ch11.
-- **The courtyard key.** Keller left Weisz's UDVAR key in the drawer of the
-  courtyard room. The pensioner kept it with lost property (`ch09_key`), sealed it
-  in 2014, and a court locksmith tries it in the removed lock. Nobody tries it
-  before that.
+- **The courtyard key.** An untagged, worn brass key was left in the drawer of
+  the courtyard room. The pensioner kept it with lost property (`ch09_key`) and
+  sealed it in 2014. Nobody knows what it opens until the court locksmith tries it
+  in the removed lock in ch11: before that it is not evidence of anything, and no
+  line or puzzle may treat it as Weisz's key. The reconstruction carries the proof.
 - **Beer-hall timing.** 21:03 past the shop, then the bus out; off the bus
   shortly after 21:15; three shots and two beers; paid 21:38. He had spent his
   last forint by then, so the way back was on foot (26 minutes). The barkeep had
@@ -312,3 +315,22 @@ it exports `canonChanges`.
 - **The box in Cairo** opens with KISLANY, Weisz's name for Márta.
 - **Climax.** Each of the three tests is followed by a one-round proof
   (`ch10_p1`–`ch10_p3`) in which the player chooses the evidence.
+
+## Facts added by the puzzle pass (they bind like the rulings above)
+
+- **Buses, Friday 21 April 2006.** Out: 21:05 from the church, 21:16 in
+  Uránváros. Back from the stop opposite the beer hall: 21:31, then not before
+  22:01; 11 minutes' ride and 3 on foot to the gate. So after paying at 21:38 the
+  walk (22:04) was the fastest way there is (`ch10_timetable`). The defence
+  lawyer brings the 2006 timetable from the transport company's archive.
+- **Márta on Friday.** Entry stamp 16:50 Pécs time; with the flight, check-in and
+  the journey to Ferihegy she left Pécs by 11:05 (ch03).
+- **What a signature can carry.** The five green K's say where their writer was
+  and what he did there, never that he was inside the shop (ch09). Until the
+  expert and the locksmith report, neither the hand nor the key is proven (ch10).
+- **A witness testifies to facts.** In 2006 the detective is asked what happened,
+  where Baráth was and what he stood to gain; the inferences are the court's.
+  His original letter from Márta is the one paper from abroad the court uses.
+- **The judge on the ladder** (ch11) leaves the bench and stands at the ladder's
+  foot (flags `ch11_judge_down`, `_up`, `_off`); the engine cannot show a climb.
+
