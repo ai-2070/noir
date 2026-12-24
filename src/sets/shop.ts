@@ -1,0 +1,843 @@
+/**
+ * Jókai Antikvárium, the corner shop off Jókai tér: the scene of the death.
+ * OWNER: lane C1. Used by ch01 (variant "2006", the police morning), ch10
+ * (variants "2014-bare" and "2014", the sealed shop at night) and copied by
+ * the courtroom. The variants share the geometry and every position, except
+ * that "2014-bare" is the room before the night reconstruction: the ladder
+ * tipped against the end of the dividing bookcase, the reading lamp stood up
+ * elsewhere and no ledger on the counter.
+ *
+ * Plan (the camera looks toward +/- the square, which is the back wall):
+ *
+ *   back wall z = -10   window | street door | shelves |\ yard door | yard window
+ *                                                        \
+ *   counter            policeman              chalk       \ <- the dividing
+ *   shelves (left wall)                      ladder ->     \   bookcase
+ *   cleaner's chair        desk                             \     back store
+ *   cut front z = 3
+ *
+ * The dividing bookcase runs at an angle from the back wall toward the front
+ * and is taller than a man's eye on the ladder. That is the whole point: from
+ * the ladder (view "ladder_top") the street door is in plain sight and the yard
+ * door cannot be seen at all, because 4.6 units of books stand in between.
+ *
+ * The interior, the back door and the yard are invented; the real shop is a
+ * living business and nothing of it is copied (docs/reference/pecs.md).
+ */
+import * as THREE from "three";
+import type { SetBuilder, SetDef } from "../core/types";
+import { Kit } from "../engine/kit";
+import { glow, toon } from "../engine/materials";
+import { C } from "../engine/palette";
+import { grainTexture, rng, rugTexture } from "../engine/textures";
+import * as P from "./props";
+import { shell, T } from "./shell";
+import { bookWall, bundle, counterLamp, flex, readingLamp, receiptSpike, workLamp } from "./shop-parts";
+import {
+  chalkMaterial,
+  CHALK,
+  doorViewTexture,
+  dustMaterial,
+  mapTexture,
+  parquetTexture,
+  shopWallTexture,
+  storeWallTexture,
+  tileTexture,
+  viewMaterial,
+  webMaterial,
+  WINDOW_VIEW,
+  windowViewTexture,
+  yardSignTexture,
+  yardViewTexture,
+} from "./shop-textures";
+
+const FRONT = 3;
+/** Inner face of the wall on the square. */
+const BACK = -10;
+
+/** The dividing bookcase: where it leaves the back wall, its angle and length. */
+const DIV = { x: 2.0, angle: 0.38, len: 9 };
+/** How far along the divider the ladder stands. */
+const LADDER_S = 5.8;
+
+const WINDOW = { x0: -7.2, x1: -4.6, y0: 1.0, y1: 3.7 };
+const DOOR_X = -2.9;
+const YARD_X = 4.8;
+
+/** The body lies from the ladder's foot toward the back wall. */
+const BODY = { x: 1.1, z: -6.8, face: 0.644 };
+
+/** Where the lamp and the ladder wait in "2014-bare" for someone to put them back. */
+const BARE_LAMP = { x: 1.3, z: -2.7 };
+const BARE_LADDER_S = DIV.len + 0.87;
+
+/** Point in the divider's frame: `off` is sideways (negative = shop side), `s` along it. */
+function onDivider(off: number, y: number, s: number) {
+  const sin = Math.sin(DIV.angle);
+  const cos = Math.cos(DIV.angle);
+  return new THREE.Vector3(DIV.x + off * cos + s * sin, y, BACK - off * sin + s * cos);
+}
+
+export const buildShop: SetBuilder = (variant) => {
+  const night = variant.startsWith("2014");
+  const bare = variant === "2014-bare";
+  const k = new Kit();
+  const { wall, cap, backWall, floor, frontRail } = shell(k);
+  const paint = {
+    wall: toon("#ffffff", { map: shopWallTexture() }),
+    store: toon("#ffffff", { map: storeWallTexture() }),
+    parquet: toon("#ffffff", { map: parquetTexture() }),
+    tiles: toon("#ffffff", { map: tileTexture() }),
+    grain: toon("#ffffff", { map: grainTexture("dark") }),
+    grainMid: toon("#ffffff", { map: grainTexture("mid") }),
+  };
+  const open = night ? "14" : "06";
+
+  // =====================================================================
+  // Shell
+  // =====================================================================
+  floor(-9 - T, 9 + T, BACK - T, FRONT, paint.parquet, 2);
+  backWall(-9 - T, DIV.x, BACK, paint.wall, { a: WINDOW.x0, b: WINDOW.x1, y0: WINDOW.y0, y1: WINDOW.y1 });
+  backWall(DIV.x, 9 + T, BACK, paint.store);
+  wall(-9 - T, -9, BACK, FRONT, paint.wall);
+  cap(-9 - T, -9, BACK, FRONT);
+  wall(9, 9 + T, BACK, FRONT, paint.store);
+  cap(9, 9 + T, BACK, FRONT);
+  frontRail(-9, 9, FRONT);
+
+  // the back store has its own floor beyond the divider, stepped along it
+  for (let s = 0; s < DIV.len; s += 0.75) {
+    const x = onDivider(0, 0, s + 0.375).x;
+    const z0 = onDivider(0, 0, s).z;
+    k.decal(9 - x, 0.72, (9 + x) / 2, 0.006, z0 + 0.35, paint.tiles, { worldUV: [2, 2] });
+  }
+  const frontZ = onDivider(0, 0, DIV.len).z;
+  k.decal(9 - 5.35, FRONT - frontZ, (9 + 5.35) / 2, 0.006, (FRONT + frontZ) / 2, paint.tiles, { worldUV: [2, 2] });
+  // brass threshold where the two floors meet, round the end of the divider
+  k.box(0.14, 0.03, FRONT - frontZ, 5.35, 0, (FRONT + frontZ) / 2, toon(C.brass1), { cast: false });
+
+  // =====================================================================
+  // The wall on the square: window, shutter, shelves
+  // =====================================================================
+  {
+    const { x0, x1, y0, y1 } = WINDOW;
+    const w = x1 - x0;
+    const h = y1 - y0;
+    const cx = (x0 + x1) / 2;
+    k.panel(
+      w,
+      h,
+      cx,
+      y0 + h / 2,
+      BACK - 0.22,
+      viewMaterial(`window${open}`, () => windowViewTexture(night), night ? 0.95 : 1.15),
+    );
+    const frame = toon(C.wood2);
+    k.box(w + 0.36, 0.18, 0.2, cx, y1, BACK + 0.06, frame);
+    for (const x of [x0 - 0.09, x1 + 0.09]) k.box(0.18, h, 0.2, x, y0, BACK + 0.06, frame);
+    k.box(w + 0.5, 0.14, 0.62, cx, y0 - 0.12, BACK + 0.14, toon(C.wood4));
+    k.box(0.07, h, 0.07, cx, y0, BACK - 0.03, frame);
+    k.box(w, 0.07, 0.07, cx, y0 + h * 0.66, BACK - 0.03, frame);
+    // roller shutter, run up into its box with a few slats still showing
+    k.box(w + 0.4, 0.36, 0.3, cx, y1 + 0.16, BACK + 0.12, toon(C.grey0));
+    for (let i = 0; i < 3; i++) k.box(w, 0.07, 0.05, cx, y1 - 0.1 - i * 0.11, BACK - 0.14, toon(C.grey1));
+    // the display: two books on little easels and a flat row
+    k.box(0.5, 0.62, 0.07, x0 + 0.55, y0 + 0.02, BACK + 0.12, toon(C.red2), { rot: [-0.2, 0.12, 0] });
+    k.box(0.3, 0.07, 0.02, x0 + 0.55, y0 + 0.4, BACK + 0.19, toon(C.brass2), { rot: [-0.2, 0.12, 0] });
+    k.box(0.44, 0.54, 0.07, x0 + 1.3, y0 + 0.02, BACK + 0.12, toon(C.green2), { rot: [-0.2, -0.1, 0] });
+    k.prop("bookStack", x1 - 0.5, y0 + 0.02, BACK + 0.16, 0.2, { scale: 0.8 });
+    k.collide(cx, BACK + 0.25, w + 0.4, 0.5);
+  }
+  // shelves filling the corner and the stretch between the door and the divider
+  k.push(-9, 0, BACK);
+  bookWall(k, { w: 1.55, seed: 11, dusty: night });
+  k.pop();
+  k.collide(-8.22, BACK + 0.3, 1.55, 0.6);
+  k.push(-1.55, 0, BACK);
+  bookWall(k, { w: 3.0, seed: 23, dusty: night });
+  k.pop();
+  k.collide(-0.05, BACK + 0.3, 3.0, 0.6);
+
+  P.wallClock(k.push(-4.25, 3.35, BACK));
+  k.pop();
+  k.push(-4.25, 1.7, BACK + 0.03);
+  P.framed(k, mapTexture(), 0.5, 0.8);
+  k.pop();
+
+  // =====================================================================
+  // Left wall: the long run of shelves, the glazed case for the rare ones
+  // =====================================================================
+  k.push(-9, 0, -2.4, Math.PI / 2);
+  bookWall(k, { w: 6.95, seed: 37, dusty: night });
+  k.pop();
+  k.collide(-8.7, -5.9, 0.6, 7.0);
+  k.prop("bookcaseGlass", -8.55, 0, -0.9, Math.PI / 2, { collide: true });
+
+  // =====================================================================
+  // Counter: register, spike, lamp, ledger, wrapping paper
+  // =====================================================================
+  const top = 1.6;
+  k.prop("shopCounter", -6.2, 0, -5.6, 0, { collide: true });
+  k.prop("cashRegister", -7.45, top, -5.65, Math.PI);
+  k.push(-6.55, top, -5.35);
+  receiptSpike(k);
+  k.pop();
+  k.push(-5.85, top, -5.9, 0.15);
+  const counterBulb = k.here(0, 0.55, 0.12);
+  counterLamp(k, !night);
+  k.pop();
+  if (!bare) {
+    k.prop("ledger", -5.05, top, -5.45, 0.12, { scale: 1.25 });
+    k.box(0.5, 0.03, 0.04, -5.0, top + 0.19, -5.3, toon(C.ink2), { rot: [0, 0.6, 0] });
+  }
+  // the roll of brown wrapping paper, a torn end hanging
+  k.add(new THREE.CylinderGeometry(0.11, 0.11, 0.62, 10), -4.5, top + 0.13, -5.85, toon(C.wood5), {
+    rot: [0, 0, Math.PI / 2],
+  });
+  k.box(0.56, 0.015, 0.34, -4.5, top + 0.005, -5.66, toon(C.wood6), { cast: false });
+  k.prop("woodChair", -6.3, 0, -7.0, 0.3, { collide: true });
+  k.prop("crate", -7.9, 0, -7.6, 0.2, { collide: true });
+  k.prop("bookRow", -7.9, 0.82, -7.6, 0.2, { scale: 0.8 });
+
+  // =====================================================================
+  // Weisz's desk, with the clean ring where the reading lamp used to stand
+  // =====================================================================
+  k.decal(4.6, 3.4, -3.2, 0.008, -0.8, toon("#ffffff", { map: rugTexture(4.6, 3.4, "navy") }));
+  k.prop("antiqueDesk", -3.2, 0, -0.7, 0, { collide: true });
+  const desk = 1.43;
+  k.prop("typewriter", -4.15, desk, -0.75, 0.2);
+  k.prop("rotaryPhone", -3.35, desk, -1.0, -0.2);
+  k.prop("openBook", -3.0, desk, -0.45, 0.1);
+  k.prop("magnifier", -2.6, desk, -0.3, 0.7);
+  k.push(-4.35, desk, -0.25, 0.3);
+  P.paperStack(k, 12);
+  k.pop();
+  // a card index box and the note propped against it
+  k.box(0.5, 0.3, 0.3, -2.45, desk, -1.0, paint.grainMid, { worldUV: [1.5, 1.5] });
+  k.box(0.3, 0.2, 0.02, -2.45, desk + 0.04, -0.83, toon(C.grey6), { rot: [-0.25, 0, 0] });
+  k.cyl(0.26, 0.26, 0.012, -2.0, desk, -0.55, toon(C.green4), 12);
+  k.cyl(0.2, 0.2, 0.014, -2.0, desk, -0.55, toon(C.green3), 12);
+  k.prop("woodChair", -3.2, 0, -2.0, 0.1, { collide: true });
+  // the waste basket
+  k.cyl(0.36, 0.28, 0.75, -1.15, 0, -0.15, toon(C.wood4), 10);
+  for (const y of [0.18, 0.42, 0.66]) k.cyl(0.37, 0.35, 0.04, -1.15, y, -0.15, toon(C.wood2), 10);
+  k.cyl(0.33, 0.33, 0.02, -1.15, 0.72, -0.15, toon(C.wood1), 10);
+  for (const [x, z, r] of [
+    [-1.27, -0.2, 0.13],
+    [-1.02, -0.06, 0.11],
+    [-1.1, -0.32, 0.1],
+  ])
+    k.sphere(r, x, 0.76, z, toon(C.grey5));
+  k.collide(-1.15, -0.15, 0.7, 0.7);
+
+  // =====================================================================
+  // The middle of the shop: runner, lamp on the floor, low shelf by the head
+  // =====================================================================
+  k.decal(2.6, 5.8, -3.05, 0.01, -5.6, toon("#ffffff", { map: rugTexture(2.6, 5.8, "oxblood") }));
+  // found lying on its side with the shade whole: laid down, not knocked over
+  const lamp = buildLamp();
+  if (bare) lamp.position.set(BARE_LAMP.x, 0, BARE_LAMP.z);
+  else {
+    lamp.position.set(-0.6, 0.3, -4.75);
+    lamp.rotation.set(0, 2.3, Math.PI / 2);
+  }
+  flex(
+    k,
+    bare
+      ? [
+          [BARE_LAMP.x - 0.2, BARE_LAMP.z],
+          [0.2, -2.1],
+          [-1.4, -1.6],
+          [-2.0, -1.25],
+        ]
+      : [
+          [-0.65, -4.6],
+          [-1.05, -3.7],
+          [-0.85, -2.6],
+          [-1.5, -1.8],
+          [-2.0, -1.25],
+        ],
+  );
+
+  // a waist-high bookshelf under the back shelves; its corner is where he struck
+  k.push(-0.55, 0, -9.4);
+  k.box(1.5, 0.12, 0.95, 0.75, 0, 0.475, toon(C.wood2));
+  k.box(1.58, 0.1, 1.02, 0.75, 0.98, 0.49, paint.grain, { worldUV: [1.5, 1.5] });
+  k.box(0.1, 0.98, 0.95, 0.05, 0, 0.475, toon(C.wood3));
+  k.box(0.1, 0.98, 0.95, 1.45, 0, 0.475, toon(C.wood3));
+  k.box(1.4, 0.07, 0.9, 0.75, 0.52, 0.45, toon(C.wood3));
+  {
+    const r = rng(47);
+    for (const y of [0.12, 0.59]) {
+      for (let x = 0.14; x < 1.34; x += 0.15) {
+        const c = [C.red2, C.green3, C.blue1, C.wood5, C.brass1, C.dusk0][Math.floor(r() * 6)];
+        k.box(0.13, 0.26 + r() * 0.11, 0.3, x + 0.06, y, 0.74, toon(c), { cast: false });
+      }
+    }
+  }
+  k.pop();
+  k.collide(0.2, -8.95, 1.58, 1.0);
+  k.prop("globe", -0.3, 1.08, -9.0, 0.4, { scale: 0.6 });
+
+  // chalk outline
+  const head = new THREE.Vector2(-Math.sin(BODY.face), -Math.cos(BODY.face));
+  k.decal(CHALK.w, CHALK.h, BODY.x + head.x * 0.05, 0.02, BODY.z + head.y * 0.05, chalkMaterial(), {
+    rot: [0, 0, BODY.face],
+  });
+
+  // =====================================================================
+  // The ladder against the divider
+  // =====================================================================
+  const ladder = buildLadder();
+  k.push(DIV.x, 0, BACK, DIV.angle);
+  if (bare) {
+    // tipped back against the end of the dividing bookcase, far from the gap
+    ladder.position.copy(onDivider(0, 0, BARE_LADDER_S));
+    ladder.rotation.set(-0.16, DIV.angle, 0.05, "YXZ");
+    k.collide(0, BARE_LADDER_S, 1.2, 1.2);
+  } else {
+    ladder.position.copy(onDivider(-1.15, 0, LADDER_S));
+    ladder.rotation.y = DIV.angle - Math.PI / 2;
+    k.collide(-1.15, LADDER_S, 1.4, 1.2);
+  }
+  k.pop();
+  // eight years on, four clean squares still show where it stood
+  if (night) {
+    for (const [off, along] of [
+      [-1.8, -0.54],
+      [-1.8, 0.54],
+      [-1.01, -0.48],
+      [-1.01, 0.48],
+    ]) {
+      const p = onDivider(off, 0, LADDER_S + along);
+      k.box(0.17, 0.006, 0.17, p.x, 0.016, p.z, toon(C.wood5), { rot: [0, DIV.angle, 0], cast: false });
+    }
+  }
+  // where its feet scraped the boards
+  for (const off of [-1.75, -1.7]) {
+    for (let i = 0; i < 5; i++) {
+      const p = onDivider(off - i * 0.07, 0, LADDER_S + (off < -1.72 ? -0.5 : 0.5) + i * i * 0.012);
+      k.box(0.09, 0.008, 0.05, p.x, 0.012, p.z, toon(C.wood7), { rot: [0, DIV.angle, 0], cast: false });
+    }
+  }
+
+  // =====================================================================
+  // Back store: yard door's wall, keys, cellar hatch, kettle, coat, boxes
+  // =====================================================================
+  {
+    // the little barred window onto the yard
+    const wx = 7.85;
+    k.panel(
+      1.15,
+      1.5,
+      wx,
+      2.6,
+      BACK + 0.02,
+      viewMaterial(`yard${open}`, () => yardViewTexture(night), night ? 0.8 : 0.9),
+    );
+    const frame = toon(C.grey1);
+    k.box(1.35, 0.12, 0.14, wx, 3.35, BACK + 0.05, frame);
+    k.box(1.35, 0.12, 0.3, wx, 1.73, BACK + 0.1, toon(C.grey3));
+    for (const x of [-0.62, 0.62]) k.box(0.12, 1.6, 0.14, wx + x, 1.8, BACK + 0.05, frame);
+    for (const x of [-0.28, 0, 0.28]) k.box(0.05, 1.5, 0.05, wx + x, 1.85, BACK + 0.08, toon(C.ink3));
+  }
+  // key board beside the yard door: two keys, and one bare hook under its tag
+  k.box(1.0, 0.5, 0.08, 6.5, 1.85, BACK + 0.04, toon(C.wood4));
+  for (let i = 0; i < 3; i++) {
+    const x = 6.18 + i * 0.32;
+    k.box(0.04, 0.04, 0.1, x, 2.17, BACK + 0.12, toon(C.brass2), { cast: false });
+    k.box(0.18, 0.09, 0.01, x, 2.25, BACK + 0.09, toon(C.grey6), { cast: false });
+    if (i === 2) continue;
+    k.add(new THREE.TorusGeometry(0.06, 0.018, 4, 8), x, 2.1, BACK + 0.13, toon(C.grey4), { cast: false });
+    k.box(0.035, 0.2, 0.02, x, 1.87, BACK + 0.13, toon(C.grey4), { cast: false });
+    k.box(0.08, 0.035, 0.02, x + 0.04, 1.89, BACK + 0.13, toon(C.grey4), { cast: false });
+  }
+  // cellar hatch in the floor, shut from above with a padlock, furred with dust
+  k.box(1.7, 0.05, 1.5, 7.2, 0, -6.6, toon(C.wood2), { cast: false });
+  for (let i = 0; i < 6; i++) k.box(0.26, 0.02, 1.36, 6.53 + i * 0.27, 0.05, -6.6, toon(C.wood3), { cast: false });
+  for (const z of [-7.05, -6.15]) k.box(1.6, 0.02, 0.1, 7.2, 0.07, z, toon(C.ink4), { cast: false });
+  k.add(new THREE.TorusGeometry(0.15, 0.03, 4, 10), 7.2, 0.1, -6.35, toon(C.ink4), {
+    rot: [Math.PI / 2, 0, 0],
+    cast: false,
+  });
+  k.box(0.22, 0.09, 0.2, 7.2, 0.07, -5.9, toon(C.grey3), { cast: false });
+  k.add(new THREE.TorusGeometry(0.08, 0.022, 4, 8, Math.PI), 7.2, 0.12, -6.0, toon(C.grey4), {
+    rot: [-Math.PI / 2, 0, 0],
+    cast: false,
+  });
+  k.decal(1.6, 1.4, 7.2, 0.085, -6.6, dustMaterial(), { worldUV: [4, 4] });
+
+  // tea corner
+  k.box(1.3, 0.08, 0.9, 8.35, 1.1, -8.55, toon(C.wood4));
+  for (const x of [7.8, 8.9]) for (const z of [-8.9, -8.2]) k.box(0.09, 1.1, 0.09, x, 0, z, toon(C.wood2));
+  k.prop("teapot", 8.1, 1.18, -8.6, 0.6, { scale: 1.3 });
+  k.prop("teaCup", 8.55, 1.18, -8.35, 0.2, { scale: 1.3 });
+  k.prop("teaCup", 8.75, 1.18, -8.7, 2.2, { scale: 1.3 });
+  k.collide(8.35, -8.55, 1.3, 0.9);
+  k.prop("coatStand", 8.3, 0, -4.6, -0.5, { collide: true });
+  k.push(8.55, 0, -2.1, -Math.PI / 2);
+  P.metalShelves(k, 2.8);
+  k.pop();
+  P.umbrellaStand(k.push(6.55, 0, -9.3));
+  k.pop();
+  k.prop("crate", 8.1, 0, 0.4, 0.3, { collide: true });
+  k.prop("crate", 8.25, 0.8, 0.35, -0.1, { scale: 0.75 });
+  k.prop("crate", 7.0, 0, 1.6, -0.2, { collide: true });
+  k.prop("bookStack", 7.0, 0.82, 1.6, 0.6);
+  for (const [x, z, h, c] of [
+    [5.9, 2.2, 0.55, C.grey4],
+    [8.4, 2.0, 0.9, C.wood7],
+    [8.3, -6.6, 0.45, C.grey4],
+    [6.4, -7.9, 0.6, C.wood6],
+  ] as const) {
+    k.push(x, 0, z, (x + z) % 1);
+    bundle(k, h, c);
+    k.pop();
+    k.collide(x, z, 0.85, 0.65);
+  }
+
+  // =====================================================================
+  // Front of the shop: the cleaner's chair, a reading corner, tables of books
+  // =====================================================================
+  k.prop("woodChair", -7.0, 0, -2.0, 0.9, { collide: true });
+  // bucket and mop, set down just inside and never used
+  k.cyl(0.32, 0.26, 0.5, -7.75, 0, -2.7, toon(C.blue2), 10);
+  k.cyl(0.27, 0.27, 0.02, -7.75, 0.49, -2.7, toon(C.ink3), 10);
+  k.box(0.07, 2.3, 0.07, -7.95, 0, -2.95, toon(C.wood6), { rot: [0.12, 0, 0.1] });
+  k.box(0.4, 0.16, 0.2, -7.98, 0, -2.93, toon(C.grey4));
+  k.collide(-7.8, -2.75, 0.7, 0.6);
+
+  k.prop("armchair", -7.55, 0, 1.45, 2.1, { collide: true });
+  k.prop("floorLamp", -8.45, 0, 0.45, 0, { collide: true });
+  k.box(1.9, 0.1, 1.1, -0.2, 0.7, 1.35, paint.grain, { worldUV: [1.5, 1.5] });
+  for (const x of [-1.05, 0.65]) for (const z of [0.9, 1.8]) k.box(0.1, 0.7, 0.1, x, 0, z, toon(C.wood2));
+  k.prop("bookStack", -0.75, 0.8, 1.2, 0.3);
+  k.prop("bookStack", -0.05, 0.8, 1.55, -0.5, { scale: 0.85 });
+  k.prop("openBook", 0.45, 0.8, 1.15, 0.35);
+  k.collide(-0.2, 1.35, 1.9, 1.1);
+  k.prop("bookStack", 1.45, 0, 1.9, 0.2, { scale: 1.2, collide: true });
+  k.prop("crate", -4.9, 0, 2.2, 0.15, { collide: true });
+  k.push(-4.9, 0.8, 2.2, 0.15);
+  k.box(0.6, 0.09, 0.45, 0.05, 0, 0, toon(C.red2));
+  k.box(0.55, 0.09, 0.4, -0.04, 0.09, 0.02, toon(C.blue1), { rot: [0, 0.3, 0] });
+  k.pop();
+
+  // =====================================================================
+  // Pendant lamps
+  // =====================================================================
+  const pendant = (x: number, z: number, y: number, on: boolean) => {
+    k.box(0.04, 1.3, 0.04, x, y + 0.2, z, toon(C.ink2), { cast: false });
+    k.cyl(0.12, 0.42, 0.28, x, y, z, toon(C.green2, { side: THREE.DoubleSide }), 12, { cast: false });
+    k.cyl(0.13, 0.13, 0.06, x, y + 0.28, z, toon(C.brass2), 10, { cast: false });
+    k.sphere(0.09, x, y - 0.02, z, on ? glow(C.light, 2.4) : toon(C.grey3), { cast: false });
+  };
+  pendant(-6.1, -2.3, 3.5, !night);
+  pendant(5.9, -6.3, 3.7, !night);
+
+  // =====================================================================
+  // Scene of crime, 2006 / eight years of dust, 2014
+  // =====================================================================
+  let workBulb = new THREE.Vector3();
+  if (!night) {
+    k.push(-2.0, 0, -3.0, 0.9);
+    const l = workLamp(k);
+    workBulb = k.here(l.x, l.y, l.z);
+    k.pop();
+    // numbered markers, and the little that was spilt at the corner of the low shelf
+    for (const [x, z, a] of [
+      [0.85, -8.15, 0.2],
+      [-0.65, -4.2, -0.3],
+      [1.55, -3.3, 0.5],
+      [-1.3, -1.9, 0.1],
+    ]) {
+      k.prop("evidenceMarker", x, 0, z, a, { scale: 1.2 });
+    }
+    for (const [x, z, w, d] of [
+      [0.05, -8.35, 0.32, 0.18],
+      [0.22, -8.22, 0.14, 0.14],
+      [-0.12, -8.2, 0.1, 0.1],
+    ]) {
+      k.decal(w, d, x, 0.03, z, toon(C.red1));
+    }
+  } else {
+    // the same work light's stand, gone; dust, webs, the seal on the yard door
+    k.decal(17.6, 12.6, 0, 0.016, -3.6, dustMaterial(), { worldUV: [4, 4] });
+    k.decal(3.8, 1.0, -6.2, top + 0.005, -5.6, dustMaterial(), { worldUV: [4, 4] });
+    k.decal(1.4, 1.2, -4.0, desk + 0.012, -0.7, dustMaterial(), { worldUV: [4, 4] });
+    const web = webMaterial();
+    k.panel(1.7, 1.7, -8.0, 3.7, BACK + 0.66, web);
+    k.panel(1.3, 1.3, 8.35, 3.9, BACK + 0.06, web);
+    k.panel(1.0, 1.0, 0.95, 4.0, BACK + 0.68, web, { rot: [0, Math.PI, 0] });
+    k.panel(0.8, 0.8, WINDOW.x0 + 0.4, WINDOW.y1 - 0.4, BACK + 0.02, web);
+    // the defender's things: the file, the photographs, the tape measure
+    k.box(0.9, 0.09, 0.65, -1.7, 0, -2.7, toon(C.wood6), { rot: [0, 0.35, 0] });
+    k.box(0.8, 0.03, 0.55, -1.7, 0.09, -2.7, toon(C.grey5), { rot: [0, 0.3, 0] });
+    for (const [x, z, a] of [
+      [-0.95, -3.0, -0.4],
+      [-1.15, -2.3, 0.2],
+      [-0.6, -2.5, 0.7],
+    ]) {
+      k.decal(0.42, 0.32, x, 0.035, z, toon(C.grey6), { rot: [0, 0, a] });
+      k.decal(0.34, 0.24, x, 0.037, z, toon(C.ink4), { rot: [0, 0, a] });
+    }
+    k.decal(3.4, 0.05, 0.2, 0.04, -3.75, toon(C.brass1), { rot: [0, 0, 0.42] });
+    k.cyl(0.16, 0.16, 0.08, -1.45, 0, -3.05, toon(C.brass2), 10);
+    // the briefcase, with the ledger still in it until the room is put back
+    k.box(0.8, 0.52, 0.26, -2.4, 0, -2.5, toon(C.wood2), { rot: [0, 0.5, 0] });
+    k.box(0.3, 0.07, 0.07, -2.4, 0.52, -2.5, toon(C.wood0), { rot: [0, 0.5, 0] });
+    for (const d of [-0.2, 0.2]) {
+      k.box(0.08, 0.12, 0.29, -2.4 + d * 0.88, 0.32, -2.5 - d * 0.48, toon(C.brass2), { rot: [0, 0.5, 0] });
+    }
+    // flashlight on the front table, aimed at the ladder
+    k.push(-0.55, 0.8, 0.95, -0.82);
+    k.box(0.62, 0.17, 0.17, 0, 0, 0, toon(C.ink4));
+    k.box(0.18, 0.24, 0.24, 0.34, -0.035, 0, toon(C.grey2));
+    k.box(0.03, 0.18, 0.18, 0.44, 0, 0, glow(C.light, 2.8), { cast: false });
+    k.pop();
+  }
+
+  // =====================================================================
+  // The two doors, each its own mesh so the eye-line can be measured
+  // =====================================================================
+  const streetDoor = buildStreetDoor(night);
+  const yardDoor = buildYardDoor(night);
+  k.collide(DOOR_X, BACK + 0.15, 2.3, 0.3);
+  k.collide(YARD_X, BACK + 0.15, 2.1, 0.3);
+
+  // =====================================================================
+  // The dividing bookcase (its own group)
+  // =====================================================================
+  const divider = buildDivider(night);
+  for (let s = 0.3; s < DIV.len; s += 0.6) {
+    k.push(DIV.x, 0, BACK, DIV.angle);
+    k.collide(0, Math.min(s, DIV.len - 0.3), 1.0, 0.65);
+    k.pop();
+  }
+
+  // =====================================================================
+  // Spots
+  // =====================================================================
+  k.spot("door_street", DOOR_X, 1.9, BACK + 0.4);
+  k.spot("exit", DOOR_X, 1.9, BACK + 0.4);
+  k.spot("window", -5.9, 2.3, BACK + 0.4);
+  k.spot("counter", -6.9, 2.1, -5.4);
+  k.spot("ledger", -5.0, 2.0, -5.45);
+  k.spot("cleaner", -7.0, 0, -2.0, { face: 0.9 });
+  k.spot("policeman", -4.2, 0, -7.9, { face: 0.5 });
+  k.spot("coroner", -1.9, 0, -6.5, { face: 1.66 });
+  k.spot("desk", -3.2, 1.9, -0.7);
+  k.spot("basket", -1.15, 1.1, -0.15);
+  if (bare) k.spot("lamp", BARE_LAMP.x, 0.9, BARE_LAMP.z);
+  else k.spot("lamp", -0.25, 0.9, -4.6);
+  k.spot("body", BODY.x, 0, BODY.z, { face: BODY.face });
+  const at = (name: string, p: THREE.Vector3) => k.spot(name, p.x, p.y, p.z);
+  at("ladder", bare ? onDivider(0, 2.2, BARE_LADDER_S) : onDivider(-1.15, 2.4, LADDER_S));
+  at("ladder_foot", onDivider(-1.9, 0.2, LADDER_S + 0.8));
+  at("shelf_top", onDivider(-0.45, 3.9, LADDER_S - 0.1));
+  k.spot("shelf_low", 0.55, 1.3, -8.5);
+  k.spot("door_courtyard", YARD_X, 1.9, BACK + 0.4);
+  k.spot("keyhook", 6.5, 2.2, BACK + 0.4);
+  k.spot("cellar", 7.2, 0.3, -6.2);
+  k.spot("coat", 8.3, 2.4, -4.6);
+  k.spot("shelves", -8.3, 2.2, -4.4);
+  k.spot("cabinet", -8.3, 2.0, -0.9);
+
+  // =====================================================================
+  // Light
+  // =====================================================================
+  const moon = new THREE.Vector3((WINDOW.x0 + WINDOW.x1) / 2, 2.35, BACK);
+  const dir = new THREE.Vector3(0.52, -0.5, 0.69).normalize();
+  k.lights.push({
+    kind: "spot",
+    pos: moon.clone().addScaledVector(dir, -24),
+    target: moon.clone().addScaledVector(dir, 8),
+    color: night ? "#a8c4f0" : "#8fa8e0",
+    intensity: night ? 17 : 3.5,
+    distance: 0,
+    decay: 0,
+    angle: 0.17,
+    shadow: true,
+    cookie: "blinds",
+  });
+  if (!night) {
+    k.lights.push({
+      kind: "point",
+      pos: workBulb,
+      color: "#ffe2b8",
+      intensity: 10,
+      distance: 11,
+      decay: 1.5,
+      shadow: true,
+    });
+    k.lights.push({
+      kind: "point",
+      pos: counterBulb,
+      color: "#ffd59a",
+      intensity: 3,
+      distance: 7,
+      decay: 1.6,
+      flicker: "bulb",
+    });
+    k.light({
+      kind: "point",
+      pos: [-6.1, 3.3, -2.3],
+      color: "#ffc27a",
+      intensity: 9,
+      distance: 8,
+      decay: 1.6,
+      flicker: "bulb",
+    });
+    k.light({
+      kind: "point",
+      pos: [5.9, 3.5, -6.3],
+      color: "#ffc27a",
+      intensity: 8,
+      distance: 8,
+      decay: 1.6,
+      flicker: "bulb",
+    });
+    k.light({ kind: "point", pos: [-8.3, 3.2, 0.45], color: "#ffc27a", intensity: 7, distance: 7, decay: 1.6 });
+    k.light({ kind: "point", pos: [-4.6, 3.0, -9.0], color: "#8f9ee0", intensity: 5, distance: 6, decay: 1.4 });
+    k.light({ kind: "point", pos: [1.0, 4.3, -5.0], color: "#ffc98a", intensity: 4.5, distance: 6, decay: 1.5 });
+    k.light({ kind: "point", pos: [7.7, 3.0, -9.0], color: "#7f9bd0", intensity: 3, distance: 5, decay: 1.4 });
+  } else {
+    // the flashlight's hard white cone across the floor and up the ladder
+    k.lights.push({
+      kind: "spot",
+      pos: new THREE.Vector3(-0.2, 1.4, 0.6),
+      target: new THREE.Vector3(2.0, 0.6, -5.4),
+      color: "#e8ecff",
+      intensity: 30,
+      distance: 15,
+      decay: 1.1,
+      angle: 0.36,
+    });
+    k.light({ kind: "point", pos: [-5.6, 3.0, -8.8], color: "#5f86d8", intensity: 9, distance: 8, decay: 1.4 });
+    k.light({ kind: "point", pos: [-2.9, 3.4, -9.0], color: "#6f8fd8", intensity: 4, distance: 5, decay: 1.4 });
+    k.light({ kind: "point", pos: [0.4, 3.2, -6.6], color: "#7f98d0", intensity: 4, distance: 7, decay: 1.4 });
+    k.light({ kind: "point", pos: [7.7, 3.2, -8.8], color: "#5f86d8", intensity: 6, distance: 7, decay: 1.4 });
+    k.light({ kind: "point", pos: [-7.0, 3.6, 0.0], color: "#4a5ea8", intensity: 4, distance: 8, decay: 1.4 });
+  }
+
+  // =====================================================================
+  // Assemble
+  // =====================================================================
+  const group = new THREE.Group();
+  group.add(k.build(), divider, streetDoor, yardDoor, lamp, ladder);
+
+  let animate: SetDef["animate"];
+  if (!night) {
+    // the patrol car's beacon, seen through the window
+    const beacon = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.12), glow("#3fa0ff", 2.4));
+    beacon.position.set(
+      WINDOW.x0 + (WINDOW_VIEW.beacon.x / WINDOW_VIEW.w) * (WINDOW.x1 - WINDOW.x0),
+      WINDOW.y1 - (WINDOW_VIEW.beacon.y / WINDOW_VIEW.h) * (WINDOW.y1 - WINDOW.y0),
+      BACK - 0.2,
+    );
+    group.add(beacon);
+    animate = (t) => {
+      beacon.visible = t % 1.1 < 0.14 || (t % 1.1 > 0.28 && t % 1.1 < 0.42);
+    };
+  }
+
+  const eye = onDivider(-1.75, 4.5, LADDER_S);
+  const yaw = THREE.MathUtils.degToRad(-19);
+  const pitch = THREE.MathUtils.degToRad(-24);
+  const target = eye
+    .clone()
+    .add(
+      new THREE.Vector3(
+        Math.sin(yaw) * Math.cos(pitch),
+        Math.sin(pitch),
+        -Math.cos(yaw) * Math.cos(pitch),
+      ).multiplyScalar(6),
+    );
+
+  return {
+    group,
+    colliders: k.colliders,
+    spots: k.spots,
+    lights: k.lights,
+    windows: k.windows,
+    spawns: {
+      default: { x: DOOR_X, z: -7.7, yaw: 0 },
+      courtyard: { x: YARD_X, z: -8.3, yaw: 0 },
+    },
+    views: { ladder_top: { pos: eye, target, fov: 56 } },
+    markers: { streetDoor, courtyardDoor: yardDoor },
+    cameraBounds: { minX: -1.2, maxX: 1.2, minZ: -6.4, maxZ: -3.4 },
+    ambience: night ? "night" : "rain",
+    fill: night
+      ? { sky: "#4a68a8", ground: "#221c42", intensity: 3.7 }
+      : { sky: "#55618c", ground: "#2c1d26", intensity: 3.1 },
+    occluders: [{ pos: new THREE.Vector3(0, 10, BACK - 0.35), size: new THREE.Vector3(20.5, 10.8, 0.7) }],
+    dust: night
+      ? [
+          { min: new THREE.Vector3(-7, 0.4, -9.4), max: new THREE.Vector3(-1, 3.6, -3), count: 90, color: C.blue4 },
+          { min: new THREE.Vector3(-1, 0.4, -7), max: new THREE.Vector3(3.5, 4, -1), count: 50, color: C.grey5 },
+        ]
+      : [{ min: new THREE.Vector3(-6, 0.6, -9), max: new THREE.Vector3(-2, 3.4, -5), count: 24, color: C.blue3 }],
+    animate,
+  };
+};
+
+function buildLamp() {
+  const k = new Kit();
+  readingLamp(k);
+  return k.build();
+}
+
+/** Its own group, so it can be tipped out of true. */
+function buildLadder() {
+  const k = new Kit();
+  k.prop("ladder", 0, 0, 0);
+  return k.build();
+}
+
+/** The door from Jókai tér: glazed top, a bell on a spring, the shutter box. */
+function buildStreetDoor(night: boolean) {
+  const k = new Kit();
+  const frame = toon(C.wood1);
+  const slab = toon("#ffffff", { map: grainTexture("mid") });
+  const x = DOOR_X;
+  const z = BACK + 0.07;
+  for (const s of [-1, 1]) k.box(0.22, 3.75, 0.24, x + s * 1.11, 0, z, frame);
+  k.box(2.44, 0.2, 0.26, x, 3.6, z, frame);
+  k.box(2.0, 3.6, 0.1, x, 0, z - 0.02, slab, { worldUV: [1.5, 1.5] });
+  // two raised panels below
+  for (const s of [-1, 1]) {
+    k.box(0.78, 1.0, 0.05, x + s * 0.46, 0.3, z + 0.05, toon(C.wood4));
+    k.box(0.56, 0.78, 0.04, x + s * 0.46, 0.41, z + 0.08, toon(C.wood3));
+  }
+  k.panel(
+    1.5,
+    1.64,
+    x,
+    2.42,
+    z + 0.045,
+    viewMaterial(`door${night ? "14" : "06"}`, () => doorViewTexture(night), night ? 1.1 : 1.25),
+  );
+  const bar = toon(C.wood3);
+  for (const s of [-1, 0, 1]) k.box(0.07, 1.7, 0.05, x + s * 0.77, 1.58, z + 0.07, bar);
+  for (const y of [1.56, 3.22]) k.box(1.62, 0.09, 0.06, x, y, z + 0.07, bar);
+  k.box(1.9, 0.22, 0.04, x, 0.04, z + 0.05, toon(C.brass1));
+  k.box(0.09, 0.34, 0.05, x + 0.84, 1.28, z + 0.08, toon(C.brass2));
+  k.sphere(0.09, x + 0.84, 1.55, z + 0.15, toon(C.brass3));
+  // bell on its curled spring
+  k.add(new THREE.TorusGeometry(0.16, 0.025, 4, 10, Math.PI * 1.4), x + 0.55, 3.62, z + 0.2, toon(C.ink4), {
+    cast: false,
+  });
+  k.cyl(0.07, 0.2, 0.22, x + 0.72, 3.38, z + 0.24, toon(C.brass3), 10);
+  k.sphere(0.05, x + 0.72, 3.34, z + 0.24, toon(C.brass1));
+  // shutter box and mat
+  k.box(2.5, 0.36, 0.3, x, 3.86, z + 0.04, toon(C.grey0));
+  k.box(1.9, 0.04, 0.8, x, 0, BACK + 0.65, toon(C.wood1), { cast: false });
+  k.box(1.6, 0.02, 0.55, x, 0.04, BACK + 0.65, toon(C.grey0), { cast: false });
+  const g = k.build();
+  g.name = "streetDoor";
+  return g;
+}
+
+/** The plank door to the yard: iron straps, a bare keyhole, no key. */
+function buildYardDoor(night: boolean) {
+  const k = new Kit();
+  const x = YARD_X;
+  const z = BACK + 0.06;
+  const frame = toon(C.grey1);
+  for (const s of [-1, 1]) k.box(0.2, 3.55, 0.22, x + s * 0.98, 0, z, frame);
+  k.box(2.16, 0.2, 0.24, x, 3.4, z, frame);
+  k.box(1.76, 3.4, 0.08, x, 0, z - 0.02, toon(C.green1));
+  for (let i = 0; i < 6; i++) k.box(0.26, 3.36, 0.04, x - 0.73 + i * 0.292, 0.02, z + 0.04, toon(C.green2));
+  const iron = toon(C.ink4);
+  for (const y of [0.55, 2.7]) {
+    k.box(1.55, 0.14, 0.04, x - 0.1, y, z + 0.08, iron);
+    for (let i = 0; i < 5; i++) k.box(0.06, 0.06, 0.03, x - 0.7 + i * 0.32, y + 0.04, z + 0.11, toon(C.grey3));
+  }
+  // lock plate with an empty keyhole, a bolt drawn back
+  k.box(0.28, 0.5, 0.04, x + 0.62, 1.45, z + 0.08, toon(C.grey3));
+  k.box(0.07, 0.07, 0.02, x + 0.62, 1.68, z + 0.11, toon(C.ink0), { cast: false });
+  k.box(0.035, 0.1, 0.02, x + 0.62, 1.58, z + 0.11, toon(C.ink0), { cast: false });
+  k.box(0.3, 0.07, 0.07, x + 0.52, 1.82, z + 0.12, toon(C.brass2));
+  k.box(0.5, 0.11, 0.04, x + 0.56, 2.12, z + 0.08, iron);
+  // fanlight over the door
+  k.panel(
+    1.7,
+    0.55,
+    x,
+    3.9,
+    z,
+    viewMaterial(`yard${night ? "14" : "06"}`, () => yardViewTexture(night), night ? 0.8 : 0.9),
+  );
+  for (const s of [-0.85, 0, 0.85]) k.box(0.08, 0.6, 0.08, x + s, 3.6, z + 0.04, frame);
+  k.box(1.9, 0.1, 0.12, x, 4.18, z + 0.02, frame);
+  if (night) {
+    // the police seal, yellowed and split since 2006
+    k.box(0.85, 0.16, 0.02, x + 0.82, 2.35, z + 0.14, toon(C.wood7), { rot: [0, 0, -0.25], cast: false });
+    for (const d of [-0.2, 0.15]) {
+      k.box(0.1, 0.1, 0.02, x + 0.82 + d, 2.35 - d * 0.25 + 0.03, z + 0.155, toon(C.red3), { cast: false });
+    }
+  }
+  const g = k.build();
+  g.name = "courtyardDoor";
+  return g;
+}
+
+/** Back-to-back bookcases, 4.6 high, with the overflow piled on top. */
+function buildDivider(night: boolean) {
+  const k = new Kit();
+  k.push(DIV.x, 0, BACK, DIV.angle);
+  k.box(0.14, 4.56, DIV.len + 0.5, 0, 0, DIV.len / 2 - 0.25, toon(C.wood1));
+  // shop side: the empty place is in the top row, at arm's length from the ladder
+  k.push(0, 0, 0, -Math.PI / 2);
+  bookWall(k, { w: DIV.len, seed: 53, d: 0.46, gap: { x: LADDER_S, row: 4, w: 0.44 }, dusty: night });
+  // bare board, the clean oblong where the book stood, and its card on the lip
+  k.box(0.42, 0.015, 0.4, LADDER_S, 3.58, 0.24, toon(C.wood5), { cast: false });
+  k.box(0.28, 0.008, 0.34, LADDER_S, 3.595, 0.25, toon(C.wood7), { cast: false });
+  k.box(0.44, 0.12, 0.02, LADDER_S, 3.47, 0.485, toon(C.grey6), { cast: false });
+  k.box(0.34, 0.02, 0.012, LADDER_S, 3.53, 0.5, toon(C.ink3), { cast: false });
+  k.pop();
+  k.push(0, 0, DIV.len, Math.PI / 2);
+  bookWall(k, { w: DIV.len, seed: 67, d: 0.46, dusty: night });
+  k.pop();
+  // the end toward the room
+  k.box(1.06, 4.56, 0.12, 0, 0, DIV.len + 0.06, toon("#ffffff", { map: grainTexture("mid") }), { worldUV: [1.5, 1.5] });
+  k.box(1.16, 0.12, 0.2, 0, 4.4, DIV.len + 0.08, toon(C.wood4));
+  k.push(0, 2.0, DIV.len + 0.13);
+  P.framed(k, mapTexture(), 0.81, 0.63);
+  k.pop();
+  // the white enamel plate on its bracket: the way to the yard is behind these books
+  {
+    const w = 33 / 16;
+    const x = -0.55 - w / 2;
+    // tipped back a little, so it reads from below the camera and from the ladder alike
+    k.push(x, 3.5, 1.0);
+    const tilt: [number, number, number] = [-0.6, 0, 0];
+    k.add(new THREE.BoxGeometry(w + 0.08, 0.76, 0.05), 0, 0, 0, toon(C.ink2), { rot: tilt });
+    const plate = toon("#ffffff", { map: yardSignTexture(), emissive: C.ink3 });
+    k.panel(w, 11 / 16, 0, Math.sin(0.6) * 0.035, Math.cos(0.6) * 0.035, plate, { rot: tilt });
+    k.pop();
+    k.box(w + 0.2, 0.05, 0.05, x + 0.06, 3.86, 0.8, toon(C.ink4));
+  }
+
+  // overflow along the top: bundles, folios, a globe
+  const r = rng(91);
+  for (let s = 0.7; s < DIV.len - 0.3; s += 0.95) {
+    k.push((r() - 0.5) * 0.2, 4.58, s, r() * 0.8 - 0.4);
+    if (r() < 0.45) bundle(k, 0.2 + r() * 0.25, r() < 0.5 ? C.grey3 : C.wood5);
+    else {
+      let y = 0;
+      for (let i = 0; i < 2 + Math.floor(r() * 3); i++) {
+        const c = [C.red2, C.green2, C.blue1, C.wood4, C.ink5, C.brass1][Math.floor(r() * 6)];
+        const w = 0.68 - r() * 0.2;
+        k.box(w, 0.11, 0.46, 0, y, 0, toon(c), { rot: [0, r() * 0.3 - 0.15, 0] });
+        y += 0.11;
+      }
+    }
+    k.pop();
+  }
+  k.prop("globe", 0, 4.58, DIV.len - 0.35, 0.6, { scale: 0.55 });
+  k.pop();
+  const g = k.build();
+  g.name = "divider";
+  return g;
+}

@@ -1,0 +1,407 @@
+/**
+ * THE CONTRACT. Every lane (sets, story content, UI, puzzles, models, audio)
+ * compiles against this file. It has one owner (the lead); if you need it
+ * changed, say so in your report instead of editing it.
+ */
+import type * as THREE from "three";
+import type { AABB } from "../engine/kit";
+
+// ---------------------------------------------------------------------------
+// Ids
+// ---------------------------------------------------------------------------
+
+export const CHAPTER_IDS = [
+  "ch01",
+  "ch02",
+  "ch03",
+  "ch04",
+  "ch05",
+  "ch06",
+  "ch07",
+  "ch08",
+  "ch09",
+  "ch10",
+  "ch11",
+  "ch12",
+] as const;
+export type ChapterId = (typeof CHAPTER_IDS)[number];
+
+export const SET_IDS = [
+  "shop",
+  "square",
+  "station",
+  "bazaar",
+  "hotel",
+  "villa",
+  "tokyo",
+  "court",
+  "office",
+  "prison",
+  "beerhall",
+] as const;
+export type SetId = (typeof SET_IDS)[number];
+
+/** Every person with a body. Display names live in content/cast.ts. */
+export const CHARACTER_IDS = [
+  "detective", // the lead, 2006: long tan coat, fedora
+  "defender", // the same man in 2014: greyer, dark overcoat, no hat
+  "chief", // the old boss, mentor
+  "barath", // Weisz's business partner, 51
+  "weisz", // the antiquarian, 64
+  "marta", // fortyish, quiet, sad eyes
+  "cleaner", // older woman who found the body
+  "neighbor",
+  "policeman",
+  "sergeant",
+  "coroner",
+  "osman", // old Istanbul bookseller
+  "binder", // bookbinder
+  "officer", // Turkish border police
+  "receptionist", // Hotel Windsor
+  "oldclerk",
+  "aldana", // Buenos Aires collector
+  "bartender",
+  "teaboy",
+  "lawyer",
+  "ito", // Tokyo buyer
+  "liaison", // Interpol liaison
+  "prosecutor",
+  "judge",
+  "juror",
+  "guard",
+  "caretaker", // közös képviselő, keeps the courtyard gate
+  "pensioner", // runs the pension on the courtyard
+  "barkeep", // Uránváros beer hall
+  "keller", // tall European, the agent
+] as const;
+export type CharacterId = (typeof CHARACTER_IDS)[number];
+
+export type AnomalyId = "a1" | "a2" | "a3" | "a4";
+export type StampId = "ISZTAMBUL" | "KAIRÓ" | "B. AIRES" | "TOKIÓ";
+
+export type AmbienceId =
+  | "title"
+  | "rain"
+  | "night"
+  | "station"
+  | "bazaar"
+  | "cairo"
+  | "buenos"
+  | "tokyo"
+  | "court"
+  | "office"
+  | "prison"
+  | "beerhall"
+  | "square"
+  | "silence";
+
+export type SfxId =
+  | "tick"
+  | "stamp"
+  | "paper"
+  | "door"
+  | "click"
+  | "lock"
+  | "success"
+  | "fail"
+  | "page"
+  | "camera"
+  | "stopwatch"
+  | "gavel"
+  | "knock"
+  | "phone"
+  | "fax"
+  | "footstep";
+
+export type Pose = "stand" | "sit" | "lean" | "lie" | "desk";
+
+// ---------------------------------------------------------------------------
+// Story scripting. Steps are pure data: they are queued, saved and restored.
+// ---------------------------------------------------------------------------
+
+export type Cond =
+  | { flag: string }
+  | { ev: string }
+  | { an: AnomalyId }
+  | { solved: string }
+  | { all: Cond[] }
+  | { any: Cond[] }
+  | { not: Cond };
+
+export interface Choice {
+  label: string;
+  /** Hidden unless true. */
+  if?: Cond;
+  /** Remove after it has been picked once. */
+  once?: boolean;
+  steps: Step[];
+}
+
+export type Step =
+  /** A bare string is a narration line in the bottom bar. */
+  | string
+  /** A spoken line. `who` picks the name plate and portrait. */
+  | { say: string; who?: CharacterId }
+  | { choice: Choice[]; prompt?: string }
+  | { flag: string }
+  | { ev: string }
+  | { an: AnomalyId }
+  | { stamp: StampId }
+  /** Opens a puzzle from the current chapter and blocks until it is solved. */
+  | { puzzle: string }
+  | { if: Cond; then: Step[]; else?: Step[] }
+  /** Splice in another named script from the current chapter. */
+  | { goto: string }
+  | { move: { set: SetId; variant?: string; spawn?: string } }
+  /** Full-screen title card; blocks until dismissed. */
+  | { card: { title: string; sub?: string } }
+  /** Switch to a named set view (e.g. the ladder eye-line). `null` returns to the play camera. */
+  | { view: string | null }
+  | { sfx: SfxId }
+  /** Chapter complete: go to the next one. */
+  | { end: true };
+
+// ---------------------------------------------------------------------------
+// Puzzles (implemented by ui/puzzles, one component per kind)
+// ---------------------------------------------------------------------------
+
+interface PuzzleBase {
+  title: string;
+  /** One or two lines framing the task. */
+  intro: string;
+  /** At least two, from gentle to nearly the answer. Spoken in the old chief's voice. */
+  hints: string[];
+}
+
+export interface DocLine {
+  id: string;
+  text: string;
+}
+export interface Doc {
+  title: string;
+  style: "paper" | "fax" | "receipt" | "passport" | "ledger" | "photo" | "telegram";
+  lines: DocLine[];
+}
+
+export type PuzzleDef = PuzzleBase &
+  (
+    | {
+        kind: "quiz";
+        question: string;
+        /** Exactly one option is correct. Wrong options show `fail` and let the player retry. */
+        options: { text: string; correct?: boolean; fail?: string }[];
+      }
+    | {
+        /** Interrogation: catch each lie by picking the statement and the evidence that breaks it. */
+        kind: "present";
+        speaker: CharacterId;
+        rounds: {
+          statements: string[];
+          /** Index into `statements`. */
+          lie: number;
+          /** Any one of these evidence ids breaks the lie. */
+          evidence: string[];
+          broken: string;
+          fail: string;
+        }[];
+      }
+    | {
+        /** Put items in order. `items` is written in the correct order; the UI shuffles. */
+        kind: "order";
+        items: string[];
+        fail: string;
+      }
+    | {
+        /** Combination lock. `code` is digits or capital letters. */
+        kind: "lock";
+        code: string;
+        clue: string;
+        fail: string;
+      }
+    | {
+        /** Mark the lines that do not fit, across one or two documents. */
+        kind: "compare";
+        docs: Doc[];
+        /** Line ids that must be marked: all of them and nothing else. */
+        wrong: string[];
+        fail: string;
+      }
+    | {
+        /** A torn document: rows written in correct order, shuffled by the UI. */
+        kind: "assemble";
+        style: Doc["style"];
+        rows: string[];
+        fail: string;
+      }
+    | {
+        /** Join each left item with its right item. `pairs[i]` is the right index for left i. */
+        kind: "connect";
+        left: string[];
+        right: string[];
+        pairs: number[];
+        fail: string;
+      }
+    | {
+        /** Find details in a procedurally painted pixel picture. */
+        kind: "search";
+        width: number;
+        height: number;
+        /** Draw with whole texels on a width×height canvas, using palette inks only. */
+        paint: (ctx: CanvasRenderingContext2D) => void;
+        targets: { x: number; y: number; w: number; h: number; found: string }[];
+      }
+    | {
+        kind: "cipher";
+        cipher: string;
+        /** Compared case-insensitively, ignoring spaces; accents matter. */
+        answer: string;
+        clue: string;
+        fail: string;
+      }
+    | {
+        /** Walk a street map. Rows of equal length: '#' wall, '.' floor, 'S' start, 'G' goal, letters = landmarks. */
+        kind: "route";
+        grid: string[];
+        landmarks: Record<string, string>;
+        directions: string;
+      }
+    | {
+        /** Set a clock to the right time (24h, "HH:MM"). */
+        kind: "clock";
+        question: string;
+        answer: string;
+        start: string;
+        fail: string;
+      }
+  );
+export type PuzzleKind = PuzzleDef["kind"];
+
+// ---------------------------------------------------------------------------
+// Chapters
+// ---------------------------------------------------------------------------
+
+export interface EvidenceDef {
+  name: string;
+  /** Full text shown in the case file. */
+  text: string;
+}
+
+export interface Hotspot {
+  /** Unique across the whole game: prefix with the chapter id. */
+  id: string;
+  set: SetId;
+  /** A spot name the set defines. */
+  at: string;
+  label: string;
+  when?: Cond;
+  /** Disappears after first use. */
+  once?: boolean;
+  steps: Step[];
+}
+
+export interface ActorPlacement {
+  who: CharacterId;
+  set: SetId;
+  /** A spot name the set defines; the actor stands there facing the spot's `face`. */
+  at: string;
+  pose?: Pose;
+  when?: Cond;
+}
+
+export interface Objective {
+  /** Shown in the case file while `done` is false and `when` is true. */
+  text: string;
+  when?: Cond;
+  done: Cond;
+}
+
+export interface Chapter {
+  id: ChapterId;
+  title: string;
+  dateline: string;
+  set: SetId;
+  variant?: string;
+  spawn?: string;
+  /** Which detective body the player wears. */
+  player: "detective" | "defender";
+  /** Runs on entering the chapter. */
+  intro: Step[];
+  hotspots: Hotspot[];
+  actors: ActorPlacement[];
+  scripts: Record<string, Step[]>;
+  evidence: Record<string, EvidenceDef>;
+  puzzles: Record<string, PuzzleDef>;
+  objectives: Objective[];
+}
+
+// ---------------------------------------------------------------------------
+// Sets (dioramas)
+// ---------------------------------------------------------------------------
+
+export interface Spot {
+  pos: THREE.Vector3;
+  /** Yaw an actor placed here faces (0 = toward the camera, +Z). */
+  face: number;
+  /** How close the player must be (XZ) to use a hotspot here. */
+  reach: number;
+}
+
+export interface LightDef {
+  kind: "point" | "spot";
+  pos: THREE.Vector3;
+  color: string;
+  intensity: number;
+  distance: number;
+  decay?: number;
+  /** Shadow-casting lights are expensive: at most two per set. */
+  shadow?: boolean;
+  flicker?: "bulb" | "neon" | "safelight";
+  seed?: number;
+  target?: THREE.Vector3;
+  angle?: number;
+  cookie?: "blinds";
+}
+
+export interface WindowDef {
+  center: THREE.Vector3;
+  w: number;
+  h: number;
+  seed: number;
+}
+
+export interface ViewDef {
+  pos: THREE.Vector3;
+  target: THREE.Vector3;
+  fov: number;
+}
+
+export interface SetDef {
+  /** Everything static (from Kit.build()) plus any animated objects. */
+  group: THREE.Group;
+  colliders: AABB[];
+  spots: Record<string, Spot>;
+  /** Named entry points. "default" is required. */
+  spawns: Record<string, { x: number; z: number; yaw?: number }>;
+  lights: LightDef[];
+  windows: WindowDef[];
+  /** Camera focus is clamped to this XZ box so the frame never drifts into void. */
+  cameraBounds: { minX: number; maxX: number; minZ: number; maxZ: number };
+  ambience: AmbienceId;
+  /** Hemisphere fill. Defaults to the cool night fill of the prototype. */
+  fill?: { sky: string; ground: string; intensity: number };
+  views?: Record<string, ViewDef>;
+  /** Invisible shadow casters that stop moonlight pouring over a back wall. */
+  occluders?: { pos: THREE.Vector3; size: THREE.Vector3 }[];
+  /** Volumes where one-pixel dust motes drift. */
+  dust?: { min: THREE.Vector3; max: THREE.Vector3; count: number; color: string }[];
+  /** Thin smoke columns (cigarettes, tea, coffee). */
+  smoke?: THREE.Vector3[];
+  /** Per-frame animation (ceiling fan, sign, lantern sway). */
+  animate?: (t: number, dt: number) => void;
+  heightAt?: (x: number, z: number) => number;
+  /** Named objects a test can measure on screen (M5: what the eye-line can see). */
+  markers?: Record<string, THREE.Object3D>;
+}
+
+/** A set is built once per variant and cached. */
+export type SetBuilder = (variant: string) => SetDef;

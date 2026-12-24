@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Az utolsó példány</title>
+<meta name="claude:search" content="Interaktív detektívjáték magyar nyelven, noir stílusban. A játékos egy 2006-os pécsi gyilkossági ügyben nyomoz négy világvároson át, majd évekkel később védőügyvédként újranyitja a saját ügyét és a helyszín fizikai rekonstrukciójával bizonyítja az elítélt ártatlanságát. Szöveges kalandjáték választásokkal, bizonyítékokkal és útlevél-pecsétekkel, karácsonyi ajándéknak készült.">
+<style>
+:root{--bg:#141210;--paper:#1e1a16;--ink:#e8dcc8;--dim:#9a8c74;--accent:#c9a227;--red:#a33b2e;--stamp:#6e8898;--line:#3a332a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:Georgia,'Times New Roman',serif;line-height:1.65;min-height:100vh}
+.mono{font-family:'Courier New',Courier,monospace}
+button{font-family:Georgia,serif;cursor:pointer}
+a{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#app{max-width:680px;margin:0 auto;padding:24px 20px 80px}
+.kicker{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+h1.title{font-size:34px;letter-spacing:1px;color:var(--accent);font-weight:normal;margin-bottom:4px}
+.scene{background:var(--paper);border:1px solid var(--line);padding:26px 26px 20px;margin-top:18px;box-shadow:0 2px 14px rgba(0,0,0,.45)}
+.scene h2{font-size:15px;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent);margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.scene p{margin-bottom:12px}
+.scene .mono{color:var(--dim);font-size:14px}
+.quote{border-left:3px solid var(--accent);padding:6px 14px;margin:14px 0;color:var(--ink);font-style:italic}
+.choices{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+.choices button{background:none;border:1px solid var(--dim);color:var(--ink);padding:11px 16px;text-align:left;font-size:15px;transition:border-color .15s,background .15s}
+.choices button:hover{border-color:var(--accent);background:rgba(201,162,39,.07)}
+.choices button.done{opacity:.45;border-style:dashed}
+.note{background:rgba(163,59,46,.12);border:1px dashed var(--red);padding:10px 14px;margin:12px 0;font-size:14px}
+.note b{color:var(--red)}
+.ev{background:rgba(201,162,39,.08);border:1px dashed var(--accent);padding:10px 14px;margin:12px 0;font-size:14px}
+.ev b{color:var(--accent)}
+.wrong{color:var(--red);font-style:italic;margin-top:10px}
+.dedi{color:var(--dim);font-style:italic;text-align:center;margin:26px 0 8px;font-size:15px}
+.frphrase{font-style:italic;color:var(--accent)}
+.strike{text-decoration:line-through;text-decoration-color:var(--red)}
+</style>
+
+<style>
+#topbar{max-width:680px;margin:0 auto;padding:18px 20px 0;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px}
+#stamps{display:flex;gap:8px;flex-wrap:wrap}
+.stamp{font-family:'Courier New',monospace;font-size:10px;letter-spacing:1px;border:2px solid var(--stamp);color:var(--stamp);border-radius:6px;padding:3px 7px;transform:rotate(-4deg);text-transform:uppercase}
+.stamp:nth-child(2n){transform:rotate(3deg)}
+#evbtn{background:none;border:1px solid var(--line);color:var(--dim);padding:6px 12px;font-size:12px;letter-spacing:1px}
+#evpanel{max-width:680px;margin:0 auto;padding:0 20px;display:none}
+#evpanel.open{display:block}
+#evpanel .inner{background:#171411;border:1px solid var(--line);padding:16px 20px;margin-top:10px;font-size:14px}
+#evpanel h3{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin:8px 0 6px}
+#evpanel li{margin-left:18px;margin-bottom:4px}
+#evpanel .anom{color:var(--red)}
+</style>
+
+<div id="topbar">
+  <div>
+    <div class="kicker">Bűnügyi akta &middot; 2006/114</div>
+    <h1 class="title">Az utolsó példány</h1>
+    <div class="mono" style="color:var(--dim);font-size:13px">Nyomozás négy városon és nyolc éven át</div>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+    <button id="evbtn">AKTA ▾</button>
+    <div id="stamps"></div>
+  </div>
+</div>
+<div id="evpanel"><div class="inner">
+  <h3>Bizonyítékok</h3><ul id="evlist"><li style="color:var(--dim)">Még üres.</li></ul>
+  <h3 style="color:var(--red)">Nem illeszkedő részletek</h3><ul id="anlist"><li style="color:var(--dim)">Még nincs ilyen.</li></ul>
+</div></div>
+
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   AZ UTOLSÓ PÉLDÁNY — detektívjáték
+   Ajándék. A dedikációt itt lehet átírni:
+   ============================================================ */
+const DEDIKACIO = "Dr. Fenyvesi Csabának — a nyomozónak, a védőnek, a mesternek. Szeretettel, karácsonyra. 2026.";
+
+const S = { scene:"start", ev:[], an:[], stamps:[], visited:{}, recon:{t1:false,t2:false,t3:false}, wrongMsg:"" };
+
+function addEv(t){ if(!S.ev.includes(t)) S.ev.push(t); save(); }
+function addAn(t){ if(!S.an.includes(t)) S.an.push(t); save(); }
+function addStamp(t){ if(!S.stamps.includes(t)) S.stamps.push(t); save(); }
+function go(id){ S.scene=id; S.wrongMsg=""; save(); render(); window.scrollTo({top:0}); }
+function mark(k){ S.visited[k]=true; save(); }
+function save(){ try{ window.claude?.hot?.snapshot?.(()=>JSON.parse(JSON.stringify(S))); }catch(e){} }
+
+/* ---------- JELENETEK ---------- */
+const SC = {
+
+start: () => `
+<div class="scene" style="text-align:center">
+  <p class="mono" style="letter-spacing:4px;color:var(--dim)">PÉCS · ISZTAMBUL · KAIRÓ · BUENOS AIRES · TOKIÓ</p>
+  <p style="margin:22px 0 6px;font-size:18px">Egy antikvárius halott.<br>Egy könyv hiányzik.<br>Egy nő eltűnt.</p>
+  <p class="frphrase" style="font-size:17px;margin-bottom:22px">„Cherchez la femme.”</p>
+  <p class="dedi">${DEDIKACIO}</p>
+  <div class="choices" style="align-items:center">
+    <button onclick="go('intro')">AZ AKTA MEGNYITÁSA</button>
+  </div>
+</div>`,
+
+intro: () => `
+<div class="scene">
+  <h2>Pécs, 2006. április 22., hajnal</h2>
+  <p>A telefon hajnali negyed ötkor szólal meg. Az ügyeletes hangja fáradt: <span class="mono">„A Jókai Antikvárium, Ferencesek utcája egy. A kis Jókai tér felől nyílik. A takarítónő találta meg. Jöjjön, főnök.”</span></p>
+  <p>A kis Jókai téren még vizes a macskakő az éjszakai esőtől. A bolt cégére fölött kialudt a lámpa: <i>JÓKAI ANTIKVÁRIUM — RÉGI ÉS RITKA KÖNYVEK, FERENCESEK UTCÁJA 1.</i></p>
+  <p>Weisz Gábor, hatvannégy éves, a város legjobb antikváriusa, a létra tövében fekszik a saját boltjában. A mentőorvos csak a halál beálltát tudja megállapítani.</p>
+  <div class="choices"><button onclick="go('helyszin')">Helyszíni szemle</button></div>
+</div>`,
+
+helyszin: () => {
+  const v=S.visited, all = v.polc && v.test && v.pult;
+  return `
+<div class="scene">
+  <h2>A bolt — helyszíni szemle</h2>
+  <p>Könyvszag, porszag, és az a másik, amit az ember sosem szokik meg. A bolt hátsó traktusában áll a magas létra. A pult mögött nyitva a főkönyv.</p>
+  ${v.polc?`<div class="ev"><b>Bizonyíték:</b> A legfelső polcon, magasan, egy kötetnyi üres hely. A por rajza szerint napokig állt ott valami — egy vaskos, régi könyv. A cédula a polc élén: <span class="mono">VERNE GYULA: UTAZÁS A FÖLD KÖRÜL NYOLCZVAN NAP ALATT — ELSŐ MAGYAR KIADÁS, 1875.</span> A bolt legértékesebb darabja. Nincs sehol.</div>`:""}
+  ${v.test?`<div class="ev"><b>Bizonyíték:</b> Weisz a létra tövében fekszik, a halántékán zúzódás — az esés iránya a polc felől. Az olvasólámpa a földön, kikapcsolva. A bolt ajtaja zárva volt, a redőny lehúzva: <b>zárás utáni</b> időpont. A hátsó, udvari ajtó kulcsra zárva — belülről.</div>`:""}
+  ${v.pult?`<div class="ev"><b>Bizonyíték:</b> A főkönyv utolsó bejegyzése, Weisz kézírásával, péntekről: <span class="mono">„M. — Isztambul? — péntek este.”</span> Alatta egy összeg, jen-jellel: <span class="mono">¥ — előleg, Ito, Tokió.</span> Valaki nagyon messziről fizetett előleget valamire.</div>`:""}
+  <div class="choices">
+    <button class="${v.polc?'done':''}" onclick="mark('polc');render()">A polcok átvizsgálása</button>
+    <button class="${v.test?'done':''}" onclick="mark('test');addEv('A halál zárás után állt be; dulakodás a létránál');render()">A test és a létra</button>
+    <button class="${v.pult?'done':''}" onclick="mark('pult');addEv('Főkönyv: „M. — Isztambul" + japán előleg (Ito)');render()">A pult és a főkönyv</button>
+    ${all?`<button onclick="addEv('A Verne-első kiadás (1875) hiányzik a polcról');go('tars')" style="border-color:var(--accent)">Jelentés a kapitányságon →</button>`:""}
+  </div>
+</div>`;},
+
+tars: () => `
+<div class="scene">
+  <h2>A társ — kihallgatás</h2>
+  <p>Baráth Tibor, ötvenegy éves, Weisz üzlettársa. Harminc éve ismerték egymást. A tanúk szerint pénteken késő délután <b>hangosan veszekedtek</b> a boltban — pénzről, az üzletrész eladásáról.</p>
+  <p>A kihallgatáson Baráth azt vallja: <span class="mono">„Este nyolctól otthon voltam. Egyedül.”</span></p>
+  <p>Csakhogy egy szomszéd látta őt kilenc után a belvárosban. <b>Baráth hazudik.</b> Motívuma van — a társasági szerződés szerint ő örökli az üzletrészt. Alibije nincs.</p>
+  <div class="note"><b>Letartóztatva:</b> Baráth Tibor. Ő váltig állítja: „Nem én voltam. Higgye el, nyomozó úr. Nem én.”</div>
+  <p>Az öreg főnök az ajtóból még visszaszól, úgy, ahogy mindig, kajánul és halálosan komolyan:</p>
+  <div class="quote">„A könyv nincs meg, fiam. Amíg a könyv nincs meg, az ügy sincs meg. És jegyezze meg: <span class="frphrase">cherchez la femme</span>. Keresse a nőt.”</div>
+  <p>A főkönyvben egy betű áll: <b>M.</b> A szomszédok szerint egy nő járt a boltba az utolsó hetekben — csendes, negyvenes, Weisz régi ismerőse. Azóta senki sem látta. Az első szál: <b>Isztambul</b>.</p>
+  <div class="choices"><button onclick="addEv('Baráth hazudott az estéjéről; motívum: üzletrész');go('isztambul')">Repülőjegy Isztambulba →</button></div>
+</div>`,
+
+isztambul: () => {
+  const v=S.visited;
+  return `
+<div class="scene">
+  <h2>Isztambul — a Fedett Bazár</h2>
+  <p>2006 májusa. A Kapalı Çarşı könyves szűk soránál egy öreg kereskedő, Osman, gyanakodva méregeti a magyar igazolványt, aztán teát tölt.</p>
+  <div class="quote">„A nő? Igen, járt itt. Magyar volt, szomorú szemű. <b>Mártának</b> hívták. Eladott nekem egy Vernét — de nem azt, amit maga keres. Egy későbbi kiadást. Az útiköltségre kellett neki, azt mondta.”</div>
+  <p>Tehát M. — Márta — itt járt, és pénzzé tett egy <i>másik</i> Vernét. Az első kiadás nincs nála? Vagy nem akarta eladni?</p>
+  ${v.i1?`<div class="note"><b>Nem illeszkedik:</b> Osman megmutatja a nyugtát, mellette a nő beutazó pecsétjének másolata, amit a határon rögzítettek: <span class="mono">GIRIŞ — 2006.04.21.</span> Márta <b>egy nappal a gyilkosság előtt</b> lépett be Törökországba. A gyilkosság éjjelén már nem volt Pécsett.</div>`:""}
+  <div class="choices">
+    <button class="${v.i1?'done':''}" onclick="mark('i1');addAn('Márta már a gyilkosság ELŐTT elutazott (pecsét: ápr. 21.)');render()">A papírok ellenőrzése</button>
+    ${v.i1?`<button onclick="addEv('Isztambul: Márta eladott egy MÁSIK Vernét útiköltségre');addStamp('ISZTAMBUL');go('kairo')">Tovább a nyomon: Kairó →</button>`:""}
+  </div>
+</div>`;},
+
+kairo: () => {
+  const v=S.visited;
+  return `
+<div class="scene">
+  <h2>Kairó — Hotel Windsor</h2>
+  <p>A nyár eleji hőség ólmos. A Hotel Windsor recepciósa emlékszik a magyar nőre — két éjszakát töltött itt, és <b>faxot kapott</b>. A másolat még megvan a gépben, ahogy az a régi hotelekben lenni szokott.</p>
+  <p class="mono" style="background:#171411;border:1px solid var(--line);padding:12px 14px">FAX — FELADÓ: JÓKAI ANTIKVÁRIUM, PÉCS<br>IDŐ: 2006.04.21., PÉNTEK, 19:42<br><br>„VIDD EL. NÁLAD BIZTONSÁGBAN LESZ.<br>NE ÍRJ, NE HÍVJ. MAJD ÉN JELENTKEZEM.<br>— G.”</p>
+  ${v.k1?`<div class="note"><b>Nem illeszkedik:</b> A fax <b>péntek este</b> ment el — a gyilkosság előtti napon, Weisz saját kezétől. „Vidd el." Ha Weisz maga adta oda a kötetet Mártának… akkor a gyilkosság éjjelén <b>a könyv már nem is volt a boltban.</b> Akkor mit vitt el a tettes? Semmit. Üres helyet talált.</div>`:""}
+  <div class="choices">
+    <button class="${v.k1?'done':''}" onclick="mark('k1');addAn('Weisz PÉNTEKEN maga küldte el a kötetet Mártával (fax, 19:42)');render()">A fax időbélyegének ellenőrzése</button>
+    ${v.k1?`<button onclick="addEv('Kairó: Weisz faxa — „Vidd el, nálad biztonságban lesz."');addStamp('KAIRÓ');go('buenosaires')">A nő továbbutazott: Buenos Aires →</button>`:""}
+  </div>
+</div>`;},
+
+buenosaires: () => {
+  const v=S.visited;
+  return `
+<div class="scene">
+  <h2>Buenos Aires — a gyűjtő villája</h2>
+  <p>Recoleta, kovácsoltvas kapuk, könyvtárszoba, amelyben egy kisváros elférne. Señor Aldana, a kontinens leghíresebb Verne-gyűjtője, whiskyt tölt, és nevet.</p>
+  <div class="quote">„A magyar első kiadás? Harminc éve vadászom rá. De elkéstem, nyomozó. Ahogy maga is. Járt itt előttem egy ügynök — magas férfi, európai, <b>Kellernek</b> mondta magát. Ő is a nőt kereste. Kétszer keresztezte az utamat: egyszer itt, egyszer Isztambulban. Mindig egy lépéssel a nő mögött. Ahogy maga is.”</div>
+  <p>Tehát nem csak a rendőrség keresi Mártát. <span class="frphrase">Cherchez la femme</span> — de már ketten keresik.</p>
+  ${v.b1?`<div class="note"><b>Nem illeszkedik:</b> Aldana bárpultján fénykép a múlt hónapból — vendégek, poharak. A tükörben, háttal, egy magas férfi. A nyomozó hideg ujjakkal fordítja a fény felé: ezt az arcot <b>látta már</b>. Pécsett. <b>Weisz temetésén</b>, a hátsó sorban. Keller ott volt a temetésen.</div>`:""}
+  <div class="choices">
+    <button class="${v.b1?'done':''}" onclick="mark('b1');addAn('Keller, az „ügynök" ott volt Weisz pécsi temetésén (fotó)');render()">A bárpulton álló fénykép</button>
+    ${v.b1?`<button onclick="addEv('Buenos Aires: egy Keller nevű ügynök is a kötetet hajszolja');addStamp('B. AIRES');go('tokio')">Az utolsó cím: Tokió →</button>`:""}
+  </div>
+</div>`;},
+
+tokio: () => {
+  const v=S.visited; const all=v.t1&&v.t2;
+  return `
+<div class="scene">
+  <h2>Tokió — az előleg gazdája</h2>
+  <p>Ito úr irodája a Marunoucsi negyedben van, az íróasztalán egyetlen tárgy: egy üres, méretre készült bőrtok. Egy könyvnek.</p>
+  <div class="quote">„Kifizettem az előleget Weisz úrnak, tetemes összeget. A közvetítőm — Keller — hozta volna a kötetet. A könyv sosem érkezett meg. Keller eltűnt. Az előlegem is. Mondja, nyomozó úr… ki csapott be kit?”</div>
+  ${v.t1?`<div class="ev"><b>Bizonyíték:</b> Egy teaház a Sibuja mögötti csendes utcában. Márta ott ül, és nem lepődik meg. „Tudtam, hogy egyszer ideér valaki. Gábor félt az utolsó hetekben. Azt mondta: <i>ha baj lesz, vidd el, és ne nézz hátra.</i> Pénteken a kezembe adta. Nem loptam el, nyomozó úr. <b>Őriztem.</b>" A kötet egy tokiói banki trezorban van. Érintetlen.</div>`:""}
+  ${v.t2?`<div class="note"><b>Nem illeszkedik:</b> Keller nyomán az Interpol megküldi a számlamásolatokat. Egy pécsi panzió, az antikvárium <b>udvara felőli</b> utcában: <span class="mono">KELLER — 2006.04.21–22.</span> Keller <b>Pécsett aludt a gyilkosság éjszakáján.</b> Az akta szerint viszont senki sem kereste rajta ezt számon. Miért is tették volna — ott volt a tökéletes gyanúsított.</div>`:""}
+  <div class="choices">
+    <button class="${v.t1?'done':''}" onclick="mark('t1');render()">Megtalálni a nőt</button>
+    <button class="${v.t2?'done':''}" onclick="mark('t2');addAn('Keller Pécsett aludt a gyilkosság éjjelén (panzió az udvar felől)');render()">Keller nyomai</button>
+    ${all?`<button onclick="addStamp('TOKIÓ');go('targyalas1')" style="border-color:var(--accent)">Hazarepülni. A tárgyalás vár. →</button>`:""}
+  </div>
+</div>`;},
+
+targyalas1: () => `
+<div class="scene">
+  <h2>Pécs — a tárgyalás, 2006 ősze</h2>
+  <p>Az ügyész magabiztos, és miért ne lenne az. A vád kerek: <b>veszekedés</b> a gyilkosság napján. <b>Hazugság</b> az alibiben. <b>Örökség</b> mint motívum. A védelem erőtlen. Az esküdtek arcán már az elején ott az ítélet.</p>
+  <p>A nyomozó a folyosón ül, kezében a négy várossal teli akta. A pecsétek, a fax, a fénykép, a panziószámla. Egyik sem Baráthról szól. De a könyv megkerült, az előleg ügye polgári per lett, és az ügyészt a <i>pécsi</i> este érdekli, nem a tokiói trezor.</p>
+  <div class="note"><b>ÍTÉLET: BŰNÖS.</b> Baráth Tibor, emberölés. A tárgyalóteremben taps. Kézfogások. Valaki pezsgőt bont a kapitányságon.</div>
+  <p>A nyomozó is koccint. Jó ügy volt, mondják. Szép munka, mondják. És mégis — éjjel, a sötét konyhában, az akta negyedik átolvasásánál — <b>valami szúr</b>. ${S.an.length?`Négy apróság, ami nem illik a képbe. A jegyzetei közt ott vannak mind a mai napig:`:"Apróságok, amiket akkor senki sem kérdezett meg."}</p>
+  ${S.an.map(a=>`<div class="note" style="margin:6px 0"><b>•</b> ${a}</div>`).join("")}
+  <p class="mono" style="margin-top:14px;color:var(--dim)">Az ember leteszi az aktát. Az élet megy tovább. Nyolc évig.</p>
+  <div class="choices"><button onclick="go('interludium')">Nyolc évvel később →</button></div>
+</div>`,
+
+interludium: () => `
+<div class="scene">
+  <h2>Pécs, 2014 — egy másik iroda</h2>
+  <p>Az ajtón már más tábla áll: <span class="mono">ÜGYVÉDI IRODA — VÉDELEM BÜNTETŐÜGYEKBEN.</span> A nyomozóból védő lett. Furcsa pálya, mondják a régi kollégák. Ő csak annyit szokott felelni: <i>ugyanaz a munka, a másik oldaláról nézve.</i></p>
+  <p>Az asztalon új akta. Perújítási kérelem. A borítóján ismerős név: <b>BARÁTH TIBOR</b>, nyolcadik éve büntetésben, végig ártatlanságát hangoztatva. Az új ügyvédje szerint az öreg már nem a szabadulásért küzd. Az igazságért.</p>
+  <div class="quote">„Magát kérem védőnek, nyomozó úr. Pont magát. Maga rakta össze az aktát — <b>maga tudja, hol hibás.</b>”</div>
+  <p>A szoba sokáig csendes. Aztán a védő kinyitja a nyolcéves aktát, és odalapoz, ahova nyolc éve minden éjjel: a négy aprósághoz, ami nem illik a képbe.</p>
+  <div class="choices"><button onclick="go('akta')">Az ügy elvállalása — a saját aktám ellen →</button></div>
+</div>`,
+
+akta: () => `
+<div class="scene">
+  <h2>Az akta újraolvasva</h2>
+  <p>Papíron a vád most is kerek. Veszekedés, hazugság, örökség. De a négy részlet nyolc év után is kiáll a sorból:</p>
+  ${S.an.length?S.an.map(a=>`<div class="note" style="margin:6px 0"><b>•</b> ${a}</div>`).join(""):`<div class="note"><b>•</b> Márta már a gyilkosság előtt elutazott.</div><div class="note"><b>•</b> Weisz pénteken maga küldte el a kötetet.</div><div class="note"><b>•</b> Keller ott volt a temetésen.</div><div class="note"><b>•</b> Keller Pécsett aludt aznap éjjel.</div>`}
+  <p>A papír nyolc éve ugyanazt mondja. A papírral nem lehet többre menni — a tanúk emlékezete kopott, Keller azóta is körözés alatt, a bíróság papírt már eleget látott.</p>
+  <div class="quote">„Az akta csak annyit ér, amennyit a kérdései. Ha a papír nem felel — <b>kérdezd a szobát.</b>”</div>
+  <p>A bolt azóta is áll, lezárva, porosan, érintetlenül. Az örökség sorsa nyolc éve a peren múlik. A kulcs megvan.</p>
+  <div class="choices"><button onclick="go('rekon0')" style="border-color:var(--accent)">Éjszakai rekonstrukció a helyszínen →</button></div>
+</div>`,
+
+rekon0: () => `
+<div class="scene">
+  <h2>A bolt — éjjel, nyolc évvel később</h2>
+  <p>A kulcs ugyanúgy fordul, mint régen. Porszag, könyvszag — és a harmadik szag már a múlté. A védő leteszi a földre az aktát, a helyszíni fotókat, egy mérőszalagot és egy zseblámpát.</p>
+  <p>Mindent oda, ahol 2006. április 22-én hajnalban volt: a létrát a polchoz. A leesett lámpát a krétarajz mellé. A főkönyvet a pultra. A fotók szerint, centire pontosan.</p>
+  <p class="mono" style="color:var(--dim)">A szobát nem lehet megvesztegetni, és a szoba nem felejt. Három kérdés. Három válasz.</p>
+  <div class="choices"><button onclick="go('rekon1')">Első kérdés: honnan jött a támadó? →</button></div>
+</div>`,
+
+rekon1: () => `
+<div class="scene">
+  <h2>Rekonstrukció I. — a látószög</h2>
+  <p>A vád szerint Baráth az <b>utcai ajtón</b> jött be a saját kulcsával, Weisz pedig a létrán állt, háttal. A védő felmászik a létrára, oda, ahol Weisz állt a legfelső polcnál. Lenéz.</p>
+  <p>A létráról <b>pontosan rálátni az utcai ajtóra</b> — az ajtó fölött csengő, a redőny hangos. Aki ott jön be, azt Weisz látja és hallja. Nincs meglepetés, nincs hátulról érkező dulakodás. A krétarajz viszont a létra <i>túloldalán</i> van — Weisz a <b>polc takarásából</b> érkező támadó elől esett rossz irányba.</p>
+  <p><b>Honnan jött a támadó?</b></p>
+  <div class="choices">
+    <button onclick="S.wrongMsg='A szoba mást mond. A létráról az utcai ajtó tisztán látszik és hallatszik — onnan nem lehet meglepni. Nézd meg újra.';render()">Az utcai ajtón, kulccsal — ahogy a vád állítja</button>
+    <button onclick="S.recon.t1=true;go('rekon2')">A hátsó, udvari ajtón — a polcok takarásából</button>
+    <button onclick="S.wrongMsg='A pinceajtót kívülről lakat zárta, a por érintetlen volt rajta. A szoba mást mond. Nézd meg újra.';render()">A pincéből</button>
+  </div>
+  ${S.wrongMsg?`<p class="wrong">${S.wrongMsg}</p>`:""}
+</div>`,
+
+rekon2: () => `
+<div class="scene">
+  <h2>Rekonstrukció II. — az üres hely</h2>
+  <div class="ev"><b>Rögzítve:</b> a támadó az udvari ajtón jött. Az udvari ajtót 2006-ban <i>belülről zárva</i> találták — a támadó távozáskor fordította rá a kulcsot, Weisz kulcsát, és az udvar felé menekült. A vád ezt sosem vizsgálta: minek is, ott volt a kulcsos társ.</div>
+  <p>Második kérdés. Weisz a létra tetején állt, a legfelső polcnál — <b>az üres helynél</b>. A vád szerint a tettes <i>ezért</i> jött: elvinni az 1875-ös Vernét. Dulakodás, esés, a tettes leemeli a kötetet és elviszi.</p>
+  <p>Csakhogy. A védő kezében ott a kairói fax: <span class="mono">péntek, 19:42 — „Vidd el. Nálad biztonságban lesz.”</span></p>
+  <p><b>Mi volt a legfelső polcon a gyilkosság éjjelén?</b></p>
+  <div class="choices">
+    <button onclick="S.wrongMsg='A fax péntek este ment el, Márta pecsétje szombat előtti. A kötet útja dokumentált. A szoba — és a fax — mást mond. Nézd meg újra.';render()">A Verne-kötet — a tettes azt vitte el</button>
+    <button onclick="S.recon.t2=true;go('rekon3')">Semmi. Üres hely. Weisz már pénteken Mártának adta a kötetet</button>
+  </div>
+  ${S.wrongMsg?`<p class="wrong">${S.wrongMsg}</p>`:""}
+  <p style="margin-top:14px;color:var(--dim)">Ha a polc már üres volt… akkor Weisz miért állt mégis a létrán, éjjel? Mert <i>hallotta, hogy valaki az üres helyet keresi majd</i>. Fel akarta mutatni: nincs itt. Elvitték. Hiába jöttél.</p>
+</div>`,
+
+rekon3: () => `
+<div class="scene">
+  <h2>Rekonstrukció III. — az idő</h2>
+  <div class="ev"><b>Rögzítve:</b> a támadó üres polcot talált. Nem tolvaj volt, aki talált — hanem valaki, aki <b>jogosnak hitt járandóságért</b> jött, és nem kapta meg. A düh forrása: a csalódás.</div>
+  <p>Utolsó kérdés: <b>ki fért hozzá az udvarhoz azon az éjjelen?</b></p>
+  <p>A védő éjfélkor kiáll az udvarra, és méri az időt. A belső udvar kapuját a közös képviselő <b>este tízkor</b> zárja, nyolc éve változatlan házirend szerint. Ezután csak az udvarra nyíló házakból lehet bejutni.</p>
+  <p>Az aktában két papír: Baráth bírósági tárgyaláson is hivatkozott, de „hiteltelennek" minősített blokkja — <span class="mono">uránvárosi söröző, 21:38</span> — ezért hazudta az otthonlétet: szégyellte, hogy a veszekedés után leitta magát. És az Interpol-számla: <span class="mono">Keller panziója — az udvarra nyíló épületben.</span></p>
+  <p>A védő végigsétálja az utat az uránvárosi sörözőtől az udvari kapuig. Stopperrel. <b>Huszonhat perc.</b> Baráth legkorábban 22:04-re ért volna oda. <i>Négy perccel a kapuzárás után.</i></p>
+  <p><b>Ki jutott be az udvarról a boltba?</b></p>
+  <div class="choices">
+    <button onclick="S.wrongMsg='A kapu 22:00-kor zárt. Baráth blokkja 21:38, az út 26 perc. A matematika nem vallomás — nem lehet megfélemlíteni. A szoba mást mond.';render()">Baráth — mégis odaérhetett</button>
+    <button onclick="S.recon.t3=true;go('igazsag')">Keller — a panziója az udvarra nyílik, és aznap éjjel ott aludt</button>
+  </div>
+  ${S.wrongMsg?`<p class="wrong">${S.wrongMsg}</p>`:""}
+</div>`,
+
+igazsag: () => `
+<div class="scene">
+  <h2>Ami valójában történt — 2006. április 21., éjjel</h2>
+  <p>Keller, a közvetítő, aznap érkezik Pécsre Ito úr előlegével a zsebében. A kötetet jött átvenni — a saját jutalékáért. Weisz azonban aznap este faxol Mártának: <i>vidd el</i>. Az antikvárius megérezte, hogy a vevő mögött álló közvetítő nem az, akinek mondja magát — a jutalék mellé a kötetet is el akarta tüntetni, s az előleggel együtt eltűnni.</p>
+  <p>Keller éjjel átmegy a panzióból az udvaron. Weisz beengedi — üzletfél. Aztán felmászik a létrára, és megmutatja az üres polcot: <i>nincs itt. Nem lesz üzlet. Menjen haza.</i></p>
+  <p>A düh. A rántás a létrán. Az esés — a halánték és a polc éle. Keller nem gyilkolni jött; <b>pánikba esett</b>, Weisz kulcsával bezárta maga mögött az udvari ajtót, és hajnalban elutazott. Az előleg nála. A kötet sehol. Az akta pedig megtalálta a tökéletes gyanúsítottat: a veszekedő, hazudó, öröklő társat.</p>
+  <div class="note"><b>Nyolc évig</b> ült ártatlan ember azért, mert az akta minden kérdésére volt válasz — csak épp senki sem kérdezte meg a szobát.</div>
+  <div class="choices"><button onclick="go('targyalas2')" style="border-color:var(--accent)">A perújítási tárgyalás →</button></div>
+</div>`,
+
+targyalas2: () => `
+<div class="scene">
+  <h2>A tárgyalás — másodszor</h2>
+  <p>A védő nem beszédet tart. <b>Felépítteti a termben a boltot.</b> Létra. Polc. Az ajtók szöge, kréta a padlón. A bírót meghívja a létra tetejére — a bíró, némi habozás után, felmászik, és lenéz az „utcai ajtóra". Hosszan néz. A teremben csend.</p>
+  <p>Aztán a stopper. A blokk. A kapuzárás. A panzió alaprajza. A kairói fax. A tokiói trezorból hazatért, érintetlen kötet — Márta hozza be, két kézzel, úgy, ahogy nyolc éve őrzi.</p>
+  <div class="quote">A vád képviselője a második tárgyalási napon ejti a vádat. Az ítélet: <b>FELMENTÉS.</b> Baráth Tibor szabad. Keller ellen nemzetközi elfogatóparancs van érvényben.</div>
+  <p>A folyosón Baráth megáll a védő előtt. Sokáig nem szól. Aztán csak ennyit: <span class="mono">„Maga tartóztatott le. És maga hozott ki. Nem tudom, melyikért vagyok hálásabb — de azt tudom, hogy mindkettőt <b>ugyanaz az ember</b> csinálta: aki nem tudott aludni az aktától.”</span></p>
+  <div class="choices"><button onclick="go('koda')">Kóda →</button></div>
+</div>`,
+
+koda: () => `
+<div class="scene">
+  <h2>Kóda — az utolsó példány</h2>
+  <p>Hetekkel később csomag érkezik az ügyvédi irodába. Barna papír, tokiói bélyegek. Benne a kötet: <i>Utazás a Föld körül nyolczvan nap alatt</i>, 1875. Mellette Márta kártyája: <span class="mono">„Gábor azt akarta volna, hogy olyannál legyen, aki tudja, mit ér. Nem forintban.”</span></p>
+  <p>A belső címlapon, friss tintával, egyetlen sor ajánlás áll:</p>
+  <div class="quote" style="font-size:17px">„Annak, aki a <b>szobát</b> kérdezi, nem az aktát.”</div>
+  <p class="mono" style="color:var(--dim)">Az ügy lezárva. ${S.stamps.length} pecsét az útlevélben, ${S.an.length>0?S.an.length:4} részlet, ami nem hagyta aludni — és egy igazság, amit nyolc év után is meg lehetett találni, mert a szoba nem felejt.</p>
+  <div class="scene" style="text-align:center;border-color:var(--accent);margin-top:22px">
+    <p style="font-size:19px;letter-spacing:1px">A szoba sosem hazudik.</p>
+    <p class="frphrase" style="margin-top:8px"><span class="strike">Cherchez la femme.</span> — <i>Cherchez la vérité.</i></p>
+    <p class="dedi" style="margin-top:18px">${DEDIKACIO}</p>
+    <p class="mono" style="color:var(--dim);font-size:13px;margin-top:6px">Boldog karácsonyt!</p>
+  </div>
+  <div class="choices" style="margin-top:18px"><button onclick="S.scene='start';S.ev=[];S.an=[];S.stamps=[];S.visited={};S.recon={t1:false,t2:false,t3:false};save();render()">Újrajátszás elölről</button></div>
+</div>`
+};
+
+/* ---------- MOTOR ---------- */
+function render(){
+  document.getElementById("app").innerHTML = (SC[S.scene]||SC.start)();
+  document.getElementById("stamps").innerHTML = S.stamps.map(s=>`<span class="stamp">${s}</span>`).join("");
+  document.getElementById("evlist").innerHTML = S.ev.length?S.ev.map(e=>`<li>${e}</li>`).join(""):`<li style="color:var(--dim)">Még üres.</li>`;
+  document.getElementById("anlist").innerHTML = S.an.length?S.an.map(a=>`<li class="anom">${a}</li>`).join(""):`<li style="color:var(--dim)">Még nincs ilyen.</li>`;
+}
+document.getElementById("evbtn").addEventListener("click",()=>{
+  document.getElementById("evpanel").classList.toggle("open");
+});
+
+function boot(saved){
+  try{ if(saved && saved.scene && SC[saved.scene]){ Object.assign(S, saved); } }catch(e){}
+  render();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? null);
+</script>
+</body>
+</html>

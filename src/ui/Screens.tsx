@@ -1,0 +1,211 @@
+/** Full-screen moments: the title, the chapter cards behind their curtain, the last card. */
+import { useEffect, useRef, useState } from "react";
+import {
+  CASE_NO,
+  CHERCHEZ_FEMME,
+  CHERCHEZ_VERITE,
+  CHRISTMAS_LINE,
+  DEDIKACIO,
+  ROOM_LINE,
+  SUBTITLE,
+  TITLE,
+  TITLE_LINES,
+} from "../content/canon";
+import { hasSave, useGame } from "../core/game";
+import { isConfirm, LAYER, reducedMotion, useKeys, vertical } from "./keys";
+import { clearLog, useUi } from "./state";
+import { T } from "./text";
+import { advanceThrough, cutTo } from "./transition";
+
+interface Item {
+  label: string;
+  run: () => void;
+}
+
+function startOver() {
+  cutTo(() => {
+    clearLog();
+    useGame.getState().newGame();
+  });
+}
+
+function resume() {
+  cutTo(() => {
+    const g = useGame.getState();
+    if (!g.continueGame()) g.newGame();
+  });
+}
+
+function TitleScreen() {
+  const [saved] = useState(hasSave);
+  const [confirm, setConfirm] = useState(false);
+  const [sel, setSel] = useState(0);
+
+  const ask = (on: boolean) => {
+    setConfirm(on);
+    setSel(0); // the harmless choice: keep the save, then continue it
+  };
+  const items: Item[] = confirm
+    ? [
+        { label: T.keep, run: () => ask(false) },
+        { label: T.restart, run: startOver },
+      ]
+    : saved
+      ? [
+          { label: T.resume, run: resume },
+          { label: T.fresh, run: () => ask(true) },
+        ]
+      : [{ label: T.open, run: startOver }];
+
+  useKeys(LAYER.screen, (e) => {
+    const v = vertical(e);
+    if (v) setSel((s) => (s + v + items.length) % items.length);
+    else if (e.code === "Escape" && confirm) ask(false);
+    else if (isConfirm(e)) {
+      if (!e.repeat) items[sel]?.run();
+    } else return false;
+    return true;
+  });
+
+  return (
+    <div className="title-screen">
+      <div className="title-inner">
+        <div className="title-cities">{T.cities}</div>
+        <div className="title-kicker">{CASE_NO}</div>
+        <h1>{TITLE}</h1>
+        <div className="title-sub">{SUBTITLE}</div>
+        <div className="title-lines">
+          {TITLE_LINES.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
+        <div className="title-femme">„{CHERCHEZ_FEMME}”</div>
+        <div className="title-dedication">{DEDIKACIO}</div>
+        <div className="menu">
+          {confirm && <p className="menu-warning">{T.overwrite}</p>}
+          {items.map((item, i) => (
+            <button
+              key={item.label}
+              tabIndex={-1}
+              className={i === sel ? "choice sel" : "choice"}
+              onMouseDown={(e) => e.preventDefault()}
+              onPointerMove={() => setSel(i)}
+              onClick={item.run}
+            >
+              {item.label}
+            </button>
+          ))}
+          <div className="menu-hint">
+            <kbd>Enter</kbd>
+            {items.length > 1 ? T.choose : T.start}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Title() {
+  const phase = useGame((s) => s.phase);
+  return phase === "title" ? <TitleScreen /> : null;
+}
+
+/** Keys for a raised title card; a new one is mounted for every card. */
+function CardKeys() {
+  const since = useRef(0);
+  useEffect(() => {
+    since.current = performance.now();
+  }, []);
+
+  const dismiss = () => {
+    if (useUi.getState().stamp) return useUi.setState({ stamp: null });
+    // long enough to have been seen
+    if (performance.now() - since.current < 600) return;
+    const g = useGame.getState();
+    advanceThrough(g.queue, g.dismissCard);
+  };
+
+  useKeys(LAYER.story, (e) => {
+    if (!isConfirm(e)) return false;
+    if (!e.repeat) dismiss();
+    return true;
+  });
+
+  return <button className="card-click" tabIndex={-1} aria-label={T.resume} onClick={dismiss} />;
+}
+
+export function Curtain() {
+  const card = useGame((s) => s.card);
+  const dark = useUi((s) => s.dark);
+  const instant = useUi((s) => s.instant);
+  const fading = useUi((s) => s.fading);
+  const stamped = useUi((s) => !!s.stamp);
+  const last = useUi((s) => s.card);
+  const shown = card ?? last;
+
+  useKeys(LAYER.curtain, () => useUi.getState().fading);
+
+  const up = dark || !!card;
+  return (
+    <div className={`curtain${up ? " down" : ""}${instant || (card && !fading) ? " instant" : ""}`}>
+      {shown && !stamped && (
+        <div className="card" key={shown.title + (shown.sub ?? "")}>
+          <h2>{shown.title}</h2>
+          <div className="card-rule" />
+          {shown.sub && <p>{shown.sub}</p>}
+          {card && <span className="more on" aria-hidden />}
+        </div>
+      )}
+      {card && <CardKeys key={card.title + (card.sub ?? "")} />}
+    </div>
+  );
+}
+
+/** When the last card has finished revealing itself. */
+const END_MS = 7200;
+
+function EndScreen() {
+  const [full, setFull] = useState(reducedMotion);
+  const ready = useRef(false);
+  useEffect(() => {
+    const id = setTimeout(
+      () => {
+        ready.current = true;
+        setFull(true);
+      },
+      full ? 2500 : END_MS,
+    );
+    return () => clearTimeout(id);
+  }, [full]);
+
+  const again = () => cutTo(() => useGame.getState().toTitle());
+
+  useKeys(LAYER.screen, (e) => {
+    if (!isConfirm(e)) return false;
+    if (e.repeat) return true;
+    if (ready.current) again();
+    else setFull(true); // first press shows the whole card; it never skips it
+    return true;
+  });
+
+  return (
+    <div className={full ? "end-screen full" : "end-screen"}>
+      <h2>{ROOM_LINE}</h2>
+      <div className="end-phrases">
+        <span className="struck">{CHERCHEZ_FEMME}</span>
+        <span className="truth">{CHERCHEZ_VERITE}</span>
+      </div>
+      <p className="end-dedication">{DEDIKACIO}</p>
+      <p className="end-christmas">{CHRISTMAS_LINE}</p>
+      <button tabIndex={-1} className="choice sel end-replay" onMouseDown={(e) => e.preventDefault()} onClick={again}>
+        <kbd>Enter</kbd>
+        {T.replay}
+      </button>
+    </div>
+  );
+}
+
+export function End() {
+  const phase = useGame((s) => s.phase);
+  return phase === "end" ? <EndScreen /> : null;
+}

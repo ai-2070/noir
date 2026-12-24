@@ -1,0 +1,176 @@
+/**
+ * One short, tactile effect per SfxId.
+ * OWNER: the audio lane.
+ */
+import type { SfxId } from "../core/types";
+import { between, burst, tone, type Burst, type Rand, type Tone } from "./audio-core";
+import { piano } from "./audio-music";
+
+interface Kit {
+  t: number;
+  rand: Rand;
+  /** `at` is relative to the start of the effect. `wet` adds the room. */
+  tone: (at: number, o: Omit<Tone, "t">, wet?: boolean) => void;
+  burst: (at: number, o: Omit<Burst, "t">, wet?: boolean) => void;
+  piano: (at: number, midi: number, vel: number) => void;
+  between: (a: number, b: number) => number;
+}
+
+/** A sharp mechanical contact. */
+function clack(k: Kit, at: number, f: number, g: number, wet = false) {
+  k.burst(at, { f, q: 4, g, d: 0.02 }, wet);
+  k.tone(at, { f: f * 0.28, g: g * 0.22, d: 0.035 }, wet);
+}
+
+/** Knuckle or mallet on wood. */
+function wood(k: Kit, at: number, f: number, g: number) {
+  k.tone(at, { f: f * 1.25, to: f, glide: 0.03, g, d: 0.11 }, true);
+  k.tone(at, { f: f * 2.7, g: g * 0.25, d: 0.05 }, true);
+  k.burst(at, { noise: "pink", f: f * 4, q: 1.2, g: g * 1.2, d: 0.035 }, true);
+}
+
+const EFFECTS: Record<SfxId, (k: Kit) => void> = {
+  tick(k) {
+    const f = k.between(2400, 3400);
+    k.burst(0, { f, q: 3, g: 0.11, d: 0.016 });
+    k.tone(0, { f: k.between(170, 210), g: 0.022, d: 0.025 });
+  },
+  stamp(k) {
+    k.tone(0, { f: 135, to: 48, glide: 0.14, g: 0.55, a: 0.003, d: 0.24 }, true);
+    k.burst(0, { noise: "brown", filter: "lowpass", f: 1100, g: 0.6, d: 0.09 }, true);
+    k.burst(0.004, { f: 2100, q: 1, g: 0.14, d: 0.03 });
+    // the rubber lifting off the paper
+    k.burst(0.29, { f: 3200, to: 1700, q: 1.5, g: 0.075, a: 0.015, d: 0.07 });
+  },
+  paper(k) {
+    for (let i = 0; i < 6; i++) {
+      k.burst(i * k.between(0.03, 0.06), {
+        f: k.between(2200, 6000),
+        q: 0.9,
+        g: k.between(0.07, 0.15),
+        a: 0.012,
+        d: 0.07,
+      });
+    }
+  },
+  door(k) {
+    clack(k, 0, 1500, 0.35, true);
+    k.burst(0.08, { f: 420, to: 760, q: 24, g: 0.55, a: 0.12, d: 0.4 }, true);
+    k.tone(0.62, { f: 95, to: 55, g: 0.3, d: 0.2 }, true);
+    k.burst(0.62, { noise: "brown", filter: "lowpass", f: 600, g: 0.4, d: 0.09 }, true);
+    clack(k, 0.7, 2100, 0.2, true);
+  },
+  click(k) {
+    k.tone(0, { f: 1500, to: 1100, g: 0.075, d: 0.035 });
+    k.burst(0, { f: 3000, q: 2, g: 0.08, d: 0.012 });
+  },
+  lock(k) {
+    clack(k, 0, 2600, 0.24, true);
+    clack(k, 0.13, 2100, 0.2, true);
+    clack(k, 0.3, 1400, 0.36, true);
+    k.tone(0.3, { f: 190, to: 110, g: 0.22, d: 0.12 }, true);
+    k.tone(0.31, { f: 1870, g: 0.025, d: 0.3 }, true);
+  },
+  success(k) {
+    k.piano(0, 62, 0.11);
+    k.piano(0.16, 69, 0.1);
+    k.piano(0.36, 76, 0.11);
+  },
+  fail(k) {
+    k.piano(0, 44, 0.16);
+    k.piano(0.02, 45, 0.09);
+    k.piano(0.3, 38, 0.17);
+  },
+  page(k) {
+    k.burst(0, { f: 1300, to: 5200, q: 1.1, g: 0.15, a: 0.14, d: 0.16 });
+    k.burst(0.26, { noise: "pink", filter: "lowpass", f: 1600, g: 0.2, d: 0.07 });
+    k.burst(0.29, { f: 4200, q: 1.4, g: 0.07, d: 0.05 });
+  },
+  camera(k) {
+    clack(k, 0, 3400, 0.3);
+    k.burst(0.02, { f: 900, q: 2, g: 0.11, a: 0.005, d: 0.05 });
+    clack(k, 0.085, 2500, 0.24);
+    // winding on
+    for (let i = 0; i < 9; i++) k.burst(0.22 + i * 0.028, { f: 2000 + i * 90, q: 6, g: 0.07, d: 0.016 });
+  },
+  stopwatch(k) {
+    clack(k, 0, 4200, 0.25);
+    k.tone(0, { f: 2350, g: 0.03, d: 0.25 });
+    for (let i = 1; i <= 8; i++) clack(k, i * 0.2, i % 2 ? 5200 : 4400, 0.09);
+  },
+  gavel(k) {
+    wood(k, 0, 210, 0.5);
+    wood(k, 0.32, 205, 0.6);
+  },
+  knock(k) {
+    for (const [at, g] of [
+      [0, 0.34],
+      [0.23, 0.27],
+      [0.45, 0.38],
+    ]) {
+      wood(k, at, k.between(135, 150), g);
+    }
+  },
+  phone(k) {
+    for (const ring of [0, 1.5]) {
+      for (let i = 0; i < 18; i++) {
+        const f = i % 2 ? 1180 : 1420;
+        k.tone(ring + i * 0.048, { f, g: 0.045, a: 0.001, d: 0.13 }, true);
+        k.tone(ring + i * 0.048, { f: f * 2.74, g: 0.012, a: 0.001, d: 0.06 }, true);
+      }
+    }
+  },
+  fax(k) {
+    k.tone(0, { f: 1100, g: 0.055, a: 0.01, h: 0.3, d: 0.05 });
+    k.tone(0.55, { f: 2100, g: 0.04, a: 0.01, h: 0.32, d: 0.05 });
+    // the handshake: two data tones hopping, then carrier noise
+    for (let i = 0; i < 26; i++) {
+      const at = 1.05 + i * 0.032;
+      k.tone(at, { f: k.rand() < 0.5 ? 1650 : 1850, type: "square", lp: 3200, g: 0.026, h: 0.022, d: 0.02 });
+      k.tone(at, { f: k.between(900, 1300), g: 0.02, h: 0.022, d: 0.02 });
+    }
+    k.burst(1.9, { f: 1800, q: 0.7, g: 0.13, a: 0.02, h: 0.55, d: 0.25 });
+    k.tone(1.9, { f: 2400, to: 1200, type: "sawtooth", lp: 3000, g: 0.012, a: 0.02, h: 0.5, d: 0.3 });
+  },
+  footstep(k) {
+    k.tone(0, { f: k.between(95, 125), to: 60, g: 0.085, d: 0.08 });
+    k.burst(0, { noise: "pink", filter: "lowpass", f: k.between(700, 1100), g: 0.16, a: 0.004, d: 0.06 });
+    k.burst(k.between(0.035, 0.06), { f: k.between(1800, 2800), q: 1.5, g: 0.028, a: 0.01, d: 0.035 });
+  },
+};
+
+/** Balances the effects against each other and against the ambiences. */
+const LEVEL: Record<SfxId, number> = {
+  tick: 4.2,
+  stamp: 0.95,
+  paper: 4.5,
+  door: 0.95,
+  click: 2.8,
+  lock: 1.15,
+  success: 0.9,
+  fail: 0.85,
+  page: 2.6,
+  camera: 4.5,
+  stopwatch: 3.2,
+  gavel: 0.95,
+  knock: 1,
+  phone: 2.6,
+  fax: 2.2,
+  footstep: 1.5,
+};
+
+/** Shortest time between two of the same effect; anything closer is dropped. */
+export const SFX_GAP: Partial<Record<SfxId, number>> = { tick: 0.035, footstep: 0.18, fax: 2, phone: 2 };
+
+export function playSfx(ctx: BaseAudioContext, id: SfxId, dry: AudioNode, wet: AudioNode, t: number, rand: Rand) {
+  const out = (room?: boolean) => (room ? [dry, wet] : dry);
+  const level = LEVEL[id];
+  EFFECTS[id]({
+    t,
+    rand,
+    tone: (at, o, room) => tone(ctx, out(room), { ...o, t: t + at, g: o.g * level }),
+    burst: (at, o, room) => burst(ctx, out(room), { ...o, t: t + at, g: o.g * level }, rand),
+    piano: (at, midi, vel) => piano(ctx, [dry, wet], t + at, midi, vel * level, rand),
+    between: (a, b) => between(rand, a, b),
+  });
+}
