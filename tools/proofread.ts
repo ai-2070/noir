@@ -53,7 +53,7 @@ function prose(value: unknown) {
 function steps(list: Step[]) {
   for (const step of list) {
     if (typeof step === "string") line(step);
-    else if ("say" in step) line(step.say, step.who ? NAMES[step.who] : "");
+    else if ("say" in step) line(step.say, step.who ? (step.name ?? NAMES[step.who]) : "");
     else if ("card" in step) line(`${step.card.title}${step.card.sub ? ` — ${step.card.sub}` : ""}`, "Cím");
     else if ("choice" in step) {
       if (step.prompt) line(step.prompt);

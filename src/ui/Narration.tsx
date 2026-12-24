@@ -19,7 +19,7 @@ const CLICK_MS = 300;
 const DOUBLE_MS = 500;
 let clickedAt = -Infinity;
 
-function Line({ who, text }: { who?: CharacterId; text: string }) {
+function Line({ who, name, text }: { who?: CharacterId; name?: string; text: string }) {
   const cps = CPS[useSettings((s) => s.speed)];
   const [typed, setShown] = useState(() => (reducedMotion() ? text.length : 0));
   const [face] = useState(() => (who ? portrait(who) : null));
@@ -74,7 +74,7 @@ function Line({ who, text }: { who?: CharacterId; text: string }) {
           />
         )}
         <div className="dialogue-body">
-          {who && <div className="speaker">{NAMES[who]}</div>}
+          {who && <div className="speaker">{name ?? NAMES[who]}</div>}
           <p className={who ? "spoken" : "narration"}>
             {text.slice(0, shown)}
             <span className="ghost">{text.slice(shown)}</span>
@@ -90,7 +90,7 @@ export function Dialogue() {
   const d = useGame((s) => s.dialogue);
   // the line waits until the recap over it is closed
   const recap = useUi((s) => s.recap);
-  return d && !recap ? <Line key={d.key} who={d.who} text={d.text} /> : null;
+  return d && !recap ? <Line key={d.key} who={d.who} name={d.name} text={d.text} /> : null;
 }
 
 function ChoiceList({ options, prompt }: { options: Choice[]; prompt?: string }) {

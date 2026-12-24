@@ -26,6 +26,12 @@ const AMBIENCES = Object.keys({
   prison: 1,
   beerhall: 1,
   square: 1,
+  istanbul_street: 1,
+  cairo_street: 1,
+  buenos_street: 1,
+  tokyo_street: 1,
+  pecs_centre: 1,
+  uranvaros: 1,
   silence: 1,
 } satisfies Record<AmbienceId, 1>) as AmbienceId[];
 const EFFECTS = Object.keys({

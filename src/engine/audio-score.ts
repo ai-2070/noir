@@ -51,6 +51,12 @@ export const SCORE: Record<AmbienceId, { theme: ThemeId; level: number } | null>
   cairo: { theme: "cairo", level: 1.05 },
   buenos: { theme: "buenos", level: 1.05 },
   tokyo: { theme: "tokyo", level: 1.45 },
+  istanbul_street: { theme: "istanbul", level: 0.85 },
+  cairo_street: { theme: "cairo", level: 0.85 },
+  buenos_street: { theme: "buenos", level: 0.85 },
+  tokyo_street: { theme: "tokyo", level: 1.1 },
+  pecs_centre: { theme: "pecs", level: 0.85 },
+  uranvaros: { theme: "pecs", level: 0.65 },
   silence: null,
 };
 

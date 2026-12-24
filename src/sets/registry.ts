@@ -11,6 +11,12 @@ import { buildCourt } from "./court";
 import { buildPrison } from "./prison";
 import { buildBeerhall } from "./beerhall";
 import { buildOffice } from "./office";
+import { buildIstanbulStreet } from "./istanbul-street";
+import { buildCairoStreet } from "./cairo-street";
+import { buildBuenosStreet } from "./buenos-street";
+import { buildTokyoStreet } from "./tokyo-street";
+import { buildPecsCentre } from "./pecs-centre";
+import { buildUranvaros } from "./uranvaros";
 
 export const SETS: Record<SetId, SetBuilder> = {
   shop: buildShop,
@@ -24,6 +30,12 @@ export const SETS: Record<SetId, SetBuilder> = {
   prison: buildPrison,
   beerhall: buildBeerhall,
   office: buildOffice,
+  istanbul_street: buildIstanbulStreet,
+  cairo_street: buildCairoStreet,
+  buenos_street: buildBuenosStreet,
+  tokyo_street: buildTokyoStreet,
+  pecs_centre: buildPecsCentre,
+  uranvaros: buildUranvaros,
 };
 
 const cache = new Map<string, SetDef>();

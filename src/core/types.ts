@@ -38,6 +38,13 @@ export const SET_IDS = [
   "office",
   "prison",
   "beerhall",
+  // the cities out of doors
+  "istanbul_street",
+  "cairo_street",
+  "buenos_street",
+  "tokyo_street",
+  "pecs_centre",
+  "uranvaros",
 ] as const;
 export type SetId = (typeof SET_IDS)[number];
 
@@ -93,6 +100,12 @@ export type AmbienceId =
   | "prison"
   | "beerhall"
   | "square"
+  | "istanbul_street"
+  | "cairo_street"
+  | "buenos_street"
+  | "tokyo_street"
+  | "pecs_centre"
+  | "uranvaros"
   | "silence";
 
 export type SfxId =
@@ -144,7 +157,8 @@ export type Step =
   /** A bare string is a narration line in the bottom bar. */
   | string
   /** A spoken line. `who` picks the name plate and portrait. */
-  | { say: string; who?: CharacterId }
+  /** `name` overrides the cast name, for a passer-by who borrows a cast member's body. */
+  | { say: string; who?: CharacterId; name?: string }
   | { choice: Choice[]; prompt?: string }
   | { flag: string }
   | { ev: string }

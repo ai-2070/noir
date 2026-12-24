@@ -135,7 +135,7 @@ function LogTab() {
     <ul className="log">
       {log.map((l) => (
         <li key={l.key} className={l.picked ? "picked" : l.who ? "" : "narration"}>
-          {l.who && <b>{NAMES[l.who]}</b>}
+          {l.who && <b>{l.name ?? NAMES[l.who]}</b>}
           {l.text}
         </li>
       ))}

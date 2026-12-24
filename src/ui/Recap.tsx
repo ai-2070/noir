@@ -64,7 +64,7 @@ function RecapCard() {
             <div className="hud-label">{T.recapLast}</div>
             {log.slice(-2).map((l) => (
               <p key={l.key} className="recap-line">
-                {l.who && <b>{NAMES[l.who]}: </b>}
+                {l.who && <b>{l.name ?? NAMES[l.who]}: </b>}
                 {l.text}
               </p>
             ))}

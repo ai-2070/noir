@@ -11,6 +11,7 @@ import type { AnomalyId, CharacterId, StampId } from "../core/types";
 export interface LogLine {
   key: number;
   who?: CharacterId;
+  name?: string;
   text: string;
   /** A topic the player picked, not a spoken line. */
   picked?: boolean;
@@ -104,7 +105,8 @@ const BANNER_MS = 6000;
 const TOAST_MS = 3600;
 
 useGame.subscribe((s, prev) => {
-  if (s.dialogue && s.dialogue !== prev.dialogue) addLine({ who: s.dialogue.who, text: s.dialogue.text });
+  if (s.dialogue && s.dialogue !== prev.dialogue)
+    addLine({ who: s.dialogue.who, name: s.dialogue.name, text: s.dialogue.text });
   if (s.card && s.card !== prev.card) useUi.setState({ card: s.card });
 
   if (s.toast && s.toast !== prev.toast) {

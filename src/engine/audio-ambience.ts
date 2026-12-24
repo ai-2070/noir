@@ -254,7 +254,7 @@ interface Place {
   build: (r: Room) => void;
 }
 
-const PLACES: Record<Exclude<AmbienceId, "silence">, Place> = {
+const PLACES = {
   title: {
     level: 1.3,
     space: [3.2, 0.9],
@@ -573,7 +573,15 @@ const PLACES: Record<Exclude<AmbienceId, "silence">, Place> = {
       });
     },
   },
-};
+} as Record<Exclude<AmbienceId, "silence">, Place>;
+
+// streets borrow the nearest indoor bed until they have their own
+PLACES.istanbul_street = PLACES.bazaar;
+PLACES.cairo_street = PLACES.cairo;
+PLACES.buenos_street = PLACES.buenos;
+PLACES.tokyo_street = PLACES.tokyo;
+PLACES.pecs_centre = PLACES.square;
+PLACES.uranvaros = PLACES.square;
 
 export function createScene(ctx: BaseAudioContext, id: AmbienceId, to: AudioNode, t0: number, rand: Rand): Scene {
   const out = ctx.createGain();

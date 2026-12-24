@@ -38,7 +38,7 @@ export interface GameState extends Omit<SaveData, "v" | "queue" | "build" | "par
   /** The blocking step on screen, if any; `queue` is what follows it. */
   current: Step | null;
   queue: Step[];
-  dialogue: { who?: CharacterId; text: string; key: number } | null;
+  dialogue: { who?: CharacterId; name?: string; text: string; key: number } | null;
   choice: { prompt?: string; options: Choice[] } | null;
   puzzle: string | null;
   card: { title: string; sub?: string } | null;
@@ -291,7 +291,8 @@ export function createGameStore(deps: Deps) {
         const ch = deps.chapter(s.chapter);
 
         if (typeof step === "string") set({ current: step, dialogue: { text: step, key: ++seq } });
-        else if ("say" in step) set({ current: step, dialogue: { who: step.who, text: step.say, key: ++seq } });
+        else if ("say" in step)
+          set({ current: step, dialogue: { who: step.who, name: step.name, text: step.say, key: ++seq } });
         else if ("choice" in step) {
           const options = step.choice.filter(
             (c) => test(c.if, get()) && !(c.once && get().used.includes(choiceKey(get().chapter, c))),
