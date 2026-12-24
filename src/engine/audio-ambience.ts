@@ -71,6 +71,12 @@ function room(ctx: BaseAudioContext, out: GainNode, t0: number, rand: Rand, seco
     const node = keep(ctx.createBufferSource());
     node.buffer = noiseBuffer(ctx, kind);
     node.loop = true;
+    // the speed drifts a few percent, so that no two passes of the loop line up
+    node.playbackRate.value = between(rand, 0.96, 1.04);
+    const drift = keep(ctx.createGain());
+    drift.gain.value = 0.03;
+    osc("sine", between(rand, 0.011, 0.029)).connect(drift);
+    drift.connect(node.playbackRate);
     node.start(t0, rand() * (LOOP_SECONDS[kind] - 0.1));
     sources.push(node);
     return node;
@@ -372,8 +378,11 @@ const PLACES: Record<Exclude<AmbienceId, "silence">, Place> = {
       r.lfo(3.1, 50, air.filter.frequency);
       r.hum("sine", 58, 0.008);
       const traffic = r.bed({ kind: "brown", type: "bandpass", f: 260, q: 0.6, g: 0.11, pan: -0.4 });
-      r.lfo(0.11, 0.035, traffic.gain.gain);
-      r.lfo(0.037, 0.028, traffic.gain.gain);
+      r.every(2, (t) => {
+        // the street swells and falls as it pleases
+        traffic.gain.gain.setTargetAtTime(r.between(0.05, 0.16), t, 2.5);
+        return r.between(4, 13);
+      });
       r.every(0.4, (t) => {
         // the loose pull chain, once a turn
         if (r.rand() < 0.7) {

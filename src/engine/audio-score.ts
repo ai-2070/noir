@@ -45,7 +45,7 @@ export const SCORE: Record<AmbienceId, { theme: ThemeId; level: number } | null>
   station: { theme: "pecs", level: 0.65 },
   beerhall: null, // the room is loud enough
   night: { theme: "room", level: 1.2 },
-  court: { theme: "verdict", level: 1.35 },
+  court: { theme: "verdict", level: 1.15 },
   prison: { theme: "prison", level: 1 },
   bazaar: { theme: "istanbul", level: 1.15 },
   cairo: { theme: "cairo", level: 1.05 },

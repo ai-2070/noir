@@ -66,7 +66,7 @@ export function stringBuffer(ctx: BaseAudioContext, midi: number, kind: "oud" | 
     const data = buffer.getChannelData(0);
     const rand = seeded(midi * 31 + (kind === "oud" ? 1 : 2));
     // a softer pick for the oud: the noise is smoothed before it goes round
-    const soft = kind === "oud" ? 0.35 : 0.6;
+    const soft = kind === "oud" ? 0.35 : 0.45;
     let low = 0;
     let mean = 0;
     for (let i = 0; i < period; i++) {
@@ -83,6 +83,9 @@ export function stringBuffer(ctx: BaseAudioContext, midi: number, kind: "oud" | 
     // loss per turn, so that low and high strings die away in similar time
     const loss = 10 ** (-3 / (f * (kind === "oud" ? 1.6 : 2.4)));
     for (let i = period; i < length; i++) data[i] = loss * 0.5 * (data[i - period] + data[i - period + 1]);
+    // ease the pick on and the tail off, after the loop has been run
+    const attack = Math.round(0.003 * rate);
+    for (let i = 0; i < attack; i++) data[i] *= i / attack;
     const fade = Math.round(0.05 * rate);
     for (let i = 0; i < fade; i++) data[length - 1 - i] *= i / fade;
     return buffer;
