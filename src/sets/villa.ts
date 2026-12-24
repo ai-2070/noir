@@ -24,6 +24,7 @@ export const buildVilla: SetBuilder = () => {
   const bar = tex(X.barWall());
   const smoke = new THREE.Vector3();
   const fire = new THREE.Vector3();
+  const flames: THREE.Mesh[] = [];
 
   // Library x [-13, 2] z [-10, FRONT] — bar corner x [2, 13] z [-8.5, FRONT]
   floor(-13 - T, 2, -10 - T, FRONT, tex(X.parquet()), 2);
@@ -83,7 +84,7 @@ export const buildVilla: SetBuilder = () => {
     k.box(0.08, 0.08, 0.5, x, 4.45, zl + 0.6, toon(C.brass1));
     k.box(1.1, 0.14, 0.22, x, 4.42, zl + 0.95, toon(C.brass2));
     k.box(0.9, 0.04, 0.14, x, 4.38, zl + 0.97, glow(C.skin1, 1.6), { cast: false });
-    k.light({ kind: "point", pos: [x, 3.9, zl + 1.6], color: "#ffcf8a", intensity: 3.6, distance: 5, decay: 1.4 });
+    k.light({ kind: "point", pos: [x, 3.9, zl + 1.6], color: "#ffcf8a", intensity: 6, distance: 6, decay: 1.4 });
   }
 
   // fireplace with Fogg's route above it
@@ -115,8 +116,11 @@ export const buildVilla: SetBuilder = () => {
       [-0.08, 0.6, C.brass3],
       [0.17, 0.46, C.red5],
       [0.38, 0.28, C.brass3],
-    ] as const)
-      k.add(new THREE.ConeGeometry(0.13, h, 6), x + dx, 0.45 + h / 2, zl + 0.34, glow(c, 1.7), { cast: false });
+    ] as const) {
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.13, h, 6).translate(0, h / 2, 0), glow(c, 1.7));
+      flame.position.set(x + dx, 0.45, zl + 0.34);
+      flames.push(flame);
+    }
     k.box(1.1, 0.07, 0.4, x, 0.12, zl + 0.45, glow(C.red4, 1.4), { cast: false });
     // half-burnt paper on the hearth
     k.decal(0.3, 0.2, x + 0.55, 0.12, zl + 1.0, tex(paperTexture(31)), { rot: [0, 0, 0.5] });
@@ -185,7 +189,7 @@ export const buildVilla: SetBuilder = () => {
   }
 
   // the writing desk and its green lamp
-  k.decal(8.4, 6.0, -6.2, 0.012, -3.4, tex(rugTexture(8.4, 6.0, "oxblood")));
+  k.decal(8.4, 6.0, -6.2, 0.012, -3.4, tex(rugTexture(8.4, 6.0, "navy")));
   {
     k.push(-6.6, 0, -4.9);
     const top = 1.5;
@@ -254,10 +258,10 @@ export const buildVilla: SetBuilder = () => {
 
   // armchairs and the decanter table
   k.push(-10.6, 0, -2.9, 0.75);
-  P.armchair(k);
+  V.clubChair(k);
   k.pop();
   k.push(-8.2, 0, -0.8, -2.5);
-  P.armchair(k);
+  V.clubChair(k);
   k.pop();
   k.push(-10.3, 0, -0.7);
   P.sideTable(k);
@@ -362,7 +366,7 @@ export const buildVilla: SetBuilder = () => {
   k.box(6.7, 1.45, 0.75, 6.8, 0, zb + 0.4, V.wood.dark(), { worldUV: [1.5, 1.5] });
   k.collide(6.8, zb + 0.4, 6.7, 0.8);
   k.push(6.8, 3.96, zb);
-  P.framed(k, X.filete(), 4.5, 1.0);
+  P.framed(k, X.filete(), 5.5, 1.0);
   k.pop();
 
   // the counter
@@ -456,9 +460,21 @@ export const buildVilla: SetBuilder = () => {
   k.spot("piano", 11.6, 2.4, -7.2, { reach: 2.9 });
 
   // café table by the front, chairs, gramophone, coats
-  V.put(k, "cafeTable", 8.6, 0, -0.6, 0, () => V.cafeTable(k), true);
-  V.glass(k, 8.4, 1.36, -0.5, C.wood5);
-  k.cyl(0.12, 0.09, 0.1, 8.85, 1.36, -0.75, toon(C.grey6), 8);
+  // a walnut top, so the candle has something darker than itself to stand on
+  k.push(8.6, 0, -0.6);
+  V.pedestalTable(k);
+  k.pop();
+  V.glass(k, 8.3, 1.36, -0.45, C.wood5);
+  k.cyl(0.14, 0.14, 0.02, 8.9, 1.36, -0.8, toon(C.grey5), 10);
+  k.cyl(0.09, 0.07, 0.11, 8.9, 1.38, -0.8, toon(C.grey6), 8);
+  k.box(0.46, 0.02, 0.32, 8.45, 1.36, -0.85, toon(C.grey4), { rot: [0, 0.5, 0] });
+  // a second table, its chair left pushed out
+  k.push(4.9, 0, 0.9);
+  V.pedestalTable(k);
+  k.pop();
+  V.glass(k, 4.75, 1.36, 0.8, C.red4);
+  V.bottle(k, 5.1, 1.36, 1.0, C.green3, 0.34);
+  V.put(k, "cafeChair", 6.1, 0, 1.2, -Math.PI / 2 - 0.4, () => V.cafeChair(k), true);
   V.put(k, "cafeChair", 7.4, 0, -0.5, Math.PI / 2, () => V.cafeChair(k), true);
   V.put(k, "cafeChair", 9.8, 0, -0.9, -Math.PI / 2 + 0.2, () => V.cafeChair(k), true);
   k.push(3.4, 0, -7.2);
@@ -510,21 +526,23 @@ export const buildVilla: SetBuilder = () => {
   k.box(0.3, 0.5, 2.0, 12.82, 2.48, -2.8, tex(booksTexture(2, 0.5, 19)));
   k.spot("aldana_bar", 10.4, 0, -4.7, { reach: 2.9, face: -0.7 });
 
-  k.light({ kind: "point", pos: [6.8, 3.6, -5.6], color: "#ffd59a", intensity: 8, distance: 9, decay: 1.5 });
+  k.light({ kind: "point", pos: [6.8, 3.6, -5.6], color: "#ffd59a", intensity: 12, distance: 10, decay: 1.5 });
+  // cold street light through the unseen front windows of the bar
+  k.light({ kind: "point", pos: [8.5, 3.0, 2.8], color: "#8ab4ff", intensity: 6, distance: 9, decay: 1.4 });
   // a candle on the café table, and the glow of the chandelier that the cutaway removed
   k.cyl(0.04, 0.04, 0.22, 8.6, 1.36, -0.3, toon(C.grey6), 6);
   k.box(0.07, 0.11, 0.07, 8.6, 1.58, -0.3, glow(C.brass3, 2.2), { cast: false });
   k.light({
     kind: "point",
-    pos: [8.6, 2.4, -0.2],
+    pos: [8.6, 3.5, 0.4],
     color: "#ffc27a",
-    intensity: 6,
+    intensity: 4,
     distance: 7,
     decay: 1.5,
     flicker: "bulb",
     seed: 7,
   });
-  k.light({ kind: "point", pos: [-4.4, 4.2, -2.4], color: "#ffcf8a", intensity: 7, distance: 10, decay: 1.4 });
+  k.light({ kind: "point", pos: [-6.4, 4.2, -2.4], color: "#ffcf8a", intensity: 12, distance: 11, decay: 1.4 });
   k.light({
     kind: "point",
     pos: [fire.x, fire.y, fire.z],
@@ -560,8 +578,15 @@ export const buildVilla: SetBuilder = () => {
     seed: 13,
   });
 
+  const group = k.build();
+  group.add(...flames);
+
   return {
-    group: k.build(),
+    group,
+    animate: (t) =>
+      flames.forEach((f, i) => {
+        f.scale.y = 0.85 + 0.25 * Math.sin(t * (7 + i * 2.3) + i * 4) * Math.sin(t * 3.1 + i);
+      }),
     colliders: k.colliders,
     spots: k.spots,
     lights: k.lights,
@@ -569,6 +594,7 @@ export const buildVilla: SetBuilder = () => {
     spawns: { default: { x: -10.5, z: 0.9, yaw: Math.PI * 0.8 } },
     cameraBounds: { minX: -4.5, maxX: 4.5, minZ: -5.4, maxZ: -3 },
     ambience: "buenos",
+    fill: { sky: "#556394", ground: "#33202a", intensity: 3.8 },
     occluders: [{ pos: new THREE.Vector3(-5.5, 10, -10.35), size: new THREE.Vector3(16.4, 10.8, 0.7) }],
     dust: [{ min: new THREE.Vector3(-4, 0.4, -9.5), max: new THREE.Vector3(-0.5, 3.4, -4), count: 30, color: C.blue3 }],
     smoke: [smoke],

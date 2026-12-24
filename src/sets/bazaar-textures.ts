@@ -121,13 +121,15 @@ export function cobbleTexture() {
     for (let y = 0; y < S; y += 8) {
       const off = Math.floor(r() * 8);
       for (let x = 0; x < S; x += 10) {
-        const w = 7 + Math.floor(r() * 3);
-        const c = r() < 0.5 ? C.grey1 : r() < 0.5 ? C.grey2 : C.grey0;
-        for (let i = 0; i < w; i++) rect(ctx, (x + off + i) % S, y + 1, 1, 6, c);
-        for (let i = 1; i < w - 1; i++) rect(ctx, (x + off + i) % S, y + 1, 1, 1, C.grey3);
+        const c = r() < 0.7 ? C.grey1 : C.grey2;
+        for (let i = 0; i < 9; i++) {
+          const corner = i === 0 || i === 8;
+          rect(ctx, (x + off + i) % S, y + (corner ? 2 : 1), 1, corner ? 4 : 6, c);
+        }
+        for (let i = 2; i < 6; i++) rect(ctx, (x + off + i) % S, y + 1, 1, 1, C.grey3);
       }
     }
-    speckle(ctx, S, S, r, [C.green1, C.grey0], 0.05);
+    speckle(ctx, S, S, r, [C.green1], 0.012);
     return toTexture(canvas);
   });
 }
@@ -226,15 +228,32 @@ export function gateViewTexture() {
   });
 }
 
+/** At sign size the 3x5 M, N, V and W collapse into each other, so boards cut them wider. */
+const WIDE: Record<string, string[]> = {
+  M: ["10001", "11011", "10101", "10001", "10001"],
+  N: ["10001", "11001", "10101", "10011", "10001"],
+  V: ["10001", "10001", "01010", "01010", "00100"],
+  W: ["10001", "10001", "10101", "11011", "10001"],
+};
+
 /** A painted shop board in the bitmap font. */
 export function boardTexture(text: string, fg: string = C.brass3, bg: string = C.green1) {
   return cached(`bz-board-${text}-${fg}-${bg}`, () => {
-    const W = textWidth(text) + 8;
+    const chars = [...text.normalize("NFC")];
+    const wide = chars.filter((ch) => WIDE[ch]).length;
+    const W = textWidth(text) + wide * 2 + 8;
     const Hh = 13;
     const { canvas, ctx } = makeCanvas(W, Hh);
     rect(ctx, 0, 0, W, Hh, C.brass1);
     rect(ctx, 1, 1, W - 2, Hh - 2, bg);
-    drawPixelText(ctx, text, 4, 5, fg);
+    let x = 4;
+    for (const ch of chars) {
+      const glyph = WIDE[ch];
+      if (glyph)
+        glyph.forEach((row, j) => [...row].forEach((bit, i) => bit === "1" && rect(ctx, x + i, 5 + j, 1, 1, fg)));
+      else drawPixelText(ctx, ch, x, 5, fg);
+      x += glyph ? 6 : 4;
+    }
     return toTexture(canvas, false);
   });
 }

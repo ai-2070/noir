@@ -179,62 +179,89 @@ export function pilaster(k: Kit, x: number, z: number, h: number, w = 0.5) {
  */
 export function lantern(k: Kit, hue: "teal" | "amber" | "red" | "blue", drop: number, size = 1) {
   const brass = toon(C.brass2);
+  const rib = toon(C.brass0);
   const map = mosaicTexture(hue);
   const glass = lanternGlass.get(hue) ?? new THREE.MeshBasicMaterial({ map, toneMapped: false });
-  glass.color.setScalar(1.05);
+  glass.color.setScalar(0.82);
   lanternGlass.set(hue, glass);
-  k.box(0.025, drop, 0.025, 0, -drop, 0, toon(C.brass0), { cast: false });
+  // chain links, turned against each other so they read as a chain and not a ray
+  for (let y = 0, i = 0; y < drop; y += 0.14, i++)
+    k.box(i % 2 ? 0.1 : 0.05, 0.11, 0.05, 0, -y - 0.11, 0, i % 2 ? toon(C.brass1) : rib, { cast: false });
   const y = -drop;
-  k.cyl(0.05 * size, 0.2 * size, 0.2 * size, 0, y - 0.2 * size, 0, brass, 8, { cast: false });
-  k.cyl(0.2 * size, 0.29 * size, 0.2 * size, 0, y - 0.4 * size, 0, glass, 10, { cast: false });
-  k.cyl(0.29 * size, 0.14 * size, 0.26 * size, 0, y - 0.66 * size, 0, glass, 10, { cast: false });
-  k.cyl(0.3 * size, 0.3 * size, 0.04, 0, y - 0.42 * size, 0, brass, 10, { cast: false });
-  k.cyl(0.14 * size, 0.04 * size, 0.14 * size, 0, y - 0.8 * size, 0, brass, 8, { cast: false });
-  k.sphere(0.04 * size, 0, y - 0.84 * size, 0, brass, { cast: false });
-  return drop + 0.4 * size;
+  k.cyl(0.04 * size, 0.24 * size, 0.24 * size, 0, y - 0.24 * size, 0, brass, 8, { cast: false });
+  k.cyl(0.26 * size, 0.26 * size, 0.07, 0, y - 0.3 * size, 0, rib, 8, { cast: false });
+  k.cyl(0.2 * size, 0.28 * size, 0.18 * size, 0, y - 0.46 * size, 0, glass, 8, { cast: false });
+  k.cyl(0.28 * size, 0.13 * size, 0.3 * size, 0, y - 0.76 * size, 0, glass, 8, { cast: false });
+  k.cyl(0.31 * size, 0.31 * size, 0.07, 0, y - 0.49 * size, 0, rib, 8, { cast: false });
+  for (const a of [-0.8, 0, 0.8])
+    k.box(0.05, 0.5 * size, 0.04, Math.sin(a) * 0.25 * size, y - 0.74 * size, Math.cos(a) * 0.25 * size, rib, {
+      cast: false,
+    });
+  k.cyl(0.15 * size, 0.04 * size, 0.14 * size, 0, y - 0.9 * size, 0, brass, 8, { cast: false });
+  k.box(0.04, 0.2 * size, 0.04, 0, y - 1.08 * size, 0, toon(C.red4), { cast: false });
+  return drop + 0.5 * size;
 }
 const lanternGlass = new Map<string, THREE.MeshBasicMaterial>();
 
-/** An old plane tree in a stone ring. */
+/** An old plane tree in a stone ring: pale mottled trunk, a canopy lit from above. */
 export function planeTree(k: Kit, x: number, z: number) {
   const bark = toon(C.grey3);
   const barkDk = toon(C.grey1);
+  const patch = toon(C.grey5);
   k.cyl(1.0, 1.05, 0.5, x, 0, z, toon(C.grey2), 14);
   k.cyl(0.85, 0.85, 0.02, x, 0.5, z, toon(C.wood1), 14);
-  k.cyl(0.3, 0.46, 2.4, x, 0.4, z, bark, 7);
-  k.box(0.1, 0.5, 0.06, x - 0.18, 1.2, z + 0.34, barkDk);
-  k.box(0.08, 0.3, 0.06, x + 0.2, 1.9, z + 0.32, toon(C.grey5));
-  k.cyl(0.14, 0.22, 1.2, x - 0.4, 2.2, z, bark, 6, { rot: [0, 0, 0.6] });
-  k.cyl(0.12, 0.2, 1.2, x + 0.4, 2.3, z - 0.1, bark, 6, { rot: [0, 0, -0.6] });
+  k.cyl(0.28, 0.46, 2.8, x, 0.4, z, bark, 7);
+  for (const [dx, y, h, m] of [
+    [-0.18, 1.0, 0.5, barkDk],
+    [0.2, 1.5, 0.34, patch],
+    [-0.08, 2.2, 0.3, patch],
+    [0.1, 0.7, 0.3, barkDk],
+  ] as const)
+    k.box(0.14, h, 0.06, x + dx, y, z + 0.38, m);
+  k.cyl(0.13, 0.22, 1.4, x - 0.5, 2.5, z, bark, 6, { rot: [0, 0, 0.7] });
+  k.cyl(0.11, 0.2, 1.4, x + 0.5, 2.6, z - 0.1, bark, 6, { rot: [0, 0, -0.7] });
+  // many small clumps: shade below, sunlit tips on top, gaps to show the limbs
   const r = rng(Math.round(x * 13));
-  const leaves = [C.green1, C.green2, C.green2, C.green3, C.green4];
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 64; i++) {
     const a = r() * Math.PI * 2;
-    const d = r() * 1.7;
+    const d = 0.3 + r() * 1.5;
+    const lift = r();
+    const hue = lift > 0.78 ? C.green5 : lift > 0.5 ? C.green4 : lift > 0.22 ? C.green3 : C.green2;
     k.sphere(
-      0.34 + r() * 0.3,
+      0.17 + r() * 0.17,
       x + Math.cos(a) * d * 1.2,
-      3.0 + r() * 0.9 - d * 0.2,
-      z + Math.sin(a) * d * 0.7,
-      toon(leaves[Math.floor(r() * leaves.length)]),
-      { squash: [1.2, 0.7, 1] },
+      3.2 + lift * 1.1 - d * 0.25,
+      z + Math.sin(a) * d * 0.75,
+      toon(hue),
+      { squash: [1.25, 0.6, 1] },
     );
   }
+  // fallen leaves on the cobbles
+  for (let i = 0; i < 18; i++)
+    k.box(0.16, 0.02, 0.1, x + (r() - 0.35) * 4, 0.01, z + 1.2 + r() * 1.8, toon(r() > 0.5 ? C.brass1 : C.green4), {
+      rot: [0, r() * 3, 0],
+      cast: false,
+    });
   k.collide(x, z, 1.9, 1.9);
 }
 
 /** A portrait bust on a tall stone plinth. */
 export function bust(k: Kit, x: number, z: number) {
-  const stone = toon(C.grey4);
+  const stone = toon(C.grey5);
+  const bronze = toon(C.brass0, { emissive: C.ink2 });
+  const lit = toon(C.brass1);
   k.box(1.3, 0.24, 1.3, x, 0, z, toon(C.grey2));
   k.box(0.9, 1.5, 0.9, x, 0.24, z, stone);
-  k.box(1.1, 0.16, 1.1, x, 1.74, z, toon(C.grey5));
-  k.box(0.56, 0.3, 0.02, x, 1.0, z + 0.46, toon(C.brass1));
-  k.box(0.8, 0.34, 0.45, x, 1.9, z, toon(C.green3));
-  k.box(0.56, 0.2, 0.36, x, 2.24, z, toon(C.green3));
-  k.sphere(0.27, x, 2.66, z, toon(C.green4));
-  k.sphere(0.32, x, 2.88, z - 0.02, toon(C.green3), { squash: [1.1, 0.62, 1.1] });
-  k.box(0.2, 0.26, 0.14, x, 2.42, z + 0.18, toon(C.green4));
+  k.box(1.1, 0.16, 1.1, x, 1.74, z, toon(C.grey6));
+  k.box(0.56, 0.3, 0.02, x, 1.0, z + 0.46, toon(C.brass2));
+  k.box(0.86, 0.3, 0.45, x, 1.9, z, bronze);
+  k.box(0.6, 0.22, 0.38, x, 2.2, z, bronze);
+  k.box(0.2, 0.16, 0.2, x, 2.42, z, bronze);
+  k.sphere(0.27, x, 2.74, z, lit);
+  // the wound turban, and a full beard
+  k.sphere(0.34, x, 2.98, z - 0.04, bronze, { squash: [1.15, 0.7, 1.1] });
+  k.cyl(0.33, 0.33, 0.07, x, 2.9, z - 0.02, lit, 10);
+  k.box(0.26, 0.34, 0.16, x, 2.36, z + 0.2, bronze);
   k.collide(x, z, 1.3, 1.3);
 }
 

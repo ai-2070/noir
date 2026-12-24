@@ -43,9 +43,10 @@ function officeSet(): SetDef {
   cap(12, 12 + T, zb, FRONT);
   frontRail(-12, 12, FRONT);
 
-  k.windows.push({ center: new THREE.Vector3(-7.9, 2.6, zb - T - 0.4), w: 6.2, h: 4, seed: 1 });
-  k.windows.push({ center: new THREE.Vector3(6.9, 2.6, zb - T - 0.4), w: 4, h: 4, seed: 5 });
-  k.add(new THREE.PlaneGeometry(8, 4), 0, 2.55, zb - T - 0.3, X.stationView(), { cast: false });
+  // the views hang just behind the glass: deeper in, the 0.7u reveal hides most of them
+  k.windows.push({ center: new THREE.Vector3(-7.9, 2.6, zb - 0.08), w: 5, h: 3.2, seed: 1 });
+  k.windows.push({ center: new THREE.Vector3(6.9, 2.6, zb - 0.08), w: 3, h: 3.2, seed: 5 });
+  k.add(new THREE.PlaneGeometry(7, 3.25), 0, 2.6, zb - 0.08, X.stationView(), { cast: false });
 
   const frame = toon(C.ink3);
   const slat = toon(C.grey1);
@@ -55,16 +56,16 @@ function officeSet(): SetDef {
     k.box(w + 0.2, 0.14, 0.34, cx, 0.92, zb + 0.04, mats.trim);
     k.box(w + 0.2, 0.2, 0.26, cx, 4.18, zb + 0.05, toon(C.grey2));
     for (const x of [a, cx, b]) k.box(0.1, 3.2, 0.1, x, 1.0, zb - 0.02, frame);
-    // venetian slats, open: two texels of slat, then the city
-    for (let y = 2.95; y < 4.1; y += 0.34) k.box(w - 0.06, 0.08, 0.08, cx, y, zb + 0.04, slat, { cast: false });
-    k.box(w - 0.02, 0.12, 0.14, cx, 2.8, zb + 0.06, toon(C.grey3), { cast: false });
-    for (const x of [a + 0.5, b - 0.5]) k.box(0.04, 1.35, 0.04, x, 2.85, zb + 0.12, toon(C.grey3), { cast: false });
+    // venetian blind drawn most of the way up
+    for (let y = 3.78; y < 4.15; y += 0.14) k.box(w - 0.06, 0.07, 0.08, cx, y, zb + 0.04, slat, { cast: false });
+    k.box(w - 0.02, 0.1, 0.14, cx, 3.66, zb + 0.06, toon(C.grey3), { cast: false });
+    for (const x of [a + 0.5, b - 0.5]) k.box(0.04, 1.3, 0.04, x, 2.4, zb + 0.12, toon(C.grey3), { cast: false });
   }
   k.spot("window", 0, 2.6, zb + 0.5, { reach: 3.2 });
 
   // framed calligraphy between the windows, radiator units under them
-  k.push(4.45, 2.0, zb + 0.02);
-  P.framed(k, X.calligraphy(), 1.5, 0.75);
+  k.push(4.45, 2.55, zb + 0.02);
+  P.framed(k, X.calligraphy(), 1.0, 1.875);
   k.pop();
   for (const x of [-7.9, 6.9]) {
     k.box(3.4, 0.6, 0.45, x, 0, zb + 0.28, toon(C.grey2));
@@ -85,10 +86,10 @@ function officeSet(): SetDef {
     // the empty leather case: base with velvet bed, lid standing open
     const cx = 0.35;
     const cz = z + 0.15;
-    k.box(1.25, 0.2, 0.9, cx, top, cz, toon(C.green3));
+    k.box(1.25, 0.2, 0.9, cx, top, cz, toon(C.wood4));
     k.box(1.05, 0.03, 0.7, cx, top + 0.2, cz, toon(C.red3), { cast: false });
     k.box(0.72, 0.03, 0.5, cx, top + 0.22, cz, toon(C.red1), { cast: false });
-    k.box(1.25, 0.14, 0.85, cx, top + 0.34, cz - 0.62, toon(C.green3), { rot: [1.25, 0, 0] });
+    k.box(1.25, 0.14, 0.85, cx, top + 0.34, cz - 0.62, toon(C.wood4), { rot: [1.25, 0, 0] });
     k.box(1.05, 0.04, 0.66, cx, top + 0.38, cz - 0.55, toon(C.red2), { rot: [1.25, 0, 0], cast: false });
     for (const s of [-1, 1]) k.box(0.1, 0.06, 0.06, cx + s * 0.35, top + 0.14, cz + 0.46, toon(C.brass3));
     k.spot("case", cx, 2.2, cz, { reach: 3.0 });
@@ -117,28 +118,34 @@ function officeSet(): SetDef {
     k.spot("ito", -0.3, 0, -6.2, { reach: 3.9 });
   }
 
-  // a deep red rug with a pale border under the visitors' corner
-  k.decal(9.2, 4.6, 0, 0.008, -2.0, toon(C.grey1));
-  k.decal(8.9, 4.3, 0, 0.012, -2.0, toon(C.red1));
-  k.decal(8.3, 3.7, 0, 0.016, -2.0, toon(C.red0));
-  // two low guest chairs and a glass table
+  // a deep red rug with a pale line under the visitors' corner
+  k.decal(9, 4.5, 0, 0.012, -2.0, tex(X.officeRug()));
+  // two low guest chairs in cognac leather on chrome, and a smoked glass table
   for (const [x, a] of [
     [-3.4, 0.85],
     [3.4, -0.85],
   ]) {
     k.push(x, 0, -1.6, Math.PI + a);
-    for (const s of [-1, 1]) k.box(0.1, 0.55, 1.2, s * 0.72, 0, 0, toon(C.grey3));
-    k.box(1.34, 0.28, 1.2, 0, 0.55, 0, toon(C.grey2));
-    k.box(1.34, 0.9, 0.24, 0, 0.83, -0.5, toon(C.grey2));
-    for (const s of [-1, 1]) k.box(0.18, 0.28, 1.1, s * 0.68, 0.83, 0.04, toon(C.grey1));
+    for (const s of [-1, 1]) {
+      k.box(0.09, 0.09, 1.3, s * 0.76, 1.12, 0, toon(C.grey4));
+      for (const lz of [-0.55, 0.55]) k.box(0.09, 1.12, 0.09, s * 0.76, 0, lz, toon(C.grey3));
+    }
+    k.box(1.34, 0.3, 1.2, 0, 0.55, 0, toon(C.wood4));
+    k.box(1.2, 0.1, 0.9, 0, 0.85, 0.1, toon(C.wood5));
+    k.box(1.34, 1.0, 0.24, 0, 0.85, -0.5, toon(C.wood4));
+    k.box(1.2, 0.1, 0.26, 0, 1.85, -0.5, toon(C.wood5));
     k.collide(0, 0, 1.5, 1.3);
     k.pop();
   }
-  k.box(1.8, 0.06, 1.0, 0, 0.8, -1.5, toon(C.blue4, { transparent: true, opacity: 0.45 }), { cast: false });
-  for (const s of [-1, 1]) k.box(0.08, 0.8, 0.9, s * 0.78, 0, -1.5, toon(C.grey3));
+  k.box(1.9, 0.08, 1.05, 0, 0.78, -1.5, toon(C.ink4, { emissive: C.ink2 }));
+  k.box(1.96, 0.04, 1.11, 0, 0.75, -1.5, toon(C.grey4));
+  for (const s of [-1, 1]) k.box(0.08, 0.76, 0.9, s * 0.8, 0, -1.5, toon(C.grey3));
   k.collide(0, -1.5, 1.8, 1.0);
-  V.put(k, "teaCup", -0.3, 0.86, -1.4, 0, () => k.cyl(0.1, 0.07, 0.13, 0, 0, 0, toon(C.grey6), 8));
-  V.put(k, "teaCup", 0.35, 0.86, -1.55, 0, () => k.cyl(0.1, 0.07, 0.13, 0, 0, 0, toon(C.grey6), 8));
+  V.put(k, "teaCup", -0.5, 0.86, -1.3, 0, () => k.cyl(0.1, 0.07, 0.13, 0, 0, 0, toon(C.grey6), 8));
+  V.put(k, "teaCup", 0.55, 0.86, -1.65, 0, () => k.cyl(0.1, 0.07, 0.13, 0, 0, 0, toon(C.grey6), 8));
+  k.box(0.56, 0.03, 0.4, 0.05, 0.86, -1.45, toon(C.grey5), { rot: [0, 0.35, 0] });
+  k.box(0.5, 0.008, 0.12, 0.08, 0.892, -1.52, toon(C.red4), { rot: [0, 0.35, 0], cast: false });
+  k.cyl(0.14, 0.12, 0.06, -0.55, 0.86, -1.7, toon(C.grey3), 10);
 
   // the liaison's side table with the Interpol folder
   k.push(6.6, 0, -3.4, -0.2);
@@ -159,9 +166,10 @@ function officeSet(): SetDef {
 
   // the secretary's corner: call log, telephone, flat screen
   k.push(-7.8, 0, -4.6, 0.12);
-  k.box(3.0, 0.12, 1.4, 0, 1.38, 0, toon(C.grey2));
-  for (const s of [-1, 1]) k.box(0.1, 1.38, 1.3, s * 1.4, 0, 0, toon(C.grey2));
-  k.box(2.7, 0.9, 0.08, 0, 0.4, 0.6, toon(C.grey3));
+  k.box(3.0, 0.12, 1.4, 0, 1.38, 0, V.wood.mid(), { worldUV: [1.5, 1.5] });
+  for (const s of [-1, 1]) k.box(0.1, 1.38, 1.3, s * 1.4, 0, 0, toon(C.grey3));
+  k.box(2.7, 0.9, 0.08, 0, 0.4, 0.6, V.wood.dark(), { worldUV: [1.5, 1.5] });
+  k.box(2.7, 0.05, 0.02, 0, 0.82, 0.65, toon(C.grey4), { cast: false });
   k.collide(0, 0, 3.0, 1.4);
   k.box(1.1, 0.75, 0.08, -0.55, 1.65, -0.2, toon(C.ink2));
   k.box(0.96, 0.62, 0.02, -0.55, 1.72, -0.15, glow(C.blue3, 1.1), { cast: false });
@@ -214,6 +222,23 @@ function officeSet(): SetDef {
   k.spot("bonsai", 0, 2.2, 0.3, { reach: 2.6 });
   k.pop();
 
+  // a low credenza along the front, with one branch in a bowl
+  k.box(3.6, 0.9, 0.8, 6.6, 0, 2.0, V.wood.dark(), { worldUV: [1.5, 1.5] });
+  k.box(3.7, 0.08, 0.9, 6.6, 0.9, 2.0, V.wood.mid(), { worldUV: [1.5, 1.5] });
+  for (const dx of [-0.9, 0, 0.9]) k.box(0.06, 0.3, 0.04, 6.6 + dx, 0.3, 2.42, toon(C.grey4));
+  k.cyl(0.34, 0.22, 0.16, 5.6, 0.98, 2.0, toon(C.blue2), 12);
+  k.box(0.05, 0.8, 0.05, 5.55, 1.08, 2.0, toon(C.wood3), { rot: [0, 0, 0.45] });
+  k.box(0.04, 0.45, 0.04, 5.68, 1.08, 2.0, toon(C.wood3), { rot: [0, 0, -0.5] });
+  for (const [x, y] of [
+    [5.36, 1.76],
+    [5.24, 1.56],
+    [5.86, 1.46],
+  ])
+    k.sphere(0.09, x, y, 2.02, toon(C.neonPinkLt));
+  for (let i = 0; i < 3; i++)
+    k.box(0.8, 0.05, 0.56, 7.5, 0.98 + i * 0.05, 2.0, toon([C.grey5, C.red3, C.grey4][i]), { rot: [0, i * 0.12, 0] });
+  k.collide(6.6, 2.0, 3.7, 0.9);
+
   k.push(-10.8, 0, 1.4);
   V.palm(k, 1);
   k.pop();
@@ -229,10 +254,45 @@ function officeSet(): SetDef {
   P.wallClock(k);
   k.pop();
   // the genkan strip by the lift: a darker stone and the door frame
-  k.decal(3.4, 1.5, -7.6, 0.012, 2.1, toon(C.grey1));
-  for (const x of [-9.4, -5.8]) k.box(0.2, 1.3, 0.2, x, 0, FRONT - 0.2, toon(C.grey3));
-  k.box(3.8, 0.1, 0.14, -7.6, 1.3, FRONT - 0.2, toon(C.grey4));
+  k.decal(3.0, 1.2, -7.6, 0.012, 1.95, toon(C.grey1));
+  k.decal(2.7, 0.9, -7.6, 0.016, 1.95, toon(C.ink4));
+  k.box(3.6, 0.04, 0.34, -7.6, 0, FRONT - 0.28, toon(C.grey3), { cast: false });
+  k.box(0.06, 0.05, 0.34, -7.6, 0, FRONT - 0.28, toon(C.ink2), { cast: false });
+  for (const x of [-9.55, -5.65]) {
+    k.box(0.34, 1.3, 0.34, x, 0, FRONT - 0.28, toon(C.grey2));
+    k.box(0.4, 0.1, 0.4, x, 1.3, FRONT - 0.28, toon(C.grey4));
+  }
+  k.box(0.12, 0.2, 0.04, -5.65, 0.9, FRONT - 0.08, glow(C.neonTeal, 1.3), { cast: false });
   k.spot("exit", -7.6, 1.3, 1.9, { reach: 2.9 });
+
+  k.push(9.2, 0, -0.7);
+  const reading = P.floorLamp(k);
+  k.light({
+    kind: "point",
+    pos: [reading.x, reading.y, reading.z + 0.2],
+    color: "#ffc27a",
+    intensity: 8,
+    distance: 7,
+    decay: 1.6,
+  });
+  k.collide(0, 0, 0.9, 0.9);
+  k.pop();
+
+  // the neon again, lying on the carpet under each window
+  for (const [x, color, seed] of [
+    [-7.9, "#ff4d7d", 10],
+    [6.9, "#39d0c8", 13],
+  ] as const)
+    k.light({
+      kind: "point",
+      pos: [x, 1.7, zb + 1.7],
+      color,
+      intensity: 9,
+      distance: 8,
+      decay: 1.3,
+      flicker: "neon",
+      seed,
+    });
 
   // neon pouring in through the blinds, pink from the left, teal from the right
   k.lights.push({
@@ -270,7 +330,7 @@ function officeSet(): SetDef {
     cookie: "blinds",
   });
   // recessed ceiling spots left on for the visitors
-  k.light({ kind: "point", pos: [2.5, 4.4, -1.2], color: "#b9cdf0", intensity: 14, distance: 13, decay: 1.3 });
+  k.light({ kind: "point", pos: [1.2, 4.4, -1.6], color: "#b9cdf0", intensity: 11, distance: 11, decay: 1.3 });
   k.light({ kind: "point", pos: [-5.5, 4.4, -0.6], color: "#b9cdf0", intensity: 9, distance: 11, decay: 1.3 });
   k.light({ kind: "point", pos: [0, 4.3, -5.6], color: "#ffe2b0", intensity: 11, distance: 9, decay: 1.4 });
   k.light({ kind: "point", pos: [8.6, 3.6, -4.2], color: "#ffd59a", intensity: 9, distance: 8, decay: 1.5 });
@@ -284,7 +344,7 @@ function officeSet(): SetDef {
     spawns: { default: { x: -7.4, z: 0.6, yaw: Math.PI * 0.75 } },
     cameraBounds: { minX: -3.5, maxX: 3.5, minZ: -5.2, maxZ: -3 },
     ambience: "tokyo",
-    fill: { sky: "#5a74a4", ground: "#2a2240", intensity: 3.8 },
+    fill: { sky: "#5a74a4", ground: "#2a2240", intensity: 3.4 },
     occluders: [{ pos: new THREE.Vector3(0, 10, zb - 0.35), size: new THREE.Vector3(25.4, 10.8, 0.7) }],
     dust: [{ min: new THREE.Vector3(-3, 0.4, -7), max: new THREE.Vector3(3, 3.2, -2), count: 18, color: C.blue3 }],
   };
@@ -319,15 +379,20 @@ function teaSet(): SetDef {
   k.windows.push({ center: new THREE.Vector3(-8.25, 3.6, zb - T - 0.4), w: 5.4, h: 2.4, seed: 5 });
 
   // ------------------------------------------------------------- the alley
-  // stepping stones up to the noren
-  for (const [x, z, r] of [
-    [-10.2, 0.9, 0.55],
-    [-9.0, 0.1, 0.48],
-    [-7.8, -0.5, 0.52],
-    [-6.6, -1.2, 0.46],
-    [-5.3, -1.5, 0.55],
-  ])
-    k.cyl(r, r + 0.05, 0.05, x, 0, z, toon(C.grey2), 9);
+  // stepping stones up to the noren, wet on top
+  for (const [x, z, r, a] of [
+    [-10.2, 0.9, 0.62, 0.2],
+    [-9.0, 0.1, 0.55, 1.1],
+    [-7.8, -0.5, 0.6, 2.3],
+    [-6.6, -1.2, 0.52, 0.7],
+    [-5.3, -1.5, 0.62, 1.7],
+  ]) {
+    k.push(x, 0, z, a);
+    k.cyl(r, r + 0.07, 0.07, 0, 0, 0, toon(C.grey1), 7);
+    k.cyl(r * 0.78, r * 0.86, 0.04, -0.05, 0.06, -0.04, toon(C.grey2), 7);
+    k.box(r * 0.6, 0.01, 0.07, -0.1, 0.1, -r * 0.3, toon(C.blue2), { cast: false });
+    k.pop();
+  }
   // stone lantern
   {
     const x = -7.6;
@@ -336,10 +401,11 @@ function teaSet(): SetDef {
     k.cyl(0.42, 0.52, 0.22, x, 0, z, s, 8);
     k.cyl(0.14, 0.18, 0.9, x, 0.22, z, s, 8);
     k.cyl(0.42, 0.3, 0.14, x, 1.12, z, s, 8);
-    k.box(0.46, 0.34, 0.46, x, 1.26, z, glow(C.brass3, 1.4), { cast: false });
-    for (const dx of [-0.23, 0.23]) for (const dz of [-0.23, 0.23]) k.box(0.08, 0.36, 0.08, x + dx, 1.26, z + dz, s);
-    k.cyl(0.08, 0.62, 0.3, x, 1.62, z, toon(C.grey3), 6);
-    k.sphere(0.11, x, 2.0, z, s);
+    k.box(0.44, 0.56, 0.44, x, 1.26, z, glow(C.brass3, 1.35), { cast: false });
+    for (const dx of [-0.23, 0.23]) for (const dz of [-0.23, 0.23]) k.box(0.08, 0.58, 0.08, x + dx, 1.26, z + dz, s);
+    k.box(0.5, 0.06, 0.04, x, 1.52, z + 0.24, s);
+    k.cyl(0.14, 0.5, 0.24, x, 1.84, z, toon(C.grey3), 6);
+    k.sphere(0.11, x, 2.16, z, s);
     k.collide(x, z, 0.95, 0.95);
     k.spot("stonelamp", x, 1.8, z, { reach: 2.5 });
     k.light({
@@ -374,7 +440,7 @@ function teaSet(): SetDef {
     -5.4,
     0.45,
     -7.0,
-    toon("#ffffff", { map: X.vending(), emissive: C.blue1, emissiveIntensity: 1.2 }),
+    toon("#c9dbe6", { map: X.vending(), emissive: C.blue0, emissiveIntensity: 0.9 }),
     { cast: false },
   );
   k.box(1.34, 0.22, 0.05, -5.4, 2.64, -7.0, glow(C.neonTealLt, 1.2), { cast: false });
@@ -384,7 +450,7 @@ function teaSet(): SetDef {
     kind: "point",
     pos: [-5.6, 2.0, -5.9],
     color: "#a3fff0",
-    intensity: 7,
+    intensity: 5,
     distance: 7,
     decay: 1.5,
     flicker: "neon",
@@ -415,6 +481,25 @@ function teaSet(): SetDef {
     true,
   );
   for (let i = 0; i < 6; i++) k.decal(0.08, 0.9, -11.0 + i * 0.16, 0.014, -2.4, toon(C.ink1));
+  // Obon paper lanterns on a sagging wire, each on its own pivot so they stir
+  const lanterns: THREE.Group[] = [];
+  for (let i = 0; i < 5; i++) {
+    const x = -10.1 + i * 0.86;
+    const top = 3.45 - Math.sin((i / 4) * Math.PI) * 0.22;
+    const one = new Kit();
+    const paper = i % 2 ? toon(C.grey5, { emissive: C.brass1 }) : toon(C.red4, { emissive: C.red3 });
+    one.box(0.03, 0.14, 0.03, 0, -0.14, 0, toon(C.ink2), { cast: false });
+    one.cyl(0.13, 0.13, 0.06, 0, -0.2, 0, toon(C.ink2), 8, { cast: false });
+    one.cyl(0.25, 0.25, 0.34, 0, -0.54, 0, paper, 10, { cast: false });
+    one.cyl(0.25, 0.16, 0.08, 0, -0.62, 0, paper, 10, { cast: false });
+    one.cyl(0.13, 0.13, 0.06, 0, -0.68, 0, toon(C.ink2), 8, { cast: false });
+    const g = one.build();
+    g.position.set(x, top, -6.7);
+    lanterns.push(g);
+    k.box(0.9, 0.03, 0.03, x, top, -6.7, toon(C.ink2), { cast: false });
+  }
+  k.light({ kind: "point", pos: [-8.4, 2.6, -5.9], color: "#ff9a5a", intensity: 6, distance: 6, decay: 1.5 });
+
   // a small shrine under a red gate
   k.push(-11.1, 0, -3.8, Math.PI / 2);
   for (const s of [-1, 1]) k.cyl(0.08, 0.1, 1.7, s * 0.55, 0, 0.4, toon(C.red4), 8);
@@ -428,18 +513,19 @@ function teaSet(): SetDef {
   k.pop();
   k.spot("gate", -10.2, 1.3, 2.0, { reach: 2.9 });
 
-  // the noren and its paper lantern
+  // the noren and its paper lantern; hung clear of the lintel and turned to the camera
   for (let i = 0; i < 3; i++) {
+    const z = -2.75 + i * 1.15;
     k.add(
-      new THREE.PlaneGeometry(1.05, 1.55),
-      -4.42,
-      2.6,
-      -2.75 + i * 1.15,
-      toon("#ffffff", { map: X.noren(), side: THREE.DoubleSide }),
-      { rot: [0, -Math.PI / 2 + 0.55, 0] },
+      new THREE.PlaneGeometry(0.85, 1.55),
+      -4.95,
+      2.5,
+      z,
+      toon("#ffffff", { map: X.noren(), emissive: C.blue0, side: THREE.DoubleSide }),
+      { rot: [-0.35, -0.55, 0] },
     );
+    k.box(0.95, 0.09, 0.09, -4.95, 3.28, z - 0.2, V.wood.dark(), { rot: [0, -0.55, 0] });
   }
-  k.box(0.1, 0.1, 3.7, -4.42, 3.36, -1.6, V.wood.dark());
   k.box(0.6, 0.08, 0.08, -4.7, 3.2, 0.6, V.wood.dark());
   k.cyl(0.26, 0.26, 0.7, -4.95, 2.35, 0.6, toon(C.red4, { emissive: C.red3, emissiveIntensity: 1.3 }), 10);
   k.cyl(0.18, 0.18, 0.08, -4.95, 3.05, 0.6, toon(C.ink2), 10);
@@ -634,7 +720,8 @@ function teaSet(): SetDef {
     k.pop();
     k.collide(x, 1.9, 0.9, 0.9);
   }
-  k.light({ kind: "point", pos: [2.0, 2.6, 2.0], color: "#ffb470", intensity: 4, distance: 8, decay: 1.5 });
+  k.light({ kind: "point", pos: [1.2, 2.6, 2.0], color: "#ffb470", intensity: 5, distance: 8, decay: 1.5 });
+  k.light({ kind: "point", pos: [3.9, 3.4, -2.4], color: "#ffe2b0", intensity: 9, distance: 7, decay: 1.6 });
   // the stone basin by the path, with its bamboo ladle
   k.cyl(0.52, 0.42, 0.62, -5.3, 0, -4.2, toon(C.grey1), 10);
   k.cyl(0.38, 0.38, 0.02, -5.3, 0.62, -4.2, toon(C.blue3), 10);
@@ -652,8 +739,12 @@ function teaSet(): SetDef {
     k.cyl(0.14, 0.1, 0.16, -3.1 + dx, 1.1, -6.9, toon(c), 10);
   k.collide(-3.1, -6.9, 1.1, 0.6);
 
+  const group = k.build();
+  group.add(...lanterns);
+
   return {
-    group: k.build(),
+    group,
+    animate: (t) => lanterns.forEach((g, i) => (g.rotation.z = Math.sin(t * 1.1 + i * 1.7) * 0.07)),
     colliders: k.colliders,
     spots: k.spots,
     lights: k.lights,

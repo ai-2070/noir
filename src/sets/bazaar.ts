@@ -262,13 +262,23 @@ export const buildBazaar: SetBuilder = () => {
   k.collide(-5.1, 2.3, 1.1, 0.8);
   k.decal(5.4, 3.6, 0.2, 0.012, -3.4, toon("#ffffff", { map: rugTexture(5.4, 3.6, "oxblood") }));
 
+  // the stone sill between the lane's flags and Osman's boards
+  k.box(0.3, 0.04, 12.4, 6, 0, -3.3, toon(C.grey1), { cast: false });
+  k.box(0.07, 0.05, 12.4, 6.18, 0, -3.3, toon(C.brass0), { cast: false });
+  // the shop cat, curled on a folded kilim
+  k.box(1.3, 0.1, 1.0, 12.3, 0, 0.3, toon(C.green3), { rot: [0, 0.25, 0] });
+  k.sphere(0.34, 12.3, 0.3, 0.3, toon(C.brass1), { squash: [1.35, 0.7, 1] });
+  k.sphere(0.19, 12.0, 0.42, 0.52, toon(C.brass2));
+  for (const s of [-1, 1]) k.box(0.08, 0.14, 0.06, 12.0 + s * 0.11, 0.55, 0.52, toon(C.brass1));
+  k.box(0.56, 0.11, 0.12, 12.42, 0.16, 0.62, toon(C.brass2), { rot: [0, -0.2, 0] });
+
   // ------------------------------------------------------------- Osman's stall
   B.pilaster(k, 6.15, BACK + 1.0, 3.2, 0.6);
   k.collide(6.15, BACK + 1.0, 0.7, 0.6);
   B.stallShelves(k, 8.2, BACK + 0.45, 2.1, 3.45, 3);
   B.stallShelves(k, 10.55, BACK + 0.45, 2.4, 3.45, 11);
-  sign("OSMAN KITAP", 7.9, 4.05, BACK + 0.42);
-  sign("HŰSÉGKÖNYV", 10.9, 4.05, BACK + 0.42, C.grey6, C.red2);
+  sign("OSMAN KITAP", 7.7, 4.05, BACK + 0.42);
+  sign("HŰSÉGKÖNYV", 11.25, 4.05, BACK + 0.42, C.grey6, C.red2);
   k.spot("pricebook", 7.2, 2.2, BACK + 1.0, { reach: 2.8 });
   B.bookPile(k, 11.6, 0, -8.6, 9, 41);
   B.bookPile(k, 7.0, 0, -8.7, 6, 43);
@@ -384,46 +394,33 @@ export const buildBazaar: SetBuilder = () => {
   // ------------------------------------------------------------------- lights
   const animated = new THREE.Group();
   const swings: { g: THREE.Group; phase: number; amp: number }[] = [];
-  const hang = (
-    x: number,
-    y: number,
-    z: number,
-    hue: "teal" | "amber" | "red" | "blue",
-    drop: number,
-    intensity: number,
-    distance: number,
-    size = 1,
-  ) => {
+  type Hue = "teal" | "amber" | "red" | "blue";
+  /** A swinging lantern on a brass bracket, chain dropping from (x, y, z). */
+  const hang = (x: number, y: number, z: number, hue: Hue, drop: number, size = 1) => {
     const lk = new Kit();
-    let depth = drop;
-    B.propOr(lk, "hangingLantern", 0, -drop - 1.2, 0, 0, () => {
-      lk.push(0, drop + 1.2, 0);
-      depth = B.lantern(lk, hue, drop, size);
-      lk.pop();
-    });
+    B.lantern(lk, hue, drop, size);
     const g = lk.build();
     g.position.set(x, y, z);
     animated.add(g);
     swings.push({ g, phase: x * 1.7 + z, amp: 0.025 + Math.min(0.02, drop * 0.01) });
-    const color = { teal: "#39d0c8", amber: "#ffc27a", red: "#ff8a5a", blue: "#8ab4ff" }[hue];
-    k.light({
-      kind: "point",
-      pos: [x, y - depth, z + 0.3],
-      color,
-      intensity,
-      distance,
-      decay: 1.5,
-      flicker: "bulb",
-      seed: x,
-    });
+    k.box(0.08, 0.08, z - BACK, x, y, (z + BACK) / 2, toon(C.brass0), { cast: false });
   };
-  hang(-3.3, 5.0, -6.4, "teal", 0.9, 9, 9, 1.3);
-  hang(1.9, 5.0, -6.4, "amber", 0.6, 10, 9, 1.3);
-  hang(-2.0, 5.2, -1.6, "red", 0.5, 5, 7);
-  hang(4.7, 5.0, -2.1, "teal", 1.0, 8, 8, 1.2);
-  hang(12.0, 4.6, -3.0, "amber", 0.9, 8, 8, 1.2);
-  hang(-7.3, 4.4, -5.6, "amber", 0.9, 7, 8, 0.8);
-  k.box(1.4, 0.06, 0.06, -6.9, 4.4, -5.6, toon(C.ink4), { cast: false });
+  const pool = (x: number, y: number, z: number, hue: Hue, intensity: number, distance: number) => {
+    const color = { teal: "#39d0c8", amber: "#ffc27a", red: "#ff8a5a", blue: "#8ab4ff" }[hue];
+    k.light({ kind: "point", pos: [x, y, z], color, intensity, distance, decay: 1.5, flicker: "bulb", seed: x });
+  };
+  // under the arches, where the eye can tell they hang
+  hang(-2.75, 4.5, -9.1, "teal", 0.5, 1.4);
+  hang(1.15, 4.5, -9.1, "amber", 0.7, 1.4);
+  hang(5.7, 4.5, -9.1, "teal", 0.5, 1.4);
+  hang(12.9, 4.5, -9.1, "amber", 0.6);
+  hang(-6.9, 4.3, -9.1, "amber", 0.5, 0.9);
+  pool(-3.3, 2.8, -6.1, "teal", 10, 9);
+  pool(1.9, 3.1, -6.1, "amber", 10, 9);
+  pool(-2.0, 3.4, -1.3, "red", 4, 7);
+  pool(4.7, 2.7, -1.8, "teal", 8, 8);
+  pool(12.0, 2.4, -2.7, "amber", 8, 8);
+  pool(-7.3, 2.3, -5.3, "amber", 6, 8);
 
   // Osman's counter lamp: the warm heart of the set
   k.light({
@@ -459,8 +456,8 @@ export const buildBazaar: SetBuilder = () => {
     kind: "spot",
     pos: [-24, 20, 8],
     target: new THREE.Vector3(-11.5, 0, -4),
-    color: "#ffc27a",
-    intensity: 2.3,
+    color: "#ffd59a",
+    intensity: 3.1,
     distance: 0,
     decay: 0,
     angle: 0.27,

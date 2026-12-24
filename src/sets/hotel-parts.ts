@@ -14,7 +14,7 @@ export function barrelChair(k: Kit, x: number, z: number, rotY: number) {
   k.cyl(0.55, 0.48, 0.7, 0, 0, 0, wood("mid"), 12);
   k.cyl(0.57, 0.57, 0.08, 0, 0.12, 0, toon(C.ink3), 12);
   k.cyl(0.58, 0.58, 0.08, 0, 0.55, 0, toon(C.ink3), 12);
-  k.cyl(0.46, 0.46, 0.16, 0, 0.66, 0.04, toon(C.red2), 12);
+  k.cyl(0.46, 0.46, 0.16, 0, 0.66, 0.04, toon(C.green3), 12);
   for (let i = -3; i <= 3; i++) {
     const a = Math.PI + i * 0.36;
     const h = 0.85 - Math.abs(i) * 0.09;
@@ -234,14 +234,16 @@ export function washstand(k: Kit, x: number, z: number) {
 /** A ceiling fan as its own spinning object; the rod hangs from above. */
 export function fan(x: number, y: number, z: number) {
   const still = new Kit();
-  still.cyl(0.04, 0.04, 0.8, 0, 0.1, 0, toon(C.brass1), 6, { cast: false });
+  still.cyl(0.05, 0.05, 1.3, 0, 0.1, 0, toon(C.brass2), 6, { cast: false });
+  still.cyl(0.14, 0.14, 0.1, 0, 1.4, 0, toon(C.brass1), 8, { cast: false });
   still.cyl(0.28, 0.24, 0.18, 0, -0.05, 0, toon(C.brass2), 10);
   // a milk-glass globe under the motor
   still.sphere(0.19, 0, -0.18, 0, glow(C.skin1, 1.25), { cast: false });
   const blades = new Kit();
   for (let i = 0; i < 4; i++) {
     blades.push(0, 0, 0, (i * Math.PI) / 2);
-    blades.box(0.95, 0.04, 0.28, 0.86, 0, 0, toon(C.wood5), { rot: [0.14, 0, 0] });
+    blades.box(0.95, 0.04, 0.3, 0.86, 0, 0, toon(C.wood6, { emissive: C.wood1 }), { rot: [0.14, 0, 0] });
+    blades.box(0.08, 0.05, 0.3, 1.34, 0, 0, toon(C.brass2), { rot: [0.14, 0, 0] });
     blades.box(0.34, 0.03, 0.09, 0.3, 0, 0, toon(C.brass2));
     blades.pop();
   }

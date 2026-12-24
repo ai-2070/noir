@@ -40,6 +40,24 @@ export const wood = {
   light: () => toon("#ffffff", { map: grainTexture("light") }),
 };
 
+/** A deep club chair in bottle-green leather, the house colour. Front toward +Z. */
+export function clubChair(k: Kit) {
+  const leather = toon(C.green3);
+  const shade = toon(C.green2);
+  const lit = toon(C.green4);
+  for (const x of [-0.7, 0.7]) for (const z of [-0.6, 0.6]) k.box(0.14, 0.3, 0.14, x, 0, z, wood.dark());
+  k.box(1.7, 0.55, 1.5, 0, 0.3, 0, shade);
+  k.box(1.2, 0.25, 1.15, 0, 0.85, 0.12, leather);
+  k.box(1.7, 1.4, 0.36, 0, 0.85, -0.6, leather);
+  k.cyl(0.2, 0.2, 1.72, 0, 2.05, -0.6, lit, 8, { rot: [0, 0, Math.PI / 2] });
+  for (const s of [-1, 1]) {
+    k.box(0.26, 0.55, 1.45, s * 0.74, 0.85, 0.02, leather);
+    k.cyl(0.19, 0.19, 1.48, s * 0.76, 1.21, 0.02, lit, 8, { rot: [Math.PI / 2, 0, 0] });
+    for (let i = 0; i < 4; i++) k.sphere(0.03, s * 0.88, 1.2, 0.5 - i * 0.3, toon(C.brass2), { cast: false });
+  }
+  k.collide(0, 0, 1.75, 1.5);
+}
+
 /** A tall library case: cupboard below, shelves of books, a cornice on top. */
 export function libraryCase(k: Kit, w: number, seed: number, h = 4.2) {
   const d = 0.8;
@@ -145,11 +163,13 @@ export function stool(k: Kit) {
   k.cyl(0.32, 0.36, 0.07, 0, 0, 0, toon(C.ink3), 12);
 }
 
-export function cafeTable(k: Kit) {
-  k.cyl(0.6, 0.6, 0.08, 0, 1.28, 0, toon(C.grey5), 14);
-  k.cyl(0.62, 0.62, 0.04, 0, 1.24, 0, toon(C.brass1), 14);
-  k.cyl(0.07, 0.07, 1.24, 0, 0, 0, toon(C.ink3), 6);
-  k.cyl(0.36, 0.42, 0.08, 0, 0, 0, toon(C.ink3), 10);
+/** The bar's own table: walnut top in a brass rim on an iron foot. */
+export function pedestalTable(k: Kit) {
+  k.cyl(0.6, 0.6, 0.08, 0, 1.27, 0, wood.mid(), 14);
+  k.cyl(0.64, 0.64, 0.05, 0, 1.23, 0, toon(C.brass1), 14);
+  k.cyl(0.08, 0.08, 1.23, 0, 0, 0, toon(C.ink4), 6);
+  k.cyl(0.34, 0.42, 0.08, 0, 0, 0, toon(C.ink4), 10);
+  k.collide(0, 0, 1.2, 1.2);
 }
 
 export function cafeChair(k: Kit) {

@@ -5,27 +5,21 @@ import { cached, line, makeCanvas, rect, rng, speckle, toTexture, WALL_H } from 
 const H = Math.round(WALL_H * 16);
 type Ctx = CanvasRenderingContext2D;
 
+/** A dado of green-painted panels, the hotel's shutter colour, under a brass rail. */
 function panelling(ctx: Ctx, W: number, top: number, r: () => number) {
-  rect(ctx, 0, top, W, H - top, C.wood2);
+  rect(ctx, 0, top, W, H - top, C.green2);
   for (let x = 0; x < W; x += 16) {
-    rect(ctx, x + 2, top + 5, 12, 1, C.wood1);
-    rect(ctx, x + 2, top + 5, 1, H - top - 14, C.wood1);
-    rect(ctx, x + 14, top + 5, 1, H - top - 13, C.wood3);
-    rect(ctx, x + 2, H - 9, 13, 1, C.wood3);
-    for (let i = 0; i < 6; i++)
-      rect(
-        ctx,
-        x + 4 + Math.floor(r() * 8),
-        top + 8 + Math.floor(r() * (H - top - 20)),
-        1,
-        2 + Math.floor(r() * 3),
-        C.wood1,
-      );
+    rect(ctx, x + 2, top + 5, 12, 1, C.green1);
+    rect(ctx, x + 2, top + 5, 1, H - top - 14, C.green1);
+    rect(ctx, x + 14, top + 5, 1, H - top - 13, C.green3);
+    rect(ctx, x + 2, H - 9, 13, 1, C.green3);
+    for (let i = 0; i < 3; i++)
+      rect(ctx, x + 4 + Math.floor(r() * 8), top + 8 + Math.floor(r() * (H - top - 20)), 1, 2, C.green1);
   }
-  rect(ctx, 0, top - 2, W, 3, C.wood4);
-  rect(ctx, 0, top - 2, W, 1, C.wood6);
-  rect(ctx, 0, H - 5, W, 5, C.wood1);
-  rect(ctx, 0, H - 5, W, 1, C.wood4);
+  rect(ctx, 0, top - 2, W, 3, C.brass1);
+  rect(ctx, 0, top - 2, W, 1, C.brass2);
+  rect(ctx, 0, H - 5, W, 5, C.green1);
+  rect(ctx, 0, H - 5, W, 1, C.green3);
 }
 
 /** Dusty gold paper gone brown at the top, over dark panelling. 4u repeat. */
@@ -102,7 +96,7 @@ export function roomWallTexture() {
   });
 }
 
-/** Cement floor tiles with a four-leaf figure. 2u repeat. */
+/** Cement floor tiles with a worn four-leaf figure. 2u repeat. */
 export function hotelFloorTexture() {
   return cached("ht-floor", () => {
     const S = 32;
@@ -113,24 +107,18 @@ export function hotelFloorTexture() {
         const x = tx * 16;
         const y = ty * 16;
         const alt = (tx + ty) % 2;
-        rect(ctx, x, y, 16, 16, alt ? C.grey3 : C.wood6);
-        const fig = alt ? C.wood5 : C.grey3;
-        for (let i = 0; i < 6; i++) {
-          rect(ctx, x + 2 + i, y + 7 - Math.min(i, 5 - i), 1, Math.min(i, 5 - i) * 2 + 2, fig);
-          rect(ctx, x + 8 + i, y + 7 - Math.min(i, 5 - i), 1, Math.min(i, 5 - i) * 2 + 2, fig);
+        rect(ctx, x, y, 16, 16, alt ? C.grey1 : C.grey2);
+        const fig = alt ? C.grey2 : C.grey1;
+        for (let i = 0; i < 5; i++) {
+          rect(ctx, x + 8 - i, y + 3 + i, i * 2, 1, fig);
+          rect(ctx, x + 8 - i, y + 12 - i, i * 2, 1, fig);
         }
-        for (const [cx, cy] of [
-          [0, 0],
-          [13, 0],
-          [0, 13],
-          [13, 13],
-        ])
-          rect(ctx, x + cx, y + cy, 3, 3, C.red3);
-        rect(ctx, x + 7, y + 7, 2, 2, C.red2);
-        rect(ctx, x, y, 16, 1, C.grey1);
-        rect(ctx, x, y, 1, 16, C.grey1);
+        rect(ctx, x + 7, y + 7, 2, 2, C.wood4);
+        rect(ctx, x, y, 2, 2, C.red2);
+        rect(ctx, x, y, 16, 1, C.grey0);
+        rect(ctx, x, y, 1, 16, C.grey0);
       }
-    speckle(ctx, S, S, r, [C.grey2, C.wood5], 0.08);
+    speckle(ctx, S, S, r, [C.wood3, C.grey0], 0.03);
     return toTexture(canvas);
   });
 }

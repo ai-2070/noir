@@ -26,19 +26,32 @@ export function officeWall() {
 
 export function carpetTiles() {
   return cached("tokyo-carpet", () => {
-    const { canvas, ctx } = makeCanvas(32, 32);
+    const { canvas, ctx } = makeCanvas(64, 64);
     const r = rng(72);
     for (let y = 0; y < 2; y++)
       for (let x = 0; x < 2; x++) {
-        const a = (x + y) % 2;
-        rect(ctx, x * 16, y * 16, 16, 16, a ? C.ink4 : C.blue0);
-        for (let i = 1; i < 16; i += 3)
-          rect(ctx, x * 16 + (a ? i : 0), y * 16 + (a ? 0 : i), a ? 1 : 16, a ? 16 : 1, a ? C.ink3 : C.ink4);
-        rect(ctx, x * 16, y * 16, 16, 1, C.ink2);
-        rect(ctx, x * 16, y * 16, 1, 16, C.ink2);
+        rect(ctx, x * 32, y * 32, 32, 32, (x + y) % 2 ? C.ink4 : C.blue0);
+        rect(ctx, x * 32, y * 32, 32, 1, C.ink3);
+        rect(ctx, x * 32, y * 32, 1, 32, C.ink3);
       }
-    speckle(ctx, 32, 32, r, [C.ink3, C.ink5], 0.06);
+    speckle(ctx, 64, 64, r, [C.ink3, C.ink5], 0.05);
     return toTexture(canvas);
+  });
+}
+
+/** The visitors' rug: deep red, a fine weave and one pale line inside the edge. */
+export function officeRug() {
+  return cached("tokyo-rug", () => {
+    const W = 144;
+    const H = 72;
+    const { canvas, ctx } = makeCanvas(W, H);
+    rect(ctx, 0, 0, W, H, C.ink3);
+    rect(ctx, 2, 2, W - 4, H - 4, C.red1);
+    for (let y = 4; y < H - 4; y += 4) rect(ctx, 4, y, W - 8, 1, C.red2);
+    rect(ctx, 6, 6, W - 12, H - 12, C.grey3);
+    rect(ctx, 7, 7, W - 14, H - 14, C.red1);
+    for (let y = 10; y < H - 9; y += 4) rect(ctx, 9, y, W - 18, 1, C.red2);
+    return toTexture(canvas, false);
   });
 }
 
@@ -78,31 +91,42 @@ export function fence() {
   });
 }
 
-/** Tatami: one 4u x 2u pair of mats with cloth borders. */
+/** Tatami: 4u x 2u mats, half offset row to row, edged in dark cloth. */
 export function tatami() {
   return cached("tokyo-tatami", () => {
     const { canvas, ctx } = makeCanvas(64, 64);
     const r = rng(75);
     rect(ctx, 0, 0, 64, 64, C.brass1);
-    for (let y = 0; y < 64; y += 4) rect(ctx, 0, y, 64, 1, C.brass0);
-    speckle(ctx, 64, 64, r, [C.wood6, C.brass0], 0.05);
+    // the weave: short broken dashes, never a full ruled line
+    for (let y = 3; y < 64; y += 3)
+      for (let x = Math.floor(r() * 9); x < 64; x += 9 + Math.floor(r() * 7)) rect(ctx, x, y, 3, 1, C.brass0);
     for (const y of [0, 32]) {
-      rect(ctx, 0, y, 64, 2, C.green1);
-      for (let x = 1; x < 64; x += 3) rect(ctx, x, y, 1, 1, C.brass1);
+      rect(ctx, 0, y, 64, 3, C.green1);
+      for (let x = 2; x < 64; x += 4) rect(ctx, x, y + 1, 1, 1, C.green3);
     }
-    rect(ctx, 0, 2, 1, 30, C.wood2);
-    rect(ctx, 32, 34, 1, 30, C.wood2);
+    rect(ctx, 0, 3, 1, 29, C.wood2);
+    rect(ctx, 32, 35, 1, 29, C.wood2);
     return toTexture(canvas);
   });
 }
 
+/** Raked, rain-dark earth: a few pebbles with a wet glint, moss in patches. */
 export function gravel() {
   return cached("tokyo-gravel", () => {
-    const { canvas, ctx } = makeCanvas(48, 48);
+    const { canvas, ctx } = makeCanvas(64, 64);
     const r = rng(76);
-    rect(ctx, 0, 0, 48, 48, C.grey0);
-    speckle(ctx, 48, 48, r, [C.grey1, C.ink3, C.ink4], 0.45);
-    speckle(ctx, 48, 48, r, [C.grey3], 0.04);
+    rect(ctx, 0, 0, 64, 64, C.ink4);
+    for (let i = 0; i < 90; i++) {
+      const x = Math.floor(r() * 62);
+      const y = Math.floor(r() * 62);
+      rect(ctx, x, y + 1, 2, 1, C.ink3);
+      rect(ctx, x, y, 2, 1, r() > 0.6 ? C.grey1 : C.grey0);
+    }
+    for (let i = 0; i < 7; i++) {
+      const x = 4 + Math.floor(r() * 54);
+      const y = 4 + Math.floor(r() * 56);
+      for (let j = 0; j < 4; j++) rect(ctx, x - j, y + j, 6 + Math.floor(r() * 3), 1, C.green1);
+    }
     return toTexture(canvas);
   });
 }
@@ -156,20 +180,27 @@ export function scroll() {
   });
 }
 
-/** Framed calligraphy for the office wall. */
+/** A vertical calligraphy panel: one brushed character, one smaller, a seal. */
 export function calligraphy() {
   return cached("tokyo-calligraphy", () => {
-    const { canvas, ctx } = makeCanvas(36, 18);
-    rect(ctx, 0, 0, 36, 18, C.grey6);
-    for (const ox of [5, 20]) {
-      line(ctx, ox, 4, ox + 10, 3, C.ink1);
-      line(ctx, ox + 5, 2, ox + 4, 14, C.ink1);
-      line(ctx, ox + 1, 9, ox + 10, 8, C.ink1);
-      line(ctx, ox + 4, 9, ox, 14, C.ink2);
-      line(ctx, ox + 5, 10, ox + 10, 14, C.ink2);
-      rect(ctx, ox + 4, 8, 2, 2, C.ink1);
-    }
-    rect(ctx, 2, 12, 2, 3, C.red4);
+    const { canvas, ctx } = makeCanvas(16, 30);
+    rect(ctx, 0, 0, 16, 30, C.grey5);
+    rect(ctx, 0, 0, 16, 1, C.grey4);
+    // upper character: a roofed frame over crossed strokes
+    rect(ctx, 7, 2, 2, 2, C.ink1);
+    rect(ctx, 3, 4, 11, 2, C.ink1);
+    rect(ctx, 3, 6, 2, 2, C.ink1);
+    rect(ctx, 12, 6, 2, 1, C.ink1);
+    rect(ctx, 5, 8, 7, 1, C.ink1);
+    rect(ctx, 7, 7, 2, 7, C.ink1);
+    line(ctx, 7, 10, 3, 14, C.ink1);
+    line(ctx, 8, 10, 13, 14, C.ink1);
+    // lower one
+    rect(ctx, 4, 17, 8, 2, C.ink1);
+    rect(ctx, 7, 17, 2, 8, C.ink1);
+    rect(ctx, 5, 21, 6, 1, C.ink1);
+    rect(ctx, 3, 24, 11, 2, C.ink1);
+    rect(ctx, 11, 27, 2, 2, C.red4);
     return toTexture(canvas, false);
   });
 }
@@ -196,52 +227,73 @@ export function noren() {
 /**
  * The view from Marunouchi: the red brick front of Tokyo Station under its
  * post-war angular roofs, office towers behind. Unlit, so it glows at night.
+ * 7u x 3.25u, hung just behind the glass.
  */
 let station: THREE.MeshBasicMaterial | undefined;
 export function stationView() {
   if (station) return station;
   const W = 112;
-  const H = 56;
+  const H = 52;
   const { canvas, ctx } = makeCanvas(W, H);
   const r = rng(78);
-  rect(ctx, 0, 0, W, H, C.ink2);
-  rect(ctx, 0, 0, W, 16, C.ink1);
+  // the sky the city lights from below
+  for (const [y, c] of [
+    [0, C.ink2],
+    [6, C.ink4],
+    [12, C.ink5],
+    [19, C.dusk0],
+  ] as const)
+    rect(ctx, 0, y, W, H - y, c);
   // towers
   for (const [x, y, w] of [
-    [4, 6, 14],
-    [30, 14, 11],
-    [66, 3, 16],
-    [92, 11, 13],
+    [3, 7, 13],
+    [20, 15, 10],
+    [36, 4, 14],
+    [57, 12, 12],
+    [74, 2, 13],
+    [95, 10, 14],
   ]) {
-    rect(ctx, x, y, w, 36, C.blue0);
-    for (let wy = y + 2; wy < 34; wy += 3)
-      for (let wx = x + 1; wx < x + w - 1; wx += 3)
-        if (r() > 0.55) rect(ctx, wx, wy, 2, 1, r() > 0.8 ? C.grey6 : C.blue3);
+    rect(ctx, x, y, w, 30, C.blue0);
+    rect(ctx, x, y, w, 1, C.blue2);
+    for (let wy = y + 3; wy < 32; wy += 3)
+      for (let wx = x + 2; wx < x + w - 2; wx += 3)
+        if (r() > 0.5) rect(ctx, wx, wy, 2, 1, r() > 0.75 ? C.grey6 : r() > 0.5 ? C.brass3 : C.blue3);
+    if (y < 8) rect(ctx, x + 6, y - 1, 1, 1, C.neonPink);
   }
-  // station front
-  rect(ctx, 0, 32, W, 18, C.red2);
-  for (let y = 33; y < 50; y += 2) rect(ctx, 0, y, W, 1, C.red3);
-  rect(ctx, 0, 40, W, 1, C.grey5);
-  for (let x = 3; x < W; x += 7) {
-    rect(ctx, x, 34, 3, 4, r() > 0.45 ? C.brass3 : C.ink3);
-    rect(ctx, x, 43, 3, 5, r() > 0.45 ? C.skin0 : C.ink3);
-    rect(ctx, x - 2, 32, 1, 18, C.grey4);
+  // station front: long low brick wings, a stone band, a row of arched windows
+  rect(ctx, 0, 34, W, 13, C.red2);
+  for (let y = 36; y < 47; y += 3) rect(ctx, 0, y, W, 1, C.red3);
+  rect(ctx, 0, 33, W, 1, C.grey2);
+  rect(ctx, 0, 40, W, 1, C.grey3);
+  for (let x = 3; x < W; x += 6) {
+    const lit = r() > 0.4 ? C.brass3 : C.ink3;
+    rect(ctx, x, 36, 2, 3, lit);
+    rect(ctx, x, 42, 2, 4, r() > 0.55 ? C.skin0 : C.ink3);
   }
-  // pavilions with hipped, angular roofs
-  for (const cx of [16, 56, 96]) {
-    rect(ctx, cx - 10, 27, 20, 23, C.red3);
-    for (let i = 0; i < 9; i++) rect(ctx, cx - 11 + i, 26 - i, 22 - i * 2, 1, i % 2 ? C.grey1 : C.grey2);
-    rect(ctx, cx - 1, 15, 2, 3, C.grey3);
-    for (const dx of [-7, -1, 5]) {
-      rect(ctx, cx + dx, 31, 3, 5, C.brass3);
-      rect(ctx, cx + dx, 40, 3, 5, C.ink3);
+  // three pavilions under hipped, angular roofs, the middle one tallest
+  for (const [cx, half, top] of [
+    [20, 9, 29],
+    [56, 13, 25],
+    [92, 9, 29],
+  ]) {
+    rect(ctx, cx - half, top, half * 2, 47 - top, C.red3);
+    for (let y = top + 3; y < 47; y += 4) rect(ctx, cx - half, y, half * 2, 1, C.red4);
+    for (let i = 0; i < 6; i++)
+      rect(ctx, cx - half - 1 + i * 2, top - 1 - i, (half + 1 - i * 2) * 2, 1, i ? C.grey2 : C.grey4);
+    rect(ctx, cx - 1, top - 10, 2, 4, C.grey3);
+    for (let x = cx - half + 2; x < cx + half - 2; x += 5) {
+      rect(ctx, x, top + 3, 2, 4, C.brass3);
+      rect(ctx, x, top + 9, 2, 3, C.brass2);
     }
+    // the arched door
+    rect(ctx, cx - 2, 42, 4, 5, C.skin1);
+    rect(ctx, cx - 1, 41, 2, 1, C.skin1);
   }
-  // street, headlights
-  rect(ctx, 0, 50, W, 6, C.ink1);
-  for (let i = 0; i < 8; i++) {
-    const x = Math.floor(r() * (W - 6));
-    const y = 51 + Math.floor(r() * 3);
+  // street, head and tail lights
+  rect(ctx, 0, 47, W, 5, C.ink1);
+  for (let i = 0; i < 10; i++) {
+    const x = 3 + i * 11 + Math.floor(r() * 5);
+    const y = 48 + (i % 2) * 2;
     rect(ctx, x, y, 2, 1, i % 2 ? C.red5 : C.light);
     rect(ctx, x + 3, y, 2, 1, i % 2 ? C.red5 : C.light);
   }
@@ -253,7 +305,7 @@ export function stationView() {
 export function vending() {
   return cached("tokyo-vending", () => {
     const { canvas, ctx } = makeCanvas(20, 32);
-    rect(ctx, 0, 0, 20, 32, C.blue5);
+    rect(ctx, 0, 0, 20, 32, C.blue3);
     const cans = [C.red4, C.green4, C.blue2, C.brass2, C.red5, C.grey2];
     for (let row = 0; row < 3; row++) {
       for (let i = 0; i < 5; i++) {

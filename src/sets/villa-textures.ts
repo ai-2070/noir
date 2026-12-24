@@ -10,11 +10,11 @@ export function libraryWall() {
   return cached("villa-library-wall", () => {
     const { canvas, ctx } = makeCanvas(32, WH);
     const r = rng(41);
-    rect(ctx, 0, 0, 32, WH, C.green1);
+    rect(ctx, 0, 0, 32, WH, C.green3);
     for (let x = 0; x < 32; x += 8) {
-      rect(ctx, x, 0, 3, WH, C.green0);
-      rect(ctx, x + 5, 0, 1, WH, C.green2);
-      for (let y = 8; y < 40; y += 10) rect(ctx, x + 5, y, 1, 2, C.brass0);
+      rect(ctx, x, 0, 3, WH, C.green2);
+      rect(ctx, x + 5, 0, 1, WH, C.green4);
+      for (let y = 8; y < 40; y += 10) rect(ctx, x + 5, y, 1, 2, C.brass1);
     }
     // cornice
     rect(ctx, 0, 0, 32, 5, C.wood2);
@@ -67,41 +67,39 @@ export function barWall() {
   });
 }
 
-/** Herringbone parquet, 2u repeat. */
+/** Waxed herringbone parquet, 2u repeat: quiet seams, so people read on top of it. */
 export function parquet() {
   return cached("villa-parquet", () => {
     const { canvas, ctx } = makeCanvas(32, 32);
     const r = rng(43);
-    const tones = [C.wood3, C.wood3, C.wood3, C.wood2];
     for (let y = 0; y < 32; y++) {
       for (let x = 0; x < 32; x++) {
         const col = Math.floor(x / 8);
         const t = col % 2 ? (y + (x % 8)) % 32 : (y - (x % 8) + 32) % 32;
-        const plank = Math.floor(t / 4);
-        rect(ctx, x, y, 1, 1, tones[(plank * 7 + col * 3) % tones.length]);
-        if (t % 4 === 0) rect(ctx, x, y, 1, 1, C.wood1);
+        rect(ctx, x, y, 1, 1, C.wood3);
+        if (t % 8 === 0) rect(ctx, x, y, 1, 1, C.wood2);
       }
     }
-    for (let x = 0; x < 32; x += 8) rect(ctx, x, 0, 1, 32, C.wood1);
-    speckle(ctx, 32, 32, r, [C.wood2, C.wood4], 0.04);
+    for (let x = 0; x < 32; x += 8) rect(ctx, x, 0, 1, 32, C.wood2);
+    speckle(ctx, 32, 32, r, [C.wood4], 0.03);
     return toTexture(canvas);
   });
 }
 
-/** Diagonal black-and-white bar floor, 2u repeat. */
+/** Diagonal chequered bar floor, worn low in contrast. 2u repeat. */
 export function damero() {
   return cached("villa-damero", () => {
     const { canvas, ctx } = makeCanvas(32, 32);
     const r = rng(44);
     for (let y = 0; y < 32; y++) {
       for (let x = 0; x < 32; x++) {
-        const a = Math.floor((x + y) / 8);
-        const b = Math.floor((x - y + 32) / 8);
-        rect(ctx, x, y, 1, 1, (a + b) % 2 ? C.ink3 : C.grey3);
-        if ((x + y) % 8 === 0 || (x - y + 32) % 8 === 0) rect(ctx, x, y, 1, 1, C.ink2);
+        const a = Math.floor((x + y) / 16);
+        const b = Math.floor((x - y + 32) / 16);
+        rect(ctx, x, y, 1, 1, (a + b) % 2 ? C.ink4 : C.grey1);
+        if ((x + y) % 16 === 0 || (x - y + 32) % 16 === 0) rect(ctx, x, y, 1, 1, C.ink3);
       }
     }
-    speckle(ctx, 32, 32, r, [C.grey1, C.ink4], 0.05);
+    speckle(ctx, 32, 32, r, [C.ink5], 0.02);
     return toTexture(canvas);
   });
 }
@@ -176,7 +174,7 @@ export function barMirror() {
 /** A fileteado-style bar sign: scrolls, a flourish and the house name. */
 export function filete() {
   return cached("villa-filete", () => {
-    const W = 72;
+    const W = 88;
     const H = 16;
     const { canvas, ctx } = makeCanvas(W, H);
     rect(ctx, 0, 0, W, H, C.ink1);
@@ -204,18 +202,22 @@ export function filete() {
     curl(W - 5, 9, -1, -1, C.green5);
     // at sign size the 3x5 N reads as an M, so this one is drawn wider
     const N = ["10001", "11001", "10101", "10011", "10001"];
-    const width = textWidth("ALDA") + textWidth("A") + 7;
+    const head = textWidth("ALDA", 2);
+    const width = head + 2 + 5 + 2 + textWidth("A");
     const x = Math.floor((W / 2 - width) / 2);
     ctx.save();
     ctx.scale(2, 2);
-    for (const [dx, dy, color] of [
-      [1, 2, C.ink1],
-      [0, 2, C.light],
+    for (const [dy, color] of [
+      [2, C.ink1],
+      [1.5, C.light],
     ] as const) {
-      drawPixelText(ctx, "ALDA", x + dx, dy, color);
-      const nx = x + textWidth("ALDA") + 1;
-      N.forEach((row, j) => [...row].forEach((bit, i) => bit === "1" && rect(ctx, nx + i + dx, dy + j, 1, 1, color)));
-      drawPixelText(ctx, "A", nx + 6 + dx, dy, color);
+      drawPixelText(ctx, "ALDA", x, dy, color, 2);
+      const nx = x + head + 2;
+      ctx.fillStyle = color;
+      N.forEach((row, j) =>
+        [...row].forEach((bit, i) => bit === "1" && ctx.fillRect(nx + i, Math.round(dy) + j, 1, 1)),
+      );
+      drawPixelText(ctx, "A", nx + 7, dy, color);
     }
     ctx.restore();
     return toTexture(canvas, false);

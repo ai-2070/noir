@@ -108,7 +108,7 @@ function lobby(): SetDef {
     });
   k.spot("scraps", -8.3, 1.9, -6.8, { reach: 2.4 });
   for (const x of [-11.6, -10.2, -8.8]) {
-    k.cyl(0.3, 0.3, 0.12, x, 0.94, -5.7, toon(C.red3), 10);
+    k.cyl(0.3, 0.3, 0.12, x, 0.94, -5.7, toon(C.green4), 10);
     k.cyl(0.07, 0.07, 0.94, x, 0, -5.7, toon(C.brass1), 6);
     k.cyl(0.28, 0.28, 0.05, x, 0, -5.7, toon(C.ink3), 10);
     k.collide(x, -5.7, 0.5, 0.5);
@@ -203,6 +203,7 @@ function lobby(): SetDef {
     k.collide(x, z, 1.5, 1.7);
   }
   H.barrelTable(k, 10.9, -0.2);
+  lamp(k, 10.9, 0.98, -0.55);
   B.teaGlass(k, 10.75, 0.98, -0.15);
   B.teaGlass(k, 11.15, 0.98, -0.35);
   k.decal(5.4, 3.6, 10.9, 0.012, -0.2, toon("#ffffff", { map: rugTexture(5.4, 3.6, "oxblood") }));
@@ -246,12 +247,12 @@ function lobby(): SetDef {
   k.light({
     kind: "spot",
     pos: [13.5, 8.5, -15],
-    target: new THREE.Vector3(5.6, 0, -4.2),
+    target: new THREE.Vector3(5.2, 0, -5.9),
     color: "#ffc27a",
-    intensity: 5,
+    intensity: 4.2,
     distance: 0,
     decay: 0,
-    angle: 0.36,
+    angle: 0.21,
     cookie: "blinds",
     shadow: true,
   });
@@ -267,13 +268,16 @@ function lobby(): SetDef {
   });
   k.light({ kind: "point", pos: [-11.6, 3.4, -1.4], color: "#ffb870", intensity: 9, distance: 8, decay: 1.5 });
   k.light({ kind: "point", pos: [10.2, 2.9, -7.5], color: "#ffd59a", intensity: 11, distance: 6, decay: 1.5 });
-  k.light({ kind: "point", pos: [10.9, 3.6, 0], color: "#ffd59a", intensity: 8, distance: 8, decay: 1.6 });
-  k.light({ kind: "point", pos: [-1.0, 4.2, -2.0], color: "#ffc88a", intensity: 7, distance: 9, decay: 1.6 });
+  k.light({ kind: "point", pos: [10.9, 2.4, -0.3], color: "#ffd59a", intensity: 7, distance: 7, decay: 1.6 });
+  k.light({ kind: "point", pos: [-1.0, 4.2, -2.6], color: "#ffc88a", intensity: 11, distance: 10, decay: 1.6 });
+  // evening coming in from the street door, cool against the lamps
+  k.light({ kind: "point", pos: [1.1, 2.6, 2.8], color: "#8ab4ff", intensity: 5, distance: 7, decay: 1.4 });
 
-  // hung toward the front so they project onto open floor, not onto faces
+  // high against the back wall: over open floor the blades read as something lying on it
   const ceiling = fans([
-    [1.2, 4.9, -0.2],
-    [-9.6, 4.9, -1.0],
+    [-2.6, 5.0, -8.8],
+    [-7.9, 5.0, -8.8],
+    [8.7, 5.2, -9.0],
   ]);
   const group = k.build();
   group.add(...ceiling.objects);
@@ -317,6 +321,8 @@ function room(): SetDef {
   for (const y of [0.3, 1.9]) k.box(1.5, 1.3, 0.05, -5.2, y, BACK + 0.12, B.wood("mid"), { worldUV: G });
   k.sphere(0.09, -4.45, 1.7, BACK + 0.2, toon(C.brass3));
   sign(k, "21", -5.2, 4.1, BACK + 0.02, C.brass3, C.wood1);
+  // the corridor bulb, leaking round the frame
+  k.box(1.6, 0.04, 0.04, -5.2, 0.01, BACK + 0.13, glow(C.brass2, 0.9), { cast: false });
   k.spot("roomdoor", -5.2, 1.6, BACK + 0.6, { reach: 2.6 });
 
   H.ironBed(k, -3.0, -5.9);
@@ -406,9 +412,12 @@ function room(): SetDef {
   k.light({ kind: "point", pos: [1.0, 2.8, BACK + 1.2], color: "#ffdca0", intensity: 6, distance: 7, decay: 1.5 });
   k.light({ kind: "point", pos: [4.2, 3.2, -5.4], color: "#ffd59a", intensity: 7, distance: 7, decay: 1.6 });
   k.light({ kind: "point", pos: [5.4, 3.3, -2.2], color: "#ffc88a", intensity: 3.5, distance: 6, decay: 1.6 });
-  k.light({ kind: "point", pos: [-4.6, 3.4, -1.6], color: "#ffc88a", intensity: 4, distance: 7, decay: 1.6 });
+  k.light({ kind: "point", pos: [-4.6, 3.4, -1.6], color: "#ffc88a", intensity: 6, distance: 7, decay: 1.6 });
+  k.light({ kind: "point", pos: [-5.0, 2.4, BACK + 1.4], color: "#ffcf8a", intensity: 5, distance: 5, decay: 1.5 });
+  // blue dusk pooling at the cut edge, so the warm window stays the focus
+  k.light({ kind: "point", pos: [-3.0, 3.0, 2.6], color: "#8ab4ff", intensity: 6, distance: 9, decay: 1.4 });
 
-  const ceiling = fans([[0.4, 4.6, -3.0]]);
+  const ceiling = fans([[3.3, 5.0, -6.8]]);
   const group = k.build();
   group.add(...ceiling.objects);
 
