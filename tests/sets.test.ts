@@ -3,8 +3,9 @@ import { describe, expect, test } from "bun:test";
 import { activeActors, activeHotspots } from "../src/core/conditions";
 import { nearestHotspot } from "../src/core/select";
 import { walkSteps, chapterSteps, createGameStore } from "../src/core/store";
-import type { Chapter, ChapterId, SetDef, SetId } from "../src/core/types";
+import { SET_IDS, type Chapter, type ChapterId, type SetDef, type SetId } from "../src/core/types";
 import { resolve } from "../src/engine/collision";
+import { getSet } from "../src/sets/registry";
 import { chapters, emptyChapter, tested } from "./load";
 
 const R = 0.45; // player radius
@@ -163,3 +164,37 @@ for (const id of tested) {
     });
   });
 }
+
+// A finer probe than the per-chapter flood fill: a gap only a few centimetres
+// wider than the player is still a way out.
+test("no set leaks at the edges", () => {
+  const STEP = 0.1;
+  for (const id of SET_IDS) {
+    const def = getSet(id, "");
+    const start = def.spawns.default!;
+    const seen = new Set<string>();
+    const todo: [number, number][] = [[0, 0]];
+    for (let h = 0; h < todo.length; h++) {
+      const [i, j] = todo[h]!;
+      const x = start.x + i * STEP;
+      const z = start.z + j * STEP;
+      if (Math.abs(x) > 34 || z < -26 || z > 9)
+        throw new Error(`${id}: the player can walk out at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+      for (const [a, b] of [
+        [i + 1, j],
+        [i - 1, j],
+        [i, j + 1],
+        [i, j - 1],
+      ] as const) {
+        const key = `${a},${b}`;
+        if (seen.has(key)) continue;
+        const px = start.x + a * STEP;
+        const pz = start.z + b * STEP;
+        const [nx, nz] = resolve(px, pz, R, def.colliders);
+        if (Math.hypot(nx - px, nz - pz) > 0.051) continue;
+        seen.add(key);
+        todo.push([a, b]);
+      }
+    }
+  }
+}, 60_000);

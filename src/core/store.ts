@@ -104,7 +104,31 @@ export interface Deps {
 export const isBusy = (s: Pick<GameState, "dialogue" | "choice" | "puzzle" | "card">) =>
   !!(s.dialogue || s.choice || s.puzzle || s.card);
 
-export const choiceKey = (chapter: ChapterId, c: Choice) => `choice:${chapter}:${c.label}`;
+const choiceBodies = new WeakMap<Chapter, Map<string, string[]>>();
+
+/**
+ * What a once-only answer is remembered by. Several people can be asked the same
+ * question, so answers that share a label but do different things are numbered:
+ * the first keeps the plain label, which older saves hold.
+ */
+export function choiceKey(ch: Chapter, c: Choice) {
+  let labels = choiceBodies.get(ch);
+  if (!labels) {
+    labels = new Map();
+    for (const s of walkSteps(chapterSteps(ch))) {
+      if (typeof s !== "object" || !("choice" in s)) continue;
+      for (const x of s.choice) {
+        const bodies = labels.get(x.label) ?? [];
+        labels.set(x.label, bodies);
+        const body = JSON.stringify(x.steps);
+        if (!bodies.includes(body)) bodies.push(body);
+      }
+    }
+    choiceBodies.set(ch, labels);
+  }
+  const n = Math.max(0, labels.get(c.label)?.indexOf(JSON.stringify(c.steps)) ?? 0);
+  return `choice:${ch.id}:${c.label}${n ? `#${n}` : ""}`;
+}
 
 /** Every step reachable from a list, including nested branches and choices. */
 export function* walkSteps(steps: Step[]): Generator<Step> {
@@ -295,7 +319,7 @@ export function createGameStore(deps: Deps) {
           set({ current: step, dialogue: { who: step.who, name: step.name, text: step.say, key: ++seq } });
         else if ("choice" in step) {
           const options = step.choice.filter(
-            (c) => test(c.if, get()) && !(c.once && get().used.includes(choiceKey(get().chapter, c))),
+            (c) => test(c.if, get()) && !(c.once && get().used.includes(choiceKey(deps.chapter(get().chapter), c))),
           );
           if (options.length) set({ current: step, choice: { prompt: step.prompt, options } });
         } else if ("flag" in step) add("flags", step.flag);
@@ -449,7 +473,7 @@ export function createGameStore(deps: Deps) {
       choose: (index) => {
         const c = get().choice?.options[index];
         if (!c) return;
-        if (c.once) add("used", choiceKey(get().chapter, c));
+        if (c.once) add("used", choiceKey(deps.chapter(get().chapter), c));
         set((s) => ({ choice: null, queue: [...c.steps, ...s.queue] }));
         deps.sfx?.("click");
         pump();

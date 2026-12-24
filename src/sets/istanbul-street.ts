@@ -51,6 +51,9 @@ export const buildIstanbulStreet: SetBuilder = () => {
   k.collide(6.3, EDGE - 0.5, 33.4, 0.9);
   k.collide(-10.1, -7.6, 0.6, 3.4);
   k.collide(21.4, -3.5, 0.8, 14);
+  // the west side, behind the shop house and the mosque: nothing to walk to
+  k.collide(-24.2, -9, 0.8, 26);
+  k.collide(-22.2, -8.2, 3.4, 1.2);
 
   // ======================================================================
   // The New Mosque and the foot of the Mahmutpaşa climb

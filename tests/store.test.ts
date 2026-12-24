@@ -231,3 +231,36 @@ test("the case card is one offline page with the dedication and a marked place f
   expect(card).toContain("QR-KÓD HELYE");
   expect(card).not.toMatch(/https?:|url\(\.\//);
 });
+
+test("asking one person does not use up the same question for another", () => {
+  const ask = (heard: string) => ({
+    choice: [
+      { label: "A magyar hölgyről", once: true, steps: [{ flag: heard }] },
+      { label: "Elég ennyi", steps: [] },
+    ],
+  });
+  const chapter = (id: ChapterId): Chapter => ({
+    ...emptyChapter(id),
+    hotspots: [
+      { id: "ch01.barman", set: "office", at: "a", label: "A", steps: [ask("barman")] },
+      { id: "ch01.seller", set: "office", at: "b", label: "B", steps: [ask("seller")] },
+    ],
+  });
+  const { game } = make(chapter);
+  game.getState().jump("ch01");
+  while (game.getState().card || game.getState().dialogue) {
+    if (game.getState().card) game.getState().dismissCard();
+    else game.getState().advance();
+  }
+  const labels = () => game.getState().choice!.options.map((o) => o.label);
+
+  game.getState().interact("ch01.barman");
+  game.getState().choose(0);
+  game.getState().interact("ch01.seller");
+  expect(labels()).toContain("A magyar hölgyről");
+  game.getState().choose(0);
+  expect(game.getState().flags).toEqual(["barman", "seller"]);
+  // each is still asked only once
+  game.getState().interact("ch01.barman");
+  expect(labels()).toEqual(["Elég ennyi"]);
+});

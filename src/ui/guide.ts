@@ -58,7 +58,7 @@ function walk(ch: Chapter, steps: Step[], facts: Sim, seen: Set<string>, out: Re
       queue.unshift(...(ch.scripts[s.goto] ?? []));
     } else if ("choice" in s) {
       for (const c of s.choice) {
-        if (!test(c.if, facts) || (c.once && facts.used.includes(choiceKey(ch.id, c)))) continue;
+        if (!test(c.if, facts) || (c.once && facts.used.includes(choiceKey(ch, c)))) continue;
         walk(ch, c.steps, copy(facts), new Set(seen), out, budget);
       }
     } else if ("move" in s) out.moves.add(`${s.move.set}/${s.move.variant ?? ""}`);
