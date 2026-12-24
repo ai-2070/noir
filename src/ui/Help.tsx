@@ -112,6 +112,15 @@ function Main({ go }: { go: (view: View) => void }) {
       {!storageWorks() && <p className="help-warning">{T.noStorage}</p>}
       <div className="help-columns">
         <section>
+          <div className="hud-label">{T.mouseTitle}</div>
+          <dl>
+            {T.mouse.map(([action, what]) => (
+              <div key={action}>
+                <dt>{action}</dt>
+                <dd>{what}</dd>
+              </div>
+            ))}
+          </dl>
           <div className="hud-label">{T.controls}</div>
           <dl>
             {T.keys.map(([key, what]) => (

@@ -382,8 +382,9 @@ export const buildShop: SetBuilder = (variant) => {
   k.pop();
   k.prop("crate", 8.1, 0, 0.4, 0.3, { collide: true });
   k.prop("crate", 8.25, 0.8, 0.35, -0.1, { scale: 0.75 });
-  k.prop("crate", 7.0, 0, 1.6, -0.2, { collide: true });
-  k.prop("bookStack", 7.0, 0.82, 1.6, 0.6);
+  // clear of the way into the store, which the stored ladder already narrows
+  k.prop("crate", 7.45, 0, 2.05, -0.2, { collide: true });
+  k.prop("bookStack", 7.45, 0.82, 2.05, 0.6);
   for (const [x, z, h, c] of [
     [5.9, 2.2, 0.55, C.grey4],
     [8.4, 2.0, 0.9, C.wood7],

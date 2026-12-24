@@ -82,7 +82,7 @@ export const ch01: Chapter = {
       who: "sergeant",
     },
     "A nyomozó fölhúzza a gumikesztyűt, és elővesz egy kockás noteszt. Először mindig végigjárja a helyet.",
-    "Járás: WASD vagy a nyilak. Megvizsgálni: E. Ami számít, a noteszbe kerül: J.",
+    "Járás: kattintson oda, ahová menni akar, vagy használja a WASD-t és a nyilakat. Megvizsgálni: kattintás, vagy E. Ami számít, a noteszbe kerül: J.",
   ],
 
   hotspots: [

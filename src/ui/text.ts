@@ -71,7 +71,16 @@ export const T = {
 
   // help
   helpTitle: "Súgó és beállítások",
-  controls: "Irányítás",
+  mouseTitle: "Irányítás egérrel",
+  mouse: [
+    ["Kattintás a padlóra", "odasétál"],
+    ["Kattintás valakire", "megszólítja"],
+    ["Kattintás valamire", "megvizsgálja"],
+    ["Dupla kattintás", "sietve megy"],
+    ["Egér valami fölött", "kiírja a nevét"],
+    ["Kattintás az E feliratra", "vizsgálat"],
+  ] as const,
+  controls: "Irányítás billentyűkkel",
   keys: [
     ["WASD vagy nyilak", "járás"],
     ["Shift", "sietés"],
@@ -137,9 +146,9 @@ export const T = {
     kicker: "Ügyiratborító",
     qr: "QR-KÓD HELYE",
     scan: "A nyomozás innen indul. Olvassa be a kódot, vagy nyissa meg a mellékelt fájlt.",
-    how: "Számítógépen, billentyűzettel játszható.",
+    how: "Számítógépen, egérrel és billentyűzettel játszható.",
     sittings: "Négy-hat óra, több ülésben is: a játék magától ment.",
-    keys: "Járás: WASD vagy nyilak · vizsgálat: E · súgó: H",
+    keys: "Kattintson oda, ahová menne, vagy arra, amit megnézne · súgó: H",
     print: "Nyomtatás: Ctrl + P (A4, egy oldal)",
   },
 };
