@@ -459,6 +459,8 @@ function reconstruction(k: Kit) {
   k.prop("ledger", -2.5, 1.6, -0.45, 0.2);
   k.prop("bookStack", -3.9, 1.6, -0.6, 0.4);
   k.spot("ladder", 0.4, 1.4, -2.9, { reach: 2.8 });
+  // where someone stands three rungs up it, facing the shelves
+  k.spot("ladder_rung", 0.4, 1.23, -3.4, { face: Math.PI });
   k.spot("shelf", -0.9, 2.4, -4.5, { reach: 2.8 });
   k.spot("marta", -1.4, 0, -2.0, { face: 0.5, reach: 2.8 });
 

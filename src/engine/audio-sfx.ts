@@ -99,6 +99,16 @@ const EFFECTS: Record<SfxId, (k: Kit) => void> = {
     k.tone(0, { f: 1760, g: 0.025, d: 0.22 });
     for (let i = 1; i <= 8; i++) clack(k, i * 0.2, i % 2 ? 2700 : 2200, 0.09);
   },
+  // the two verdicts: a minor chord that sags a half step, and a major one that opens upward
+  guilty(k) {
+    wood(k, 0, 190, 0.5);
+    for (const [i, midi] of [38, 45, 50, 53].entries()) k.piano(0.4 + i * 0.025, midi, 0.13);
+    k.piano(1.7, 37, 0.15);
+  },
+  acquittal(k) {
+    for (const [i, midi] of [50, 57, 62, 66, 69].entries()) k.piano(0.2 + i * 0.24, midi, 0.1);
+    k.piano(1.7, 74, 0.09);
+  },
   gavel(k) {
     wood(k, 0, 210, 0.5);
     wood(k, 0.32, 205, 0.6);
@@ -144,6 +154,8 @@ const EFFECTS: Record<SfxId, (k: Kit) => void> = {
 const LEVEL: Record<SfxId, number> = {
   tick: 2.6,
   stamp: 0.8,
+  guilty: 1,
+  acquittal: 1,
   paper: 3.4,
   door: 0.75,
   click: 2.2,

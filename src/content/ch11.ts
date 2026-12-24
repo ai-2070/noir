@@ -390,6 +390,14 @@ export const ch11: Chapter = {
       pose: "sit",
       when: { any: [no("ch11_judge_down"), flag("ch11_climbed")] },
     },
+    // three rungs up, while the view from the top is on screen
+    {
+      who: "judge",
+      set: "court",
+      at: "ladder_rung",
+      pose: "climb",
+      when: { all: [flag("ch11_judge_up"), no("ch11_judge_off")] },
+    },
     // at the foot of the ladder, before he goes up and after he comes down
     {
       who: "judge",
@@ -443,6 +451,7 @@ export const ch11: Chapter = {
         say: "Baráth Tibort az ellene emberölés bűntette miatt emelt vád alól felmenti, és elrendeli a szabadon bocsátását.",
         who: "judge",
       },
+      { sfx: "acquittal" },
       "Az ítélet: FELMENTÉS.",
       "Az ügyész tudomásul veszi. A vádlott és a védő is. Az ítélet jogerős.",
       "Baráth Tibor szabad.",

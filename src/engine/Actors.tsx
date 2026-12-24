@@ -364,6 +364,13 @@ function Npc({ def, chapter, placement }: { def: SetDef; chapter: Chapter; place
   useFrame(({ clock }, delta) => {
     if (!spot || pose === "lie") return;
     const g = useGame.getState();
+    if (pose === "climb") {
+      // the ladder-top view is this climber's own eyes, so the body must not be in it
+      character.root.visible = !g.view;
+      climb(st.current.frame, 3, 0);
+      applyFrame(character, st.current.frame, 1);
+      return;
+    }
     const t = clock.elapsedTime + offset;
     const dt = Math.min(delta, 0.05);
     const s = st.current;
@@ -402,10 +409,12 @@ function Npc({ def, chapter, placement }: { def: SetDef; chapter: Chapter; place
   });
 
   if (!spot) return null;
-  const lift = def.heightAt?.(spot.pos.x, spot.pos.z) ?? 0;
+  // lying bodies and climbers take their height from the spot, everyone else from the floor
+  const raised = pose === "lie" || pose === "climb";
+  const lift = raised ? spot.pos.y : (def.heightAt?.(spot.pos.x, spot.pos.z) ?? 0);
   return (
-    <group position={[spot.pos.x, pose === "lie" ? spot.pos.y : lift, spot.pos.z]} rotation-y={spot.face}>
-      {pose !== "lie" && <BlobShadow radius={0.6} />}
+    <group position={[spot.pos.x, lift, spot.pos.z]} rotation-y={spot.face}>
+      {!raised && <BlobShadow radius={0.6} />}
       <primitive object={character.root} />
     </group>
   );

@@ -31,6 +31,8 @@ const AMBIENCES = Object.keys({
 const EFFECTS = Object.keys({
   tick: 1,
   stamp: 1,
+  guilty: 1,
+  acquittal: 1,
   paper: 1,
   door: 1,
   click: 1,

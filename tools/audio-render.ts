@@ -34,6 +34,8 @@ const AMBIENCES = [
 const SFX = [
   "tick",
   "stamp",
+  "guilty",
+  "acquittal",
   "paper",
   "door",
   "click",

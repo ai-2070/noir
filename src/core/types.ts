@@ -98,6 +98,8 @@ export type AmbienceId =
 export type SfxId =
   | "tick"
   | "stamp"
+  | "guilty"
+  | "acquittal"
   | "paper"
   | "door"
   | "click"
@@ -113,7 +115,8 @@ export type SfxId =
   | "fax"
   | "footstep";
 
-export type Pose = "stand" | "sit" | "lean" | "lie" | "desk";
+/** "climb" is standing on a ladder rung: the spot's height is the height of the feet. */
+export type Pose = "stand" | "sit" | "lean" | "lie" | "desk" | "climb";
 
 // ---------------------------------------------------------------------------
 // Story scripting. Steps are pure data: they are queued, saved and restored.

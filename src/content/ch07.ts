@@ -535,6 +535,7 @@ export const ch07: Chapter = {
       "Az ügyész tudomásul veszi az ítéletet. A védelem felmentésért fellebbez. Az ítélet nem jogerős.",
       "Az előzetes letartóztatás a jogerős határozatig fennmarad.",
       { sfx: "stamp" },
+      { sfx: "guilty" },
       "ÍTÉLET: BŰNÖS.",
       "Baráth Tibor, emberölés.",
       "A tárgyalóteremben taps.",

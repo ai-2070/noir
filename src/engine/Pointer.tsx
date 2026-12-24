@@ -163,7 +163,7 @@ export function Pointer({ def, chapter }: { def: SetDef; chapter: Chapter }) {
       const spot = found && def.spots[found.hotspot.at];
       const g = useGame.getState();
       const person = found && activeActors(chapter, g.set, g).find((a) => a.at === found.hotspot.at);
-      ring.visible = !!spot && !!person && person.pose !== "lie";
+      ring.visible = !!spot && !!person && person.pose !== "lie" && person.pose !== "climb";
       if (spot) ring.position.set(spot.pos.x, (def.heightAt?.(spot.pos.x, spot.pos.z) ?? 0) + 0.05, spot.pos.z);
     }
 
