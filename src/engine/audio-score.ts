@@ -37,7 +37,7 @@ export interface Phrase {
 }
 
 /** What each place plays, and how far forward. */
-export const SCORE: Record<AmbienceId, { theme: ThemeId; level: number } | null> = {
+export const SCORE: Record<AmbienceId | "pecs_advent", { theme: ThemeId; level: number } | null> = {
   title: { theme: "title", level: 0.9 },
   rain: { theme: "pecs", level: 0.85 },
   square: { theme: "pecs", level: 0.85 },
@@ -57,6 +57,7 @@ export const SCORE: Record<AmbienceId, { theme: ThemeId; level: number } | null>
   tokyo_street: { theme: "tokyo", level: 1.1 },
   pecs_centre: { theme: "pecs", level: 0.85 },
   uranvaros: { theme: "pecs", level: 0.65 },
+  pecs_advent: { theme: "pecs", level: 0.7 },
   silence: null,
 };
 

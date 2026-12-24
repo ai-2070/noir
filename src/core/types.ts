@@ -107,6 +107,7 @@ export type AmbienceId =
   | "tokyo_street"
   | "pecs_centre"
   | "uranvaros"
+  | "pecs_advent"
   | "silence";
 
 export type SfxId =

@@ -30,6 +30,13 @@ const AMBIENCES = [
   "prison",
   "square",
   "beerhall",
+  "istanbul_street",
+  "cairo_street",
+  "buenos_street",
+  "tokyo_street",
+  "pecs_centre",
+  "pecs_advent",
+  "uranvaros",
 ];
 const SFX = [
   "tick",

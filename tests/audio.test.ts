@@ -31,9 +31,10 @@ const AMBIENCES = Object.keys({
   buenos_street: 1,
   tokyo_street: 1,
   pecs_centre: 1,
+  pecs_advent: 1,
   uranvaros: 1,
   silence: 1,
-} satisfies Record<AmbienceId, 1>) as AmbienceId[];
+} satisfies Record<AmbienceId | "pecs_advent", 1>) as AmbienceId[];
 const EFFECTS = Object.keys({
   tick: 1,
   stamp: 1,
@@ -308,6 +309,35 @@ describe("audio", () => {
     expect(heard("tokyo")).toBe("tokyo");
     expect(heard("beerhall")).toBeNull();
     audio.dispose();
+  });
+
+  test("ten minutes in a street piles nothing up, under the city's own theme", () => {
+    const streets = {
+      istanbul_street: "istanbul",
+      cairo_street: "cairo",
+      buenos_street: "buenos",
+      tokyo_street: "tokyo",
+      pecs_centre: "pecs",
+      pecs_advent: "pecs",
+      uranvaros: "pecs",
+    } as const;
+    for (const [id, theme] of Object.entries(streets)) {
+      const { ctx, audio, run } = rig();
+      audio.unlock();
+      // no score, so that only the place is counted
+      audio.setMusicVolume(0);
+      audio.setAmbience(id as AmbienceId);
+      let most = 0;
+      for (let minute = 0; minute < 10; minute++) {
+        run(60);
+        most = Math.max(most, ctx.wired().length);
+      }
+      expect(audio.theme, id).toBe(theme);
+      // one-off voices take themselves down: what is wired is what is sounding.
+      // A leak would be in the thousands by now.
+      expect(most, id).toBeLessThan(900);
+      audio.dispose();
+    }
   });
 
   test("volumes are remembered, clamped and silence what they name", () => {

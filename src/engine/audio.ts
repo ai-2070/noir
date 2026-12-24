@@ -2,9 +2,10 @@
  * Procedural WebAudio: per-set ambience, a generated score and UI effects. No
  * audio files. OWNER: the audio lane. Keep these exports.
  *
- * audio-engine (lifecycle, crossfade, volumes), audio-ambience (places),
- * audio-score (themes and composer), audio-music (instruments), audio-sfx
- * (effects), audio-core (synth and output chain).
+ * audio-engine (lifecycle, crossfade, volumes), audio-ambience (indoor places),
+ * audio-outdoor (streets), audio-room (what places are built from), audio-score
+ * (themes and composer), audio-music (instruments), audio-sfx (effects),
+ * audio-core (synth and output chain).
  * `bun tools/audio-render.ts` renders and measures all of it.
  */
 import type { AmbienceId, SfxId } from "../core/types";
