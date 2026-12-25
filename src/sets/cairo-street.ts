@@ -17,11 +17,15 @@
 import * as THREE from "three";
 import type { SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
+import { puff } from "../engine/effects";
 import { NO_OUTLINE } from "../engine/layers";
-import { toon } from "../engine/materials";
+import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
+import { rig } from "../engine/rig";
 import { rng } from "../engine/textures";
+import { wind } from "../engine/weather";
 import { teaGlass } from "./bazaar-parts";
+import * as L from "./cairo-street-life";
 import * as S from "./cairo-street-parts";
 import * as T from "./cairo-street-textures";
 import { extra, type Extra } from "./court-people";
@@ -48,6 +52,17 @@ const TALL = { x0: -70, x1: -37 };
 /** The cross street with the traffic, and the smaller one at the east end. */
 const CROSS = { x0: 42, x1: 62, wall: 66 };
 const SIDE = { x0: -84, x1: -70 };
+/** Street trees: x, seed, height. None before the door or the kiosk, whose boards a crown would hide. */
+const TREES = [
+  [7.4, 8, 9.8],
+  [-3.0, 21, 10.2],
+  [-41, 33, 9.6],
+  [-53, 41, 10.4],
+] as const;
+/** Lamp posts along the kerb, from the hotel eastward: they come on in this order. */
+const LAMPS = [1.6, 37.6, -31.4, -46, -63.4];
+/** The corn roaster. */
+const CORN = { x: -5.8, z: -12.1 };
 /** How far one can walk. */
 const REACH = { east: -65.2, west: 41.4, north: 9.4 };
 
@@ -59,6 +74,11 @@ const rim = (i: number): [number, number, number] => {
 };
 
 const VIEW = { x: 10, y: 19, z: 14 };
+
+/** How much further off than it was painted the panorama hangs, so that the last
+ * houses stand before it. Much more, and the camera at the corner no longer reaches its far side. */
+const FURTHER = 1.07;
+const BACKDROP = T.PANORAMA.radius * FURTHER - 1;
 
 /** The sun's lamp and what it is aimed at, in the world's own measure. */
 const AIM = new THREE.Vector3(-6, 4, -14).multiplyScalar(K);
@@ -84,6 +104,9 @@ const SHADE: [x0: number, x1: number, reach: number][] = [
 export const buildCairoStreet: SetBuilder = () => {
   const k = new Kit();
   k.push(0, 0, 0, 0, K);
+  /** Seconds spent in the street; the lamps at the doors grow brighter as they go by. */
+  let evening = 0;
+  const dusk = () => 0.75 + 0.6 * Math.min(1, evening / 60);
   /** A point of the plan, in the world. */
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).multiplyScalar(K);
   /** Something at human size, standing at a place of the plan. */
@@ -144,7 +167,7 @@ export const buildCairoStreet: SetBuilder = () => {
     const lay = (x0: number, x1: number, z0: number, z1: number, mat: THREE.Material, tile: number, y = 0) =>
       k.decal(x1 - x0, z1 - z0, (x0 + x1) / 2, y, (z0 + z1) / 2, mat, { worldUV: [tile, tile] });
     // under everything, so that no gap between houses is a hole
-    k.cyl(208 / K, 208 / K, 0.1, 0, -0.18, 0, toon(C.grey3), 64, { cast: false });
+    k.cyl(BACKDROP / K, BACKDROP / K, 0.1, 0, -0.18, 0, toon(C.grey3), 64, { cast: false });
     lay(-250, CROSS.x0, FACE, KERB, paver, 4);
     lay(-250, CROSS.x0, KERB, FAR_KERB, old, 8);
     lay(-250, CROSS.x0, FAR_KERB, 34, paver, 4);
@@ -352,7 +375,7 @@ export const buildCairoStreet: SetBuilder = () => {
     front(painted(tall), 26, H, SIDE.x0, -63, "w");
     for (const [i, z] of [-90, -118, -146].entries())
       front(hazed(T.farHouseTexture(i % 2 ? "sand" : "cream", 80 + i)), 28, 11 - i, SIDE.x0, z, "w");
-    for (const [i, x] of [-124, -152, -180, -208, -236].entries())
+    for (const [i, x] of [-124, -152, -180, -208].entries())
       front(
         hazed(T.farHouseTexture((["sand", "stone", "ochre"] as const)[i % 3]!, 90 + (i % 3))),
         28,
@@ -684,6 +707,18 @@ export const buildCairoStreet: SetBuilder = () => {
     k.push(12, 3.4, 1);
     S.washing(k, 7, 91);
     k.pop();
+    // the owner of the pigeons, who calls them in with a flag
+    k.push(8.6, 0, 1.4, 0.5, 1 / K);
+    extra(k, {
+      who: "townman",
+      x: 0,
+      z: 0,
+      yaw: 0,
+      pose: "stand",
+      bend: { upperArmR: -2.5, foreArmR: -0.3 },
+      recolor: [[C.blue1, C.grey6]],
+    });
+    k.pop();
     k.pop();
 
     // the terrace
@@ -862,7 +897,7 @@ export const buildCairoStreet: SetBuilder = () => {
     board(photo, -53.5, 6.9, FACE + 1.5, 2, 0.2, C.blue0);
     board(smoke, -46.9, 6.9, FACE + 1.5, 2);
     board(photo, -40.3, 12.6, FACE + 1.8, 2, 0.1, C.blue0);
-    board(T.latinSign("TAILOR", C.grey6, C.red3, C.red2), -60.1, 9.2, FACE + 1.8, 2.1, 0.1);
+    board(T.latinSign("TAILOR", C.grey6, C.red3, C.red2), -60.1, 9.2, FACE + 2.9, 2.1, 0.1);
     board(smoke, 70, 6.9, FACE + 1.5, 2);
     board(photo, 83, 6.9, FACE + 1.5, 2, 0.2, C.blue0);
     board(tailor, 76, 12.6, FACE + 1.8, 2);
@@ -1062,22 +1097,12 @@ export const buildCairoStreet: SetBuilder = () => {
       ],
     });
 
-    for (const x of [1.6, 37.6, -31.4, -46, -63.4]) {
+    for (const x of LAMPS) {
       k.push(x, 0, KERB + 0.9);
       S.lampPost(k);
       k.pop();
     }
-    for (const [x, seed, h] of [
-      // none before the door or the kiosk: from the street a crown would hide their boards
-      [7.4, 8, 9.8],
-      [-3.0, 21, 10.2],
-      [-41, 33, 9.6],
-      [-53, 41, 10.4],
-    ]) {
-      k.push(x!, 0, -16.2);
-      S.streetTree(k, seed!, h);
-      k.pop();
-    }
+    for (const [x] of TREES) k.collide(x, -16.2, 1.3, 1.3);
     for (const [x, seed] of [
       [70, 51],
       [84, 53],
@@ -1205,16 +1230,21 @@ export const buildCairoStreet: SetBuilder = () => {
       ["oldman", 14.6, 0.8, -0.7, [[C.wood3, C.green2]]],
     ];
     for (const [who, x, z, yaw, recolor] of idle) still(who, x, z, yaw, { recolor });
-    for (const [x, z, turn] of [
-      [16.4, -7.4, 0.5],
-      [17.3, -6.6, 2.4],
-      [15.2, -5.9, 4.2],
-      [18.4, -8.2, 5.6],
-      [14.2, -7.9, 1.3],
-      [-3.4, -2.6, 3.4],
-      [-4.4, -1.8, 0.9],
-    ])
-      human(x!, z!, () => S.pigeon(k, 0, 0, turn!));
+    // corn roasted over coals at the mouth of the alley; its smoke stands against the dark
+    human(CORN.x, CORN.z, () => {
+      S.cornBarrow(k);
+      extra(k, {
+        who: "cabbie",
+        x: 0.95,
+        z: -1.1,
+        yaw: -0.3,
+        pose: "stand",
+        bend: { upperArmR: -0.7, foreArmR: -0.8 },
+        recolor: [[C.wood3, C.grey5]],
+      });
+      k.collide(0, 0, 2.4, 1.3);
+      k.collide(0.95, -1.1, 0.75, 0.75);
+    });
   }
 
   // ======================================================================
@@ -1330,6 +1360,8 @@ export const buildCairoStreet: SetBuilder = () => {
       intensity: 7,
       distance: 9 * K,
       decay: 1.5,
+      flicker: "bulb",
+      level: dusk,
     });
     k.lights.push({
       kind: "point",
@@ -1338,6 +1370,8 @@ export const buildCairoStreet: SetBuilder = () => {
       intensity: 9,
       distance: 12 * K,
       decay: 1.5,
+      flicker: "bulb",
+      level: dusk,
     });
     k.lights.push({
       kind: "point",
@@ -1346,16 +1380,31 @@ export const buildCairoStreet: SetBuilder = () => {
       intensity: 6,
       distance: 8 * K,
       decay: 1.5,
+      flicker: "bulb",
+      level: dusk,
     });
   }
 
-  const group = S.bake(k.build());
+  // pennants over the little street at the east end, left from somebody's wedding
+  for (const [z, y] of [
+    [-27, 12],
+    [-36, 13.5],
+  ]) {
+    k.push((SIDE.x0 + SIDE.x1) / 2, y!, z!);
+    S.pennants(k, SIDE.x1 - SIDE.x0, -z!);
+    k.pop();
+  }
+
+  const built = k.build();
+  const washing = L.loosen(built);
+  const group = S.bake(built);
+  group.add(washing.object);
   /** Whatever is not in the kit but belongs to the plan. */
   const town = new THREE.Group();
   town.scale.setScalar(K);
   group.add(town);
   // ======================================================================
-  // The city all round, and the dust in the vistas
+  // The city all round
   // ======================================================================
   {
     const { radius, from, to, low, high } = T.PANORAMA;
@@ -1375,7 +1424,8 @@ export const buildCairoStreet: SetBuilder = () => {
       g.scale(-1, 1, 1);
       const mesh = new THREE.Mesh(g, mat);
       // the painting was made for an eye at VIEW.y of life size: its horizon goes down with the street
-      mesh.position.y = (high + low) / 2 - VIEW.y * (1 - K);
+      mesh.scale.setScalar(FURTHER);
+      mesh.position.y = ((high + low) / 2) * FURTHER - VIEW.y * (1 - K) - VIEW.y * K * (FURTHER - 1);
       group.add(mesh);
     };
     const painting = new THREE.MeshBasicMaterial({ map: T.panoramaTexture(VIEW) });
@@ -1383,31 +1433,6 @@ export const buildCairoStreet: SetBuilder = () => {
     // behind everybody's back the same city again
     arc(to, to + 104, painting);
     arc(to + 104, from + 360, painting);
-
-    /** A sheet of lit dust across a vista, thinning upward. */
-    const dust = (x: number, w: number, z: number, opacity: number, h = 48) => {
-      const mat = new THREE.MeshBasicMaterial({
-        map: T.dustTexture(),
-        color: new THREE.Color(1.3, 1.3, 1.3),
-        transparent: true,
-        opacity,
-        depthWrite: false,
-      });
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-      mesh.position.set(x, h / 2, z);
-      mesh.layers.set(NO_OUTLINE);
-      town.add(mesh);
-    };
-    for (const [z, o] of [
-      [-46, 0.1],
-      [-66, 0.16],
-      [-90, 0.24],
-      [-120, 0.36],
-    ]) {
-      dust(47, 38, z!, o!);
-      dust(-77, 14, z!, o!, 16);
-    }
-    dust(-7.5, 7, -50, 0.16, 26);
   }
 
   // the canopy's dirty glass, paler and yellower pane by pane
@@ -1458,6 +1483,36 @@ export const buildCairoStreet: SetBuilder = () => {
     hung(82.2, 6.0, FACE, (a) => S.awning(a, 5.6, 2.4, C.green3, C.grey5)),
   ];
 
+  const trees = TREES.map(([x, seed, h]) => hung(x, 0, -16.2, (a) => S.streetTree(a, seed, h)));
+
+  // --- the pigeon loft on the coffee house: every so often its birds are let out
+  const ROOF = T.GROUND + T.STOREY + 1.7;
+  const loft = v(-24, ROOF + 3.4, -33);
+  const flock = L.flock(loft, new THREE.Vector3(1, 14.9, -11), new THREE.Vector2(31, 6.5));
+  group.add(flock.object);
+  const flag = hung(-21.0, ROOF + 4.1, -29.2, (a) => {
+    a.box(0.12, 6.4, 0.12, 0, 0, 0, toon(C.wood4));
+    a.box(2.2, 1.3, 0.06, 1.15, 5.0, 0, toon(C.red4));
+  });
+
+  // --- the evening: what comes on when
+  const lights = [
+    L.lamps(
+      Array.from({ length: 13 }, (_, i) => ({
+        at: v(-29.4 + i * 1.43, 4.05, FACE + 3.9),
+        color: [C.brass3, C.red5, C.brass3, C.green5][i % 4]!,
+        r: 0.17,
+      })),
+      26,
+      { halo: 0.75, strength: 0.1 },
+    ),
+    L.lamps([{ at: v(29.4, 3.7, -20.4), r: 0.13 }], 38, { halo: 0.9 }),
+    ...LAMPS.map((x, i) =>
+      L.lamps([{ at: v(x, 11.45, KERB + 3.4), color: C.brass3, r: 0.3 }], 47 + i * 4.5, { halo: 2.1, moths: 5 }),
+    ),
+  ];
+  for (const l of lights) group.add(l.object);
+
   // --- traffic: three lanes that run and stop together, as if by one light
   const make = {
     taxi: [0, 1, 2].map((load) =>
@@ -1479,7 +1534,8 @@ export const buildCairoStreet: SetBuilder = () => {
   };
   const [SLOT, LANE, ADVANCE] = [14, 168, 84];
   const [CYCLE, GREEN] = [24, 14];
-  type Car = { object: THREE.Object3D; at: number; dir: 1 | -1 };
+  /** `tail` is half its length; `sun` flashes when the low light catches its glass. */
+  type Car = { object: THREE.Object3D; at: number; dir: 1 | -1; tail: number; sun: THREE.Object3D };
   const traffic: Car[] = [];
   // t taxi, s saloon, m microbus, B bus (two slots, the second one a dot), - a gap
   for (const [x, dir, row] of [
@@ -1497,9 +1553,49 @@ export const buildCairoStreet: SetBuilder = () => {
       object.position.x = x;
       object.rotation.y = -dir * HALF;
       town.add(object);
-      traffic.push({ object, dir, at: 1 - i * SLOT + (c === "B" ? -SLOT / 2 : 0) });
+      const tail = c === "B" ? 10.4 : c === "m" ? 4.2 : 3.5;
+      const sun = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.26), glow(C.light, 2.4));
+      sun.position.set(c === "B" ? 9.4 : c === "m" ? 3.6 : 1.2, c === "B" ? 4.6 : c === "m" ? 3.2 : 2.5, 0.9 * -dir);
+      sun.layers.set(NO_OUTLINE);
+      sun.visible = false;
+      object.add(sun);
+      traffic.push({ object, dir, tail, sun, at: 1 - i * SLOT + (c === "B" ? -SLOT / 2 : 0) });
     }
   }
+  const FUMES = new THREE.Color(C.grey6).multiplyScalar(1.25);
+  const DUST = new THREE.Color(C.skin0).multiplyScalar(0.65);
+  const [from, vel] = [new THREE.Vector3(), new THREE.Vector3()];
+  let next = 0;
+  let change = 0;
+  let smoky: Car[] = [];
+  /** Exhaust behind the cars that wait or pull off, dust behind those that roll, dust off the road in a gust. */
+  const stir = (t: number, rolling: boolean) => {
+    if (t < next) return;
+    next = t + 0.12;
+    // a few cars at a time, for a second or two each: a lone puff looks like a coin.
+    // Mostly those that show their tails to the eye
+    if (t > change) {
+      change = t + 1.6;
+      const near = traffic.filter(
+        (c) => c.object.position.z > -40 && c.object.position.z < 4 && (c.dir < 0 || Math.random() < 0.25),
+      );
+      smoky = [0, 1, 2, 3].map(() => near[Math.floor(Math.random() * near.length)]).filter((c) => c !== undefined);
+    }
+    for (const c of smoky) {
+      const { x, z } = c.object.position;
+      const wheels = rolling && Math.random() < 0.6;
+      const side = wheels ? Math.random() * 2.4 - 1.2 : 0.8;
+      from.set((x + side) * K, wheels ? 0.2 : 0.5, (z - c.dir * (c.tail + 0.5)) * K);
+      vel.set(Math.random() * 0.5 - 0.25, 0.4 + Math.random() * 0.8, -c.dir * (0.6 + Math.random() * 0.6));
+      puff(from, vel, wheels ? DUST : FUMES, 0.7 + Math.random() * 0.6, wheels ? 1.2 : 1.6);
+    }
+    if (wind.gust > 0.5 && Math.random() < 0.6) {
+      from.set(rig.target.x + Math.random() * 30 - 15, 0.12, rig.target.z + Math.random() * 14 - 9);
+      from.z = Math.max((KERB + 1) * K, from.z);
+      vel.copy(wind.now).multiplyScalar(1.6).setY(0.35);
+      puff(from, vel, DUST, 0.38, 1.3);
+    }
+  };
   /** Ground covered by the traffic at time t, and how far into its stop it is. */
   const flow = (t: number) => {
     const n = Math.floor(t / CYCLE);
@@ -1647,6 +1743,25 @@ export const buildCairoStreet: SetBuilder = () => {
     return { bird, x: x!, y: y!, z: z!, radius: radius!, speed: speed!, phase: phase! };
   });
 
+  const haze = { color: "#e6b58a", near: 54, far: 190, amount: 0.46, until: 200 };
+  /**
+   * The panorama has its own air painted in. The haze ends just before the nearest
+   * part of it in the picture, which is another distance from every standpoint.
+   */
+  const spare = () => {
+    const { position: eye, fov, aspect } = rig.camera;
+    const look = rig.camera.getWorldDirection(from);
+    const middle = Math.atan2(look.x, look.z);
+    const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) * aspect) + 0.02;
+    let least = Infinity;
+    for (let i = -2; i <= 2; i++) {
+      const a = middle + (half * i) / 2;
+      const b = eye.x * Math.sin(a) + eye.z * Math.cos(a);
+      least = Math.min(least, -b + Math.sqrt(b * b + BACKDROP ** 2 - eye.x ** 2 - eye.z ** 2));
+    }
+    haze.until = least - 2;
+  };
+
   return {
     group,
     colliders: k.colliders,
@@ -1679,21 +1794,99 @@ export const buildCairoStreet: SetBuilder = () => {
       // from the pavement across the crossing: the corner, and the street between its houses
       corner: { pos: v(65, 14, 11.6), target: v(32.2, 16.6, -11.3), fov: 50 },
     },
-    dust: [
-      { min: v(-60, 0.4, -22), max: v(40, 9, 6), count: 150, color: C.skin1 },
-      { min: v(42, 1, -90), max: v(62, 16, -20), count: 60, color: C.skin0 },
+    // a hot breath from the south-west, off the desert
+    wind: { x: -0.32, z: 0.2, gusty: 1.1 },
+    haze,
+    tread: "dust",
+    fx: [
+      // the dust that never settles in this town, gold where the sun is in it
+      {
+        kind: "drift",
+        colors: [C.brass3, C.skin1, C.skin0, C.brass3],
+        box: { min: v(-64, 1.5, -20), max: v(41, 13, 8) },
+        count: 120,
+        size: 0.05,
+        boost: 0.75,
+        fall: 0.07,
+        sway: 0.9,
+        carry: 0.7,
+      },
+      {
+        kind: "litter",
+        colors: [C.grey4, C.wood7, C.grey5, C.wood6],
+        box: { min: v(-64, 0, KERB + 0.6), max: v(41, 0, 7) },
+        count: 30,
+        size: 0.12,
+        boost: 0.7,
+      },
+      // the water pipes on the terrace
+      {
+        kind: "plume",
+        at: [
+          new THREE.Vector3(-19.6 * K - 1.5, 1.6, -14.4 * K + 0.95),
+          new THREE.Vector3(-25.6 * K - 1.5, 1.6, -12.6 * K + 0.95),
+          new THREE.Vector3(-29.4 * K - 1.5, 1.6, -17.2 * K + 0.95),
+        ],
+        count: 9,
+        height: 2.1,
+        width: 0.5,
+        size: 0.36,
+        opacity: 0.42,
+        color: C.grey6,
+        pulse: true,
+      },
+      // the corn
+      {
+        kind: "plume",
+        at: [new THREE.Vector3(CORN.x * K - 0.4, 1.5, CORN.z * K)],
+        count: 26,
+        height: 5.2,
+        width: 1.5,
+        size: 0.8,
+        pace: 0.12,
+        lean: 1.6,
+        color: C.grey6,
+        boost: 0.95,
+        opacity: 0.4,
+      },
+      {
+        kind: "swarm",
+        at: [new THREE.Vector3(CORN.x * K - 0.4, 1.75, CORN.z * K)],
+        count: 4,
+        radius: 0.42,
+        color: C.brass3,
+        boost: 1.4,
+      },
+      { kind: "pigeons", at: v(16.4, 0, -7), radius: 2.4, count: 10 },
+      { kind: "pigeons", at: v(-4.4, 0, -2.4), radius: 1.6, count: 5, seed: 7 },
     ],
-    smoke: [
-      new THREE.Vector3(-19.6 * K - 1.5, 1.6, -14.4 * K + 0.95),
-      new THREE.Vector3(-25.6 * K - 1.5, 1.6, -12.6 * K + 0.95),
-      new THREE.Vector3(-13.8 * K - 0.25, 1.4, -15.2 * K + 0.1),
-    ],
-    animate: (t) => {
-      awnings.forEach((a, i) => (a.rotation.x = Math.sin(t * 1.3 + i * 2) * 0.012 + Math.sin(t * 3.1 + i) * 0.004));
+    animate: (t, dt) => {
+      evening += dt;
+      for (const l of lights) l.burn(evening);
+      washing.sway(t);
+      const g = wind.gust;
+      awnings.forEach(
+        (a, i) =>
+          (a.rotation.x =
+            Math.sin(t * 1.3 + i * 2) * 0.012 -
+            g * (0.05 + 0.025 * Math.sin(t * 4.3 + i)) +
+            Math.sin(t * 3.1 + i) * 0.004),
+      );
+      trees.forEach((a, i) => {
+        a.rotation.z = Math.sin(t * 0.8 + i * 1.7) * 0.004 + g * (0.012 + 0.006 * Math.sin(t * 2.6 + i));
+        a.rotation.x = Math.sin(t * 0.6 + i) * 0.003 + g * 0.006;
+      });
+      // the first flight soon after he has come, then about every minute and a half
+      const out = ((evening - 7) % 88) * (evening > 7 ? 1 : 0);
+      flock.fly(out);
+      flag.rotation.z = out > 0 && out < L.AIR ? Math.sin(t * 2.6) * 0.42 : -0.5;
       const { gone, n, stopped } = flow(t + 8);
+      stir(t, stopped < 0);
+      spare();
       for (const c of traffic) {
         const z = c.at + c.dir * gone;
         c.object.position.z = 29 - ((((29 - z) % LANE) + LANE) % LANE);
+        c.sun.visible = Math.sin(t * 0.8 + c.at * 1.7) > 0.992;
       }
       for (const p of crossing) {
         const went = THREE.MathUtils.clamp((stopped - 0.3 - p.lag) * 3.3, 0, SPAN);

@@ -13,6 +13,8 @@ import { C } from "../engine/palette";
 import { NO_OUTLINE } from "../engine/layers";
 import { rig } from "../engine/rig";
 import { rng } from "../engine/textures";
+import { puff } from "../engine/effects";
+import { wind } from "../engine/weather";
 import { crowdStreak } from "./tokyo-street-textures";
 
 type Gait = "stand" | "left" | "right";
@@ -143,7 +145,7 @@ function plainBody(look: Look, gait: Gait) {
 }
 
 /** An open umbrella over a figure at the origin. Its colour comes from the instance. */
-function umbrellaGeometry() {
+export function umbrellaGeometry() {
   const out = buffers();
   const white = new THREE.Color("#ffffff");
   const shade = new THREE.Color("#c4c4cc");
@@ -163,9 +165,26 @@ function umbrellaGeometry() {
   return finish(out);
 }
 
+/** The same, turned inside out by the wind: a tulip on a stick. */
+function blownGeometry() {
+  const out = buffers();
+  const tulip = new THREE.CylinderGeometry(0.72, 0.1, 0.75, 8, 1, true);
+  tulip.translate(-0.12, 3.78, 0.12);
+  push(out, tulip, new THREE.Color("#e4e4ea"));
+  const shaft = new THREE.BoxGeometry(0.05, 1.7, 0.05);
+  shaft.translate(-0.16, 2.65, 0.3);
+  push(out, shaft, new THREE.Color("#c4c4cc"));
+  return finish(out);
+}
+
 // ---------------------------------------------------------------------------
 // Instances
 // ---------------------------------------------------------------------------
+
+const turn = new THREE.Matrix4();
+const put = new THREE.Matrix4();
+const axis = new THREE.Vector3();
+const size = new THREE.Vector3();
 
 /** A mesh whose instances are written afresh each frame. */
 class Pool {
@@ -208,6 +227,28 @@ class Pool {
     a[o + 14] = z;
     a[o + 15] = 1;
     if (tint && this.mesh.instanceColor) tint.toArray(this.mesh.instanceColor.array, this.n * 3);
+    this.n++;
+  }
+  /** As `add`, but leaning by `tilt` round the horizontal (ax, az), from the hand that holds it. */
+  lean(
+    x: number,
+    z: number,
+    yaw: number,
+    s: number,
+    tint: THREE.Color,
+    ax: number,
+    az: number,
+    tilt: number,
+    lift: number,
+  ) {
+    if (this.n >= this.mesh.instanceMatrix.count) return;
+    const hand = 2.1;
+    turn.makeRotationAxis(axis.set(ax, 0, az), tilt);
+    turn.setPosition(x, (hand + lift) * s, z);
+    put.makeRotationY(yaw).setPosition(0, -hand * s, 0);
+    put.scale(size.setScalar(s));
+    turn.multiply(put).toArray(this.mesh.instanceMatrix.array, this.n * 16);
+    if (this.mesh.instanceColor) tint.toArray(this.mesh.instanceColor.array, this.n * 3);
     this.n++;
   }
   end() {
@@ -253,11 +294,16 @@ interface Person {
   size: number;
   speed: number;
   phase: number;
+  /** How badly the wind serves them, 0..1. */
+  luck: number;
   aside: number;
   at: (t: number, p: Person) => readonly [x: number, z: number, yaw: number, gone: number, moving: boolean];
 }
 
 const VINYL = new THREE.Color(C.blue5);
+const WET = new THREE.Color(C.blue5).multiplyScalar(0.9);
+const drop = new THREE.Vector3();
+const fly = new THREE.Vector3();
 
 export function makeCrowd(plan: {
   lights: Lights;
@@ -278,6 +324,7 @@ export function makeCrowd(plan: {
       size: 0.92 + r() * 0.12,
       speed: 3.0 + r() * 1.3,
       phase: r() * 4,
+      luck: r(),
       aside: 0,
       at,
     };
@@ -367,6 +414,7 @@ export function makeCrowd(plan: {
   const painted = pool(top, cloth, 400, true);
   const clear = pool(top, vinyl, 400, true);
   const faint = pool(top, ghost, 80, true, false);
+  const blown = pool(blownGeometry(), cloth, 60, true);
   const flat = (w: number, d: number, dz: number) => {
     const g = new THREE.PlaneGeometry(w, d);
     g.rotateX(-Math.PI / 2);
@@ -393,8 +441,16 @@ export function makeCrowd(plan: {
   const hides = (x: number, z: number) => covers(x, z, rig.target) || plan.spoken.some((s) => covers(x, z, s));
   const glint = new THREE.Color();
 
+  /** Umbrellas near enough for the drops on them to be seen. */
+  const wetTops: number[] = [];
+  let due = 0;
   const update = (t: number, dt: number) => {
     for (const p of all) p.begin();
+    wetTops.length = 0;
+    // the wind's way on the ground, and what turns an umbrella into it
+    const blows = Math.hypot(wind.now.x, wind.now.z) || 1;
+    const ax = -wind.now.z / blows;
+    const az = wind.now.x / blows;
     // close to, people are people; further off they are colours under umbrellas
     const eye = rig.view ? rig.view.pos : rig.target;
     const reach = rig.view ? 40 : 27;
@@ -418,11 +474,32 @@ export function makeCrowd(plan: {
       const slant = lens.z > z + 3 ? Math.atan2(lens.x - x, lens.z - z) : 0;
       if (p.brolly) {
         const tint = p.brolly === "vinyl" ? VINYL : p.brolly;
-        (hides(x, z) ? faint : p.brolly === "vinyl" ? clear : painted).add(x, 0, z, yaw, p.size, tint);
+        // held into the wind; in a gust the unlucky are pulled the other way, arm out,
+        // and for some the ribs go
+        const shake = 0.6 + 0.4 * Math.sin(t * (5 + p.luck * 3) + p.phase * 9);
+        const caught = p.luck > 0.78 && wind.gust > 0.35;
+        const tilt = caught ? -0.75 * wind.gust * shake : 0.05 + 0.52 * wind.gust * shake;
+        const over = p.luck > 0.9 && wind.gust > 0.55;
+        const which = hides(x, z) ? faint : over ? blown : p.brolly === "vinyl" ? clear : painted;
+        which.lean(x, z, yaw, p.size, tint, ax, az, tilt, caught ? 0.35 * wind.gust * shake : 0);
+        if (which !== faint && Math.abs(x - eye.x) < 16 && Math.abs(z - eye.z) < 13) wetTops.push(x, z);
         streaks.add(x, 0.035, z, slant, 1, glint.copy(tint).multiplyScalar(0.16));
       } else streaks.add(x, 0.035, z, slant, 1, glint.set(LOOKS[p.look]!.top).multiplyScalar(0.1));
     }
     for (const p of all) p.end();
+    // drops bursting on the cloth, and running off the rim
+    due = Math.min(2, due + dt * 22);
+    while (due > 1) {
+      due--;
+      if (!wetTops.length) continue;
+      const i = Math.floor(Math.random() * (wetTops.length / 2)) * 2;
+      const a = Math.random() * 6.283;
+      const rim = Math.random() < 0.45;
+      const d = rim ? 0.98 : Math.random() * 0.8;
+      drop.set(wetTops[i]! + Math.cos(a) * d, rim ? 3.25 : 3.72 - d * 0.42, wetTops[i + 1]! + Math.sin(a) * d);
+      if (rim) puff(drop, fly.set(0, -5.5, 0), WET, 0.06, 0.55);
+      else puff(drop, fly.set(Math.cos(a) * 0.5, 1.3, Math.sin(a) * 0.5), WET, 0.06, 0.22);
+    }
   };
   update(0, 1);
   return { group, update, count: people.length };

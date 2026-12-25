@@ -829,6 +829,14 @@ export function palmTree(k: Kit, h: number) {
 // ---------------------------------------------------------------------------
 
 /** A fair stall: trestle table under a striped canvas. Returns nothing; 2.6u wide. */
+/** Where the hem of a stall's canvas hangs from, in the stall's frame. */
+export const STALL_HEM = [0, 2.42, -0.17] as const;
+/** The hem itself, hanging from its origin: loose, so that the wind can have it. */
+export function stallHem(k: Kit, hue: string) {
+  for (let i = 0; i < 9; i++)
+    k.box(0.3, 0.22, 0.05, -1.32 + i * 0.33, -0.2, 0, toon(i % 2 ? hue : C.grey6), { cast: false });
+}
+
 export function stall(k: Kit, hue: string, seed: number, goods: "books" | "flowers" | "leather") {
   const r = rng(seed);
   const wood = toon(C.wood4);
@@ -841,8 +849,6 @@ export function stall(k: Kit, hue: string, seed: number, goods: "books" | "flowe
   // the canvas, pitched back so the goods show under it
   for (let i = 0; i < 9; i++)
     k.box(0.33, 0.07, 1.0, -1.32 + i * 0.33, 2.55, -0.65, toon(i % 2 ? hue : C.grey6), { rot: [0.32, 0, 0] });
-  for (let i = 0; i < 9; i++)
-    k.box(0.3, 0.2, 0.05, -1.32 + i * 0.33, 2.22, -0.17, toon(i % 2 ? hue : C.grey6), { cast: false });
   k.collide(0, 0, 2.8, 1.2);
 
   if (goods === "books") {
@@ -1027,6 +1033,20 @@ export function dog(k: Kit, coat: string, size: number) {
   limb(k, [-0.37 * s, 0.6 * s, 0], [-0.62 * s, 0.95 * s, 0], 0.06 * s, 0.03 * s, m, 4);
 }
 
+/** The café's three awnings: middle and width. Their hems hang from CAFE_HEM. */
+export const CAFE_AWNINGS: [number, number][] = [
+  [-7.8, 6.6],
+  [-0.6, 5.4],
+  [6.6, 6.6],
+];
+export const CAFE_HEM = [4.55, 2.26] as const;
+/** The hem of an awning `w` wide, hanging from its origin. */
+export function cafeHem(k: Kit, w: number) {
+  const n = Math.round(w / 0.42);
+  for (let i = 0; i < n; i++)
+    k.box(w / n, 0.42, 0.06, -w / 2 + (w * (i + 0.5)) / n, -0.4, 0, toon(i % 2 ? C.green5 : C.grey6), { cast: false });
+}
+
 /**
  * The café on the corner of Quintana: grey-green, two storeys of it, tall timber
  * windows, striped awnings. 24u wide, the
@@ -1047,17 +1067,11 @@ export function cafeCorner(k: Kit, night: boolean) {
   }
   k.box(25, 0.7, 12, 0, 12.4, -5.5, trim, { cast: false });
   // awnings, green and white
-  for (const [x, w] of [
-    [-7.8, 6.6],
-    [-0.6, 5.4],
-    [6.6, 6.6],
-  ]) {
-    const n = Math.round(w! / 0.42);
+  for (const [x, w] of CAFE_AWNINGS) {
+    const n = Math.round(w / 0.42);
     for (let i = 0; i < n; i++) {
-      const ax = x! - w! / 2 + (w! * (i + 0.5)) / n;
-      const c = toon(i % 2 ? C.green5 : C.grey6);
-      k.box(w! / n, 0.08, 2.5, ax, 5.0, 1.15, c, { rot: [0.42, 0, 0] });
-      k.box(w! / n, 0.4, 0.06, ax, 4.15, 2.26, c, { cast: false });
+      const ax = x - w / 2 + (w * (i + 0.5)) / n;
+      k.box(w / n, 0.08, 2.5, ax, 5.0, 1.15, toon(i % 2 ? C.green5 : C.grey6), { rot: [0.42, 0, 0] });
     }
   }
   board(k, "EL GOMERO", C.light, C.ink3, -1, 6.9, 0.4, { scale: 3, tilt: 0.12 });
@@ -1360,11 +1374,4 @@ export function streetSign(k: Kit, name: string) {
 export function shrub(k: Kit, s = 1) {
   k.cyl(0.5 * s, 0.36 * s, 0.8 * s, 0, 0, 0, toon(C.red3), 9);
   k.sphere(0.75 * s, 0, 1.45 * s, 0, toon(WHITE, { map: T.leavesTexture(2) }), { worldUV: [2, 2] });
-}
-
-/** A pigeon, head toward +X. */
-export function pigeon(k: Kit) {
-  k.sphere(0.17, 0, 0.21, 0, toon(C.grey3), { squash: [1.35, 0.9, 0.9] });
-  k.sphere(0.085, 0.22, 0.38, 0, toon(C.blue3));
-  k.box(0.2, 0.05, 0.13, -0.26, 0.2, 0, toon(C.grey1), { cast: false });
 }

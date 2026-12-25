@@ -24,6 +24,7 @@ import { rig } from "../engine/rig";
 import { rng } from "../engine/textures";
 import { extra } from "./court-people";
 import { OUTDOORS } from "./outdoors";
+import * as A from "./pecs-centre-air";
 import * as B from "./pecs-centre-buildings";
 import * as F from "./pecs-centre-fronts";
 import * as G from "./pecs-centre-grounds";
@@ -53,6 +54,11 @@ type Who = Parameters<typeof extra>[1]["who"];
 
 /** Toward the April sun. */
 const SUN = new THREE.Vector3(-0.5, 0.54, 0.7);
+/** Where that light hangs. */
+const SKY = SUN.clone()
+  .normalize()
+  .multiplyScalar(130)
+  .add(new THREE.Vector3(0, 0, -30));
 /** From his side of the square up to the town hall's clock. */
 const LOOK_UP = { pos: new THREE.Vector3(-13, 7, -16), target: new THREE.Vector3(49.6, 38.4, -27.6), fov: 24 };
 /** Where the pavement ends in front, and the street the traffic uses begins. */
@@ -73,6 +79,13 @@ export const buildPecsCentre: SetBuilder = (variant) => {
   const red = flat(F.tileField("red", advent));
   const brown = flat(F.tileField("brown", advent));
   const slates = flat(slateTexture(advent));
+
+  /** Cloth, flowers and flames that move are gathered here and built apart. */
+  const loose: A.Cloth[] = [];
+  const airy: P.Mover[] = [];
+  /** Advent: whose breath shows, and the stalls, with what steams on the first one's counter. */
+  const mouths: (() => { at: THREE.Vector3; yaw: number })[] = [];
+  let market: Parameters<typeof A.weather>[0] = null;
 
   /** Build something in a frame on the ground, scaled up from the old, small models. */
   const at = (x: number, z: number, scale: number, build: () => void, turn = 0, y = ground(x, z)) => {
@@ -104,6 +117,7 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     }
     shade.visible = false;
     tall.push({ x, z, reach, solid, shade });
+    return { solid, shade };
   };
   const person = (who: Who, x: number, z: number, yaw: number, more: Partial<Parameters<typeof extra>[1]> = {}) => {
     extra(k, { who, x, z, yaw, pose: "stand", ...more, y: ground(x, z) + (more.y ?? 0) });
@@ -202,7 +216,7 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       { floors: 2, inks: [C.grey4, C.grey5, C.grey5, C.grey6], trim: C.grey6, shade: C.grey3, ...o },
       advent,
     );
-  L.countyHall(k, advent, plain({ w: 17, h: F.HEIGHTS.county, floors: 3, seed: 31, foot: 8.4 }));
+  L.countyHall(k, advent, plain({ w: 17, h: F.HEIGHTS.county, floors: 3, seed: 31, foot: 8.4 }), loose);
   L.townHall(
     k,
     advent,
@@ -216,6 +230,7 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       shade: C.brass1,
       shops: true,
     }),
+    loose,
   );
   L.nadorHotel(k, advent);
   L.mosque(k, advent);
@@ -485,6 +500,7 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     const soil = flat(lawnTexture(advent));
     const edge = advent ? snow : toon(C.grey5);
     const fir = toon(C.green3);
+    const tulips = [new Kit(), new Kit(), new Kit()];
     for (const [a, b] of [
       [-78, -13],
       [-3, 78],
@@ -523,15 +539,24 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       }
       for (let px = a + 1; px < b - 1; px += 5.6) X.shrub(k, px, 0.34, bed, 0.6, Math.round(px * 7) + 900);
       for (let n = 0; n < w * 11; n++) {
+        const q = tulips[n % 3]!;
         const px = a + 0.6 + r() * (w - 1.2);
         // in blocks of one colour, as the town's gardeners set them
         const hue = [C.brass3, C.red4, C.dusk1, C.grey6][Math.floor((px + 200) / 5.6) % 4]!;
         const pz = bed - 0.9 + r() * 1.8;
         const h = 0.26 + r() * 0.16;
-        k.box(0.05, h, 0.05, px, 0.44, pz, toon(C.green4), { cast: false });
-        k.box(0.12, 0.17, 0.12, px, 0.44 + h, pz, toon(hue), { cast: false });
+        q.box(0.05, h, 0.05, px, 0.44, pz, toon(C.green4), { cast: false });
+        q.box(0.12, 0.17, 0.12, px, 0.44 + h, pz, toon(hue), { cast: false });
       }
     }
+    if (!advent)
+      airy.push(
+        A.nodding(
+          tulips.map((q) => q.build()),
+          0.44,
+          0.5,
+        ),
+      );
     if (advent) {
       // people have come in across the front as well
       ribbon(
@@ -581,12 +606,7 @@ export const buildPecsCentre: SetBuilder = (variant) => {
         for (let n = 0; n < 6; n++)
           lay(k, x - 0.7 + n * 0.26, x - 0.6 + n * 0.26, 11.65, 12.15, toon(C.grey2), { lift: 0.07 });
       }
-      for (const [x, w] of [
-        [-24, 8],
-        [2, 9],
-        [14, 7],
-        [33, 9],
-      ] as const)
+      for (const [x, w] of A.PUDDLES)
         lay(k, x - w / 2, x + w / 2, 13.4 - w * 0.13, 13.4 + w * 0.13, P.unlit(G.puddle(w % 3), 0.95), { lift: 0.07 });
     }
   }
@@ -705,12 +725,16 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       const f = rng(16);
       k.box(2.3, 0.08, 0.8, 0, 0.86, 0, toon(C.wood5));
       for (const x of [-1, 1]) k.box(0.1, 0.86, 0.7, x, 0, 0, toon(C.wood3));
+      // the bunches stand apart from their buckets, on the table and on the ground
+      const bunches = { table: new Kit(), left: new Kit(), right: new Kit() };
+      for (const q of Object.values(bunches)) q.push(-18, 0, -3.6, 0, 1.65);
       const bucket = (x: number, y: number, z: number, hue: string) => {
+        const q = y ? bunches.table : x < 0 ? bunches.left : bunches.right;
         k.cyl(0.17, 0.13, 0.34, x, y, z, toon(C.blue3), 9);
         for (let i = 0; i < 11; i++) {
           const [dx, dz] = [(f() - 0.5) * 0.36, (f() - 0.5) * 0.36];
-          k.box(0.03, 0.28, 0.03, x + dx, y + 0.3, z + dz, toon(C.green4), { cast: false });
-          k.box(0.08, 0.11, 0.08, x + dx, y + 0.5 + f() * 0.12, z + dz, toon(hue));
+          q.box(0.03, 0.28, 0.03, x + dx, y + 0.3, z + dz, toon(C.green4), { cast: false });
+          q.box(0.08, 0.11, 0.08, x + dx, y + 0.5 + f() * 0.12, z + dz, toon(hue));
         }
       };
       for (const [i, hue] of [C.red4, C.brass3, C.grey6, C.dusk1, C.red5].entries())
@@ -724,6 +748,10 @@ export const buildPecsCentre: SetBuilder = (variant) => {
         [0.2, 0.8, C.dusk1],
       ] as const)
         bucket(x, 0, z, hue);
+      airy.push(
+        A.nodding([bunches.table.build()], 1.28 * 1.65, 0.34, 1),
+        A.nodding([bunches.left.build(), bunches.right.build()], 0.34 * 1.65, 0.3, 2),
+      );
       k.collide(0, 0.1, 3.4, 1.1);
     });
 
@@ -776,6 +804,11 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     park(5.5, -6.2, 0, C.grey6, { taxi: true });
     park(14.2, -6.2, 0, C.brass2, { taxi: true });
     park(22.6, -6.2, 0, C.grey6, { taxi: true });
+    // a whip aerial on each, with the firm's pennant
+    for (const x of [5.5, 14.2, 22.6]) {
+      k.box(0.05, 1.5, 0.05, x - 2.7, 1.6, -7.2, iron, { cast: false });
+      loose.push({ at: v(x - 2.7, 3.1, -7.2), yaw: 0, w: 0.95, h: 0.5, hues: [C.brass3], held: "pole", point: true });
+    }
     board("TAXI", C.grey6, C.blue1, 1.2, 4.4, -7.6, 1, 2);
     // no entry, at the corner of the garden; a bin; the stop for the town's buses
     const disc = (x: number, z: number, hue: string) => {
@@ -861,6 +894,21 @@ export const buildPecsCentre: SetBuilder = (variant) => {
           q.sphere(0.05, Math.cos(a) * rad * 0.9, y + 0.12, Math.sin(a) * rad * 0.9, glow(hue, 1.8));
         }
       }
+      // snow lying on the boughs in cushions, no two alike
+      for (let i = 0; i < 46; i++) {
+        const tier = i % 8;
+        const a = i * 2.4 + r() * 0.5;
+        const rad = (1.85 - tier * 0.19) * (0.8 + r() * 0.12);
+        const size = 0.1 + r() * 0.1;
+        for (const [turn, s] of [
+          [0, 1],
+          [size / rad, 0.72],
+          [-size / rad, 0.6],
+        ] as const)
+          q.sphere(size * s, Math.cos(a + turn) * rad, 0.55 + tier * 0.62 + 0.2, Math.sin(a + turn) * rad, snow, {
+            squash: [1.2, 0.5, 1.2],
+          });
+      }
       for (let i = 0; i < 3; i++)
         q.box(0.62, 0.11, 0.08, 0, 6.5, 0, glow(C.brass3, 2), { rot: [0, 0, (i * Math.PI) / 3], cast: false });
       q.collide(0, 0, 3.2, 3.2);
@@ -877,6 +925,7 @@ export const buildPecsCentre: SetBuilder = (variant) => {
 
     // the wreath: fir round a stone table, four candles, all lit
     const [wx, wz] = [-8, -9.5];
+    const wicks: THREE.Vector3[] = [];
     at(wx, wz, 1.9, () => {
       k.cyl(0.9, 1.0, 0.45, 0, 0, 0, stoneDk, 14);
       k.add(new THREE.TorusGeometry(1.05, 0.26, 8, 26), 0, 0.68, 0, toon(C.green2), { rot: [Math.PI / 2, 0, 0] });
@@ -893,10 +942,11 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       for (const [i, a] of [0.8, 2.35, 3.9, 5.5].entries()) {
         const [cx, cz] = [Math.cos(a) * 0.62, Math.sin(a) * 0.62];
         k.cyl(0.11, 0.11, 0.7, cx, 0.45, cz, toon(i === 2 ? C.dusk1 : C.dusk0), 9);
-        k.cyl(0.02, 0.08, 0.22, cx, 1.15, cz, glow(C.brass3, 2.6), 6);
+        wicks.push(k.here(cx, 1.15, cz));
       }
       k.collide(0, 0, 2.3, 2.3);
     });
+    airy.push(A.flames(wicks), A.snowslide(tx, tz));
 
     /** A wooden stall, its seller standing in it. */
     const stall = (x: number, z: number, seed: number, goods: string[], who: Who | null, turn = 0) => {
@@ -949,6 +999,18 @@ export const buildPecsCentre: SetBuilder = (variant) => {
         });
     };
     const [sx, sz] = [9, -8.5];
+    market = {
+      stalls: [
+        [sx, sz],
+        [17.6, -9],
+        [26.4, -11],
+        [-33.4, -12.4],
+        [-37.6, -21],
+        [31.6, -20],
+      ],
+      pan: v(sx - 1.3, ground(sx, sz) + 2.3, sz + 1.05),
+      pot: v(sx + 1.75, ground(sx, sz) + 2.6, sz + 1.05),
+    };
     stall(sx, sz, 4, [C.green4, C.wood6, C.red3], "townwoman");
     stall(17.6, -9, 5, [C.brass3, C.wood7, C.red2], null);
     stall(26.4, -11, 7, [C.blue3, C.grey6, C.red4], null, -0.35);
@@ -969,6 +1031,11 @@ export const buildPecsCentre: SetBuilder = (variant) => {
         toon(i % 4 ? C.wood3 : C.wood5),
       );
     }
+    // and the wine beside them in its copper, a ladle over the rim
+    k.cyl(0.62, 0.52, 0.8, sx + 1.75, ground(sx, sz) + 1.7, sz + 1.05, toon(C.wood6), 14);
+    k.cyl(0.66, 0.66, 0.1, sx + 1.75, ground(sx, sz) + 2.46, sz + 1.05, toon(C.brass2), 14);
+    k.cyl(0.54, 0.54, 0.03, sx + 1.75, ground(sx, sz) + 2.55, sz + 1.05, toon(C.red1), 12);
+    k.box(0.07, 0.9, 0.07, sx + 1.95, ground(sx, sz) + 2.3, sz + 0.95, iron, { rot: [0, 0, -0.45], cast: false });
     // people at the stalls, by the wreath, on their way
     for (const [who, x, z, yaw] of [
       ["townman", -34, -8.6, 2.8],
@@ -981,8 +1048,12 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       ["cleaner", 0.2, -30.6, -2.2],
       ["townman", 1.6, -31.4, -2.6],
       ["juror", 30, -38, 0.4],
-    ] as const)
+    ] as const) {
       person(who, x, z, yaw);
+      mouths.push(() => ({ at: v(x, ground(x, z) + 2.75, z), yaw }));
+    }
+    mouths.push(() => ({ at: v(sx, ground(sx, sz) + 2.65, sz - 0.4), yaw: 0 }));
+    mouths.push(() => ({ at: v(-15.8, ground(-15.8, -15.6) + 1.75, -15.6), yaw: -1.9 }));
     // the little boy under the tree, counting the bulbs with a finger
     person("child", -15.8, -15.6, -1.9, { bend: { upperArmR: -2.3 } });
 
@@ -1059,12 +1130,15 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     [30, -54],
     [-32, 5.6],
     [43, 5.4],
-  ] as const)
-    standing(x, z, 7, (q) => {
+  ] as const) {
+    const { solid } = standing(x, z, 7, (q) => {
       q.push(x, ground(x, z), z, 0, 2.1);
       B.lamp(q, 0, 0, 0, advent);
       q.pop();
     });
+    if (advent) solid.add(A.bloom([v(x, ground(x, z) + 9, z)], 3.6, 0.22));
+  }
+  const sway: ((t: number) => void)[] = [];
   for (const [x, z, h, seed] of [
     [-34.6, -36, 13, 3],
     [-33.8, -57.5, 15, 4],
@@ -1075,8 +1149,11 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     [35, -76, 15, 9],
     [15.6, -64, 12, 10],
     [-28.6, -84, 16, 11],
-  ] as const)
-    standing(x, z, h * 0.75, (q) => X.tree(q, x, z, h, seed, !advent, advent));
+  ] as const) {
+    const { solid, shade } = standing(x, z, h * 0.75, (q) => X.tree(q, x, z, h, seed, !advent, advent));
+    // crown and shadow bend alike
+    for (const o of [solid, shade]) sway.push(A.bending(o, ground(x, z), advent ? 0.014 : 0.034, seed));
+  }
   // the way home: down the lane into Jókai tér, and on by Ferencesek utcája
   board("JÓKAI TÉR", C.ink2, C.grey6, -44, 5, -9.2, 2, 2);
 
@@ -1137,7 +1214,6 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     k.lights.push({ kind: "point", pos: v(x, ground(x, z) + y, z), color, intensity, distance, decay: 1.5 });
   if (advent) {
     warm(-17, 6, -11, 60, 22);
-    warm(-8, 3.6, -9.2, 26, 13);
     warm(12.5, 4.4, -4.6, 60, 20);
     warm(-34, 4.6, -8.6, 44, 17);
     warm(30, 5, -12, 44, 17);
@@ -1154,14 +1230,19 @@ export const buildPecsCentre: SetBuilder = (variant) => {
   }
 
   const group = k.build();
-  const movers: P.Mover[] = [];
+  const movers: P.Mover[] = [...airy, A.cloths(loose)];
   const stroll = (
     who: Parameters<typeof P.walker>[0],
     a: [number, number],
     b: [number, number],
     speed: number,
     offset = 0,
-  ) => movers.push(P.walker(who, a, b, { speed, offset, ground: (x, z) => ground(x, z) }));
+  ) => {
+    const w = P.walker(who, a, b, { speed, offset, ground: (x, z) => ground(x, z) });
+    movers.push(w);
+    const { position, rotation } = w.object;
+    mouths.push(() => ({ at: position.clone().add(v(0, 2.75, 0)), yaw: rotation.y }));
+  };
   /** Cars that come and go along a line, spaced out, never where anyone can walk. */
   const traffic = (
     body: THREE.Object3D,
@@ -1170,6 +1251,7 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     speed: number,
     every: number,
     offset: number,
+    splashes = false,
   ) => {
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     body.rotation.y = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
@@ -1180,7 +1262,11 @@ export const buildPecsCentre: SetBuilder = (variant) => {
         body.visible = s < len;
         const x = a[0] + ((b[0] - a[0]) * s) / len;
         const z = a[1] + ((b[1] - a[1]) * s) / len;
+        const was = body.position.x;
         body.position.set(x, ground(x, z), z);
+        // through the standing water in front
+        if (splashes && body.visible && Math.abs(x - was) < 3)
+          for (const [p] of A.PUDDLES) if (was < p !== x < p) A.splash(v(p, 0, z), Math.sign(x - was));
       },
     });
   };
@@ -1195,20 +1281,9 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     stroll("townwoman", [31.5, -46], [31.5, -9], 2.1, 11);
     stroll("juror", [-2, -46], [-30, -46], 1.9, 3);
     stroll("cleaner", [36, -4.4], [-34, -1], 2.2, 20);
-    for (const [x, z, seed] of [
-      [-6, -15, 1],
-      [-4, -16.4, 2],
-      [-12, -31, 3],
-      [2, -27, 4],
-      [-13, -14, 5],
-      [6, 4, 6],
-      [0, -29, 7],
-      [-15, -28, 8],
-    ])
-      movers.push(P.pigeonMover(x!, z!, seed!, ground(x!, z!)));
     // the street in front, both ways
-    traffic(auto(C.grey4, { hatch: true }), [100, 15.4], [-100, 15.4], 15, 19, 4);
-    traffic(auto(C.red3), [100, 15.4], [-100, 15.4], 13, 26, 17);
+    traffic(auto(C.grey4, { hatch: true }), [100, 15.4], [-100, 15.4], 15, 19, 4, true);
+    traffic(auto(C.red3), [100, 15.4], [-100, 15.4], 13, 26, 17, true);
     traffic(auto(C.green4, { hatch: true }), [-100, 21], [100, 21], 14, 23, 9);
     // Hunyadi utca, going up past the Nádor and coming down
     traffic(auto(C.brass2, { taxi: true }), [24, -60], [27, -150], 9, 21, 2);
@@ -1217,18 +1292,14 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     X.bus(q);
     traffic(q.build(), [31, -152], [30.5, -70], 7, 48, 20);
     traffic(auto(C.grey5), [-25, -150], [-27.5, -62], 8, 31, 8);
-    movers.push(
-      P.plume(-50, 26, -78, { height: 14, lean: 0.7, seed: 4, ink: C.grey4, size: 4 }),
-      P.plume(58, 27, -62, { height: 14, lean: 0.7, seed: 9, ink: C.grey4, size: 4 }),
-      P.plume(12, 27, -128, { height: 12, lean: 0.7, seed: 12, ink: C.grey5 }),
-    );
+    movers.push(A.petals(), A.pigeons(), A.wetLeaves(), A.newspaper(), A.clouds(SKY));
   } else {
     stroll("oldman", [-37, -6], [-12, -3], 1.7);
     stroll("townwoman", [-1.5, 2.4], [28, 1.6], 2, 7);
     stroll("townman", [32, -44], [33.5, -25], 1.8, 3);
     stroll("youth", [-32.4, -48], [-32.4, -26], 2.2, 15);
+    movers.push(A.snow(market!.stalls));
     stroll("cleaner", [0, -47.4], [26, -48.6], 1.9, 9);
-    movers.push(P.snowfall(v(-60, 0, -70), v(60, 34, 14), 1500, 25));
   }
   // the sky over the roofs to the east, there only while he looks up at the clock
   const above = new THREE.Mesh(new THREE.PlaneGeometry(150, 88), P.unlit(G.overhead(advent), advent ? 1.1 : 1.15));
@@ -1271,6 +1342,8 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       }),
     );
 
+  const breathing = advent ? A.breaths(mouths) : null;
+
   return {
     group,
     colliders: k.colliders,
@@ -1294,10 +1367,13 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     ambience: advent ? "pecs_advent" : "pecs_centre",
     fill: advent
       ? { sky: "#4a5a98", ground: "#453868", intensity: 2.6 }
-      : { sky: "#8c96c0", ground: "#5a4658", intensity: 2.45 },
+      : { sky: "#8c96c0", ground: "#5a4658", intensity: 2.7 },
     dust: [],
+    ...A.weather(market),
     animate: (t) => {
       for (const m of movers) m.update(t);
+      for (const bend of sway) bend(t);
+      breathing?.(t);
       above.visible = rig.view?.fov === LOOK_UP.fov;
       const eye = rig.camera.position;
       for (const o of tall) {

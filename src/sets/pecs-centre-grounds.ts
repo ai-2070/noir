@@ -204,8 +204,9 @@ export function panorama(night: boolean) {
       paintTexels(ctx, W, horizon, (x, y) => {
         const t = y / horizon;
         if (night) {
-          if (t < 0.7 && hash(x, y, 51) > 0.9988) return C.blue5;
-          return step(dusk, Math.min(0.999, t * 0.98 + ((x + y) % 2) * 0.05));
+          // low cloud full of snow, its underside lit by the town
+          const body = noise(x / 110, y / 26, 41) * 0.7 + noise(x / 30, y / 9, 43) * 0.3;
+          return step(dusk, Math.min(0.999, Math.max(0, t * 0.92 + (body - 0.5) * 0.42 + ((x + y) % 2) * 0.02)));
         }
         // the rain going off to the east under a torn lid, clean yellow sky below its edge
         const body = noise(x / 90, (y / 22) * (0.6 + t), 41) * 0.75 + noise(x / 24, y / 7, 43) * 0.25;

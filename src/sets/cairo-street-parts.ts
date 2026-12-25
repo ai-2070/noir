@@ -10,6 +10,7 @@ import { Kit } from "../engine/kit";
 import { glow, toon, toonGradient } from "../engine/materials";
 import { C } from "../engine/palette";
 import { rng } from "../engine/textures";
+import { cloth } from "./cairo-street-life";
 import { extra } from "./court-people";
 
 const flat = (w: number) => [w, 0, 0] as [number, number, number];
@@ -340,10 +341,47 @@ export function washing(k: Kit, w: number, seed: number) {
     const cw = 0.7 + r() * 0.9;
     const ch = 0.9 + r() * 1.3;
     const c = [C.grey6, C.grey5, C.blue4, C.red4, C.skin1, C.blue2, C.green5, C.grey6][Math.floor(r() * 8)]!;
-    k.box(cw, ch, 0.06, x + cw / 2, -ch, 0, toon(c));
-    if (r() < 0.4) k.box(cw + 0.5, 0.36, 0.06, x + cw / 2, -0.42, 0, toon(c));
+    k.box(cw, ch, 0.06, x + cw / 2, -ch, 0, cloth(c));
+    if (r() < 0.4) k.box(cw + 0.5, 0.36, 0.06, x + cw / 2, -0.42, 0, cloth(c));
     x += cw + 0.15 + r() * 0.5;
   }
+}
+
+/** A string of faded paper pennants, as they stay up after a wedding. */
+export function pennants(k: Kit, w: number, seed: number) {
+  const r = rng(seed);
+  k.box(w, 0.04, 0.04, 0, 0, 0, toon(C.grey3), { cast: false });
+  for (let x = -w / 2 + 0.3; x < w / 2 - 0.3; x += 0.62)
+    if (r() < 0.86)
+      k.box(0.4, 0.62, 0.04, x, -0.62, 0, cloth([C.red4, C.brass2, C.green4, C.blue4][Math.floor(r() * 4)]!));
+}
+
+/** A corn roaster's barrow: a tin tray of coals, cobs lying over it, a heap of husks. */
+export function cornBarrow(k: Kit) {
+  k.box(2.2, 0.14, 1.1, 0, 1.05, 0, toon(C.wood4));
+  for (const s of [-1, 1]) {
+    k.box(2.2, 0.3, 0.08, 0, 1.12, s * 0.52, toon(C.blue3));
+    k.cyl(0.42, 0.42, 0.1, -0.5, 0.42, s * 0.62, toon(C.ink3), 12, { rot: flat(Math.PI / 2) });
+    k.box(0.1, 1.05, 0.1, 0.85, 0, s * 0.42, toon(C.wood3));
+  }
+  k.box(1.2, 0.12, 0.8, -0.4, 1.3, 0, toon(C.ink3));
+  k.box(1.05, 0.05, 0.66, -0.4, 1.4, 0, glow(C.red4, 1.1), { cast: false });
+  for (let i = 0; i < 6; i++)
+    k.cyl(0.075, 0.06, 0.6, -0.84 + i * 0.18, 1.5, 0.3, toon(i % 3 === 1 ? C.wood5 : C.brass3), 6, {
+      rot: flat(Math.PI / 2),
+      cast: false,
+    });
+  for (let i = 0; i < 9; i++)
+    k.sphere(
+      0.17,
+      0.5 + (i % 3) * 0.2,
+      1.36 + Math.floor(i / 6) * 0.16,
+      -0.28 + (i % 4) * 0.18,
+      toon(i % 2 ? C.green5 : C.green4),
+      {
+        squash: [1.6, 0.6, 0.7],
+      },
+    );
 }
 
 export function airConditioner(k: Kit) {
@@ -456,16 +494,6 @@ export function cat(k: Kit, x: number, y: number, z: number, color: string) {
   k.sphere(0.12, x, y + 0.42, z + 0.12, fur);
   for (const dx of [-0.07, 0.07]) k.cyl(0, 0.05, 0.11, x + dx, y + 0.49, z + 0.12, fur, 3);
   k.box(0.06, 0.06, 0.36, x + 0.16, y + 0.02, z - 0.1, fur, { rot: [0, 0.5, 0] });
-}
-
-/** A rock dove pecking. */
-export function pigeon(k: Kit, x: number, z: number, turn: number) {
-  k.push(x, 0, z, turn);
-  k.sphere(0.13, 0, 0.17, 0, toon(C.blue2), { squash: [0.85, 0.85, 1.35] });
-  k.sphere(0.08, 0, 0.27, 0.15, toon(C.ink5));
-  k.box(0.05, 0.03, 0.07, 0, 0.25, 0.24, toon(C.grey4));
-  k.box(0.12, 0.04, 0.14, 0, 0.14, -0.2, toon(C.ink4));
-  k.pop();
 }
 
 // ---------------------------------------------------------------------------

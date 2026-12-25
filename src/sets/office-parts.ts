@@ -119,7 +119,7 @@ export function archiveBoxes(k: Kit, ours = true) {
 // The front of the chambers: somewhere for a client to sit, and Advent
 // ---------------------------------------------------------------------------
 
-/** The wreath with its four candles, all lit: the last week before Christmas. */
+/** The wreath with its four candles, all lit: the last week before Christmas. Returns the flames. */
 export function adventWreath(k: Kit) {
   const needles = [C.green3, C.green4, C.green2];
   for (let i = 0; i < 18; i++) {
@@ -127,6 +127,7 @@ export function adventWreath(k: Kit) {
     k.sphere(0.15, Math.cos(a) * 0.48, 0.09, Math.sin(a) * 0.48, toon(needles[i % 3]!), { squash: [1, 0.7, 1] });
     if (i % 3 === 1) k.sphere(0.055, Math.cos(a) * 0.56, 0.2, Math.sin(a) * 0.56, toon(C.red4), { cast: false });
   }
+  const flames: THREE.Vector3[] = [];
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + 0.6;
     const x = Math.cos(a) * 0.46;
@@ -134,7 +135,9 @@ export function adventWreath(k: Kit) {
     const h = 0.34 + (i % 2) * 0.08 + (i === 3 ? 0.08 : 0);
     k.cyl(0.065, 0.065, h, x, 0.14, z, toon(C.red4, { emissive: C.red1 }), 7);
     k.sphere(0.065, x, h + 0.24, z, glow(C.brass3, 3), { squash: [0.8, 1.6, 0.8], cast: false });
+    flames.push(k.here(x, h + 0.24, z));
   }
+  return flames;
 }
 
 /** A dish of poppy-seed and walnut rolls, two mugs and a few oranges. */
@@ -207,10 +210,7 @@ export function doorWreath(k: Kit) {
   for (const s of [-1, 1]) k.box(0.08, 0.3, 0.06, s * 0.08, -0.76, 0.08, toon(C.red3), { rot: [0, 0, s * 0.25] });
 }
 
-/**
- * A snowy night outside a window of w x h units, with the flakes on their own
- * sheet in front. Returns the two meshes and the animation that lets it fall.
- */
+/** Snowed-in roofs at night outside a window of w x h units. The flakes are an effect of the set. */
 export function snowyWindow(w: number, h: number, center: THREE.Vector3, seed: number) {
   const W = Math.round(w * 16);
   const H = Math.round(h * 16);
@@ -235,31 +235,12 @@ export function snowyWindow(w: number, h: number, center: THREE.Vector3, seed: n
     }
     return toTexture(canvas, false);
   });
-  const flakes = cached(`office-snow-${W}x${H}-${seed}`, () => {
-    const { canvas, ctx } = makeCanvas(W, H);
-    const r = rng(seed + 7);
-    for (let i = 0; i < (W * H) / 36; i++) {
-      const size = i % 7 ? 1 : 2;
-      rect(ctx, Math.floor(r() * W), Math.floor(r() * H), size, size, C.grey6);
-    }
-    return toTexture(canvas, true);
-  });
   const back = new THREE.Mesh(
     new THREE.PlaneGeometry(w, h),
     new THREE.MeshBasicMaterial({ map: view, toneMapped: false, color: new THREE.Color(0.75, 0.75, 0.8) }),
   );
   back.position.copy(center);
-  const front = new THREE.Mesh(
-    new THREE.PlaneGeometry(w, h),
-    new THREE.MeshBasicMaterial({ map: flakes, alphaTest: 0.5, toneMapped: false }),
-  );
-  front.position.copy(center).z += 0.06;
-  // no outlines round single flakes
-  front.layers.set(1);
-  const animate = (t: number) => {
-    flakes.offset.set((Math.round(Math.sin(t * 0.5) * 2) || 0) / W, (Math.floor(t * 7) % H) / H);
-  };
-  return { meshes: [back, front], animate };
+  return back;
 }
 
 // ---------------------------------------------------------------------------
@@ -470,4 +451,26 @@ export function deskChair(k: Kit) {
     k.box(0.14, 0.09, 0.8, s * 0.62, 1.34, -0.05, toon(C.wood4));
   }
   k.collide(0, 0, 1.3, 1.2);
+}
+
+/** Fog coming down off the hill past a window: a stipple that creeps, a texel at a time. */
+export function fogBank(w: number, h: number, center: THREE.Vector3, seed: number) {
+  const W = Math.round(w * 16);
+  const H = Math.round(h * 16);
+  const map = cached(`office-fog-${W}x${H}-${seed}`, () => {
+    const { canvas, ctx } = makeCanvas(W, H);
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const a = (x / W) * Math.PI * 2;
+        const thick = 0.13 + 0.16 * Math.sin(a + y * 0.16 + seed) + 0.1 * Math.sin(a * 2 - y * 0.27);
+        const low = Math.min(1, Math.max(0, (y / H - 0.12) * 1.8));
+        if (thick * low > (BAYER[(y % 4) * 4 + (x % 4)]! + 1) / 17) rect(ctx, x, y, 1, 1, C.blue3);
+      }
+    return toTexture(canvas, true);
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, alphaTest: 0.5 }));
+  mesh.position.copy(center);
+  mesh.layers.set(1);
+  return { mesh, animate: (t: number) => void map.offset.set((Math.floor(t * 0.9) % W) / W, 0) };
 }

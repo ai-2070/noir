@@ -17,6 +17,7 @@ import type { SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
+import { neonFlicker } from "../engine/rig";
 import { rng } from "../engine/textures";
 import * as T from "./beerhall-textures";
 import * as P from "./props";
@@ -30,6 +31,8 @@ const BACK = -6.8;
 /** A shop unit under a block of flats: lower than the old houses in town. */
 const LOW = 4.1;
 const TOP = 1.9;
+
+const FRIDGE = 4;
 
 export const buildBeerhall: SetBuilder = () => {
   const k = new Kit();
@@ -45,6 +48,8 @@ export const buildBeerhall: SetBuilder = () => {
   const pale = toon(C.wood5);
   const brass = toon(C.brass2);
   const steel = toon(C.grey4);
+  /** The fridge's own glass, whose tube is on its way out. */
+  const cold = new THREE.MeshBasicMaterial({ color: C.blue4, toneMapped: false });
 
   // ----------------------------------------------------------------------
   // Shell
@@ -154,6 +159,9 @@ export const buildBeerhall: SetBuilder = () => {
     }
     k.cyl(0.18, 0.18, 0.38, -2.05, TOP, z - 0.25, toon(C.green4), 10);
     k.cyl(0.19, 0.19, 0.05, -2.05, TOP + 0.38, z - 0.25, toon(C.red4), 10);
+    // the keeper's own coffee, just poured
+    k.cyl(0.15, 0.13, 0.03, -3.75, TOP, z + 0.2, toon(C.grey5), 9);
+    k.cyl(0.09, 0.07, 0.15, -3.75, TOP + 0.03, z + 0.2, toon(C.grey6), 8);
     // a rubber beer towel along the edge
     k.box(1.5, 0.02, 0.28, -2.75, TOP, z + 0.38, toon(C.green2), { cast: false });
 
@@ -184,7 +192,7 @@ export const buildBeerhall: SetBuilder = () => {
     const r = rng(12);
     // the refrigerator, humming, the only cold light in the room
     k.box(1.15, 2.5, 0.8, -6.35, 0, BACK + 0.45, toon(C.grey5));
-    k.panel(0.9, 1.9, -6.35, 1.4, BACK + 0.86, glow(C.blue4, 0.9));
+    k.panel(0.9, 1.9, -6.35, 1.4, BACK + 0.86, cold);
     for (let i = 0; i < 4; i++) {
       k.box(0.9, 0.04, 0.02, -6.35, 0.55 + i * 0.46, BACK + 0.87, toon(C.grey3), { cast: false });
       for (let j = 0; j < 5; j++)
@@ -492,13 +500,23 @@ export const buildBeerhall: SetBuilder = () => {
       distance: 6.5,
       decay: 1.5,
       shadow: i === 1,
+      flicker: i === 0 ? "bulb" : undefined,
     });
   }
   const point = (x: number, y: number, z: number, color: string, intensity: number, distance: number) =>
     k.lights.push({ kind: "point", pos: v(x, y, z), color, intensity, distance, decay: 1.5 });
   point(-3.9, 3.3, -3.1, "#ffd8a0", 9, 6);
   point(-3.5, 2.9, -6.1, "#ffd9a0", 2, 3.5);
-  point(-6.2, 1.7, -5.4, "#9fc4ea", 3, 3);
+  k.lights.push({
+    kind: "point",
+    pos: v(-6.2, 1.7, -5.4),
+    color: "#9fc4ea",
+    intensity: 3,
+    distance: 3,
+    decay: 1.5,
+    flicker: "neon",
+    seed: FRIDGE,
+  });
   point(-5.6, 2.6, 1.4, "#c08fb0", 6, 5);
   point(4.6, 3.2, 3.2, "#a8b4e0", 6, 5.5);
   point(-1.6, 3.4, 3.4, "#9aa4d8", 6, 6);
@@ -525,6 +543,59 @@ export const buildBeerhall: SetBuilder = () => {
     fill: { sky: "#55609a", ground: "#32222e", intensity: 3.2 },
     // without a ceiling the sun would come over the wall as well as through the glass
     occluders: [{ pos: v(0, LOW + 5.1, BACK - THICK / 2), size: v(18, 10, THICK) }],
-    dust: [{ min: v(1.5, 1.2, -6.2), max: v(6, 3.2, -3), count: 35, color: C.skin1 }],
+    fx: [
+      // the evening sun through the estate window, and what hangs in it
+      {
+        kind: "shaft",
+        from: [
+          v(WIN.a + 0.1, WIN.y0 + 0.1, BACK),
+          v(WIN.b - 0.1, WIN.y0 + 0.1, BACK),
+          v(WIN.b - 0.1, WIN.y1 - 0.1, BACK),
+          v(WIN.a + 0.1, WIN.y1 - 0.1, BACK),
+        ],
+        along: v(-11.5, -8.6, 17.3).multiplyScalar(0.27),
+        color: C.wood7,
+        strength: 0.05,
+      },
+      {
+        kind: "drift",
+        colors: [C.skin1, C.brass3],
+        box: { min: v(1, 0.6, -6), max: v(5.6, 3.4, -2.6) },
+        count: 30,
+        size: 0.03,
+        fall: 0.035,
+        sway: 0.35,
+        opacity: 0.75,
+      },
+      {
+        kind: "plume",
+        at: [v(-3.75, TOP + 0.2, -4.4)],
+        count: 12,
+        height: 0.9,
+        width: 0.2,
+        size: 0.2,
+        pace: 0.2,
+        color: C.grey6,
+        boost: 1.1,
+        opacity: 0.8,
+      },
+      // light turning on the glasses, the bottles, the foam
+      {
+        kind: "glints",
+        box: { min: v(-5.6, 2.62, BACK + 0.4), max: v(-1.4, 2.62, BACK + 0.45) },
+        count: 9,
+        pace: 0.5,
+        seed: 3,
+      },
+      {
+        kind: "glints",
+        box: { min: v(-5.7, TOP + 0.42, -4.7), max: v(-3, TOP + 0.42, -4.4) },
+        count: 5,
+        pace: 0.45,
+        seed: 6,
+      },
+      { kind: "glints", box: { min: v(4.9, 1.72, -0.9), max: v(5.7, 1.72, -0.5) }, count: 4, pace: 0.5, seed: 9 },
+    ],
+    animate: (t) => cold.color.set(C.blue4).multiplyScalar(0.9 * neonFlicker(t, FRIDGE)),
   };
 };

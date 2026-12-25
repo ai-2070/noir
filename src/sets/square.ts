@@ -22,7 +22,7 @@
  * Variant: any name containing "night" is the night dressing for ch10.
  */
 import * as THREE from "three";
-import type { SetBuilder } from "../core/types";
+import type { FxDef, SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
@@ -30,8 +30,9 @@ import { rig } from "../engine/rig";
 import { rng } from "../engine/textures";
 import { extra } from "./court-people";
 import { OUTDOORS } from "./outdoors";
-import { car, pigeonMover, plume, unseen, walker, type Mover } from "./pecs-centre-parts";
+import { car, unseen, walker, type Mover } from "./pecs-centre-parts";
 import * as P from "./props";
+import { breaths, hanging, meltwater, runningLeaves, valance } from "./square-air";
 import { bentHouse, between, flankTexture, house, strip, tilesTexture, type Front, type Ground } from "./square-fronts";
 import * as S from "./square-parts";
 import * as T from "./square-textures";
@@ -69,7 +70,20 @@ export const OUTLINE = {
   lane: [plan(10.2, 47.4), plan(10.8, 37.6), plan(12.5, 29.4)],
 } satisfies Record<string, Ground[]>;
 
+/** What the thaw has left standing: place, width, seed, turn. */
+const PUDDLES = [
+  [-7, -20, 4.4, 1, 0.2],
+  [8.6, -11.6, 5, 2, -0.5],
+  [-13, -9, 4.6, 3, 0.3],
+  [27, -12.6, 4, 1, 0.8],
+  [22, -34, 4, 3, 0.4],
+  [-26, -20.6, 4, 2, 0.1],
+] as const;
+
 const LINDEN = { x: 6, z: -5.6 };
+
+/** The lantern that burns at night, at the corner of the ochre house in Ferencesek utcája. */
+const LAMP = before(between(OUTLINE.streetNorth[1]!, OUTLINE.streetNorth[2]!), 13.35, 0.06);
 
 /** The last stretch of No. 1's front, by Jókai utca, is the yard's wall with the gate. */
 const YARD_W = 11;
@@ -94,6 +108,9 @@ const shops = (w: number, a: string, b: string): Front["openings"] => [
 export const buildSquare: SetBuilder = (variant) => {
   const night = variant.includes("night");
   const k = new Kit();
+  const movers: Mover[] = [];
+  /** Tops of the chimneys that have a fire under them. */
+  const fires: THREE.Vector3[] = [];
   /** What is there only when the eye has turned round. */
   const far = new Kit();
   const flat = (map: THREE.Texture, lit = false) => toon(WHITE, { map, emissive: lit ? C.wood2 : undefined });
@@ -225,7 +242,7 @@ export const buildSquare: SetBuilder = (variant) => {
       dark: true,
       seed: 5,
     };
-    bentHouse(
+    const pots = bentHouse(
       k,
       [q, p3, p2, p1, before(between(p1, O.streetSouth[1]!), 14, 0)],
       [
@@ -291,7 +308,34 @@ export const buildSquare: SetBuilder = (variant) => {
         } else if (i === 2) k.box(0.16, 10.2, 0.16, x0 + w - 0.2, 0, z + 0.06, toon(C.grey2));
       },
     );
+    fires.push(pots[1]!, pots[3]!);
     pot(before(west[1], door - 2, 0.8), 31, 1.1);
+    // the café's valance under its green ledge, and its sign on a bracket
+    {
+      const at = before(west[0], 5.3, 0.5);
+      movers.push(valance(new THREE.Vector3(at.x, 3.97, at.z), west[0].yaw, 9.7, 0.62, [C.grey6, C.green3]));
+      const arm = before(west[0], 10.75, 0.75);
+      k.push(before(west[0], 10.75, 0).x, 0, before(west[0], 10.75, 0).z, west[0].yaw);
+      k.box(0.08, 0.08, 1.4, 0, 5.5, 0.7, iron, { cast: false });
+      k.box(0.06, 0.06, 0.9, 0, 5.25, 0.4, iron, { rot: [0.7, 0, 0], cast: false });
+      k.pop();
+      movers.push(
+        hanging(new THREE.Vector3(arm.x, 5.46, arm.z), west[0].yaw + 0.5, "z", 0.3, 3, (h) => {
+          for (const x of [-0.4, 0.4]) h.box(0.04, 0.22, 0.04, x, -0.22, 0, iron, { cast: false });
+          h.box(1.4, 1.4, 0.08, 0, -1.6, 0, toon(C.green1));
+          const face = flat(T.cupSignTexture(), !night);
+          h.panel(1.4, 1.4, 0, -0.9, 0.05, face);
+          h.panel(1.4, 1.4, 0, -0.9, -0.05, face, { rot: [0, Math.PI, 0] });
+        }),
+      );
+    }
+    if (!night) {
+      // the thaw runs off the tiles the whole length of the front
+      const drips: Ground[] = [];
+      for (const [i, seg] of west.entries())
+        for (let a = 0.9 + i * 0.3; a < seg.w - 0.4; a += 1.55) drips.push(before(seg, a, 0.72));
+      movers.push(meltwater(drips, 11, 12));
+    }
   }
 
   // ======================================================================
@@ -475,7 +519,7 @@ export const buildSquare: SetBuilder = (variant) => {
       [3.5, 0.65, C.blue4, 0.85],
       [4.5, 0.9, C.grey5, 1.25],
     ] as const)
-      k.box(w, h, 0.05, x0 + x, 3 - h, -5.6, toon(hue));
+      movers.push(hanging(k.here(x0 + x, 3, -5.6), 0, "x", 0.5, x, (c) => c.box(w, h, 0.05, 0, -h, 0, toon(hue))));
     k.box(0.12, 3.1, 0.12, x0 + 5.7, 0, -5.6, toon(C.wood2));
     k.collide(x0 + 5.7, -5.6, 0.25, 0.25);
     k.pop();
@@ -551,7 +595,8 @@ export const buildSquare: SetBuilder = (variant) => {
       depth = 10,
     ) => {
       const at = between(a, b);
-      house(k, { ...f, w: at.w }, { ...at, depth, rise, roof, chimneys: 1, per, open: at.z < -62 }, night);
+      const pots = house(k, { ...f, w: at.w }, { ...at, depth, rise, roof, chimneys: 1, per, open: at.z < -62 }, night);
+      if (f.seed % 3 === 1) fires.push(...pots);
       return at;
     };
     const south = between(O.streetSouth[0]!, O.streetSouth[1]!);
@@ -618,6 +663,30 @@ export const buildSquare: SetBuilder = (variant) => {
       { h: 10.6, tone: "ochre", bays: 4, dress: "hood", seed: 28, openings: shops(14, C.green2, C.wood2) },
       "old",
     );
+    // at its near corner the lantern that burns at night, the only one on the square: there
+    // its light lies on the stones before the shop and at the mouth of the street
+    k.push(LAMP.x, 4.4, LAMP.z, between(n[1]!, n[2]!).yaw, 1.5);
+    S.wallLantern(k, night);
+    k.pop();
+    if (night) {
+      // somebody on the first floor is still up, but not for long
+      const front = between(n[1]!, n[2]!);
+      const bay = before(front, (front.w * 2.5) / 4, 0.05);
+      const pane = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.55, 2.6),
+        new THREE.MeshBasicMaterial({
+          map: T.lateWindowTexture(),
+          toneMapped: false,
+          // before the painted front, which itself is pulled forward
+          polygonOffset: true,
+          polygonOffsetFactor: -3,
+          polygonOffsetUnits: -16,
+        }),
+      );
+      pane.position.set(bay.x, 7.9, bay.z);
+      pane.rotation.y = front.yaw;
+      movers.push({ object: pane, update: (t) => (pane.visible = (t + 40) % 95 < 62) });
+    }
     // across the bend, and the Franciscan church: one tower, its baroque cap of 1807 in green copper
     house(
       k,
@@ -644,8 +713,12 @@ export const buildSquare: SetBuilder = (variant) => {
     ] as const) {
       const g = before(f, at, 0.8);
       k.box(1.3, 0.07, 0.07, g.x, 5, g.z, iron, { cast: false });
-      k.box(0.95, 1.1, 0.1, g.x, 3.85, g.z, toon(c));
-      k.box(0.65, 0.18, 0.02, g.x, 4.4, g.z + 0.07, pale, { cast: false });
+      movers.push(
+        hanging(new THREE.Vector3(g.x, 4.98, g.z), 0, "z", 0.22, at, (h) => {
+          h.box(0.95, 1.1, 0.1, 0, -1.13, 0, toon(c));
+          h.box(0.65, 0.18, 0.02, 0, -0.58, 0.07, pale, { cast: false });
+        }),
+      );
     }
     for (const [f, at, s] of [
       [farLeg, 26, 61],
@@ -661,9 +734,6 @@ export const buildSquare: SetBuilder = (variant) => {
   // Its north side along the square: the low mint-green house, No. 2, white
   // and bent, with the coffered gate, and the white house after it
   // ======================================================================
-  const no2 = [between(O.streetNorth[3]!, O.streetNorth[4]!), between(O.streetNorth[4]!, O.streetNorth[5]!)] as const;
-  /** The lantern that burns at night, along No. 2 from its left end. */
-  const LAMP = 5.6;
   {
     const n = O.streetNorth;
     const mint = between(n[2]!, n[3]!);
@@ -724,10 +794,10 @@ export const buildSquare: SetBuilder = (variant) => {
             });
           k.box(n2, 0.26, 0.05, x0 + x, 3.7, 1.2, toon(b));
         }
-        // lanterns on scrolled brackets; at night a single one burns on the whole square
-        for (const x of [LAMP, 15.4]) {
+        // lanterns on scrolled brackets, dark at night
+        for (const x of [5.6, 15.4]) {
           k.push(x0 + x, 4.4, 0.06, 0, 1.5);
-          S.wallLantern(k, night && x === LAMP);
+          S.wallLantern(k, false);
           k.pop();
         }
         // the red hydrant everybody's photograph has in it
@@ -997,6 +1067,7 @@ export const buildSquare: SetBuilder = (variant) => {
     k.push(0, 0, 0, 0, w);
     S.channel(k, head.x / w, head.z / w, mouth.x / w, mouth.z / w);
     k.pop();
+    movers.push(runningLeaves(head, mouth, night ? 7 : 16, 7));
     k.push(foot.x, 0, foot.z, line.yaw - 0.25, 1.25);
     S.basin(k, 5.4, 4.8);
     k.pop();
@@ -1086,41 +1157,22 @@ export const buildSquare: SetBuilder = (variant) => {
     }
 
     // what the thaw has left standing
-    for (const [x, z, pw, seed, turn] of [
-      [-7, -20, 4.4, 1, 0.2],
-      [8.6, -11.6, 5, 2, -0.5],
-      [-13, -9, 4.6, 3, 0.3],
-      [27, -12.6, 4, 1, 0.8],
-      [22, -34, 4, 3, 0.4],
-      [-26, -20.6, 4, 2, 0.1],
-    ] as const)
+    for (const [x, z, pw, seed, turn] of PUDDLES)
       k.decal(pw, pw * 0.45, x, 0.036, z, cutout(T.puddleTexture(pw, seed, night)), { rot: [0, 0, turn] });
 
-    for (const [x, z, turn] of [
-      [10.6, -20, 0.6],
-      [11.7, -19.4, 2.6],
-      [9.8, -18.2, 4.1],
-      [2, -30, 1.2],
-      [-5, -24, 5.3],
-      [-1.6, -13.4, 3.4],
-    ] as const) {
-      k.push(x, 0, z);
-      S.pigeon(k, turn);
-      k.pop();
-    }
     const gutter = before(west[1], 3.4, 0.7);
     S.leaves(k, gutter.x, gutter.z, 4, 1.4, 26, 401);
     S.leaves(k, LINDEN.x, LINDEN.z, 6, 4, 50, 403);
-    S.leaves(k, 6, -4, 10, 3, 40, 404);
   }
 
   // ======================================================================
   // People: the square is never empty by day
   // ======================================================================
-  const movers: Mover[] = [];
   if (!night) {
+    const faces: { face: THREE.Vector3; yaw: number }[] = [];
     const stand = (who: Parameters<typeof extra>[1]["who"], x: number, z: number, yaw: number) => {
       extra(k, { who, x, z, yaw, pose: "stand" });
+      if (z > -57) faces.push({ face: new THREE.Vector3(x, 2.75, z), yaw });
       if (z > -57) k.collide(x, z, 0.8, 0.8);
     };
     stand("juror", 26.4, -21, 1.4);
@@ -1136,14 +1188,24 @@ export const buildSquare: SetBuilder = (variant) => {
     extra(k, { who: "pensioner", x: cup.x - 1, z: cup.z, yaw: Math.PI / 2 - 0.4, pose: "sit" });
     extra(k, { who: "youth", x: cup2.x + 1, z: cup2.z, yaw: -Math.PI / 2 + 0.3, pose: "sit" });
     movers.push(
-      walker("juror", [-12.6, -15.6], [15.6, -29.6], { speed: 1.9, offset: 4, rest: 5 }),
+      walker("juror", [-12.6, -15.6], [14, -23], { speed: 1.9, offset: 4, rest: 5 }),
       walker("coroner", [17.6, -55], [21.4, -31.6], { speed: 2, offset: 11, rest: 5 }),
       walker("cleaner", [29.4, -4], [24.4, -15.4], { speed: 1.8, offset: 20, rest: 7 }),
       walker("youth", [-44, -21.4], [-24.4, -19.4], { speed: 2.1, offset: 2, rest: 8 }),
-      pigeonMover(11, -17, 5),
-      pigeonMover(-3, -26.6, 11),
-      plume(-6, 18, -42, { height: 5, lean: 1.4, seed: 2, ink: C.grey6 }),
-      plume(36, 17.6, -20, { height: 5, lean: 1.4, seed: 7, ink: C.grey6 }),
+    );
+    const walking = movers.slice(-4);
+    faces.push(
+      { face: new THREE.Vector3(cup.x - 0.9, 2.05, cup.z), yaw: Math.PI / 2 - 0.4 },
+      { face: new THREE.Vector3(cup2.x + 0.9, 2.05, cup2.z), yaw: -Math.PI / 2 + 0.3 },
+    );
+    movers.push(
+      breaths(() => [
+        ...faces,
+        ...walking.map(({ object }) => ({
+          face: object.position.clone().setY(2.75),
+          yaw: object.rotation.y,
+        })),
+      ]),
     );
   }
 
@@ -1197,6 +1259,7 @@ export const buildSquare: SetBuilder = (variant) => {
       seed,
       shadow,
     });
+  const lantern = before(between(O.streetNorth[1]!, O.streetNorth[2]!), 13.1, 3);
   // what the bright walls opposite throw back at the Elephant House: from below the
   // paving, so that it catches the fronts turned west and nothing the player sees
   k.lights.push({
@@ -1210,8 +1273,8 @@ export const buildSquare: SetBuilder = (variant) => {
     angle: 0.5,
   });
   if (night) {
-    // the one lamp on the square, on the wall of No. 2; over the gate; over the back door
-    lamp(before(no2[0], LAMP, 1.7), 4.9, 40, 28, 1);
+    // the one lamp on the square; over the gate; over the back door
+    lamp(lantern, 4.7, 40, 32, 1);
     lamp(Y(GATE, 0.9), 3.9, 12, 12, 4);
     lamp(I(BACK_DOOR - 1.5, 1.4), 2.9, 12, 11, 7, true);
   } else {
@@ -1268,6 +1331,93 @@ export const buildSquare: SetBuilder = (variant) => {
   );
   lid.position.set(0, T.SKY.h - T.SKY.foot - 0.6, -15);
 
+  // ======================================================================
+  // Air: a cold clear day of thaw, a windless night
+  // ======================================================================
+  const steam = [before(west[0], 6.2, 3.3), before(west[0], 8, 6)].map((c) => v(c.x + 0.16, 1.5, c.z + 0.1));
+  const LEAVES = [C.wood5, C.wood4, C.brass1, C.wood6];
+  const fx: FxDef[] = night
+    ? [
+        {
+          kind: "halo",
+          at: [v(LAMP.x - 0.9, 4.7, LAMP.z + 0.3)],
+          radius: 2.4,
+          color: C.brass3,
+          strength: 0.13,
+          waver: 0.12,
+        },
+        {
+          kind: "halo",
+          at: [v(Y(GATE, 0).x, 4.4, Y(GATE, 0).z)],
+          radius: 1.3,
+          color: C.brass3,
+          strength: 0.1,
+          waver: 0.12,
+        },
+        // damp lying in the mouth of the street and along the row, below the knee
+        {
+          kind: "plume",
+          at: [v(14, 0.1, -47), v(19, 0.1, -42), v(17, 0.1, -55), v(22.4, 0.1, -38), v(-36, 0.1, -21), v(24, 0.1, -30)],
+          count: 7,
+          height: 0.7,
+          width: 6,
+          size: 2.4,
+          pace: 0.025,
+          lean: 0,
+          color: C.blue3,
+          boost: 0.5,
+          opacity: 0.16,
+        },
+      ]
+    : [
+        {
+          kind: "plume",
+          at: fires,
+          count: 24,
+          height: 4.5,
+          width: 1.8,
+          size: 1.4,
+          pace: 0.05,
+          lean: 5,
+          color: C.grey6,
+          boost: 1.1,
+          opacity: 0.75,
+        },
+        {
+          kind: "plume",
+          at: steam,
+          count: 12,
+          height: 1.1,
+          width: 0.24,
+          size: 0.2,
+          pace: 0.2,
+          color: C.grey6,
+          boost: 1.1,
+          opacity: 0.8,
+          lean: 0.25,
+        },
+        {
+          kind: "litter",
+          colors: LEAVES,
+          box: { min: v(-13, 0, -33), max: v(19, 0, -5) },
+          count: 46,
+          size: 0.13,
+          seed: 5,
+        },
+        {
+          kind: "litter",
+          colors: LEAVES,
+          box: { min: v(11, 0, -58), max: v(22, 0, -38) },
+          count: 14,
+          size: 0.13,
+          seed: 8,
+        },
+        { kind: "pigeons", at: v(17.4, 0, -20.4), radius: 2.6, count: 9, seed: 4 },
+        { kind: "pigeons", at: v(9.4, 0, -18.4), radius: 1.8, count: 6, seed: 9 },
+        // jackdaws about the Franciscans' tower
+        { kind: "flock", at: v(13, 27, -118), reach: 9, count: 7, size: 1, pace: 0.3, color: C.ink4 },
+      ];
+
   const group = k.build();
   const behind = far.build();
   behind.visible = false;
@@ -1298,7 +1448,15 @@ export const buildSquare: SetBuilder = (variant) => {
     fill: night
       ? { sky: "#3a4c8c", ground: "#1e1630", intensity: 2.0 }
       : { sky: "#a0abd0", ground: "#66565e", intensity: 3.0 },
-    smoke: night ? [] : [v(before(west[0], 6.2, 3.3).x + 0.16, 1.5, before(west[0], 6.2, 3.3).z + 0.1)],
+    fx,
+    // down the channel, as the leaves go
+    wind: night ? { x: -0.06, z: 0.05, gusty: 0.15 } : { x: -0.55, z: 0.4 },
+    haze: night
+      ? { color: "#1d2344", near: 46, far: 150, amount: 0.4 }
+      : { color: "#aebfd6", near: 50, far: 150, amount: 0.42 },
+    cold: true,
+    tread: (x, z) =>
+      PUDDLES.some(([px, pz, w]) => ((x - px) / (w * 0.5)) ** 2 + ((z - pz) / (w * 0.24)) ** 2 < 1) ? "wet" : null,
     animate: (t) => {
       const turned = rig.view !== null;
       behind.visible = turned;

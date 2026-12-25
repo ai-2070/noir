@@ -13,7 +13,9 @@ import { Kit } from "../engine/kit";
 import { NO_OUTLINE } from "../engine/layers";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
+import { rig } from "../engine/rig";
 import { rng } from "../engine/textures";
+import { wind } from "../engine/weather";
 import { passer, type Look } from "./bazaar-parts";
 import { flagTexture } from "./bazaar-textures";
 import { extra } from "./court-people";
@@ -34,8 +36,9 @@ const KERB = 4.2;
 const TRACK = 11.4;
 /** As far toward the kerb as one can walk. */
 const NEAR = 2.8;
-/** Where the painted shores stand. */
+/** Where the painted shores stand, and the sky, far enough behind them for the haze to tell the two apart. */
 const FAR_Z = -147;
+const SKY_Z = -235;
 const LEAN = 0.2;
 const ONE_TO_ONE = 1 / 1.04;
 /** How much larger than their drawings the movable things stand. */
@@ -120,6 +123,21 @@ const dress = (who: Who, n: number): Swap => {
   return all[n % all.length]!;
 };
 
+/** The sun, as a cloud now and then draws over it: 1 clear, never below 0.6, some half a minute at a time. */
+const cloud = (t: number) =>
+  1 - 0.4 * THREE.MathUtils.smoothstep(Math.sin(t * 0.052 - 0.6) + 0.6 * Math.sin(t * 0.023 + 2.4), 0.45, 1.15);
+/** What a cloud leaves of the sparkle on the water: less than of the light. */
+const sparkle = (t: number) => 0.12 + 0.88 * ((cloud(t) - 0.6) / 0.4);
+
+/** The ferry's round in seconds: in toward the pier, about before the bridge, and out again. */
+const TRIP = 136;
+const wrap = (n: number, m: number) => ((n % m) + m) % m;
+/** Making way, with a wake behind her. */
+const under = (t: number) => {
+  const trip = wrap(t + 20, TRIP);
+  return (trip > 3 && trip < 47) || (trip > 86 && trip < 128);
+};
+
 export const buildIstanbulStreet: SetBuilder = () => {
   const k = new Kit();
   /** Fishing lines: too thin for an outline. */
@@ -161,6 +179,7 @@ export const buildIstanbulStreet: SetBuilder = () => {
     k.box(1.8, 0.4, 0.5, x + 0.9, -0.2, KERB, toon(i % 2 ? C.brass3 : C.ink3));
   // along the kerb: bollards, and beds of the tulips the city was full of that spring
   const tulips = rng(406);
+  const blooms = new Kit();
   for (const [x0, x1] of [
     [-41, -31],
     [-10, -5],
@@ -174,8 +193,8 @@ export const buildIstanbulStreet: SetBuilder = () => {
       for (const dz of [-0.24, 0.12]) {
         const h = 0.4 + tulips() * 0.22;
         const px = x + tulips() * 0.2;
-        k.box(0.06, h, 0.06, px, 0.5, KERB - 0.9 + dz, toon(C.green4), { cast: false });
-        k.box(0.2, 0.24, 0.2, px, 0.5 + h, KERB - 0.9 + dz, toon(tulips() < 0.8 ? hue : C.grey6), { cast: false });
+        blooms.box(0.06, h, 0.06, px, 0.5, KERB - 0.9 + dz, toon(C.green4), { cast: false });
+        blooms.box(0.2, 0.24, 0.2, px, 0.5 + h, KERB - 0.9 + dz, toon(tulips() < 0.8 ? hue : C.grey6), { cast: false });
       }
   }
   for (let x = -45; x < 45; x += 3.2) {
@@ -189,9 +208,9 @@ export const buildIstanbulStreet: SetBuilder = () => {
   for (const [z0, z1, tile, calm] of [
     [EDGE, EDGE - 32, 10, 0],
     [EDGE - 32, EDGE - 72, 24, 1],
-    [EDGE - 72, FAR_Z, 60, 2],
+    [EDGE - 72, SKY_Z, 60, 2],
   ] as const)
-    k.decal(420, z0 - z1, 30, WATER, (z0 + z1) / 2, T.farMaterial(T.waterTexture(calm), false), {
+    k.decal(620, z0 - z1, 30, WATER, (z0 + z1) / 2, T.farMaterial(T.waterTexture(calm), false), {
       worldUV: [tile, tile],
     });
   k.box(120, 1.7, 0.7, 75, WATER, EDGE + 0.2, toon(C.grey4));
@@ -366,13 +385,24 @@ export const buildIstanbulStreet: SetBuilder = () => {
     k.collide(0, 0, 1.7, 1.3);
   });
   sign("JETON", 43, 3.5, -8.3, C.ink1, C.brass3, 1.5);
+  /** Canopies the wind tips; they are hung when the set is built. */
+  const shades: { g: THREE.Group; x: number; y: number; z: number; s: number }[] = [
+    {
+      g: S.canopy(C.red4, C.grey5, 0.8),
+      x: 28.6 + 1.05 * SIZE.grill,
+      y: 3.1 * SIZE.grill,
+      z: -16.4 - 0.45 * SIZE.grill,
+      s: SIZE.grill,
+    },
+  ];
   // the kiosks' parasols, red and orange and green, as they stood there
   for (const [x, z, a, b] of [
     [47.6, -8.8, C.wood7, C.red5],
     [52.6, -9.4, C.red4, C.grey6],
     [58, -9, C.green4, C.grey6],
   ] as const) {
-    at(x, z, 1.45, () => S.parasol(k, 0, 0, a, b));
+    at(x, z, 1.45, () => S.parasolPole(k, 0, 0));
+    shades.push({ g: S.canopy(a, b), x, y: 2.85 * 1.45, z, s: 1.45 });
     k.box(2.6, 1.5, 1.4, x, 0, z - 0.6, toon(C.grey4));
     k.box(2.8, 0.14, 1.6, x, 1.5, z - 0.6, toon(C.wood5));
     k.collide(x, z - 0.4, 2.8, 2);
@@ -458,6 +488,7 @@ export const buildIstanbulStreet: SetBuilder = () => {
   }
 
   // judas trees in bloom, in stone beds
+  const crowns: THREE.Object3D[] = [];
   const judasTree = (x: number, z: number, seed: number, s: number) => {
     const rt = rng(seed);
     k.push(x, 0, z, 0, s);
@@ -472,10 +503,12 @@ export const buildIstanbulStreet: SetBuilder = () => {
       [0.2, 0.9],
     ] as const)
       k.cyl(0.08, 0.18, 2.6, dx * 0.7, 3.8, dz * 0.7, toon(C.wood2), 5, { rot: [dz * 0.6, 0, -dx * 0.6] });
+    const crown = new Kit();
+    crown.push(x, 0, z, 0, s);
     for (let i = 0; i < 130; i++) {
       const a = rt() * 6.28;
       const d = Math.sqrt(rt()) * 3.1;
-      k.sphere(
+      crown.sphere(
         0.22 + rt() * 0.3,
         Math.cos(a) * d,
         5 + rt() * 3.2 - d * 0.35,
@@ -486,6 +519,7 @@ export const buildIstanbulStreet: SetBuilder = () => {
     }
     k.collide(0, 0, 4.2, 4.2);
     k.pop();
+    crowns.push(crown.build());
   };
   judasTree(-36.4, -8.6, 33, 0.85);
   judasTree(-5.6, -20.8, 31, 0.9);
@@ -564,34 +598,14 @@ export const buildIstanbulStreet: SetBuilder = () => {
   }
 
   // ======================================================================
-  // Pigeons, and the grain that keeps them there
+  // The grain that keeps the pigeons there, and those on the stairs (the rest: `fx`)
   // ======================================================================
   const birds = rng(71);
   const bird = (x: number, z: number, y = 0) => at(x, z, SIZE.bird, () => pigeon(k, birds() * 6.28), 0, y);
-  for (let i = 0; i < 110; i++) {
-    const a = birds() * 6.28;
-    const d = Math.sqrt(birds()) * 5.6;
-    const x = -21.4 + Math.cos(a) * d * 1.4;
-    const z = -2.9 + Math.sin(a) * d * 0.62;
-    if (Math.hypot(x + 25.6, z + 2.6) < 1.9 || z < S.STAIRS.foot + 0.4 || z > NEAR) continue;
-    bird(x, z);
-  }
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 9; i++) {
     const x = S.STAIRS.x0 + 1 + birds() * (S.STAIRS.x1 - S.STAIRS.x0 - 2);
     const z = S.STAIRS.foot - birds() * 3;
     bird(x, z, S.onSteps(x, z));
-  }
-  for (const [x, z] of [
-    [-3, -6],
-    [1.2, -4.6],
-    [11, -13],
-    [20.4, -7.6],
-    [26, -7],
-    [8.6, -16.4],
-    [30, -8],
-  ] as const) {
-    bird(x, z);
-    bird(x + 1.1, z + 0.7);
   }
   for (let i = 0; i < 140; i++) k.decal(0.12, 0.12, -25 + birds() * 8.4, 0.012, -4.6 + birds() * 3.8, toon(C.brass2));
 
@@ -625,6 +639,7 @@ export const buildIstanbulStreet: SetBuilder = () => {
     decay: 0,
     angle: 0.4,
     shadow: true,
+    level: cloud,
     shadowMap: 2048,
     shadowFar: 420,
   });
@@ -645,7 +660,7 @@ export const buildIstanbulStreet: SetBuilder = () => {
   group.add(lineGroup);
 
   const paper = new Kit();
-  paper.panel(520, 150, 20, 73, FAR_Z - 3, T.farMaterial(T.skyTexture(520, 150), false));
+  paper.panel(780, 225, 20, 104.6, SKY_Z, T.farMaterial(T.skyTexture(520, 150), false));
   group.add(paper.build());
   const shores = new Kit();
   shores.panel(260, 40, 5, 20 + WATER, FAR_Z - 1.5, T.farMaterial(T.oldCityTexture(260, 40, 147)));
@@ -665,6 +680,7 @@ export const buildIstanbulStreet: SetBuilder = () => {
   group.add(moored);
   // the same boat again, out on the water
   const crossing = moored.clone();
+  crossing.scale.setScalar(0.8);
   group.add(crossing);
 
   const boats = [
@@ -678,58 +694,46 @@ export const buildIstanbulStreet: SetBuilder = () => {
     group.add(b.g);
   }
 
-  const sparkle = rng(1923);
-  const glints = [0, 1, 2].map(() => {
-    const gk = new Kit();
-    for (let i = 0; i < 130; i++) {
-      const far = sparkle();
-      gk.decal(
-        (0.4 + sparkle() * 0.9) * (1 + far * 2),
-        0.16 * (1 + far * 3),
-        20 + (sparkle() - 0.3) * (40 + far * 130),
-        WATER + 0.05,
-        EDGE - 3 - far * far * 115,
-        glow(sparkle() < 0.25 ? C.skin1 : C.blue4, 0.85),
-      );
-    }
-    const g = gk.build();
-    quiet(g);
-    group.add(g);
-    return g;
-  });
-
-  const gulls = Array.from({ length: 11 }, (_, i) => {
+  const gulls = Array.from({ length: 8 }, (_, i) => {
     const b = S.gull();
     b.root.scale.setScalar(SIZE.gull);
     group.add(b.root);
     return {
       ...b,
-      cx: [6, 22, 30, 44, 14, -30, 38, 26, -18, 52, 34][i]!,
-      cz: [-29, -33, -28, -35, -47, -21, -26, -55, -11, -25, -73][i]!,
-      cy: [8, 10, 6.5, 11, 13, 16, 9, 14, 13, 13, 16][i]!,
+      cx: [6, 22, 30, 44, 14, -18, 38, 26][i]!,
+      cz: [-29, -33, -28, -35, -47, -21, -26, -55][i]!,
+      cy: [8, 10, 6.5, 11, 13, 16, 9, 14][i]!,
       radius: 4 + (i % 4) * 2.2,
       speed: (0.3 + (i % 4) * 0.08) * (i % 2 ? 1 : -1),
       phase: i * 1.9,
     };
   });
 
-  const strutting = (
-    [
-      [-21, -1.4],
-      [-18, -4],
-      [-28, -4.4],
-      [-23, -0.6],
-      [1.6, -5.6],
-      [11.6, -12.4],
-    ] as const
-  ).map(([x, z], i) => {
-    const pk = new Kit();
-    pigeon(pk, 0);
-    const g = pk.build();
-    g.scale.setScalar(SIZE.bird);
+  for (const g of crowns) group.add(g);
+  const bloomGroup = blooms.build();
+  group.add(bloomGroup);
+  for (const c of shades) {
+    c.g.position.set(c.x, c.y, c.z);
+    c.g.scale.setScalar(c.s);
+    group.add(c.g);
+  }
+  const doves = S.flockBefore(-19.8, -2.1, 6.4, 3.4, 96, 71, "seed");
+  group.add(doves.group);
+  // two banks of mist on the water before the far shores
+  const mists = [FAR_Z + 9, FAR_Z + 2].map((z, i) => {
+    const g = S.mist(420, i ? 6.5 : 4.5, 3 + i * 4);
+    g.position.set(30, WATER, z);
+    quiet(g);
     group.add(g);
-    return { g, x, z, phase: i * 2.3 };
+    return g;
   });
+  // the ferry's wake goes with it
+  const foam = S.wake(74, 88);
+  for (const f of foam) {
+    quiet(f);
+    f.position.set(50, 0.1, 0);
+    crossing.add(f);
+  }
 
   // two streams and a few stragglers. The ends lie out of sight: the pier's doors,
   // the arches of the landing, the stairs down, the street, the edge of the frame
@@ -885,6 +889,7 @@ export const buildIstanbulStreet: SetBuilder = () => {
     g.scale.setScalar(size * p.q);
   };
 
+  // the wind comes in from the Bosphorus, from the right, and the flags fly left
   const flags = (
     [
       [39.2, 12, -13, 3],
@@ -894,17 +899,16 @@ export const buildIstanbulStreet: SetBuilder = () => {
     const pole = new Kit();
     pole.cyl(0.09, 0.12, y + 1.2, x, 0, z, toon(C.grey5), 6);
     group.add(pole.build());
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(w, w * 0.66).translate(w / 2, 0, 0),
-      toon(WHITE, { map: flagTexture(), emissive: C.red1, side: THREE.DoubleSide }),
-    );
-    m.position.set(x, y, z);
-    group.add(m);
-    return m;
+    const f = S.flag(w, flagTexture());
+    f.mesh.position.set(x, y, z);
+    f.mesh.rotation.y = Math.PI;
+    group.add(f.mesh);
+    return f;
   });
+  // the water has no light of its own to lose, so a cloud's shadow is laid on it here
+  const waters = ([0, 1, 2] as const).map((c) => T.farMaterial(T.waterTexture(c), false));
 
-  const wrap = (n: number, m: number) => ((n % m) + m) % m;
-  const animate = (t: number) => {
+  const animate = (t: number, dt = 0) => {
     // the tram comes over from Karaköy, stands at the landing, and goes back
     const p = wrap(t, 64) / 64;
     const out = p < 0.36 ? 1 - THREE.MathUtils.smoothstep(p, 0, 0.36) : THREE.MathUtils.smoothstep(p, 0.6, 1);
@@ -921,16 +925,22 @@ export const buildIstanbulStreet: SetBuilder = () => {
     }
     moored.position.y = WATER + Math.sin(t * 0.8) * 0.12;
     moored.rotation.x = Math.sin(t * 0.6) * 0.006;
-    crossing.position.set(175 - wrap(t * 2.1, 110), WATER + Math.sin(t * 0.7) * 0.1, -107);
+    const trip = wrap(t + 20, TRIP);
+    const inward = THREE.MathUtils.smoothstep(trip, 0, 52);
+    const outward = THREE.MathUtils.smoothstep(trip, 78, 130);
+    crossing.position.set(238 - 140 * inward + 140 * outward, WATER + Math.sin(t * 0.7) * 0.1, -98);
+    crossing.rotation.y = Math.PI * THREE.MathUtils.smootherstep(trip, 50, 82);
     boats.forEach((b, i) => {
       b.g.position.set(b.x + Math.sin(t * 0.2 + i) * 0.8, WATER + 0.2 + Math.sin(t * 1.3 + i * 2) * 0.12, b.z);
       b.g.rotation.set(Math.sin(t * 1.1 + i) * 0.05, b.turn + Math.sin(t * 0.17 + i * 3) * 0.1, 0);
     });
-    glints.forEach((g, i) => {
-      const u = (t * 0.55 + i / 3) % 1;
-      g.visible = u < 0.66;
-      g.position.x = u - 0.5;
+    // three sheets of foam taking turns, so that the wake boils and never blinks
+    foam.forEach((f, i) => {
+      const u = wrap(t * 0.5 + i / 3, 1);
+      f.visible = u < 0.7 && under(t);
+      f.position.x = 50 + u * 5;
     });
+    for (const m of waters) m.color.setScalar(T.BOOST * (0.45 + 0.55 * cloud(t)));
     for (const g of gulls) {
       const a = t * g.speed + g.phase;
       g.root.position.set(
@@ -945,14 +955,16 @@ export const buildIstanbulStreet: SetBuilder = () => {
       const beat = Math.max(0, Math.sin(t * 0.7 + g.phase * 2));
       g.flap(0.12 + Math.sin(t * 9 + g.phase) * 0.55 * beat);
     }
-    for (const w of strutting) {
-      const s = t * 0.45 + w.phase;
-      const hop = Math.max(0, Math.sin(s * 0.7) - 0.93) * 9;
-      w.g.position.set(w.x + Math.sin(s) * 0.8, hop, w.z + Math.cos(s * 1.7) * 0.4);
-      w.g.rotation.set(0, Math.cos(s) > 0 ? 0 : Math.PI, Math.sin(t * 7 + w.phase) > 0.6 ? -0.35 : 0);
-    }
     for (const w of crowd) w.update(t);
-    flags.forEach((f, i) => (f.rotation.y = Math.sin(t * 2.4 + i) * 0.3 + 0.2));
+    doves.update(t, dt, rig.target);
+    mists.forEach((g, i) => (g.position.x = 30 + Math.sin(t * 0.016 + i * 2) * 22));
+    const gust = wind.gust;
+    for (const [i, f] of flags.entries()) f.wave(t + i * 1.7, gust);
+    const shiver = Math.sin(t * 2.3) * (0.3 + 0.7 * gust);
+    S.bend(bloomGroup, 0.5, -0.05 - 0.34 * gust + shiver * 0.07, shiver * 0.04);
+    crowns.forEach((c, i) => S.bend(c, 3, -0.03 * gust + Math.sin(t * 1.1 + i * 2) * 0.012 * (1 + 2 * gust), 0));
+    for (const [i, c] of shades.entries())
+      c.g.rotation.set(Math.sin(t * 1.3 + i * 2) * (0.012 + 0.03 * gust), 0, 0.02 + 0.09 * gust + shiver * 0.02);
   };
   animate(0);
 
@@ -978,7 +990,145 @@ export const buildIstanbulStreet: SetBuilder = () => {
     },
     ambience: "istanbul_street",
     fill: { sky: "#9aabd8", ground: "#66504e", intensity: 2.5 },
-    smoke: [v(28, 2.4, -16.4), v(28.8, 2.4, -16.2), v(95.5, 27.5, -38)],
+    wind: { x: -1.1, z: 0.22, gusty: 1 },
+    // sea air: mosque, landing, bridge and water step back one behind the other; the
+    // painted shores and the sky lie beyond it and keep every colour
+    haze: { color: C.blue5, near: 62, far: 185, amount: 0.17, until: 205 },
+    fx: [
+      // light on the Golden Horn, thick where the open water lies, thinner far out
+      {
+        kind: "glints",
+        box: { min: v(8, WATER + 0.07, -60), max: v(48, WATER + 0.07, -27) },
+        count: 230,
+        pace: 1.3,
+        level: sparkle,
+      },
+      {
+        kind: "glints",
+        box: { min: v(-40, WATER + 0.07, -142), max: v(130, WATER + 0.07, -60) },
+        count: 420,
+        seed: 5,
+        level: sparkle,
+      },
+      // what jumps for the anglers' bread
+      {
+        kind: "ripples",
+        on: [
+          { x: 27, z: -29.5, rx: 4, rz: 1.8, y: WATER + 0.08 },
+          { x: 19, z: -36, rx: 4, rz: 3, y: WATER + 0.08 },
+        ],
+        count: 9,
+        rate: 0.32,
+        size: 1.7,
+        opacity: 0.5,
+      },
+      // the great flock is the set's own (S.flockBefore); these few among it bring the sound
+      { kind: "pigeons", at: v(-19.6, 0, -2), radius: 2.4, count: 8, seed: 3, cue: "seed" },
+      { kind: "pigeons", at: v(11, 0, -13.2), radius: 1.6, count: 5, seed: 13 },
+      { kind: "pigeons", at: v(24.6, 0, -7.4), radius: 2.4, count: 7, seed: 21 },
+      // gulls round the minarets and out over the bridge
+      { kind: "flock", at: v(-22, 31, -32), reach: 13, count: 8, size: 1, color: C.grey6, pace: 0.3 },
+      { kind: "flock", at: v(46, 17, -92), reach: 16, count: 12, size: 0.95, color: C.grey6, pace: 0.24, seed: 7 },
+      // the ferry out on the water: gulls about her, and her smoke
+      {
+        kind: "flock",
+        at: v(0, 21, 0),
+        follow: crossing,
+        reach: 24,
+        count: 9,
+        size: 1.5,
+        color: C.grey6,
+        pace: 0.4,
+        seed: 17,
+      },
+      {
+        kind: "plume",
+        at: [v(0, 23, 0)],
+        follow: crossing,
+        count: 24,
+        height: 7,
+        width: 3,
+        size: 2.6,
+        pace: 0.1,
+        lean: 4,
+        color: C.grey3,
+        opacity: 0.4,
+      },
+      // mackerel on charcoal: the smoke goes off along the quay with the wind
+      {
+        kind: "plume",
+        at: [v(26.9, 1.9, -16.2), v(27.4, 1.9, -16.2)],
+        count: 34,
+        height: 3.8,
+        width: 1.7,
+        size: 0.8,
+        pace: 0.11,
+        lean: 5.5,
+        opacity: 0.38,
+        color: C.grey6,
+        boost: 1,
+      },
+      // the moored ferry with steam up; a taxi with its engine running
+      {
+        kind: "plume",
+        at: [v(95.5, 27, -38)],
+        count: 22,
+        height: 9,
+        width: 3,
+        size: 2.4,
+        pace: 0.09,
+        lean: 7,
+        color: C.grey3,
+      },
+      {
+        kind: "plume",
+        at: [v(-18.8, 0.35, KERB + 3)],
+        count: 9,
+        height: 0.9,
+        width: 0.5,
+        size: 0.26,
+        pace: 0.5,
+        pulse: true,
+        opacity: 0.22,
+      },
+      // blossom coming off the judas trees, and lying about until a gust takes it
+      {
+        kind: "drift",
+        box: { min: v(-15, 0, -24), max: v(-2, 7, -13) },
+        colors: [C.neonPinkLt, C.dusk1, C.neonPinkLt, C.dusk0],
+        count: 20,
+        size: 0.13,
+        fall: 0.6,
+        carry: 0.7,
+        tumble: true,
+      },
+      {
+        kind: "drift",
+        box: { min: v(-45, 0, -11), max: v(-32, 6.4, -1) },
+        colors: [C.neonPinkLt, C.dusk1, C.dusk1, C.neonPinkLt],
+        count: 20,
+        size: 0.13,
+        fall: 0.6,
+        carry: 0.7,
+        tumble: true,
+        seed: 4,
+      },
+      {
+        kind: "litter",
+        box: { min: v(-14, 0, -19), max: v(6, 0, -9) },
+        colors: [C.neonPinkLt, C.dusk1, C.dusk1, C.grey5],
+        count: 34,
+        size: 0.13,
+      },
+      {
+        kind: "litter",
+        box: { min: v(-44, 0, -5), max: v(44, 0, 2.4) },
+        colors: [C.grey6, C.dusk1, C.brass2, C.grey5],
+        count: 20,
+        size: 0.15,
+        seed: 9,
+      },
+    ],
     animate,
   };
 };

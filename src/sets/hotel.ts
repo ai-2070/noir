@@ -5,16 +5,18 @@
  * "room" is room 21. Accent: dusty gold, green shutters, red damask.
  */
 import * as THREE from "three";
-import type { SetBuilder, SetDef } from "../core/types";
+import type { FxDef, SetBuilder, SetDef } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
 import { rugTexture, WALL_H } from "../engine/textures";
+import { wind } from "../engine/weather";
 import * as B from "./bazaar-parts";
 import * as H from "./hotel-parts";
 import {
   cairoViewTexture,
   hallWallTexture,
+  drapeTexture,
   loungeWallTexture,
   officersTexture,
   pineTexture,
@@ -30,6 +32,8 @@ import { plateTexture, signPlate } from "./signs";
 const FRONT = 3;
 const G: [number, number] = [1.5, 1.5];
 const EAST = Math.PI / 2;
+/** Lamplight and sun in the dusty air: brass turns olive when it is added to brown. */
+const GOLD = "#ffb066";
 
 export const buildHotel: SetBuilder = (variant) => (variant === "room" ? room() : lobby());
 
@@ -69,6 +73,39 @@ function fans(list: [number, number, number][]) {
     objects: made.map((f) => f.group),
     spin: (t: number) => made.forEach((f, i) => (f.rotor.rotation.y = t * 2.4 + i * 1.3)),
   };
+}
+
+/**
+ * Light through the slats of a shutter on a back wall: a few flat beams with dust
+ * in them, falling the way the sun's own lamp does.
+ */
+function slats(x: number, z: number, w: number, along: THREE.Vector3, strength: number): FxDef[] {
+  return [1.35, 2.05, 2.75, 3.45].map((y) => ({
+    kind: "shaft",
+    from: [
+      new THREE.Vector3(x - w / 2, y, z),
+      new THREE.Vector3(x + w / 2, y, z),
+      new THREE.Vector3(x + w / 2, y + 0.3, z),
+      new THREE.Vector3(x - w / 2, y + 0.3, z),
+    ],
+    along: along.clone().multiplyScalar(y),
+    color: GOLD,
+    strength,
+  }));
+}
+
+/** A bulb whose brightness is set by hand, frame by frame. */
+function bulb(r: number, boost: number) {
+  const mat = new THREE.MeshBasicMaterial({ toneMapped: false });
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), mat);
+  const ink = new THREE.Color(C.light);
+  return { ball, burn: (f: number) => mat.color.copy(ink).multiplyScalar(boost * f) };
+}
+
+/** A lamp on worn wires: steady for a while, then a fit of trembling. */
+function tremble(t: number) {
+  const fit = Math.sin(t * 0.47) + Math.sin(t * 0.29 + 1.3) > 1.15;
+  return fit ? 0.72 + 0.2 * Math.sin(t * 27) * Math.sin(t * 8.3) : 0.97 + 0.03 * Math.sin(t * 6.1);
 }
 
 /** A rug, laid `lift` texels over whatever is under it. */
@@ -367,7 +404,15 @@ function lobby(): SetDef {
     shadow: true,
   });
   k.light({ kind: "point", pos: [13.6, 2.8, BAY + 1.4], color: "#ffdca0", intensity: 8, distance: 7, decay: 1.5 });
-  k.light({ kind: "point", pos: [LIFT, 3.0, FOOT + 0.5], color: "#ffd59a", intensity: 11, distance: 7, decay: 1.5 });
+  k.light({
+    kind: "point",
+    pos: [LIFT, 3.0, FOOT + 0.5],
+    color: "#ffd59a",
+    intensity: 11,
+    distance: 7,
+    decay: 1.5,
+    level: tremble,
+  });
   k.light({ kind: "point", pos: [-1.0, 5.4, FOOT - 1.5], color: "#ffc88a", intensity: 7, distance: 7, decay: 1.5 });
   k.light({ kind: "point", pos: [10.9, 3.1, -1.0], color: "#ffc27a", intensity: 8, distance: 7, decay: 1.6 });
   // evening coming in from the street door, cool against the lamps
@@ -377,6 +422,35 @@ function lobby(): SetDef {
   const ceiling = fans([[8.3, 5.75, BAY + 0.6]]);
   const group = k.build();
   group.add(...ceiling.objects);
+
+  // the voile of the lounge's three windows
+  const cloths = (
+    [
+      [-5.1, BACK, 0],
+      [LEFT, -2.4, EAST],
+      [LEFT, 1.4, EAST],
+    ] as const
+  ).map(([x, z, yaw]) => {
+    const c = H.voile(yaw ? 0.3 : 0.62);
+    c.object.position.set(x + (yaw ? 0.06 : 0), 4.05, z + (yaw ? 0 : 0.06));
+    c.object.rotation.y = yaw;
+    group.add(c.object);
+    return c;
+  });
+  // the lamp in the lift, on a short cord
+  const liftLamp = bulb(0.16, 2.2);
+  const cord = new THREE.Group();
+  cord.position.set(LIFT + 0.7, 3.95, FOOT - 0.7);
+  liftLamp.ball.position.y = -0.27;
+  cord.add(liftLamp.ball);
+  group.add(cord);
+  // calls coming in on the switchboard: a lamp winks until somebody plugs in
+  const calls = Array.from({ length: 24 }, (_, i) => {
+    const lit = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.08), glow(C.red5, 1.9));
+    lit.position.set(11.4 + (i % 6) * 0.2, 1.645 + Math.floor(i / 6) * 0.22, BAY + 0.57);
+    group.add(lit);
+    return lit;
+  });
 
   return {
     group,
@@ -388,12 +462,78 @@ function lobby(): SetDef {
     cameraBounds: { minX: -7.5, maxX: 7.2, minZ: -5, maxZ: -3.2 },
     ambience: "cairo",
     fill: { sky: "#6f6890", ground: "#42302a", intensity: 3.0 },
-    dust: [
-      { min: new THREE.Vector3(8, 0.4, -7), max: new THREE.Vector3(14, 3.8, -1), count: 40, color: C.brass3 },
-      { min: new THREE.Vector3(-15, 0.6, -8), max: new THREE.Vector3(-4, 3, 1), count: 30, color: C.wood7 },
+    // a breath from the street door and the open windows
+    wind: { x: -0.1, z: 0.12, gusty: 1 },
+    fx: [
+      ...slats(13.85, BAY + 0.1, 1.6, new THREE.Vector3(-0.98, -1, 1.32), 0.028),
+      {
+        kind: "drift",
+        colors: [C.wood7, C.brass3],
+        boost: 0.8,
+        box: { min: new THREE.Vector3(8.2, 0.3, -6.9), max: new THREE.Vector3(14.2, 4, -1.2) },
+        count: 34,
+        size: 0.05,
+        fall: 0.06,
+        sway: 0.6,
+        carry: 1.4,
+      },
+      {
+        kind: "drift",
+        colors: [C.wood7, C.wood6],
+        box: { min: new THREE.Vector3(-15, 0.5, -8.6), max: new THREE.Vector3(-3.4, 3.4, 1.5) },
+        count: 26,
+        size: 0.05,
+        fall: 0.05,
+        sway: 0.5,
+        carry: 1.2,
+      },
+      // a cigarette left burning by the scraps, a pipe on the barrel table
+      {
+        kind: "plume",
+        at: [new THREE.Vector3(-9.75, 1.76, -6.1), new THREE.Vector3(-5.25, 1.1, -2.0)],
+        count: 16,
+        height: 2.2,
+        width: 0.5,
+        size: 0.22,
+        pace: 0.1,
+        lean: 2.2,
+        color: C.grey6,
+        boost: 0.85,
+        opacity: 0.4,
+      },
+      {
+        kind: "halo",
+        at: [
+          new THREE.Vector3(-5.1, 4.1, -7.5),
+          new THREE.Vector3(-8.35, 4.0, -7.9),
+          new THREE.Vector3(-4.2, 4.15, 2.6),
+        ],
+        radius: 1.1,
+        color: GOLD,
+        strength: 0.07,
+      },
+      { kind: "halo", at: [new THREE.Vector3(8.15, 2.1, DESK - 0.1)], radius: 1.0, color: GOLD, strength: 0.09 },
+      {
+        kind: "halo",
+        at: [new THREE.Vector3(11.9, 1.95, BAY + 0.6)],
+        radius: 0.9,
+        color: C.red4,
+        strength: 0.06,
+        waver: 0.5,
+      },
     ],
-    smoke: [new THREE.Vector3(-9.75, 1.76, -6.1)],
-    animate: (t) => ceiling.spin(t),
+    animate: (t) => {
+      ceiling.spin(t);
+      for (const c of cloths) c.sway(t);
+      liftLamp.burn(tremble(t));
+      cord.rotation.z = 0.05 * Math.sin(t * 1.7) * (0.4 + wind.gust);
+      calls.forEach((lit, i) => {
+        // each line has its own clock; about two of the two dozen are calling at any time
+        const line = t / 5.3 + i * 0.619;
+        const n = Math.sin(Math.floor(line) * 12.9 + i * 78.2) * 43758.5;
+        lit.visible = n - Math.floor(n) < 0.13 && Math.sin(t * 7) > -0.4;
+      });
+    },
   };
 }
 
@@ -426,8 +566,8 @@ function room(): SetDef {
   const WX = 1.0;
   shutterWindow(k, WX, BACK, 0.42, 1.9);
   k.box(3.7, 0.2, 0.3, WX, 4.18, BACK + 0.16, B.wood("dark"));
-  H.drape(k, WX - 1.55, BACK, 0.4);
-  H.drape(k, WX + 1.72, BACK, 0.6);
+  H.drape(k, WX - 1.68, BACK, 0.24);
+  H.drape(k, WX + 1.86, BACK, 0.32);
   // the two broken matches on the sill
   k.box(0.22, 0.03, 0.04, WX - 0.4, 1.11, BACK + 0.36, toon(C.wood7), { rot: [0, 0.5, 0], cast: false });
   k.box(0.18, 0.03, 0.04, WX - 0.1, 1.11, BACK + 0.4, toon(C.wood7), { rot: [0, -0.8, 0], cast: false });
@@ -518,6 +658,16 @@ function room(): SetDef {
   k.light({ kind: "point", pos: [2.0, 3.0, 2.8], color: "#8ab4ff", intensity: 5, distance: 8, decay: 1.4 });
 
   const group = k.build();
+  // the loose halves of the curtains
+  const cloths = [
+    [WX - 1.45, 0.5],
+    [WX + 1.6, 0.66],
+  ].map(([x, w]) => {
+    const c = H.hanging(drapeTexture(), w!, 3.86, 0.5);
+    c.object.position.set(x!, 4.06, BACK + 0.24);
+    group.add(c.object);
+    return c;
+  });
   return {
     group,
     colliders: k.colliders,
@@ -528,6 +678,32 @@ function room(): SetDef {
     cameraBounds: { minX: -0.6, maxX: 0.6, minZ: -3.4, maxZ: -2.2 },
     ambience: "cairo",
     fill: { sky: "#5c5878", ground: "#32221c", intensity: 2.6 },
-    dust: [{ min: new THREE.Vector3(-1, 0.4, -6), max: new THREE.Vector3(3, 3.6, -1), count: 34, color: C.brass3 }],
+    wind: { x: -0.05, z: 0.14, gusty: 1 },
+    fx: [
+      ...slats(WX, BACK + 0.1, 1.8, new THREE.Vector3(-0.59, -1, 1.26), 0.03),
+      {
+        kind: "drift",
+        colors: [C.wood7, C.brass3],
+        boost: 0.8,
+        box: { min: new THREE.Vector3(-2.2, 0.3, -6.1), max: new THREE.Vector3(2.4, 3.8, -0.6) },
+        count: 36,
+        size: 0.05,
+        fall: 0.05,
+        sway: 0.6,
+        carry: 1.2,
+      },
+      // one fly, between the tea glass and the window
+      { kind: "swarm", at: [new THREE.Vector3(1.7, 1.9, 0.5)], count: 1, radius: 1.5, pace: 1.3, color: C.ink2 },
+      {
+        kind: "halo",
+        at: [new THREE.Vector3(-4.78, 2.8, -0.2), new THREE.Vector3(EX - 1.0, 3.02, BACK + 0.3)],
+        radius: 0.9,
+        color: GOLD,
+        strength: 0.09,
+      },
+    ],
+    animate: (t) => {
+      for (const c of cloths) c.sway(t);
+    },
   };
 }

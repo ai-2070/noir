@@ -1,12 +1,27 @@
 /**
- * The places out of doors. Each is a quiet bed of air and town, and things that
- * happen in it at random: nothing here is a loop, and every call, cry and engine
- * is made afresh. Religious sounds are wordless, far off and rare.
+ * The places out of doors. Each has three depths: near, dry and bright, to one
+ * side or the other; across the street, with its walls in it; and far off, over the
+ * roofs (`far`), dull and wide. Under them lies the wind, which follows the one
+ * that moves the leaves on the screen, and what that wind knocks about.
+ *
+ * Things happen at random: nothing here is a loop, and every call, cry and engine
+ * is made afresh. What can wait keeps out of the place's lulls (`sometimes`).
+ * Religious sounds are wordless, far off and rare.
  * OWNER: the audio lane.
  */
-import type { AmbienceId } from "../core/types";
-import { burst, LOOP_SECONDS, noiseBuffer, pick, tone, type NoiseKind } from "./audio-core";
-import { babble, ping, rustle, thud, type Place, type Room } from "./audio-room";
+import { biquad, burst, LOOP_SECONDS, noiseBuffer, pick, tone, type NoiseKind } from "./audio-core";
+import {
+  babble,
+  CROSSING,
+  flush,
+  ping,
+  rustle,
+  thud,
+  through,
+  type Place,
+  type PlaceId,
+  type Room,
+} from "./audio-room";
 
 type To = AudioNode | AudioNode[];
 /** [seconds from the start, value], joined by straight lines. */
@@ -52,11 +67,7 @@ function chain(r: Room, nodes: AudioNode[], to: To, t: number, seconds: number, 
 }
 
 function filtered(r: Room, type: BiquadFilterType, f: number, q = 0.7) {
-  const node = r.ctx.createBiquadFilter();
-  node.type = type;
-  node.frequency.value = f;
-  node.Q.value = q;
-  return node;
+  return biquad(r.ctx, type, f, q);
 }
 
 /** A wobble of `depth` around whatever `param` is doing. */
@@ -169,7 +180,7 @@ interface Swell {
 }
 
 /** Noise that comes and goes: a car, a gust, a wave, a chorus of insects. */
-function swell(r: Room, s: Swell) {
+export function swell(r: Room, s: Swell) {
   const source = r.ctx.createBufferSource();
   source.buffer = noiseBuffer(r.ctx, s.noise ?? "white");
   source.loop = true;
@@ -214,7 +225,7 @@ interface Motor {
 }
 
 /** An engine: the note of its firing, and rumble and clatter beating in time with it. */
-function motor(r: Room, m: Motor) {
+export function motor(r: Room, m: Motor) {
   const seconds = m.level[m.level.length - 1][0];
   const note = r.ctx.createOscillator();
   note.type = "sawtooth";
@@ -261,7 +272,7 @@ function motor(r: Room, m: Motor) {
  * A level or a pitch that wanders about `around`. Not a sine: a swell that keeps
  * time is heard coming round.
  */
-function drift(r: Room, param: AudioParam, around: number, depth: number, seconds: number) {
+export function drift(r: Room, param: AudioParam, around: number, depth: number, seconds: number) {
   r.every(r.between(0.5, seconds), (t) => {
     param.setTargetAtTime(around + r.between(-depth, depth), t, seconds / 4);
     return r.between(0.5, 1.5) * seconds;
@@ -269,11 +280,122 @@ function drift(r: Room, param: AudioParam, around: number, depth: number, second
 }
 
 // ---------------------------------------------------------------------------
+// The wind, and what it moves
+// ---------------------------------------------------------------------------
+
+interface Air {
+  /** The middle of its sound in still air; a full gust takes it up by `lift` times that. */
+  f: number;
+  lift?: number;
+  q?: number;
+  /** Level at the height of a gust, and the share of it that is always there. */
+  g: number;
+  calm?: number;
+  /** The side it comes from: -1 left, 1 right. It is heard there first. */
+  from?: number;
+  to?: AudioNode;
+}
+
+/** The air itself, louder and brighter as a gust goes over from one side to the other. */
+export function air(r: Room, o: Air) {
+  const calm = o.calm ?? 0.35;
+  const from = o.from ?? -1;
+  for (const [i, side] of [from, -from].entries()) {
+    const bed = r.bed({
+      kind: "pink",
+      type: "bandpass",
+      f: o.f,
+      q: o.q ?? 0.7,
+      g: o.g * calm,
+      pan: side * 0.75,
+      to: o.to,
+    });
+    let last = 0;
+    r.gust((gust, t) => {
+      if (Math.abs(gust - last) < 0.012) return;
+      last = gust;
+      bed.gain.gain.setTargetAtTime(o.g * (calm + (1 - calm) * gust), t + i * 0.4, 0.35);
+      bed.filter.frequency.setTargetAtTime(o.f * (1 + (o.lift ?? 0.9) * gust), t + i * 0.4, 0.45);
+    });
+  }
+}
+
+/** Foliage: silent in still air, and never steady in a gust. */
+function leaves(r: Room, o: { f: number; g: number; pan: number; wide?: number }) {
+  const bed = r.bed({ type: "bandpass", f: o.f, q: 0.6, g: 0, pan: o.pan, wide: o.wide ?? 0.3 });
+  let last = 0;
+  r.gust((gust, t) => {
+    if (gust < 0.04 && last < 0.04) return;
+    last = gust;
+    bed.gain.gain.setTargetAtTime(o.g * gust ** 1.4 * r.between(0.65, 1.2), t, r.between(0.12, 0.3));
+    bed.filter.frequency.setTargetAtTime(o.f * (0.8 + 0.5 * gust) * r.between(0.92, 1.08), t, 0.25);
+  });
+}
+
+/** Cloth in the wind: a flag, an awning's valance, a sheet on a line. `size` 0.5 small and quick .. 2 heavy and slow. */
+function flap(r: Room, t: number, gust: number, o: { g: number; size: number; pan: number; to?: To }) {
+  let at = t;
+  const n = 2 + Math.floor(gust * r.between(2, 8));
+  for (let i = 0; i < n; i++) {
+    const g = o.g * (0.35 + 0.65 * gust) * r.between(0.4, 1) * Math.sin((Math.PI * (i + 0.7)) / (n + 0.4));
+    const f = (r.between(420, 700) * (1 + 0.5 * gust)) / o.size;
+    burst(
+      r.ctx,
+      o.to ?? r.both,
+      { t: at, noise: "pink", filter: "lowpass", f, g, a: 0.012 * o.size, d: 0.07 * o.size, pan: o.pan },
+      r.rand,
+    );
+    at += (r.between(0.09, 0.2) * o.size) / (0.7 + 0.6 * gust);
+  }
+}
+
+/** Dry leaves or paper dragged a little way over stone. */
+function scrape(r: Room, t: number, gust: number, g: number, pan: number) {
+  const side = r.between(0.1, 0.5) * (r.rand() < 0.7 ? 1 : -1);
+  const n = 3 + Math.floor(gust * r.between(3, 10));
+  let at = t;
+  for (let i = 0; i < n; i++) {
+    const p = Math.max(-1, Math.min(1, pan + (side * i) / n));
+    const f = r.between(1600, 3200);
+    burst(
+      r.ctx,
+      r.both,
+      { t: at, noise: "pink", f, q: 2, g: g * r.between(0.3, 1), a: 0.008, d: r.between(0.03, 0.07), pan: p },
+      r.rand,
+    );
+    at += r.between(0.05, 0.19);
+  }
+}
+
+/** Halyards and blocks on a moored boat: a few dull taps, metal on a mast. */
+function rigging(r: Room, t: number, gust: number, to: To) {
+  const f = r.between(900, 1500);
+  let at = t;
+  for (let i = 1 + Math.floor(gust * r.between(1, 5)); i > 0; i--) {
+    const g = r.between(0.004, 0.012);
+    tone(r.ctx, to, { t: at, f, g, a: 0.002, d: 0.22, pan: 0.5 });
+    tone(r.ctx, to, { t: at, f: f * 2.63, g: g * 0.4, a: 0.002, d: 0.09, pan: 0.5 });
+    at += r.between(0.16, 0.5);
+  }
+}
+
+/** Something hung on two hooks: a sign, a lamp, a shutter that was not fastened. */
+function squeak(r: Room, t: number, g: number, pan: number) {
+  const f = r.between(520, 760);
+  for (const [at, up] of [
+    [0, 1.18],
+    [r.between(0.55, 0.8), 0.86],
+  ]) {
+    burst(r.ctx, r.both, { t: t + at, f, to: f * up, q: 26, g, a: 0.1, d: r.between(0.14, 0.26), pan }, r.rand);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // The things that make them
 // ---------------------------------------------------------------------------
 
 /** A pigeon: a throbbing "rr-COO-coo", once or twice over. */
-function coo(r: Room, t: number, g: number, pan: number) {
+export function coo(r: Room, t: number, g: number, pan: number) {
   const f = r.between(380, 470);
   for (let i = 0, n = r.rand() < 0.5 ? 1 : 2; i < n; i++) {
     voice(r, {
@@ -296,25 +418,17 @@ function coo(r: Room, t: number, g: number, pan: number) {
   }
 }
 
-/** Pigeons going up all at once. */
+/** Pigeons going up all at once, across the square. */
 function wings(r: Room, t: number, g: number, pan: number) {
-  const n = 9 + Math.floor(r.rand() * 8);
-  let at = t;
-  for (let i = 0; i < n; i++) {
-    const level = g * (1 - i / n);
-    const p = Math.max(-1, Math.min(1, pan + i * 0.04));
-    burst(
-      r.ctx,
-      r.both,
-      { t: at, noise: "pink", f: r.between(700, 1500), q: 1.1, g: level, a: 0.012, d: 0.05, pan: p },
-      r.rand,
-    );
-    at += r.between(0.06, 0.095);
-  }
+  flush(r.rand, (at, o) => burst(r.ctx, r.both, { ...o, t: t + at }, r.rand), {
+    g,
+    birds: 3 + Math.floor(r.rand() * 4),
+    pan,
+  });
 }
 
-function sparrows(r: Room, level: number, seldom: number) {
-  r.every(r.between(1, 4), (t) => {
+export function sparrows(r: Room, level: number, seldom: number) {
+  r.sometimes(r.between(1, 4), (t) => {
     const pan = r.between(-0.8, 0.8);
     const f = r.between(2900, 4200);
     for (let i = 0, n = 2 + Math.floor(r.rand() * 3); i < n; i++) {
@@ -334,7 +448,7 @@ function sparrows(r: Room, level: number, seldom: number) {
 }
 
 /** Hooded and jungle crows: a few hoarse calls. */
-function crow(r: Room, t: number, g: number, pan: number) {
+export function crow(r: Room, t: number, g: number, pan: number) {
   const f = r.between(470, 580);
   let at = t;
   for (let i = 2 + Math.floor(r.rand() * 3); i > 0; i--) {
@@ -389,7 +503,7 @@ function gull(r: Room, t: number, g: number, pan: number) {
 }
 
 /** Footsteps of someone going by. */
-function passer(r: Room, t: number, g: number, gap: number) {
+export function passer(r: Room, t: number, g: number, gap: number) {
   const n = 7 + Math.floor(r.rand() * 9);
   const from = r.rand() < 0.5 ? -0.9 : 0.9;
   for (let i = 0; i < n; i++) {
@@ -407,7 +521,7 @@ function passer(r: Room, t: number, g: number, gap: number) {
 }
 
 function walkers(r: Room, g: number, seldom: number) {
-  r.every(r.between(2, 8), (t) => {
+  r.sometimes(r.between(2, 8), (t) => {
     passer(r, t, g, r.between(0.48, 0.62));
     return r.between(8, 24) * seldom;
   });
@@ -431,7 +545,7 @@ function snowSteps(r: Room, t: number, g: number) {
 /** A great tit, the bird of a February morning: "nyit-ni-kék", over and over. */
 function tit(r: Room, level: number) {
   const pan = r.between(-0.7, -0.2);
-  r.every(r.between(3, 8), (t) => {
+  r.sometimes(r.between(3, 8), (t) => {
     const high = r.between(3500, 3900);
     for (let i = 0, n = 2 + Math.floor(r.rand() * 3); i < n; i++) {
       const at = t + i * 0.42;
@@ -443,7 +557,7 @@ function tit(r: Room, level: number) {
 }
 
 /** A vehicle going past: tyres and air, loudest as it draws level. */
-function passing(r: Room, t: number, g: number, seconds: number, to: To) {
+export function passing(r: Room, t: number, g: number, seconds: number, to: To) {
   const side = r.rand() < 0.5 ? -0.9 : 0.9;
   swell(r, {
     t,
@@ -460,7 +574,7 @@ function passing(r: Room, t: number, g: number, seconds: number, to: To) {
 }
 
 /** A church bell: hum, strike note, minor third, fifth and the octave above. */
-function bell(r: Room, t: number, f: number, g: number, to: To, pan: number) {
+export function bell(r: Room, t: number, f: number, g: number, to: To, pan: number) {
   for (const [ratio, amp, ring] of [
     [0.5, 0.45, 7],
     [1, 1, 4.5],
@@ -475,10 +589,10 @@ function bell(r: Room, t: number, f: number, g: number, to: To, pan: number) {
 }
 
 /** A bell, or two, set swinging somewhere over the roofs, now and then. */
-function peal(
+export function peal(
   r: Room,
   to: To,
-  o: { first: number; rest: [number, number]; strikes: [number, number]; bells: number[]; g: number },
+  o: { first: number; rest: [number, number]; strikes: [number, number]; bells: number[]; g: number; pan?: number },
 ) {
   let left = 0;
   let count = 0;
@@ -490,7 +604,7 @@ function peal(
     }
     // it takes a few swings to get going, and a few to die down
     const swing = Math.min(1, (count + 1) / 4, left / 4);
-    bell(r, t, o.bells[count % o.bells.length], o.g * swing * r.between(0.8, 1), to, -0.35);
+    bell(r, t, o.bells[count % o.bells.length], o.g * swing * r.between(0.8, 1), to, o.pan ?? -0.35);
     count++;
     return --left > 0 ? (total > 1 ? r.between(1.05, 1.2) : 1) : r.between(...o.rest);
   });
@@ -501,7 +615,7 @@ function peal(
  * vowel, no words, long phrases and longer pauses. The line is made up as it
  * goes, in the scale of the city's theme, and quotes no real recitation.
  */
-function call(r: Room, to: To, o: { first: number; rest: [number, number]; g: number }) {
+export function call(r: Room, to: To, o: { first: number; rest: [number, number]; g: number }) {
   const scale = [0, 1, 4, 5, 7, 8, 10, 12].map((s) => 146.83 * 2 ** (s / 12));
   let left = 0;
   r.every(o.first, (t) => {
@@ -555,7 +669,7 @@ function cry(r: Room, t: number, line: [number, number][], g: number, pan: numbe
   });
 }
 
-function horn(r: Room, t: number, f: number, seconds: number, g: number, pan: number, to: To) {
+export function horn(r: Room, t: number, f: number, seconds: number, g: number, pan: number, to: To) {
   for (const pitch of [f, f * 1.26]) {
     voice(r, { t, type: "square", line: [[pitch, seconds]], lp: 1100, a: 0.015, release: 0.05, g, pan, to });
   }
@@ -573,7 +687,7 @@ function clang(r: Room, t: number, f: number, g: number, pan: number) {
 }
 
 /** Water: a basin lapping or a fountain's trickle, in single drops. */
-function drops(r: Room, level: number, often: number, low: number, high: number, pan: number) {
+export function drops(r: Room, level: number, often: number, low: number, high: number, pan: number) {
   r.every(0.1, (t) => {
     const f = r.between(low, high);
     tone(r.ctx, r.both, {
@@ -594,13 +708,18 @@ function drops(r: Room, level: number, often: number, low: number, high: number,
 // ---------------------------------------------------------------------------
 
 /** The streets that have their own sound. */
-export type StreetId =
-  | Extract<
-      AmbienceId,
-      "istanbul_street" | "cairo_street" | "buenos_street" | "tokyo_street" | "pecs_centre" | "uranvaros"
-    >
-  // the December state of pecs_centre
-  | "pecs_advent";
+export type StreetId = Extract<
+  PlaceId,
+  | "istanbul_street"
+  | "cairo_street"
+  | "buenos_street"
+  | "tokyo_street"
+  | "pecs_centre"
+  | "pecs_advent"
+  | "uranvaros"
+  | "square"
+  | "square_night"
+>;
 
 export const OUTDOOR: Record<StreetId, Place> = {
   /** Istanbul in May: the water, gulls, ferries, the tram and a mosque up the hill. */
@@ -609,10 +728,15 @@ export const OUTDOOR: Record<StreetId, Place> = {
     space: [1.3, 0.45],
     build(r) {
       const far = r.far(1800, 4, 0.9);
-      r.bed({ kind: "brown", type: "lowpass", f: 210, g: 0.07 });
-      const breeze = r.bed({ kind: "pink", type: "bandpass", f: 520, q: 0.7, g: 0.026 });
-      drift(r, breeze.gain.gain, 0.026, 0.011, 8);
-      const wash = r.bed({ kind: "pink", type: "lowpass", f: 900, g: 0.022, pan: 0.15 });
+      r.bed({ kind: "brown", type: "lowpass", f: 210, g: 0.066, wide: 0.9 });
+      // the traffic of the other shore, a wide murmur over the water
+      const shore = r.bed({ kind: "pink", type: "bandpass", f: 330, q: 0.6, g: 0.03, wide: 1 });
+      drift(r, shore.gain.gain, 0.03, 0.012, 14);
+      // the wind comes in from the Bosphorus, from the right
+      air(r, { f: 480, g: 0.109, calm: 0.21, from: 1 });
+      r.knock(0.55, (t, gust) => flap(r, t, gust, { g: 0.1, size: r.between(0.9, 1.4), pan: r.between(-0.2, 0.8) }));
+      r.knock(0.3, (t, gust) => rigging(r, t, gust, r.both));
+      const wash = r.bed({ kind: "pink", type: "lowpass", f: 900, g: 0.022, pan: 0.15, wide: 0.6 });
       drift(r, wash.gain.gain, 0.022, 0.011, 2.5);
       drift(r, wash.filter.frequency, 900, 260, 3);
       babble(r, 3, 0.03, 1100, 1.1);
@@ -634,11 +758,11 @@ export const OUTDOOR: Record<StreetId, Place> = {
         });
         return r.between(1.4, 4.2);
       });
-      r.every(r.between(2, 5), (t) => {
+      r.sometimes(r.between(2, 5), (t) => {
         gull(r, t, r.between(0.012, 0.03), r.between(-0.9, 0.5));
         return r.between(6, 19);
       });
-      r.every(r.between(9, 15), (t) => {
+      r.sometimes(r.between(9, 15), (t) => {
         // a vapur leaving the pier: its horn, then the engine taking it away
         const g = r.between(0.018, 0.028);
         for (const [f, level] of [
@@ -671,9 +795,20 @@ export const OUTDOOR: Record<StreetId, Place> = {
           pan: [0.5, 0],
           to: far,
         });
+        if (r.rand() < 0.5) {
+          // now and then another answers, from up the Golden Horn or from Üsküdar
+          const pan = r.rand() < 0.5 ? -0.7 : 0.85;
+          for (const [f, level] of [
+            [98, g * 0.5],
+            [147, g * 0.25],
+          ]) {
+            const line: [number, number][] = [[f, r.between(2, 3)]];
+            voice(r, { t: t + r.between(5, 8), line, lp: 300, a: 0.5, release: 1.4, g: level, pan, to: far });
+          }
+        }
         return r.between(55, 140);
       });
-      r.every(r.between(14, 24), (t) => {
+      r.sometimes(r.between(14, 24), (t) => {
         // the tram: two strokes of its bell, then the rails
         const f = r.between(940, 1020);
         for (const at of [t, t + 0.34]) {
@@ -683,10 +818,10 @@ export const OUTDOOR: Record<StreetId, Place> = {
         passing(r, t + 0.8, 0.07, r.between(6, 9), r.dry);
         return r.between(35, 80);
       });
-      r.every(r.between(6, 12), (t) => {
+      r.sometimes(r.between(6, 12), (t) => {
         // the simit seller, twice
         const f = r.between(270, 320);
-        const pan = r.between(-0.4, 0.1); // his cart is just left of the middle
+        const pan = r.between(-0.2, 0.2); // his cart is in the middle
         for (const at of [t, t + r.between(1.5, 2)]) {
           cry(
             r,
@@ -702,17 +837,20 @@ export const OUTDOOR: Record<StreetId, Place> = {
         }
         return r.between(24, 60);
       });
-      r.every(r.between(4, 10), (t) => {
+      // mackerel on the plate by the bridge
+      const grill = r.bed({ type: "bandpass", f: 4600, q: 0.8, g: 0.0035, pan: 0.6 });
+      drift(r, grill.gain.gain, 0.0035, 0.0025, 3);
+      r.sometimes(r.between(4, 10), (t) => {
         // tea glasses on a tray
         ping(r, t, r.between(2500, 3100), 0.012, 0.2, 0.3);
         ping(r, t + 0.13, r.between(2500, 3100), 0.008, 0.18, 0.35);
         return r.between(11, 30);
       });
-      r.every(r.between(12, 30), (t) => {
+      r.sometimes(r.between(12, 30), (t) => {
         wings(r, t, r.between(0.1, 0.18), r.between(-0.8, -0.3));
         return r.between(25, 65);
       });
-      r.every(r.between(5, 12), (t) => {
+      r.sometimes(r.between(5, 12), (t) => {
         // the pigeons before the New Mosque
         coo(r, t, r.between(0.008, 0.016), r.between(-0.8, -0.4));
         return r.between(9, 24);
@@ -725,10 +863,18 @@ export const OUTDOOR: Record<StreetId, Place> = {
 
   /** Cairo in June: a walking street and its coffee house, the horns round the corner. */
   cairo_street: {
-    level: 1.3,
+    level: 1.2,
     space: [1.1, 0.4],
     build(r) {
       const far = r.far(1700, 2.8, 0.8);
+      r.bed({ kind: "brown", type: "lowpass", f: 190, g: 0.04, wide: 0.9 });
+      // the whole city, over the roofs
+      const city = r.bed({ kind: "pink", type: "bandpass", f: 380, q: 0.5, g: 0.036, wide: 1 });
+      drift(r, city.gain.gain, 0.036, 0.0132, 16);
+      // hot wind: canvas over the shops, washing on the lines above
+      air(r, { f: 400, g: 0.09, calm: 0.17 });
+      r.knock(0.5, (t, gust) => flap(r, t, gust, { g: 0.12, size: r.between(1.5, 2.1), pan: r.between(-0.8, 0.1) }));
+      r.knock(0.35, (t, gust) => flap(r, t, gust, { g: 0.05, size: r.between(0.7, 1), pan: r.between(-0.9, 0.9) }));
       const road = r.bed({ kind: "brown", type: "bandpass", f: 240, q: 0.5, g: 0.1, pan: 0.45 });
       const tyres = r.bed({ kind: "pink", type: "bandpass", f: 650, q: 0.6, g: 0.03, pan: 0.6 });
       r.every(2, (t) => {
@@ -737,7 +883,7 @@ export const OUTDOOR: Record<StreetId, Place> = {
         return r.between(4, 11);
       });
       babble(r, 4, 0.034, 1300, 1.5);
-      r.every(r.between(1, 4), (t) => {
+      r.sometimes(r.between(1, 4), (t) => {
         // a taxi along the cross street: it comes no nearer than the corner
         swell(r, {
           t,
@@ -753,7 +899,7 @@ export const OUTDOOR: Record<StreetId, Place> = {
         });
         return r.between(4, 13);
       });
-      r.every(r.between(0.5, 2), (t) => {
+      r.sometimes(r.between(0.5, 2), (t) => {
         // the horn as a language: a tap, two taps, or two and a long one
         const phrase = pick(r.rand, [[0.09], [0.09, 0.09], [0.09, 0.09, 0.3], [0.4], [0.07, 0.07, 0.07]]);
         const near = r.rand() < 0.2; // at the corner
@@ -766,7 +912,7 @@ export const OUTDOOR: Record<StreetId, Place> = {
         }
         return r.between(1.8, 8);
       });
-      r.every(r.between(6, 12), (t) => {
+      r.sometimes(r.between(6, 12), (t) => {
         // the donkey cart on the cross street: hooves, the wheels, and the man's "hah"
         const n = 10 + Math.floor(r.rand() * 10);
         const gap = r.between(0.27, 0.33);
@@ -809,7 +955,7 @@ export const OUTDOOR: Record<StreetId, Place> = {
         bar = 0;
         return r.between(65, 150);
       });
-      r.every(r.between(24, 45), (t) => {
+      r.sometimes(r.between(24, 45), (t) => {
         // the rag-and-bone man, two syllables
         const f = r.between(250, 310);
         const pan = r.between(-0.7, 0.3);
@@ -827,7 +973,7 @@ export const OUTDOOR: Record<StreetId, Place> = {
         }
         return r.between(40, 100);
       });
-      r.every(r.between(3, 7), (t) => {
+      r.sometimes(r.between(3, 7), (t) => {
         // backgammon at the café: the dice, then a man putting down his pieces
         let at = t;
         for (let i = 3 + Math.floor(r.rand() * 3); i > 0; i--) {
@@ -845,13 +991,13 @@ export const OUTDOOR: Record<StreetId, Place> = {
         }
         return r.between(6, 17);
       });
-      r.every(r.between(8, 20), (t) => {
+      r.sometimes(r.between(8, 20), (t) => {
         // a spoon round a tea glass
         const f = r.between(2300, 2700);
         for (let i = 0; i < 7; i++) ping(r, t + i * 0.12, f * r.between(0.99, 1.01), 0.009, 0.1, -0.5);
         return r.between(19, 50);
       });
-      r.every(r.between(18, 40), (t) => {
+      r.sometimes(r.between(18, 40), (t) => {
         // the water pipe
         let at = t;
         for (let i = 14 + Math.floor(r.rand() * 14); i > 0; i--) {
@@ -861,7 +1007,7 @@ export const OUTDOOR: Record<StreetId, Place> = {
         }
         return r.between(28, 70);
       });
-      r.every(r.between(25, 60), (t) => {
+      r.sometimes(r.between(25, 60), (t) => {
         crow(r, t, r.between(0.02, 0.032), r.between(-0.8, 0.8));
         return r.between(45, 120);
       });
@@ -877,30 +1023,17 @@ export const OUTDOOR: Record<StreetId, Place> = {
     space: [1.3, 0.45],
     build(r) {
       const far = r.far(2000, 3, 0.8);
-      r.bed({ kind: "brown", type: "lowpass", f: 190, g: 0.08 });
-      const cold = r.bed({ kind: "pink", type: "bandpass", f: 470, q: 2.2, g: 0.038, pan: 0.3 });
-      drift(r, cold.filter.frequency, 470, 130, 9);
-      drift(r, cold.gain.gain, 0.038, 0.018, 7);
+      r.bed({ kind: "brown", type: "lowpass", f: 190, g: 0.07, wide: 0.9 });
+      // the avenues, down the hill
+      const avenues = r.bed({ kind: "pink", type: "bandpass", f: 300, q: 0.6, g: 0.036, wide: 1 });
+      drift(r, avenues.gain.gain, 0.036, 0.0132, 15);
+      air(r, { f: 430, q: 1.1, g: 0.145, calm: 0.21 });
+      // the leathery crown of the great rubber tree; plane leaves over the slabs; the flags
+      leaves(r, { f: 1500, g: 0.05, pan: 0.45 });
+      r.knock(1, (t, gust) => scrape(r, t, gust, 0.03, r.between(-0.7, 0.5)));
+      r.knock(0.25, (t, gust) => flap(r, t, gust, { g: 0.09, size: 1.1, pan: r.rand() < 0.5 ? -0.7 : 0.35 }));
       babble(r, 4, 0.038, 1400, 1.2);
-      r.every(r.between(4, 12), (t) => {
-        // a gust, and dry plane leaves scraping along the cobbles
-        const a = r.between(1.2, 2.5);
-        swell(r, { t, noise: "pink", f: 380, peak: 700, q: 1.6, g: r.between(0.045, 0.095), a, d: a * 1.5, to: r.dry });
-        if (r.rand() < 0.6) {
-          const pan = r.between(-0.6, 0.6);
-          for (let i = 4 + Math.floor(r.rand() * 8); i > 0; i--) {
-            const at = t + a + r.between(-0.5, 1.2);
-            burst(
-              r.ctx,
-              r.both,
-              { t: at, noise: "pink", f: r.between(1600, 3000), q: 2, g: 0.028, a: 0.01, d: 0.05, pan },
-              r.rand,
-            );
-          }
-        }
-        return r.between(11, 30);
-      });
-      r.every(r.between(6, 10), (t) => {
+      r.sometimes(r.between(6, 10), (t) => {
         // a colectivo: up to the stop, air brakes, and away
         const side = r.rand() < 0.5 ? -0.9 : 0.9;
         motor(r, {
@@ -927,7 +1060,7 @@ export const OUTDOOR: Record<StreetId, Place> = {
         swell(r, { t: t + 7.4, f: 1400, q: 0.8, g: 0.018, a: 0.03, d: 0.45, pan: side * 0.1, to: r.both });
         return r.between(28, 75);
       });
-      r.every(r.between(2, 6), (t) => {
+      r.sometimes(r.between(2, 6), (t) => {
         // silver, glass and old keys being picked over on the stalls
         const f = r.between(1500, 2600);
         const pan = r.between(-0.8, 0.8);
@@ -936,7 +1069,7 @@ export const OUTDOOR: Record<StreetId, Place> = {
         }
         return r.between(3, 11);
       });
-      r.every(r.between(14, 28), (t) => {
+      r.sometimes(r.between(14, 28), (t) => {
         // monk parakeets crossing from one plane tree to another, quarrelling
         const from = r.rand() < 0.5 ? -0.9 : 0.9;
         const n = 6 + Math.floor(r.rand() * 7);
@@ -959,11 +1092,11 @@ export const OUTDOOR: Record<StreetId, Place> = {
         }
         return r.between(35, 90);
       });
-      r.every(r.between(9, 20), (t) => {
+      r.sometimes(r.between(9, 20), (t) => {
         coo(r, t, r.between(0.012, 0.022), r.between(-0.6, 0.6));
         return r.between(14, 36);
       });
-      r.every(r.between(20, 45), (t) => {
+      r.sometimes(r.between(20, 45), (t) => {
         // one of a dog walker's charges
         const f = r.between(330, 480);
         const pan = r.between(-0.7, 0.7);
@@ -988,13 +1121,13 @@ export const OUTDOOR: Record<StreetId, Place> = {
         }
         return r.between(35, 90);
       });
-      r.every(r.between(18, 40), (t) => {
+      r.sometimes(r.between(18, 40), (t) => {
         // the soda siphon at the corner café
         swell(r, { t, f: 2200, peak: 1500, q: 0.9, g: 0.034, a: 0.02, h: 0.2, d: 0.3, pan: 0.55, to: r.both });
         ping(r, t + 0.9, r.between(2000, 2400), 0.012, 0.2, 0.55);
         return r.between(40, 100);
       });
-      r.every(r.between(6, 14), (t) => {
+      r.sometimes(r.between(6, 14), (t) => {
         // cups at the tables under the rubber tree
         const f = r.between(1600, 2100);
         ping(r, t, f, 0.011, 0.25, 0.65);
@@ -1003,7 +1136,7 @@ export const OUTDOOR: Record<StreetId, Place> = {
       });
       walkers(r, 0.1, 1);
       // Nuestra Señora del Pilar, across the square
-      peal(r, far, { first: r.between(45, 90), rest: [200, 420], strikes: [8, 14], bells: [392], g: 0.012 });
+      peal(r, far, { first: r.between(45, 90), rest: [200, 420], strikes: [8, 14], bells: [392], g: 0.012, pan: 0.4 });
     },
   },
 
@@ -1017,10 +1150,28 @@ export const OUTDOOR: Record<StreetId, Place> = {
     space: [0.9, 0.35],
     build(r) {
       const far = r.far(3600, 2.2, 0.7);
-      r.bed({ kind: "brown", type: "lowpass", f: 200, g: 0.07 });
-      const rain = r.bed({ type: "lowpass", f: 4200, g: 0.026 });
-      drift(r, rain.gain.gain, 0.026, 0.008, 7);
-      r.bed({ kind: "pink", type: "bandpass", f: 950, q: 0.5, g: 0.03, pan: -0.25 });
+      r.bed({ kind: "brown", type: "lowpass", f: 200, g: 0.062, wide: 0.9 });
+      const city = r.bed({ kind: "pink", type: "bandpass", f: 420, q: 0.5, g: 0.033, wide: 1 });
+      drift(r, city.gain.gain, 0.033, 0.0108, 13);
+      // warm rain, that turns in the gusts: two curtains of it, now one nearer and now the other
+      for (const side of [-0.7, 0.7]) {
+        const rain = r.bed({ type: "lowpass", f: 3600, g: 0.018, pan: side });
+        r.gust((gust, t) => {
+          const near = 1 + 1.5 * gust * r.between(0.3, 1);
+          rain.gain.gain.setTargetAtTime(0.018 * near, t, 0.4);
+          rain.filter.frequency.setTargetAtTime(3400 + 1900 * gust, t, 0.5);
+        });
+      }
+      r.bed({ kind: "pink", type: "bandpass", f: 950, q: 0.5, g: 0.024, wide: 0.8 });
+      // a handful of drops flung on to the umbrellas
+      r.knock(0.8, (t, gust) => {
+        const pan = r.between(-0.8, 0.8);
+        for (let i = 3 + Math.floor(gust * 9); i > 0; i--) {
+          const at = t + r.between(0, 0.35);
+          const f = r.between(900, 2300);
+          burst(r.ctx, r.dry, { t: at, noise: "pink", f, q: 2.5, g: r.between(0.05, 0.13), d: 0.022, pan }, r.rand);
+        }
+      });
       r.hum("sine", 100, 0.004); // vending machines
       babble(r, 4, 0.024, 1200, 1.3);
       r.every(0.1, (t) => {
@@ -1030,7 +1181,7 @@ export const OUTDOOR: Record<StreetId, Place> = {
         burst(r.ctx, r.dry, { t, noise: "pink", f, q: 2.5, g: r.between(0.06, 0.18), d: 0.025, pan }, r.rand);
         return r.between(0.04, 0.3);
       });
-      r.every(r.between(3, 7), (t) => {
+      r.sometimes(r.between(3, 7), (t) => {
         // abura-zemi in the square's trees: a sizzle like hot oil that swells and stops
         swell(r, {
           t,
@@ -1046,7 +1197,7 @@ export const OUTDOOR: Record<StreetId, Place> = {
         });
         return r.between(19, 45);
       });
-      r.every(r.between(10, 16), (t) => {
+      r.sometimes(r.between(10, 16), (t) => {
         // one min-min-zemi: "miiin, min min min, miiii"
         const resonance = r.between(3600, 4100);
         const rate = r.between(370, 420);
@@ -1073,35 +1224,55 @@ export const OUTDOOR: Record<StreetId, Place> = {
         });
         return r.between(28, 70);
       });
-      r.every(r.between(9, 15), (t) => {
-        // the lights turn: the crossing calls cuckoo, and hundreds step off the kerb
-        for (let i = 0; i < 7; i++) {
-          voice(r, { t: t + i * 1.1, type: "sine", line: [[1180, 0.09]], a: 0.008, g: 0.022, pan: -0.4, to: far });
-          voice(r, { t: t + i * 1.1 + 0.2, type: "sine", line: [[940, 0.24]], a: 0.01, g: 0.022, pan: -0.4, to: far });
-        }
-        swell(r, { t, noise: "pink", f: 700, q: 0.8, g: 0.045, a: 3, h: 3, d: 4, to: r.dry });
-        for (let i = 0; i < 4; i++) passer(r, t + 0.6 + i * r.between(0.5, 1.2), 0.06, r.between(0.44, 0.56));
-        return r.between(48, 80);
+      // Four hundred people crossing: shoes and voices that fill the road while the lamps
+      // are green and drain away after, and the wheels that take it from them.
+      const feet = r.bed({ kind: "pink", type: "bandpass", f: 640, q: 0.7, g: 0, wide: 0.8 });
+      const crowd = through(r, r.gain(0, r.dry));
+      babble(crowd, 5, 0.05, 1500, 2.6);
+      let crossing = -1;
+      r.gust((_, t) => {
+        const at = r.lights(t);
+        const share = at < 6 ? at / 6 : at < CROSSING.walk - 4 ? 1 : Math.max(0, 1 - (at - CROSSING.walk + 4) / 8);
+        if (Math.abs(share - crossing) < 0.02) return;
+        crossing = share;
+        feet.gain.gain.setTargetAtTime(0.05 * share, t, 0.8);
+        (crowd.dry as GainNode).gain.setTargetAtTime(share, t, 1);
       });
-      r.every(r.between(2, 6), (t) => {
-        // a car or a taxi: the hiss of tyres on a wet road
+      r.every(0.05, (t) => {
+        const at = r.lights(t);
+        // not on the turn yet (it was entered in the middle of one): wait for it
+        if (at > 0.4 && at < CROSSING.cycle - 0.05) return CROSSING.cycle - at + 0.1;
+        // now and then the wind lets the cuckoo through from the far kerb
+        if (r.rand() < 0.6) {
+          for (let i = 0, n = 5 + Math.floor(r.rand() * 5); i < n; i++) {
+            const start = t + 1.5 + i * 1.6;
+            voice(r, { t: start, type: "sine", line: [[1180, 0.09]], a: 0.008, g: 0.017, pan: -0.4, to: far });
+            voice(r, { t: start + 0.2, type: "sine", line: [[940, 0.24]], a: 0.01, g: 0.017, pan: -0.4, to: far });
+          }
+        }
+        for (let i = 0; i < 4; i++) passer(r, t + 1 + i * r.between(1, 4), 0.06, r.between(0.44, 0.56));
+        return CROSSING.cycle - at + 0.1;
+      });
+      r.every(r.between(1, 3), (t) => {
+        // a car or a taxi: the hiss of tyres on a wet road, once the people are off it
+        const at = r.lights(t);
+        if (at < CROSSING.walk) return CROSSING.walk - at + r.between(0.5, 3);
         const side = r.rand() < 0.5 ? -0.9 : 0.9;
         const half = r.between(1.5, 3);
-        const g = r.between(0.018, 0.04);
         swell(r, {
           t,
           f: 900,
           peak: r.between(2000, 2800),
           q: 0.7,
-          g,
+          g: r.between(0.018, 0.04),
           a: half,
           d: half,
           pan: [side, -side],
           to: r.dry,
         });
-        return r.between(7, 19);
+        return r.between(3, 10);
       });
-      r.every(r.between(16, 26), (t) => {
+      r.sometimes(r.between(16, 26), (t) => {
         // a train over the bridge behind, its wheels in pairs over the joints
         swell(r, {
           t,
@@ -1121,7 +1292,7 @@ export const OUTDOOR: Record<StreetId, Place> = {
         }
         return r.between(34, 75);
       });
-      r.every(r.between(18, 30), (t) => {
+      r.sometimes(r.between(18, 30), (t) => {
         // the screen on the glass corner: a few bright notes, then someone selling
         const scale = [523.25, 587.33, 659.25, 783.99, 880];
         let at = t;
@@ -1154,41 +1325,47 @@ export const OUTDOOR: Record<StreetId, Place> = {
     space: [1.5, 0.45],
     build(r) {
       const far = r.far(2200, 4, 0.9);
-      r.bed({ kind: "brown", type: "lowpass", f: 200, g: 0.065 });
-      r.bed({ kind: "pink", type: "bandpass", f: 620, q: 0.7, g: 0.02 });
-      const basin = r.bed({ type: "bandpass", f: 2100, q: 0.8, g: 0.011, pan: -0.55 });
+      r.bed({ kind: "brown", type: "lowpass", f: 200, g: 0.058, wide: 0.9 });
+      const town = r.bed({ kind: "pink", type: "bandpass", f: 320, q: 0.6, g: 0.027, wide: 1 });
+      drift(r, town.gain.gain, 0.027, 0.012, 15);
+      air(r, { f: 480, g: 0.096, calm: 0.21 });
+      // April: small leaves, the florist's paper, the coffee house's awning
+      leaves(r, { f: 2500, g: 0.016, pan: -0.35, wide: 0.5 });
+      r.knock(0.25, (t, gust) => scrape(r, t, gust, 0.02, -0.4));
+      r.knock(0.25, (t, gust) => flap(r, t, gust, { g: 0.08, size: 1.6, pan: 0.6 }));
+      const basin = r.bed({ type: "bandpass", f: 2100, q: 0.8, g: 0.011, pan: 0.55 });
       drift(r, basin.filter.frequency, 2100, 420, 1.8);
-      drops(r, 0.01, 7, 700, 1800, -0.55); // the Zsolnay fountain
-      r.every(r.between(3, 8), (t) => {
+      drops(r, 0.01, 7, 700, 1800, 0.55); // the Zsolnay fountain
+      r.sometimes(r.between(3, 8), (t) => {
         // a car round the raised garden, in no hurry
         passing(r, t, r.between(0.03, 0.065), r.between(5, 8), r.dry);
         return r.between(9, 24);
       });
-      r.every(r.between(20, 45), (t) => {
+      r.sometimes(r.between(20, 45), (t) => {
         // somebody parks: a door, then another
         thud(r, t, 0.035, 110, -0.7);
         thud(r, t + r.between(0.8, 2.2), 0.028, 120, -0.6);
         return r.between(40, 110);
       });
       babble(r, 2, 0.03, 1100, 0.6);
-      r.every(r.between(2, 6), (t) => {
+      r.sometimes(r.between(2, 6), (t) => {
         coo(r, t, r.between(0.01, 0.021), r.between(-0.7, 0.7));
         return r.between(5, 16);
       });
-      r.every(r.between(9, 20), (t) => {
+      r.sometimes(r.between(9, 20), (t) => {
         wings(r, t, r.between(0.1, 0.19), r.between(-0.7, 0.4));
         return r.between(22, 60);
       });
       sparrows(r, 0.014, 1.3);
       walkers(r, 0.1, 0.9);
-      r.every(r.between(12, 25), (t) => {
+      r.sometimes(r.between(12, 25), (t) => {
         // a cup set down, a spoon after it
         const f = r.between(1500, 2000);
         ping(r, t, f, 0.012, 0.25, 0.55);
         ping(r, t + r.between(0.5, 1.4), f * 1.5, 0.005, 0.15, 0.55);
         return r.between(17, 45);
       });
-      r.every(r.between(40, 70), (t) => {
+      r.sometimes(r.between(40, 70), (t) => {
         // a bicycle over the slabs: its bell, then the chain ticking past
         for (let i = 0; i < 5; i++) ping(r, t + i * 0.045, 1500, 0.006, 0.2, -0.7);
         for (let i = 0; i < 22; i++) {
@@ -1218,15 +1395,18 @@ export const OUTDOOR: Record<StreetId, Place> = {
     space: [0.9, 0.25],
     build(r) {
       const far = r.far(1300, 4.5, 1);
-      r.bed({ kind: "brown", type: "lowpass", f: 170, g: 0.06 });
-      const air = r.bed({ kind: "pink", type: "lowpass", f: 600, g: 0.026 });
-      drift(r, air.gain.gain, 0.026, 0.01, 11);
+      r.bed({ kind: "brown", type: "lowpass", f: 170, g: 0.056, wide: 0.9 });
+      const town = r.bed({ kind: "pink", type: "bandpass", f: 260, q: 0.6, g: 0.018, wide: 1 });
+      drift(r, town.gain.gain, 0.018, 0.0072, 18);
+      // snow takes the edge off the wind as well
+      air(r, { f: 340, lift: 0.6, g: 0.072, calm: 0.24 });
+      r.knock(0.2, (t, gust) => flap(r, t, gust, { g: 0.06, size: 1.7, pan: r.between(0.2, 0.6) }));
       babble(r, 2, 0.018, 700, 0.5); // the market, at the other end of the square
-      r.every(r.between(2, 6), (t) => {
+      r.sometimes(r.between(2, 6), (t) => {
         snowSteps(r, t, r.between(0.05, 0.085));
         return r.between(9, 26);
       });
-      r.every(r.between(8, 20), (t) => {
+      r.sometimes(r.between(8, 20), (t) => {
         // mugs of mulled wine set down on a stall counter
         const f = r.between(900, 1300);
         const pan = r.between(0.3, 0.7);
@@ -1234,16 +1414,17 @@ export const OUTDOOR: Record<StreetId, Place> = {
         ping(r, t + r.between(0.08, 0.3), f * 1.12, 0.006, 0.15, pan);
         return r.between(16, 45);
       });
-      r.every(r.between(25, 50), (t) => {
+      r.sometimes(r.between(25, 50), (t) => {
         crow(r, t, r.between(0.008, 0.014), r.between(-0.8, 0.8));
         return r.between(50, 120);
       });
-      r.every(r.between(12, 30), (t) => {
-        // a breath of wind, and snow sliding off the fir
-        swell(r, { t, noise: "pink", f: 420, peak: 650, q: 1.4, g: 0.04, a: 2.5, d: 4, to: r.dry });
+      r.sometimes(r.between(12, 30), (t) => {
+        // snow sliding off the fir
+        swell(r, { t, noise: "pink", f: 900, peak: 500, q: 0.8, g: 0.03, a: 0.15, d: 0.6, pan: -0.2, to: r.both });
+        thud(r, t + 0.6, 0.018, 85, -0.2);
         return r.between(25, 60);
       });
-      r.every(r.between(20, 40), (t) => {
+      r.sometimes(r.between(20, 40), (t) => {
         // one careful car in the slush, climbing away up Király utca
         passing(r, t, r.between(0.02, 0.035), r.between(7, 10), r.dry);
         return r.between(35, 80);
@@ -1257,12 +1438,28 @@ export const OUTDOOR: Record<StreetId, Place> = {
     level: 1.3,
     space: [1.4, 0.5],
     build(r) {
-      r.bed({ kind: "brown", type: "lowpass", f: 170, g: 0.075 });
-      const gap = r.bed({ kind: "pink", type: "bandpass", f: 360, q: 1.8, g: 0.036, pan: 0.35 });
-      drift(r, gap.filter.frequency, 360, 90, 10);
-      drift(r, gap.gain.gain, 0.036, 0.016, 12);
-      r.bed({ kind: "pink", type: "bandpass", f: 850, q: 0.7, g: 0.01, pan: -0.5 });
-      r.every(r.between(1, 4), (t) => {
+      r.bed({ kind: "brown", type: "lowpass", f: 170, g: 0.068, wide: 0.9 });
+      const town = r.bed({ kind: "pink", type: "bandpass", f: 290, q: 0.6, g: 0.027, wide: 1 });
+      drift(r, town.gain.gain, 0.027, 0.0108, 16);
+      // the wind between the blocks; at its height it finds a note on the corner of the tower
+      air(r, { f: 380, q: 0.9, g: 0.123, calm: 0.21 });
+      const corner = r.bed({ kind: "pink", type: "bandpass", f: 520, q: 14, g: 0, pan: 0.45 });
+      r.gust((gust, t) => {
+        corner.gain.gain.setTargetAtTime(0.06 * Math.max(0, gust - 0.35), t, 0.6);
+        corner.filter.frequency.setTargetAtTime(470 + 150 * gust, t, 0.8);
+      });
+      // bare planes: twig on twig, and last year's leaves; washing on the balconies
+      r.knock(1.1, (t, gust) => {
+        const pan = r.between(-0.9, -0.2);
+        for (let i = 2 + Math.floor(gust * r.between(1, 6)); i > 0; i--) {
+          const f = r.between(900, 1900);
+          const g = r.between(0.015, 0.045);
+          burst(r.ctx, r.both, { t: t + r.between(0, 0.5), noise: "pink", f, q: 5, g, a: 0.002, d: 0.03, pan }, r.rand);
+        }
+      });
+      r.knock(0.5, (t, gust) => scrape(r, t, gust, 0.025, r.between(-0.6, 0.6)));
+      r.knock(0.25, (t, gust) => flap(r, t, gust, { g: 0.06, size: 0.9, pan: r.between(0, 0.8) }));
+      r.sometimes(r.between(1, 4), (t) => {
         // town-bound and out: cars on the main road, on wet February tarmac
         const east = r.rand() < 0.6;
         const half = r.between(1.6, 2.8);
@@ -1282,7 +1479,7 @@ export const OUTDOOR: Record<StreetId, Place> = {
         });
         return r.between(5, 15);
       });
-      r.every(r.between(5, 9), (t) => {
+      r.sometimes(r.between(5, 9), (t) => {
         // the bus pulls in, sighs, idles with its doors open and grinds away
         motor(r, {
           t,
@@ -1340,7 +1537,7 @@ export const OUTDOOR: Record<StreetId, Place> = {
       sparrows(r, 0.008, 1.5);
       // the last of the snow going: drips from the eaves, one at a time
       drops(r, 0.009, 0.8, 900, 1400, -0.6);
-      r.every(r.between(16, 35), (t) => {
+      r.sometimes(r.between(16, 35), (t) => {
         // the beer hall's door: warm air, two glasses, and it swings shut
         thud(r, t, 0.028, 130, -0.55);
         ping(r, t + 0.5, r.between(1700, 2300), 0.009, 0.2, -0.55);
@@ -1348,17 +1545,79 @@ export const OUTDOOR: Record<StreetId, Place> = {
         thud(r, t + r.between(1.8, 3), 0.04, 95, -0.55);
         return r.between(35, 90);
       });
-      r.every(r.between(25, 55), (t) => {
+      r.sometimes(r.between(25, 55), (t) => {
         crow(r, t, r.between(0.014, 0.024), r.between(-0.8, 0.8));
         return r.between(45, 110);
       });
-      r.every(r.between(30, 60), (t) => {
+      r.sometimes(r.between(30, 60), (t) => {
         // a balcony door, and somebody shaking out a cloth
         thud(r, t, 0.03, 80, 0.7);
         rustle(r, t + 1.2, 0.012);
         return r.between(45, 120);
       });
       walkers(r, 0.09, 1.4);
+    },
+  },
+
+  /** Jókai tér on a February day, the fountain drained: sparrows, talk at the café tables. */
+  square: {
+    level: 1.55,
+    space: [1.5, 0.5],
+    build(r) {
+      const far = r.far(1500, 3, 0.8);
+      r.bed({ kind: "brown", type: "lowpass", f: 200, g: 0.05, wide: 0.9 });
+      // Széchenyi tér, round the corner at the end of the street
+      const town = r.bed({ kind: "pink", type: "bandpass", f: 300, q: 0.6, g: 0.024, wide: 0.8 });
+      drift(r, town.gain.gain, 0.024, 0.0096, 15);
+      air(r, { f: 460, g: 0.072, calm: 0.24 });
+      r.knock(0.3, (t, gust) => flap(r, t, gust, { g: 0.06, size: 1.4, pan: r.between(-0.7, 0) })); // the café
+      r.knock(0.3, (t, gust) => scrape(r, t, gust, 0.018, r.between(-0.5, 0.5)));
+      r.knock(0.12, (t) => squeak(r, t, 0.05, -0.3));
+      babble(r, 2, 0.03, 1100, 0.5);
+      sparrows(r, 0.013, 1.2);
+      r.sometimes(r.between(15, 30), (t) => {
+        // a cup set down at the café
+        ping(r, t, r.between(1500, 2100), 0.014, 0.25, r.between(-0.7, -0.3));
+        return r.between(14, 40);
+      });
+      r.sometimes(r.between(12, 30), (t) => {
+        coo(r, t, r.between(0.007, 0.014), r.between(-0.6, 0.6));
+        return r.between(20, 55);
+      });
+      r.sometimes(r.between(25, 50), (t) => {
+        // a car feeling its way out of Ferencesek utcája
+        passing(r, t, r.between(0.025, 0.045), r.between(6, 9), r.dry);
+        return r.between(50, 120);
+      });
+      walkers(r, 0.08, 1.8);
+      // the Franciscans, at the other end of the street
+      peal(r, far, { first: r.between(35, 60), rest: [220, 420], strikes: [6, 12], bells: [370], g: 0.013, pan: 0.5 });
+    },
+  },
+
+  /** The same small square long after dark: one lamp, wet slabs, nobody. */
+  square_night: {
+    level: 1.2,
+    space: [2, 0.6],
+    build(r) {
+      const far = r.far(1100, 4, 0.9);
+      r.bed({ kind: "brown", type: "lowpass", f: 170, g: 0.07, wide: 0.9 });
+      const town = r.bed({ kind: "pink", type: "bandpass", f: 230, q: 0.6, g: 0.021, wide: 1 });
+      drift(r, town.gain.gain, 0.021, 0.009, 18);
+      air(r, { f: 400, q: 1.2, g: 0.123, calm: 0.24 });
+      r.knock(0.14, (t) => squeak(r, t, 0.08, -0.25)); // the bookshop's lamp on its bracket
+      r.knock(0.2, (t, gust) => scrape(r, t, gust, 0.02, r.between(-0.6, 0.6)));
+      drops(r, 0.009, 0.5, 800, 1300, 0.4); // a gutter emptying itself
+      r.sometimes(r.between(30, 60), (t) => {
+        passing(r, t, r.between(0.015, 0.03), r.between(8, 12), far);
+        return r.between(60, 150);
+      });
+      r.sometimes(r.between(40, 90), (t) => {
+        // somebody going home by the other street
+        passer(through(r, far), t, 0.09, r.between(0.55, 0.65));
+        return r.between(90, 220);
+      });
+      peal(r, far, { first: r.between(18, 35), rest: [150, 300], strikes: [1, 3], bells: [294], g: 0.07 });
     },
   },
 };

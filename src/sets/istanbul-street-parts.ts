@@ -11,6 +11,7 @@ import { glow, toon } from "../engine/materials";
 import { makeCharacter } from "../engine/models";
 import { C } from "../engine/palette";
 import { rng } from "../engine/textures";
+import { sinceCue } from "../engine/weather";
 import { flagTexture } from "./bazaar-textures";
 import { signPlate } from "./signs";
 import * as T from "./istanbul-street-textures";
@@ -832,12 +833,6 @@ export function grillCart(k: Kit, sign: THREE.Texture) {
     k.sphere(0.11, x, 1.3, 0.3, toon(c));
   for (const x of [-0.85, 0.85]) k.cyl(0.3, 0.3, 0.12, x, 0.05, 0.52, toon(C.ink2), 10, { rot: [Math.PI / 2, 0, 0] });
   k.box(0.08, 1.9, 0.08, 1.05, 1.2, -0.45, toon(C.grey4));
-  // a shallow striped umbrella, wedge by wedge
-  for (let i = 0; i < 10; i++) {
-    const wedge = new THREE.ConeGeometry(0.8, 0.4, 2, 1, true, (i / 10) * Math.PI * 2, Math.PI / 5);
-    k.add(wedge, 1.05, 3.1, -0.45, toon(i % 2 ? C.red4 : C.grey5, { side: THREE.DoubleSide }));
-  }
-  k.sphere(0.08, 1.05, 3.4, -0.45, toon(C.brass2));
   k.push(-0.2, 0.55, 0.52);
   signPlate(k, sign, { scale: 0.9 / 1.04, tilt: LEAN });
   k.pop();
@@ -913,14 +908,240 @@ export function mat(k: Kit, x: number, z: number, seed: number, cloth: string, t
   k.pop();
 }
 
-/** A market parasol in two colours, foot at the origin. */
-export function parasol(k: Kit, x: number, z: number, a: string, b: string, r = 1.15) {
+/** The pole of a market parasol. */
+export function parasolPole(k: Kit, x: number, z: number) {
   k.box(0.08, 2.9, 0.08, x, 0, z, toon(C.grey4));
+}
+
+/** Its canopy in two colours, wedge by wedge, hung from the origin so that the wind can tip it. */
+export function canopy(a: string, b: string, r = 1.15) {
+  const k = new Kit();
   for (let i = 0; i < 10; i++) {
-    const wedge = new THREE.ConeGeometry(r, 0.45, 2, 1, true, (i / 10) * Math.PI * 2, Math.PI / 5);
-    k.add(wedge, x, 2.85, z, toon(i % 2 ? a : b, { side: THREE.DoubleSide }));
+    const wedge = new THREE.ConeGeometry(r, r * 0.4, 2, 1, true, (i / 10) * Math.PI * 2, Math.PI / 5);
+    k.add(wedge, 0, 0, 0, toon(i % 2 ? a : b, { side: THREE.DoubleSide }));
   }
-  k.sphere(0.08, x, 3.12, z, toon(C.brass2));
+  k.sphere(0.08, 0, r * 0.24, 0, toon(C.brass2));
+  return k.build();
+}
+
+/** A cloth on a pole at its left edge that ripples from the pole outward. */
+export function flag(w: number, map: THREE.Texture) {
+  const h = w * 0.66;
+  const g = new THREE.PlaneGeometry(w, h, 9, 1).translate(w / 2, 0, 0);
+  const rest = (g.getAttribute("position") as THREE.BufferAttribute).clone();
+  const mesh = new THREE.Mesh(g, toon(WHITE, { map, emissive: C.red1, side: THREE.DoubleSide }));
+  return {
+    mesh,
+    /** `gust` 0 lets it hang and stir, 1 stretches it out. */
+    wave(t: number, gust: number) {
+      const at = g.getAttribute("position") as THREE.BufferAttribute;
+      for (let i = 0; i < at.count; i++) {
+        const x = rest.getX(i);
+        const u = x / w;
+        const roll = Math.sin(x * (2.6 / (w / 3)) - t * (3 + 5 * gust));
+        const reach = 0.72 + 0.28 * gust;
+        at.setXYZ(i, x * reach, rest.getY(i) - u * u * w * 0.2 * (1 - gust), roll * u * (0.12 + 0.1 * gust) * w * 0.8);
+      }
+      // its normals stay as they were: cloth this small is one flat ink
+      at.needsUpdate = true;
+    },
+  };
+}
+
+/** Bends everything in `g` with the wind, the more the higher it stands above `foot`. */
+export function bend(g: THREE.Object3D, foot: number, x: number, z: number) {
+  g.matrixAutoUpdate = false;
+  g.matrix.set(1, x, 0, -x * foot, 0, 1, 0, 0, 0, z, 1, -z * foot, 0, 0, 0, 1);
+  g.matrixWorldNeedsUpdate = true;
+}
+
+/** Sea mist lying on the water before the far bank: a stipple that thins upward and drifts. */
+export function mist(w: number, h: number, seed: number) {
+  const k = new Kit();
+  k.panel(w, h, 0, h / 2, 0, T.farMaterial(T.mistTexture(w, h, seed)));
+  return k.build();
+}
+
+/** Seconds a frightened flock stays in the air, and one called up by thrown seed. How near he may come. */
+const ALOFT = 11;
+const SEEDED = 46;
+const FRIGHT = 4.4;
+
+/**
+ * The great flock before the mosque. The birds walk and peck; when somebody steps in
+ * among them all go up together, the nearest first, sweep round before the domes
+ * twice or so in one loose body, and come down again where he is not. When the story throws them seed (`cue`) they go up
+ * likewise and the square is all wings for the better part of a minute.
+ */
+export function flockBefore(x: number, z: number, rx: number, rz: number, n: number, seed: number, cue: string) {
+  const r = rng(seed);
+  const parts = [
+    { geo: new THREE.SphereGeometry(0.16, 7, 5).scale(0.9, 0.85, 1.35), ink: C.grey3, each: 1 },
+    { geo: new THREE.SphereGeometry(0.085, 6, 4), ink: C.blue3, each: 1 },
+    { geo: new THREE.BoxGeometry(0.46, 0.03, 0.26), ink: C.grey5, each: 2 },
+  ].map(({ geo, ink, each }) => {
+    const mesh = new THREE.InstancedMesh(geo, toon(ink), n * each);
+    mesh.frustumCulled = false;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    return mesh;
+  });
+  const body = parts[0]!;
+  const head = parts[1]!;
+  const wing = parts[2]!;
+  body.castShadow = true;
+  const group = new THREE.Group();
+  group.add(...parts);
+  const birds = Array.from({ length: n }, () => {
+    const a = r() * 6.283;
+    const d = Math.sqrt(r());
+    return {
+      home: new THREE.Vector3(x + Math.cos(a) * d * rx, 0, z + Math.sin(a) * d * rz),
+      land: new THREE.Vector3(),
+      yaw: r() * 6.283,
+      s: [r(), r(), r()] as const,
+      wait: 0,
+    };
+  });
+  for (const b of birds) b.land.copy(b.home);
+  let since = -1;
+  let calm = true;
+  /** How long this flight lasts; a call from the story not yet answered; when it last came. */
+  let stay = ALOFT;
+  let called = false;
+  let last = Infinity;
+  const [p, before, q, wq, fwd, side] = [0, 1, 2, 3, 4, 5].map((i) =>
+    i === 2 || i === 3 ? new THREE.Quaternion() : new THREE.Vector3(),
+  ) as [THREE.Vector3, THREE.Vector3, THREE.Quaternion, THREE.Quaternion, THREE.Vector3, THREE.Vector3];
+  const e = new THREE.Euler();
+  const m = new THREE.Matrix4();
+  const one = new THREE.Vector3(1, 1, 1);
+  const none = new THREE.Vector3(0.001, 0.001, 0.001);
+  const ease = (u: number) => THREE.MathUtils.smootherstep(u, 0, 1);
+  /** Where a bird that rose at 0 is after `s` seconds. */
+  const aloft = (b: (typeof birds)[number], s: number, out: THREE.Vector3) => {
+    const [s0, s1, s2] = b.s;
+    const long = stay + s0 * 2.5;
+    const a = 0.6 + s * (0.98 + s2 * 0.1) + s1 * 1.5;
+    out.set(
+      // no two rounds alike: the body swells, tightens, and rises and sinks as a whole
+      x + 7 + Math.cos(a) * (13 + s0 * 5 + Math.sin(s * 0.33) * 2.5),
+      8.6 + s2 * 4.6 + Math.sin(a * 2 + s1 * 5) * 1.1 + Math.sin(s * 0.47) * 1.4,
+      z - 2.2 + Math.sin(a) * (3.4 + s1 * 2),
+    );
+    const up = ease(Math.min(1, s / (1.5 + s1 * 0.7)));
+    const down = ease(Math.max(0, Math.min(1, (s - long + 2.8) / 2.8)));
+    out.set(
+      THREE.MathUtils.lerp(THREE.MathUtils.lerp(b.home.x, out.x, up), b.land.x, down),
+      THREE.MathUtils.lerp(out.y * Math.sqrt(up), 0, down),
+      THREE.MathUtils.lerp(THREE.MathUtils.lerp(b.home.z, out.z, up), b.land.z, down),
+    );
+    return s >= long;
+  };
+  return {
+    group,
+    update(t: number, dt: number, him: THREE.Vector3) {
+      const near = Math.hypot((him.x - x) / rx, (him.z - z) / rz);
+      const c = sinceCue(cue);
+      if (c < last && c < 1) called = true;
+      last = c;
+      const up = (seconds: number) => {
+        stay = seconds;
+        since = 0;
+        for (const b of birds) {
+          b.wait = Math.hypot(b.home.x - him.x, b.home.z - him.z) * 0.085 + b.s[0] * 0.18;
+          b.land.copy(b.home);
+        }
+      };
+      if (since >= 0) since += dt;
+      if (called && since < 0) {
+        called = false;
+        up(SEEDED);
+      } else if (called && since < stay - 3.5) {
+        // already in the air: then they stay there
+        called = false;
+        stay = since + SEEDED;
+      } else if (since < 0 && calm && near < FRIGHT / 5) {
+        calm = false;
+        up(ALOFT);
+      }
+      // he has to go away before they trust the place again
+      if (near > 1.7) calm = true;
+      let flying = false;
+      for (const [i, b] of birds.entries()) {
+        const [s0, s1] = b.s;
+        const s = since < 0 ? -1 : since - b.wait;
+        let air = s > 0;
+        if (air) {
+          // not down onto him: to the edge of the ring he stands in
+          const dx = b.home.x - him.x;
+          const dz = b.home.z - him.z;
+          const d = Math.hypot(dx, dz) || 1;
+          if (s < stay - 2.9)
+            b.land.set(
+              d < 3 ? him.x + (dx / d) * (3 + s1) : b.home.x,
+              0,
+              d < 3 ? him.z + (dz / d) * (3 + s1) * 0.7 : b.home.z,
+            );
+          air = !aloft(b, s, p);
+        }
+        if (air) {
+          flying = true;
+          aloft(b, Math.max(0, s - 0.06), before);
+          e.set(0, Math.atan2(p.x - before.x, p.z - before.z), 0);
+          p.y += 0.2;
+        } else {
+          // a few steps, a stop, a peck
+          const k = Math.floor(t * 0.5 + s0 * 10);
+          p.set(b.land.x + Math.sin(k * 12.9 + s0 * 78) * 0.35, 0.2, b.land.z + Math.cos(k * 7.7 + s0 * 31) * 0.3);
+          e.set(0, b.yaw + k * 1.3 * (s0 > 0.5 ? 1 : -1), 0);
+        }
+        q.setFromEuler(e);
+        body.setMatrixAt(i, m.compose(p, q, one));
+        fwd.set(0, !air && Math.sin(t * 3 + s0 * 40) > 0.6 ? -0.16 : 0.13, 0.22).applyQuaternion(q);
+        head.setMatrixAt(i, m.compose(fwd.add(p), q, one));
+        // hard beats going up, then some gliding with the wings held high
+        const glide = air && s > 3 && Math.sin(t * 1.7 + s1 * 3) > 0.35;
+        const beat = glide ? 0.35 : Math.sin(t * 24 + s0 * 9) * 0.95;
+        for (const w of [0, 1]) {
+          const sign = w ? 1 : -1;
+          e.set(0, 0, sign * beat);
+          wq.setFromEuler(e).premultiply(q);
+          side
+            .set(sign * 0.25, 0.05 + 0.1 * beat, 0)
+            .applyQuaternion(q)
+            .add(p);
+          wing.setMatrixAt(i * 2 + w, m.compose(side, wq, air ? one : none));
+        }
+      }
+      if (since > 2 && !flying) {
+        since = -1;
+        for (const b of birds) b.home.copy(b.land);
+      }
+      for (const mesh of parts) mesh.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
+
+/** The white water a ferry leaves: `n` dashes on two lines spreading from the stern, toward +X. */
+export function wake(length: number, seed: number) {
+  const r = rng(seed);
+  return [0, 1, 2].map(() => {
+    const k = new Kit();
+    for (let i = 0; i < 34; i++) {
+      const u = r() ** 1.5;
+      const side = r() < 0.5 ? -1 : 1;
+      const x = u * length;
+      k.decal(
+        1.4 + r() * 2.6,
+        0.3 + r() * 0.25,
+        x,
+        0,
+        side * (3 + u * 15 + (r() - 0.5) * 5),
+        glow(u < 0.35 || r() < 0.3 ? C.grey6 : C.blue5, 0.95),
+      );
+    }
+    return k.build();
+  });
 }
 
 /** The shoeshine man's box: brass domes over the bottles, a foot rest, and the customer's stool. */

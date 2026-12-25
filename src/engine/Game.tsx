@@ -9,7 +9,7 @@ import { getSet } from "../sets/registry";
 import { Overlay } from "../ui/Overlay";
 import { useUi } from "../ui/state";
 import { Npcs, Player } from "./Actors";
-import { setAmbience, setMuted, unlockAudio } from "./audio";
+import { setAmbience, setMuted, setTalking, unlockAudio } from "./audio";
 import { held } from "./input";
 import { loadModels } from "./models";
 import { PixelRenderer } from "./PixelRenderer";
@@ -86,8 +86,11 @@ function useAudio() {
   const variant = useGame((s) => s.variant);
   const phase = useGame((s) => s.phase);
   const muted = useGame((s) => s.muted);
+  const talk = useGame((s) => (s.dialogue?.who ? "voice" : s.dialogue || s.choice ? "text" : null));
+  useEffect(() => setTalking(talk), [talk]);
   useEffect(() => {
-    setAmbience(phase === "title" ? "title" : getSet(setId, variant).ambience);
+    if (phase === "title") setAmbience("title");
+    else setAmbience(getSet(setId, variant).ambience, `${setId}:${variant}`);
   }, [setId, variant, phase]);
   useEffect(() => setMuted(muted), [muted]);
 }

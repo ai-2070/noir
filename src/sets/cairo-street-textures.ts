@@ -880,17 +880,6 @@ function bearing(x: number, z: number, a: number) {
   return (Math.atan2(-(x + dx * t), -(z + dz * t)) * 180) / Math.PI;
 }
 
-/** Lit dust: solid at the road, gone at the top. */
-export function dustTexture() {
-  return surface("dust", 2, 32, false, (ctx) => {
-    for (let y = 0; y < 32; y++) {
-      ctx.globalAlpha = Math.min(1, (y / 31) ** 0.8);
-      rect(ctx, 0, y, 2, 1, C.skin1);
-    }
-    ctx.globalAlpha = 1;
-  });
-}
-
 /**
  * Cairo through June dust: a sky bleached at its foot, the Muqattam ridge, on its
  * spur the Citadel with the great mosque, small with distance; the minarets of
@@ -909,8 +898,8 @@ export function panoramaTexture(eye: { x: number; z: number }) {
       [high, C.blue3],
       [84, C.blue4],
       [57, C.blue5],
-      [43, C.grey6],
-      [33, C.skin1],
+      [47, C.grey6],
+      [39, C.skin1],
     ];
     for (const [i, [top, color]] of bands.entries()) {
       rect(ctx, 0, row(top), W, V - row(top), color);

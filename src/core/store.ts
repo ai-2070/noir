@@ -96,6 +96,7 @@ export interface Deps {
   /** Fingerprint of the story, to notice a save from an older build. */
   build?: () => string;
   sfx?: (id: SfxId) => void;
+  cue?: (name: string) => void;
   /** Toast text for the case file. */
   logged?: (name: string) => string;
 }
@@ -362,6 +363,7 @@ export function createGameStore(deps: Deps) {
         } else if ("card" in step) set({ current: step, card: step.card });
         else if ("view" in step) set({ view: step.view });
         else if ("sfx" in step) deps.sfx?.(step.sfx);
+        else if ("cue" in step) deps.cue?.(step.cue);
         else if ("end" in step) {
           const next = CHAPTER_IDS[CHAPTER_IDS.indexOf(s.chapter) + 1];
           if (next) enter(next);

@@ -10,11 +10,12 @@
  * end wall over the gate, which stand whole and show what the roof was.
  */
 import * as THREE from "three";
-import type { SetBuilder } from "../core/types";
+import type { FxDef, SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
 import { NO_OUTLINE } from "../engine/layers";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
+import { wind } from "../engine/weather";
 import { booksTexture, plankTexture, rugTexture, WALL_H } from "../engine/textures";
 import * as B from "./bazaar-parts";
 import * as X from "./bazaar-textures";
@@ -43,6 +44,9 @@ const ONE_TO_ONE = 1 / 1.04;
 const PITCH = (56 * Math.PI) / 180;
 const EYE = 47.85;
 const WHITE = "#ffffff";
+
+/** The sky over the vaults and the court: the same thin clouds dim the shafts and the sun. */
+const sky = (t: number) => 0.86 + 0.14 * Math.sin(t * 0.11) + 0.08 * Math.sin(t * 0.29);
 
 export const buildBazaar: SetBuilder = () => {
   const k = new Kit();
@@ -147,12 +151,19 @@ export const buildBazaar: SetBuilder = () => {
   const tie = toon(C.ink3);
   k.box(S1 - S0, 0.08, 0.08, SX, 3.5, SHOP + 0.1, tie);
   // the season's flags hang from it: Galatasaray took the league in the middle of May
-  for (const [x, map] of [
-    [5.7, X.championsTexture()],
-    [9.9, X.flagTexture()],
-  ] as const) {
-    k.panel(1.15, 1.35, x, 2.86, SHOP + 0.2, toon(WHITE, { map, emissive: C.ink3, side: THREE.DoubleSide }));
-  }
+  const cloths = (
+    [
+      [5.7, X.championsTexture()],
+      [9.9, X.flagTexture()],
+    ] as const
+  ).map(([x, map]) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.15, 1.35).translate(0, -0.675, 0),
+      toon(WHITE, { map, emissive: C.ink3, side: THREE.DoubleSide }),
+    );
+    m.position.set(x, 3.53, SHOP + 0.2);
+    return m;
+  });
 
   // the gate: a marble arch, iron leaves folded back, daylight and the mosque beyond
   B.archPanel(k, SX, 0, GATE + 0.1, 3.3, 3.3, litGate());
@@ -364,12 +375,13 @@ export const buildBazaar: SetBuilder = () => {
   // --- the lamp seller ---------------------------------------------------------
   for (const x of [1.15, 3.5]) k.box(0.08, 3.6, 0.08, x, 0, -5.0, toon(C.ink4));
   for (const z of [-5.0, -6.6]) k.box(2.8, 0.07, 0.07, 2.32, 3.6 + (z < -6 ? 0.5 : 0), z, toon(C.ink4));
-  B.lampCluster(k, 2.32, 3.6, -5.0, 2.4, 9, 5);
-  B.lampCluster(k, 2.32, 4.1, -6.6, 2.5, 9, 6);
-  B.lampCluster(k, 2.32, 4.4, -8.4, 2.5, 9, 7);
   // a counter of globes and brass at the front
   k.box(2.7, 0.8, 0.8, 2.3, 0, -4.75, B.wood("dark"), { worldUV: G });
   B.brassware(k, 2.4, 0.8, -4.75, 3);
+  // a stick of incense in a brass cup, at the corner nearest the street
+  k.cyl(0.1, 0.07, 0.14, 1.12, 0.8, -4.5, toon(C.brass3), 8);
+  k.box(0.03, 0.34, 0.03, 1.12, 0.9, -4.5, toon(C.wood5), { rot: [0, 0, -0.25], cast: false });
+  k.sphere(0.04, 1.17, 1.24, -4.5, glow(C.red5, 1.6), { cast: false });
   k.collide(2.3, -6.8, 2.8, 4.9);
   extra(k, { who: "cabbie", x: 2.9, z: -6.0, yaw: 0.1, pose: "stand" });
   k.spot("lantern", 2.3, 1.7, -4.4, { reach: 2.4 });
@@ -402,9 +414,14 @@ export const buildBazaar: SetBuilder = () => {
   k.spot("carpet", 14.0, 2.2, -4.6, { reach: 2.7 });
   sign("HALI KİLİM", 14.0, H + 0.08, BACK - 0.2, C.grey6, C.red2, true);
   // the shop cat, on the softest pile
-  k.sphere(0.32, 12.6, 0.98, -5.4, toon(C.brass1), { squash: [1.35, 0.7, 1] });
-  k.sphere(0.18, 12.32, 1.1, -5.18, toon(C.brass2));
-  for (const s of [-1, 1]) k.box(0.07, 0.12, 0.05, 12.32 + s * 0.1, 1.22, -5.18, toon(C.brass1));
+  const cat = new Kit();
+  cat.sphere(0.32, 0, 0.2, 0, toon(C.brass1), { squash: [1.35, 0.7, 1] });
+  for (const x of [-0.16, 0.02, 0.2]) cat.box(0.05, 0.02, 0.4, x, 0.41, 0, toon(C.wood4), { cast: false });
+  cat.sphere(0.18, -0.28, 0.32, 0.22, toon(C.brass2));
+  for (const s of [-1, 1]) cat.box(0.07, 0.12, 0.05, -0.28 + s * 0.1, 0.44, 0.22, toon(C.brass1));
+  const tail = new Kit();
+  tail.box(0.42, 0.09, 0.1, -0.2, 0, 0, toon(C.brass2));
+  tail.box(0.12, 0.09, 0.11, -0.42, 0, 0, toon(C.wood4));
 
   // --- the police post ---------------------------------------------------------
   sign("POLİS", 18.3, 3.95, BACK + 0.2, C.grey6, C.blue1, true);
@@ -758,6 +775,7 @@ export const buildBazaar: SetBuilder = () => {
     distance: 0,
     decay: 0,
     angle: 0.24,
+    level: sky,
     shadow: true,
   });
   lamp([-17.4, 2.6, BACK + 1.6], "#ffcf8a", 4, 6);
@@ -765,18 +783,39 @@ export const buildBazaar: SetBuilder = () => {
 
   const group = k.build();
   group.add(animated);
+  for (const m of cloths) group.add(m);
+  for (const [y, z, seed] of [
+    [3.6, -5.0, 5],
+    [4.1, -6.6, 6],
+    [4.4, -8.4, 7],
+  ] as const) {
+    const g = B.lampCluster(seed === 5 ? 2.4 : 2.5, 9, seed);
+    g.position.set(2.32, y, z);
+    group.add(g);
+    swings.push({ g, phase: seed * 2.1, amp: 0.014 });
+  }
+  const catGroup = cat.build();
+  catGroup.position.set(12.6, 0.78, -5.4);
+  const tailGroup = tail.build();
+  tailGroup.position.set(0.36, 0.1, 0.3);
+  catGroup.add(tailGroup);
+  group.add(catGroup);
 
   // shafts from the skylights in the vault's flank, and the bright patches they end in
   const beams = new Kit();
   for (const [a, b, w] of [
     [[S1 - 0.2, 5.6, -8.6], [6.7, 0.05, -8.2], 1.1],
     [[S1 - 0.2, 5.6, -5.9], [6.9, 0.05, -5.3], 1.1],
-    [[1.6, 6.2, -2.6], [-2.4, 0.05, -2.3], 1.0],
+    [[0.7, 6.2, -2.6], [-3.3, 0.05, -2.3], 1.0],
     [[-3.6, 6.2, -2.6], [-7.2, 0.05, -2.3], 1.0],
     [[17.4, 6.2, -2.6], [13.6, 0.05, -2.2], 1.0],
   ] as [[number, number, number], [number, number, number], number][])
     B.shaft(beams, a, b, w);
+  const beamGroup = beams.build();
+  beamGroup.traverse((o) => o.layers.set(NO_OUTLINE));
+  group.add(beamGroup);
   // lamps and lit windows doubled in the polished stone
+  const shine = new Kit();
   for (const [x, z, w, d] of [
     [5.9, -5.6, 0.7, 2.2],
     [9.6, -9.2, 0.7, 2.0],
@@ -787,15 +826,16 @@ export const buildBazaar: SetBuilder = () => {
     [16.4, -3.2, 1.0, 1.6],
     [18.3, -3.4, 1.6, 1.6],
   ] as const)
-    B.gloss(beams, x, z, w, d);
-  const beamGroup = beams.build();
-  beamGroup.traverse((o) => o.layers.set(NO_OUTLINE));
-  group.add(beamGroup);
+    B.gloss(shine, x, z, w, d);
+  const shineGroup = shine.build();
+  shineGroup.traverse((o) => o.layers.set(NO_OUTLINE));
+  group.add(shineGroup);
 
   const shade = B.leafShade(-20.5, -11.5, -8, 2.4, 7.5, 85);
   shade.traverse((o) => o.layers.set(NO_OUTLINE));
   group.add(shade);
 
+  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   return {
     group,
     colliders: k.colliders,
@@ -807,20 +847,145 @@ export const buildBazaar: SetBuilder = () => {
     cameraBounds: { minX: -8.4, maxX: 7.6, minZ: -6.2, maxZ: -5.2 },
     ambience: "bazaar",
     fill: { sky: "#59608a", ground: "#2c1b22", intensity: 2.15 },
-    dust: [
-      { min: new THREE.Vector3(6, 0.4, -9.4), max: new THREE.Vector3(10.6, 4.6, -4.6), count: 34, color: C.blue5 },
-      { min: new THREE.Vector3(-9, 0.6, -8), max: new THREE.Vector3(-4, 3.4, -3), count: 16, color: C.brass3 },
-    ],
-    smoke: [
-      new THREE.Vector3(6.0, 2.15, 0.75),
-      new THREE.Vector3(-8.7, 2.1, -5.95),
-      new THREE.Vector3(-7.95, 1.76, -4.5),
+    // only what comes in by the gate; over the court it is felt more
+    wind: { x: -0.22, z: 0.1, gusty: 0.7 },
+    fx: [
+      // dust: where the shafts fall, over Osman's books, in the sun of the court
+      ...(
+        [
+          [6, 10.8, -9.4, -4.6, 5, 26, C.blue5],
+          [-3, 2, -3.6, -1.2, 4.6, 10, C.blue5],
+          [-7.6, -3.4, -3.6, -1.2, 4.6, 10, C.blue5],
+          [13, 17.6, -3.6, -1.2, 4.6, 10, C.blue5],
+          [-9, -4.2, -8, -4.4, 3.4, 14, C.brass3],
+          [-20, -11, -8, 2.4, 4, 18, C.brass3],
+        ] as const
+      ).map(([x0, x1, z0, z1, h, count, color], i): FxDef => ({
+        kind: "drift",
+        box: { min: v(x0, 0.3, z0), max: v(x1, h, z1) },
+        colors: [color],
+        count,
+        size: 0.05,
+        fall: 0.05,
+        sway: 0.7,
+        carry: 0.5,
+        opacity: 0.65,
+        seed: 30 + i,
+      })),
+      // steam: the two hearth pots, the tray, Osman's own pot, his guest's glass, the samovar
+      {
+        kind: "plume",
+        at: [v(6, 2.1, 0.75), v(6.75, 2.1, 0.85), v(-8.7, 2.05, -5.95), v(-5.55, 1.15, -0.45)],
+        count: 9,
+        height: 1.3,
+        width: 0.3,
+        size: 0.2,
+        pace: 0.24,
+        color: C.grey6,
+        opacity: 0.34,
+      },
+      {
+        kind: "plume",
+        at: [v(7.1, 1.62, -1.1), v(7.3, 1.62, -1), v(-7.95, 1.78, -4.5), v(-7.85, 1.1, -0.6)],
+        count: 5,
+        height: 0.6,
+        width: 0.12,
+        size: 0.09,
+        pace: 0.3,
+        color: C.grey6,
+        opacity: 0.4,
+      },
+      // incense, a thread that breaks up under the arch
+      {
+        kind: "plume",
+        at: [v(1.18, 1.26, -4.5)],
+        count: 26,
+        height: 2.7,
+        width: 0.34,
+        size: 0.1,
+        pace: 0.07,
+        lean: 2,
+        color: C.blue4,
+        opacity: 0.45,
+      },
+      // the coloured glass, the two mosaic lanterns, the working lamps
+      {
+        kind: "halo",
+        at: [v(3.2, 2.72, -4.95), v(SX, 2.5, SHOP + 0.1)],
+        radius: 0.85,
+        color: C.brass3,
+        strength: 0.15,
+      },
+      { kind: "halo", at: [v(1.45, 2.95, -4.95)], radius: 0.8, color: C.neonTeal, strength: 0.14 },
+      {
+        kind: "halo",
+        at: [v(1.6, 3.2, -6.6), v(2.9, 3.4, -6.6), v(2.2, 3.5, -8.4)],
+        radius: 0.8,
+        color: C.wood7,
+        strength: 0.09,
+      },
+      {
+        kind: "halo",
+        at: [v(-9.15, 2.18, -4.6), v(-1.5, 3.17, -5.4)],
+        radius: 1,
+        color: C.brass3,
+        strength: 0.14,
+        waver: 0.05,
+      },
+      // light catching the beaten copper and the gold under glass
+      {
+        kind: "glints",
+        box: { min: v(0.9, 1.12, 0.5), max: v(4.4, 1.12, 1.3) },
+        count: 16,
+        pace: 0.9,
+        color: C.brass3,
+      },
+      { kind: "glints", box: { min: v(4.45, 1.34, -9.8), max: v(5, 1.34, -4.9) }, count: 14, pace: 1.1 },
+      { kind: "glints", box: { min: v(10.6, 1.34, -9.8), max: v(11.15, 1.34, -4.9) }, count: 14, pace: 1.1, seed: 9 },
+      // water running into the basin of the fountain
+      {
+        kind: "ripples",
+        on: [{ x: 9.75, z: -1.62, rx: 0.5, rz: 0.12, y: 0.06 }],
+        count: 5,
+        rate: 1.1,
+        size: 0.4,
+        opacity: 0.6,
+      },
+      // the birds that live up in the vaults, as one does in a photograph of that May
+      { kind: "flock", at: v(SX, 5.2, -7.4), reach: 2.3, count: 2, size: 0.42, color: C.ink3, pace: 0.55 },
+      // plane leaves and down over the court
+      {
+        kind: "drift",
+        box: { min: v(-20.4, 0, -8), max: v(-11.2, 6, 2.6) },
+        colors: [C.green5, C.brass2, C.green4, C.grey6],
+        count: 12,
+        size: 0.13,
+        fall: 0.5,
+        sway: 0.9,
+        carry: 1.5,
+        tumble: true,
+      },
     ],
     animate: (t) => {
       for (const s of swings) {
         s.g.rotation.z = Math.sin(t * 0.9 + s.phase) * s.amp;
         s.g.rotation.x = Math.sin(t * 0.6 + s.phase * 2) * s.amp * 0.5;
       }
+      // the shafts wander as clouds and hours do, too slowly to be caught at it
+      beamGroup.position.set(Math.sin(t * 0.07) * 0.32, 0, Math.sin(t * 0.05 + 1) * 0.2);
+      B.breatheShafts(sky(t));
+      // the planes over the court stir, and their shade with them
+      const stir = 0.06 + 0.3 * wind.gust;
+      shade.position.set(Math.sin(t * 0.8) * stir - wind.gust * 0.3, 0, Math.cos(t * 0.63) * stir);
+      shade.rotation.y = Math.sin(t * 0.37) * 0.02 * (1 + wind.gust);
+      for (const [i, m] of cloths.entries()) {
+        m.rotation.x = Math.sin(t * 1.2 + i * 2) * 0.05 + 0.16 * wind.gust;
+        m.rotation.y = Math.sin(t * 0.7 + i) * 0.08;
+      }
+      // the cat breathes; now and then the tip of its tail has an opinion
+      catGroup.scale.y = 1 + 0.035 * Math.sin(t * 2.1);
+      const mood = Math.max(0, Math.sin(t * 0.31) - 0.7) * 3;
+      tailGroup.rotation.y = 0.25 + mood * 0.5 * Math.sin(t * 6);
     },
   };
 };

@@ -154,6 +154,27 @@ export function dappleTexture() {
   });
 }
 
+/** Ground mist seen from the side: long low streaks with frayed edges. 20 × 2u. */
+export function mistTexture() {
+  return surface("mist", 20, 2, false, (ctx, W, H) => {
+    const r = rng(1822);
+    const banks = Array.from({ length: 13 }, () => [
+      W * (0.14 + r() * 0.72),
+      H * (0.45 + r() * 0.42),
+      W * (0.05 + r() * 0.12),
+      1.6 + r() * 3.4,
+    ]);
+    const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    ctx.fillStyle = "#ffffff";
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        let thick = 0;
+        for (const [cx, cy, w, h] of banks) thick = Math.max(thick, 1 - ((x - cx!) / w!) ** 2 - ((y - cy!) / h!) ** 2);
+        if (thick * 1.1 > (bayer[(y % 4) * 4 + (x % 4)]! + 0.5) / 16) ctx.fillRect(x, y, 1, 1);
+      }
+  });
+}
+
 /** Shadows of the bare planes on the near side of the street, falling up and to the left. 56 × 7u. */
 export function planeShadows() {
   return surface("planes", 56, 7, false, (ctx, W, H) => {

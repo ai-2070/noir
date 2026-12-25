@@ -11,6 +11,7 @@ import { advanceThrough } from "../ui/transition";
 import { applyFrame, basePose, climb, idle, makeFrame, STRIDE, talk, walk } from "./animate";
 import { breathe, tread } from "./effects";
 import { sfx } from "./audio";
+import { floorAt } from "./audio-floors";
 import { resolve } from "./collision";
 import { cuesFor, speaking, type Cues } from "./cues";
 import { axis, mouse } from "./input";
@@ -260,7 +261,7 @@ export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; w
         const before = s.rung;
         s.rung = THREE.MathUtils.clamp(s.rung + (up ? 1 : -1) * 2.4 * dt, 0, RUNGS);
         climbing = s.rung === before ? 0 : 1;
-        if (Math.floor(s.rung) !== Math.floor(before)) sfx("footstep");
+        if (Math.floor(s.rung) !== Math.floor(before)) sfx("footstep", "parquet");
         const out = THREE.MathUtils.lerp(1.15, 0.85 - 0.066 * s.rung, Math.min(1, s.rung));
         const p = ladder.at(out);
         s.pos.set(p.x, s.rung * RUNG, p.z);
@@ -366,7 +367,7 @@ export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; w
     const foot = Math.sign(Math.sin(s.phase));
     if (k > 0.5 && s.rung === 0 && foot !== s.lastStep) {
       s.lastStep = foot;
-      sfx("footstep");
+      sfx("footstep", floorAt(def, g.set, g.variant, s.pos.x, s.pos.z));
       const ground = typeof def.tread === "function" ? def.tread(s.pos.x, s.pos.z) : def.tread;
       if (ground) tread(ground, s.pos);
     }

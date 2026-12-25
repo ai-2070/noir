@@ -578,6 +578,18 @@ export function stencilTexture(w: number, h: number) {
   });
 }
 
+/** A window with the lamp on behind it: curtains, a lighter middle, the frame's cross. */
+export function litPane() {
+  return surface("ur2-lit", 1, 1, false, (ctx, W, H) => {
+    rect(ctx, 0, 0, W, H, C.brass3);
+    rect(ctx, 0, Math.floor(H * 0.62), W, H, C.brass2);
+    rect(ctx, Math.floor(W * 0.3), 2, Math.floor(W * 0.45), 4, C.light);
+    rect(ctx, 0, 0, 3, H, C.wood6);
+    rect(ctx, W - 3, 0, 3, H, C.wood6);
+    rect(ctx, Math.floor(W / 2) - 1, 0, 1, H, C.wood3);
+  });
+}
+
 export const SKY = { w: 540, h: 190, base: -8 };
 
 /**

@@ -7,8 +7,8 @@
  * motif and band, and no phrase is ever played twice.
  * OWNER: the audio lane.
  */
-import type { AmbienceId } from "../core/types";
 import { between, pick, type Rand } from "./audio-core";
+import type { PlaceId } from "./audio-room";
 
 export type ThemeId = "title" | "pecs" | "istanbul" | "cairo" | "buenos" | "tokyo" | "room" | "verdict" | "prison";
 export type Voice = "piano" | "bass" | "swish" | "tap" | "reed" | "oud" | "koto" | "ney" | "vibes" | "pad";
@@ -37,7 +37,7 @@ export interface Phrase {
 }
 
 /** What each place plays, and how far forward. */
-export const SCORE: Record<AmbienceId | "pecs_advent", { theme: ThemeId; level: number } | null> = {
+export const SCORE: Record<PlaceId | "silence", { theme: ThemeId; level: number } | null> = {
   title: { theme: "title", level: 0.9 },
   rain: { theme: "pecs", level: 0.85 },
   square: { theme: "pecs", level: 0.85 },
@@ -58,6 +58,12 @@ export const SCORE: Record<AmbienceId | "pecs_advent", { theme: ThemeId; level: 
   pecs_centre: { theme: "pecs", level: 0.85 },
   uranvaros: { theme: "pecs", level: 0.65 },
   pecs_advent: { theme: "pecs", level: 0.7 },
+  // the other rooms and hours of a set play on as that set does
+  teahouse: { theme: "tokyo", level: 1.45 },
+  square_night: { theme: "room", level: 1.2 },
+  kitchen: { theme: "pecs", level: 0.85 },
+  foyer: { theme: "verdict", level: 1.15 },
+  party: { theme: "pecs", level: 0.65 },
   silence: null,
 };
 

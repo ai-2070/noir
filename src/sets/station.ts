@@ -14,13 +14,14 @@
  *   x [-14.6, -7.6]      [-6.9, -3.1]       [-2.4, 7.8]              [8.5, 14.4]
  */
 import * as THREE from "three";
-import type { SetBuilder } from "../core/types";
+import type { FxDef, LightDef, SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
 import { grainTexture, paperTexture } from "../engine/textures";
 import { extra } from "./court-people";
 import * as CT from "./court-textures";
+import { unseen } from "./pecs-centre-parts";
 import * as P from "./props";
 import { shell, T } from "./shell";
 import { plateTexture, signPlate } from "./signs";
@@ -33,6 +34,17 @@ const ROOM_BACK = -6.6;
 const WIN = { a: 1.65, b: 4.25, y0: 1.7, y1: 4.0 };
 const DESK = 1.5;
 const tex = (map: THREE.Texture) => toon("#ffffff", { map });
+
+/** An old tube: steady for a quarter of a minute, then it hesitates over a second. */
+function hesitate(t: number) {
+  const at = (t % 17) - 12;
+  const steps = [0.12, 0.9, 0.12, 0.12, 0.12, 1, 0.3];
+  const cut = at > 0 && at < 1.4 ? steps[Math.floor(at / 0.2)]! : 1;
+  return cut * (0.97 + 0.03 * Math.sin(t * 11));
+}
+
+/** Low clouds going over, 0 dull to 1 bright, slowly. */
+const cloud = (t: number) => 0.5 + 0.32 * Math.sin(t * 0.13) + 0.18 * Math.sin(t * 0.31 + 2);
 
 /** Loose things on desks, shared by the rooms. */
 function clutter(k: Kit) {
@@ -129,6 +141,17 @@ export const buildStation: SetBuilder = (variant) => {
   const { sheet, mug, folder, pile } = clutter(k);
   const smoke = new THREE.Vector3();
   const iron = toon(C.ink3);
+  // the corridor's tube and the light it gives fail together
+  const tube = new THREE.MeshBasicMaterial({ toneMapped: false });
+  const strip: LightDef = {
+    kind: "point",
+    pos: new THREE.Vector3(-4.9, 3.9, -7.4),
+    color: "#d6e6e0",
+    intensity: 7,
+    distance: 8,
+    decay: 1.4,
+    level: (t) => 0.25 + 0.75 * hesitate(t),
+  };
 
   floor(-14.6 - T, -7.6, ROOM_BACK - T, FRONT, tex(X.linoleum("room")), 2);
   floor(-7.6, -2.4, BACK - T, FRONT, tex(X.linoleum("hall")), 2);
@@ -271,7 +294,10 @@ export const buildStation: SetBuilder = (variant) => {
     k.box(1.18, 2.1, 0.06, -3.85, 1.55, z + 0.03, toon(C.wood3));
     k.panel(1.0625, 1.9375, -3.85, 2.6, z + 0.07, tex(X.wantedBoard(1.0625, 1.9375)));
     // a strip light on the wall, the hydrant's red box, a radiator
-    k.light({ kind: "point", pos: [-4.9, 3.9, -7.4], color: "#d6e6e0", intensity: 7, distance: 8, decay: 1.4 });
+    k.box(1.5, 0.1, 0.2, -3.95, 3.95, z + 0.1, toon(C.grey4), { cast: false });
+    k.box(1.36, 0.08, 0.08, -3.95, 3.87, z + 0.16, tube, { cast: false });
+    for (const s of [-1, 1]) k.box(0.07, 0.14, 0.12, -3.95 + s * 0.7, 3.84, z + 0.16, toon(C.grey5), { cast: false });
+    k.lights.push(strip);
     k.box(0.34, 0.95, 0.75, -6.75, 1.5, -6.9, toon(C.red3));
     k.box(0.03, 0.7, 0.5, -6.57, 1.62, -6.9, toon(C.red4));
     k.push(-6.62, 0, 0.2, Math.PI / 2);
@@ -559,7 +585,7 @@ export const buildStation: SetBuilder = (variant) => {
   // ---------------------------------------------------------------- daylight
   const winC = new THREE.Vector3((WIN.a + WIN.b) / 2, 2.85, BACK);
   const dir = new THREE.Vector3(-0.3, -Math.sin(0.46), Math.cos(0.46)).normalize();
-  k.lights.push({
+  const day: LightDef = {
     kind: "spot",
     pos: winC.clone().addScaledVector(dir, -24),
     target: winC.clone().addScaledVector(dir, 8),
@@ -570,14 +596,112 @@ export const buildStation: SetBuilder = (variant) => {
     angle: 0.13,
     shadow: true,
     cookie: "blinds",
-  });
+    level: (t) => 0.6 + 0.4 * cloud(t),
+  };
+  k.lights.push(day);
   k.light({ kind: "point", pos: [winC.x, 3.6, BACK + 1.2], color: "#6585ad", intensity: 5, distance: 8, decay: 1.4 });
   if (party)
     for (const x of [0.2, 5.6])
       k.light({ kind: "point", pos: [x, 3.8, -3.2], color: "#ffc27a", intensity: 8, distance: 8, decay: 1.4 });
 
+  // ---------------------------------------------------------------- the air
+  const group = k.build();
+  // a bough of the plane tree in the yard, only ever seen as a shadow on desks and floor
+  const bough = unseen((u) => {
+    const m = toon(C.ink1);
+    u.box(3.6, 0.14, 0.14, 0.3, 0, 0, m, { rot: [0, 0, 0.35] });
+    for (const [x, y, turn, len] of [
+      [-0.7, -0.2, 1.3, 1.3],
+      [0.1, 0.1, -0.75, 1.4],
+      [0.7, 0.3, 1.5, 1.2],
+      [1.3, 0.5, -0.4, 1.3],
+    ] as const)
+      u.box(len, 0.08, 0.08, x, y, 0, m, { rot: [0, 0, turn] });
+  });
+  bough.position.copy(winC).addScaledVector(dir, -5);
+  group.add(bough);
+  // November, dusk: now and then a car turns into the yard, and its lamps go over the room
+  const lamps = party ? new THREE.SpotLight("#ffe2b0", 0, 0, 0.055, 0.05, 0) : null;
+  if (lamps) {
+    // whatever it does out there, it can only come in through the window
+    lamps.target.position.copy(winC);
+    group.add(lamps, lamps.target);
+  }
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const fx: FxDef[] = [
+    // the beam under the window
+    {
+      kind: "shaft",
+      from: [V(WIN.a, WIN.y0, BACK), V(WIN.b, WIN.y0, BACK), V(WIN.b, WIN.y1, BACK), V(WIN.a, WIN.y1, BACK)],
+      along: dir.clone().multiplyScalar(5.6),
+      color: party ? C.wood7 : C.blue5,
+      strength: 0.15,
+      level: (t) => 0.47 + 0.53 * cloud(t),
+    },
+    // his cigarette, left burning
+    {
+      kind: "plume",
+      at: [smoke],
+      height: 2.6,
+      width: 0.45,
+      size: 0.2,
+      pace: 0.09,
+      count: 34,
+      boost: 0.9,
+      opacity: 0.7,
+    },
+    // the pot on the ring
+    {
+      kind: "plume",
+      at: [V(7.2, 2.05, -7.05)],
+      height: 1.0,
+      width: 0.22,
+      size: 0.16,
+      pace: 0.3,
+      count: 10,
+      color: C.grey6,
+      opacity: 0.75,
+      pulse: !party,
+    },
+    // dust in the beam, and a little over the table in room 2
+    {
+      kind: "drift",
+      box: { min: V(0.2, 0.3, -8.7), max: V(4.2, 3.7, -3.4) },
+      colors: [party ? C.wood7 : C.blue5],
+      count: 26,
+      size: 0.03,
+      fall: 0.05,
+      sway: 0.3,
+      opacity: 0.6,
+    },
+    {
+      kind: "drift",
+      box: { min: V(-12.9, 1.6, -3.6), max: V(-10.1, 3.4, -1.8) },
+      colors: [C.wood6],
+      count: 9,
+      size: 0.03,
+      fall: 0.04,
+      sway: 0.25,
+      opacity: 0.6,
+      seed: 22,
+    },
+  ];
+  if (party) {
+    // two more who smoke among the guests
+    fx.push({
+      kind: "plume",
+      at: [V(4.3, 2.0, -2.3), V(2.3, 2.1, 1.1)],
+      height: 1.9,
+      width: 0.4,
+      size: 0.15,
+      pace: 0.1,
+      count: 20,
+      opacity: 0.6,
+    });
+  }
+
   return {
-    group: k.build(),
+    group,
     colliders: k.colliders,
     spots: k.spots,
     lights: k.lights,
@@ -589,8 +713,21 @@ export const buildStation: SetBuilder = (variant) => {
     ambience: "station",
     fill: { sky: "#7a86b4", ground: "#403038", intensity: 4.0 },
     occluders: [{ pos: new THREE.Vector3(4, 10, BACK - 0.35), size: new THREE.Vector3(26, 10.8, 0.7) }],
-    dust: [{ min: new THREE.Vector3(0.6, 0.5, -8), max: new THREE.Vector3(5, 3.5, -3), count: 26, color: C.blue3 }],
-    smoke: [smoke],
+    fx,
+    animate: (t) => {
+      tube.color.set(C.grey6).multiplyScalar(0.35 + 1.25 * hesitate(t));
+      // it is a breezy day out there
+      bough.rotation.z = 0.05 * Math.sin(t * 0.9) + 0.03 * Math.sin(t * 2.3 + 1);
+      bough.position.x = winC.x - dir.x * 5 + 0.12 * Math.sin(t * 0.6);
+      if (lamps) {
+        const u = ((t + 14) % 26) / 2.6;
+        lamps.intensity = u < 1 ? 14 * Math.sin(Math.PI * u) ** 0.5 : 0;
+        lamps.position.copy(winC);
+        lamps.position.x += -5 + 13 * u;
+        lamps.position.y += 9;
+        lamps.position.z -= 21;
+      }
+    },
   };
 };
 

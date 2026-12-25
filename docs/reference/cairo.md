@@ -213,12 +213,27 @@ tables, the kiosk and the bookstall keep their own size through `human()`. About
 - **The north side** is one-sided panels, seen only by the two views. In the play
   view it is present as the shade its roofs throw over the near third of the street;
   that shade reaches further than roofs of this height would throw it.
-- **Panorama**: painted on a cylinder 209 units out, unscaled. The Citadel stands 28° east
+- **Panorama**: painted for a cylinder 209 units out and hung at 224, spared by the haze (`haze.until`). The Citadel stands 28° east
   of south from the `arrival` camera, the mosque at twice its true angular size. The
   neighbour to the east has two storeys so that this gap stays open; whether a
   house so low stood there is not known.
 - **People and traffic**: about 70 walkers, sitters and traders, and some 40 vehicles, three
   lanes that stop together so that a crowd can cross.
+
+### Air and small life
+
+- **Street**: gold haze that takes the street ends, a slow hot wind (washing, awnings,
+  trees and pennants swell with it), exhaust and dust from the traffic, smoke from water
+  pipes and a corn roaster. After about seven seconds, and then about every minute and a
+  half, a man on the coffee-house roof waves a flag and the birds of his loft wheel over the
+  street for half a minute. The lamps come on one after another in the first minute or so.
+  All of it is in `cairo-street-life.ts` and in the set's `fx`.
+- **Hotel**: striped sun with dust, voile and curtains that swell, one cigarette and one
+  pipe in the lounge, a lift lamp that trembles, calls winking on the switchboard, a fly
+  in room 21.
+- **Not taken from a photograph of this street**: the loft and its keeper, the corn roaster,
+  the pennants, the coloured bulbs under the awning. All four are common in Cairo, but
+  nothing shows them here.
 
 ### Arabic in the street, for a human check
 

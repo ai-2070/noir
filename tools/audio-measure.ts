@@ -29,6 +29,10 @@ export interface Metrics {
   /** Strongest repeat (a peak of the loudness envelope's autocorrelation) and its lag, s. */
   periodic: number;
   period: number;
+  /** Side against middle, dB: -999 is mono, 0 is as wide as two unrelated channels. */
+  width: number;
+  /** Share of the time within 2 dB of the quietest tenth: how often nothing happens. */
+  rest: number;
 }
 
 const round = (x: number, digits = 1) => (Number.isFinite(x) ? Number(x.toFixed(digits)) : -999);
@@ -204,8 +208,14 @@ function truePeakOf(data: Float32Array, peak: number) {
 function periodicity(squares: Float64Array, rate: number) {
   const hop = 0.05;
   const env = windows(squares, Math.round(rate * hop), Math.round(rate * hop)).map((v) => Math.max(-70, power(v)));
-  const mean = env.reduce((s, v) => s + v, 0) / env.length;
-  const x = env.map((v) => v - mean);
+  // against its own average over four seconds: a gust that swells and sinks is no repeat
+  const sums = [0];
+  for (const v of env) sums.push(sums[sums.length - 1] + v);
+  const x = env.map((v, i) => {
+    const from = Math.max(0, i - 40);
+    const to = Math.min(env.length, i + 41);
+    return v - (sums[to] - sums[from]) / (to - from);
+  });
   const zero = x.reduce((s, v) => s + v * v, 0) / x.length;
   const r = (k: number) => {
     let sum = 0;
@@ -224,6 +234,22 @@ function periodicity(squares: Float64Array, rate: number) {
     }
   }
   return { periodic: round(best, 2), period: round(lag, 2) };
+}
+
+function widthOf([left, right]: Float32Array[]) {
+  let mid = 0;
+  let side = 0;
+  for (let i = 0; i < left.length; i++) {
+    mid += (left[i] + right[i]) ** 2;
+    side += (left[i] - right[i]) ** 2;
+  }
+  return mid && side ? round(power(side / mid)) : -999;
+}
+
+function restOf(blocks: number[]) {
+  const levels = blocks.map(lufsOf);
+  const quiet = levels.toSorted((x, y) => x - y)[Math.floor(levels.length / 10)];
+  return round(levels.filter((v) => v < quiet + 2).length / levels.length, 2);
 }
 
 export function analyse(channels: Float32Array[], rate: number, skip: number): Metrics {
@@ -273,5 +299,7 @@ export function analyse(channels: Float32Array[], rate: number, skip: number): M
     tail: round(tail, 5),
     step: round(step, 4),
     ...periodicity(squares, rate),
+    width: widthOf(body),
+    rest: restOf(blocks),
   };
 }

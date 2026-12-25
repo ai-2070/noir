@@ -80,7 +80,8 @@ uniform sampler2D tBodyDepth;
 uniform float uBody;
 uniform float uGrazing;
 uniform vec3 uHaze;
-uniform vec3 uHazeAt;
+uniform vec4 uHazeAt;
+uniform vec2 uRay;
 uniform vec3 uRim;
 uniform vec3 uContour;
 
@@ -170,8 +171,11 @@ void main() {
 
   // Air: far things fade toward its colour. Before the vignette, after the outlines.
   if (uHazeAt.z > 0.0) {
-    float away = clamp((depthAt(t) - uHazeAt.x) / (uHazeAt.y - uHazeAt.x), 0.0, 1.0);
-    col = mix(col, uHaze, uHazeAt.z * away * (2.0 - away));
+    float at = depthAt(t);
+    float away = clamp((at - uHazeAt.x) / (uHazeAt.y - uHazeAt.x), 0.0, 1.0);
+    // the backdrop stands in a ring round the scene, so its distance is the way to it, not the depth
+    vec2 off = ((vec2(t) + 0.5) / uLow * 2.0 - 1.0) * uRay;
+    if (at * sqrt(1.0 + dot(off, off)) < uHazeAt.w) col = mix(col, uHaze, uHazeAt.z * away * (2.0 - away));
   }
 
   // Vignette, evaluated at the texel centre so it dithers on the art grid.
@@ -253,7 +257,8 @@ function createPipeline() {
     uBody: { value: 0 },
     uGrazing: { value: 0 },
     uHaze: { value: new THREE.Color() },
-    uHazeAt: { value: new THREE.Vector3() },
+    uHazeAt: { value: new THREE.Vector4() },
+    uRay: { value: new THREE.Vector2() },
     // linear light, before exposure: lands on a warm mid ink
     uRim: { value: new THREE.Color(0.13, 0.085, 0.05) },
     uContour: { value: new THREE.Color(C.wood7) },
@@ -520,7 +525,9 @@ export function PixelRenderer() {
     u.uNear.value = cam.near;
     const haze = rig.set?.haze;
     if (haze) u.uHaze.value.set(haze.color);
-    u.uHazeAt.value.set(haze?.near ?? 0, haze?.far ?? 1, haze?.amount ?? 0);
+    const half = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
+    u.uRay.value.set(half * cam.aspect, half);
+    u.uHazeAt.value.set(haze?.near ?? 0, haze?.far ?? 1, haze?.amount ?? 0, haze?.until ?? 1e6);
 
     // --- 1. colour --------------------------------------------------------
     cam.layers.enable(NO_OUTLINE);

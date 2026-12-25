@@ -24,11 +24,13 @@
  *   cut front z = 3
  */
 import * as THREE from "three";
-import type { SetBuilder, SetDef } from "../core/types";
+import type { FxDef, SetBuilder, SetDef } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
+import { rig } from "../engine/rig";
 import { paperTexture, WALL_H } from "../engine/textures";
+import { sky } from "./court-air";
 import { buildHall } from "./court-hall";
 import { buildKitchen } from "./court-kitchen";
 import { flat, glassLamps, greenChair, micStand, oak, oakDoor, run, speaker } from "./court-parts";
@@ -475,12 +477,17 @@ function buildChamber(retrial: boolean): SetDef {
   // in 2014 it reaches on over the chalk to the ladder's foot.
   const aim = new THREE.Vector3(0, 0, retrial ? -2.3 : -3.9);
   const hole = { w: 2.5, d: retrial ? 5.0 : 3.0 };
-  const dir = new THREE.Vector3(-0.42, -0.78, 0.46).normalize();
+  // from the left, so that the beam crosses the exhibits and nobody's face
+  const dir = new THREE.Vector3(0.42, -0.78, 0.46).normalize();
+  /** How far the sky is open, and how much of the beam that shows. */
+  let open = 0.8;
+  let seen = 0;
   k.lights.push({
     kind: "spot",
+    level: () => open,
     pos: aim.clone().addScaledVector(dir, -30),
     target: aim,
-    color: retrial ? "#fff0d0" : "#dfe8f0",
+    color: retrial ? "#f6f3e6" : "#dfe8f0",
     intensity: retrial ? 6 : 6.5,
     distance: 0,
     decay: 0,
@@ -499,6 +506,52 @@ function buildChamber(retrial: boolean): SetDef {
     slab(at.x, at.z - hole.d / 2 - 5, hole.w, 10),
     slab(at.x, at.z + hole.d / 2 + 5, hole.w, 10),
   ];
+
+  // The beam itself, and three parcels of dust stacked along it, for it leans.
+  const above = (h: number) => aim.clone().addScaledVector(dir, h / dir.y);
+  const high = above(4.4);
+  const corner = (x: number, z: number) =>
+    new THREE.Vector3(high.x + (x * hole.w) / 2, high.y, high.z + (z * hole.d) / 2);
+  const fx: FxDef[] = [
+    {
+      kind: "shaft",
+      level: () => seen,
+      from: [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)],
+      along: dir.clone().multiplyScalar(4.35 / -dir.y),
+      color: retrial ? C.blue5 : C.skin1,
+      strength: retrial ? 0.02 : 0.03,
+    },
+  ];
+  for (const i of [0, 1, 2]) {
+    const m = above(0.7 + i * 1.3);
+    fx.push({
+      kind: "drift",
+      level: () => seen,
+      colors: [C.grey6, C.skin1, C.blue5, C.grey5],
+      box: {
+        min: new THREE.Vector3(m.x - hole.w / 2, 0.1 + i * 1.3, m.z - hole.d / 2),
+        max: new THREE.Vector3(m.x + hole.w / 2, 1.4 + i * 1.3, m.z + hole.d / 2),
+      },
+      count: retrial ? 16 : 11,
+      size: 0.03,
+      fall: 0.07,
+      sway: 0.22,
+      boost: 1.1,
+      seed: 400 + i,
+    });
+  }
+  // Clouds pass over the skylight. It opens for whoever takes the witness's place,
+  // stays up while anybody speaks, and stands still for the view from the ladder.
+  const least = retrial ? 0.68 : 0.5;
+  const animate = (t: number, dt: number) => {
+    const him = rig.target;
+    const heard = Math.hypot(him.x, him.z + 3.85) < 1.3;
+    const cloud = least + (1 - least) * sky(t);
+    const want = rig.view || heard ? 1 : rig.cast.length ? Math.max(0.85, cloud) : cloud;
+    open = rig.view ? 1 : THREE.MathUtils.damp(open, want, 0.7, dt);
+    // thin air at half light: the beam goes sooner than the patch on the floor
+    seen = rig.view ? 0 : THREE.MathUtils.smoothstep(open, 0.4, 1);
+  };
 
   const group = k.build();
   if (markers) group.add(...Object.values(markers));
@@ -520,8 +573,7 @@ function buildChamber(retrial: boolean): SetDef {
     views: retrial ? { ladder_top: ladderView() } : undefined,
     markers,
     occluders,
-    dust: [
-      { min: new THREE.Vector3(-0.8, 0.3, -5.4), max: new THREE.Vector3(2.4, 5, -2.6), count: 46, color: C.blue5 },
-    ],
+    fx,
+    animate,
   };
 }

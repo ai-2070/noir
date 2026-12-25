@@ -1,6 +1,7 @@
 /** The one live game store, wired to the chapter registry, audio and localStorage. */
 import { CHAPTERS } from "../content/registry";
 import { sfx } from "../engine/audio";
+import { cue } from "../engine/weather";
 import { decodeCode, encodeCode, fingerprint, readSave } from "./save";
 import { createGameStore, type Slot } from "./store";
 
@@ -53,6 +54,7 @@ const chapter = (id: keyof typeof CHAPTERS) => CHAPTERS[id];
 export const useGame = createGameStore({
   chapter,
   sfx,
+  cue,
   logged: (name) => `Az aktába került: ${name}`,
   storage: main,
   backup: chapterStart,

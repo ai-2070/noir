@@ -15,10 +15,12 @@
  */
 import * as THREE from "three";
 import type { SetDef } from "../core/types";
+import { buildEffect } from "../engine/effects";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
 import { paperTexture, WALL_H } from "../engine/textures";
+import { shade, sky, unlined } from "./court-air";
 import { flat, foyerBench, oak, oakDoor, run } from "./court-parts";
 import { extra } from "./court-people";
 import * as X from "./court-textures";
@@ -276,15 +278,21 @@ export function buildHall(variant: string): SetDef {
   const occluders: SetDef["occluders"] = [
     { pos: new THREE.Vector3(-1, 15.4, plate), size: new THREE.Vector3(34, 10, 0.1) },
   ];
+  // the upright pieces are the set's own, because they move: the sun goes on its way
   const slits = [-13.1, -12.5, -9.6, -8.9, -8.2, -5.2, -2.9, -2.3];
-  for (const [i, x] of [-19, ...slits].entries()) {
-    const x0 = i ? x + 0.36 : x;
-    const x1 = slits[i] ?? 16;
-    occluders.push({ pos: new THREE.Vector3((x0 + x1) / 2, 7.4, plate), size: new THREE.Vector3(x1 - x0, 6.2, 0.1) });
+  const wide = 0.36;
+  const screen = new THREE.Group();
+  for (const [i, x] of [-20, ...slits].entries()) {
+    const x0 = i ? x + wide : x;
+    const x1 = slits[i] ?? 17;
+    screen.add(shade(x1 - x0, 6.2, 0.1, (x0 + x1) / 2, 7.4, plate));
   }
+  const open = (t: number) => 0.3 + 0.7 * sky(t + 20);
+  const seen = (t: number) => THREE.MathUtils.smoothstep(open(t), 0.35, 1);
   const aim = new THREE.Vector3(-1.5, 0, 0.8);
   k.lights.push({
     kind: "spot",
+    level: open,
     pos: aim.clone().addScaledVector(dir, -30),
     target: aim,
     color: "#ffe2b0",
@@ -295,8 +303,49 @@ export function buildHall(variant: string): SetDef {
     shadow: true,
   });
 
+  // The beams the bars are the feet of: every other slit, or it would be a fence. They
+  // hang on the screen and move with it (the engine's `follow` leaves shafts where they are).
+  const beams = [-12.5, -8.9, -5.2, -2.3].map((x) => {
+    const [y0, y1] = [6.0, 8.6];
+    const at = (dx: number, y: number) => new THREE.Vector3(x + dx, y, plate);
+    return buildEffect(
+      {
+        kind: "shaft",
+        level: seen,
+        from: [at(0, y0), at(wide, y0), at(wide, y1), at(0, y1)],
+        along: dir.clone().multiplyScalar(y0 / -dir.y),
+        color: C.skin1,
+        strength: 0.045,
+      },
+      () => {},
+    );
+  });
+  screen.add(...beams.map((b) => b.object));
+  const reflections = glassWall();
+  const animate = (t: number, dt: number) => {
+    screen.position.x = 0.55 * Math.sin(t * 0.045);
+    for (const b of beams) b.update?.(t, dt);
+    reflections.animate(t);
+  };
+  const group = k.build();
+  group.add(screen, reflections.group);
+
   return {
-    group: k.build(),
+    group,
+    fx: [
+      {
+        kind: "drift",
+        level: seen,
+        colors: [C.skin1, C.grey6, C.skin0, C.grey5],
+        box: { min: new THREE.Vector3(-9, 0.2, -2.2), max: new THREE.Vector3(6.5, 3.4, 2.7) },
+        count: 34,
+        size: 0.03,
+        fall: 0.06,
+        sway: 0.3,
+        seed: 431,
+      },
+    ],
+    animate,
     colliders: k.colliders,
     spots: k.spots,
     lights: k.lights,
@@ -306,6 +355,38 @@ export function buildHall(variant: string): SetDef {
     ambience: "court",
     fill: { sky: "#7f7da2", ground: "#4a3428", intensity: 2.7 },
     occluders,
-    dust: [{ min: new THREE.Vector3(-7, 0.5, -3), max: new THREE.Vector3(7, 3.5, 1), count: 30, color: C.blue3 }],
   };
+}
+
+/**
+ * What the glass at the west end gives back: pale bars of the tower opposite, which
+ * never quite hold still, and now and then the lamps of something on Rákóczi út.
+ */
+function glassWall() {
+  const group = new THREE.Group();
+  const sheet = (w: number, h: number, color: string, opacity: number) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, toneMapped: false }),
+    );
+    m.rotation.set(0, Math.PI / 2, 0.32);
+    group.add(m);
+    return m;
+  };
+  const bars = [-3.2, -1.7, -1.3, 0.6, 1.9].map((z, i) => ({ z, m: sheet(i % 2 ? 0.22 : 0.5, 2.6, C.blue4, 0.3) }));
+  const lamps = sheet(0.7, 1.1, C.light, 0.75);
+  const spill = new THREE.PointLight(C.skin1, 0, 6, 1.5);
+  spill.position.set(-SIDE + 0.8, 1.6, 0);
+  unlined(group);
+  group.add(spill);
+  const animate = (t: number) => {
+    for (const [i, b] of bars.entries())
+      b.m.position.set(-SIDE + 0.09, 2.5 + (i % 3) * 0.3, b.z + 0.25 * Math.sin(t * 0.13 + i * 1.7));
+    const pass = (t % 23) / 3.2;
+    lamps.visible = pass < 1;
+    lamps.position.set(-SIDE + 0.1, 1.5, 2.6 - pass * 7);
+    spill.position.z = lamps.position.z;
+    spill.intensity = pass < 1 ? 5 * Math.sin(Math.PI * pass) : 0;
+  };
+  return { group, animate };
 }

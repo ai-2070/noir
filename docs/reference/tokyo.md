@@ -288,3 +288,17 @@ drawn by hand any more.
 - The pantry behind the paper screens is only a shadow.
 - Whether the mosaic could be seen from this angle: it faces the square further along.
 - The map used is today's; the station side has been rebuilt since 2006.
+
+### Air and weather
+
+Warm August rain over the crossing, none of it under the bridge, the station, the canopies or
+the roofs. The screen's colour hangs in the wet air and falls on the crowd, changing with its
+picture. Steam from the drain covers and the noodle kitchen, spray behind the wheels, the
+train's windows on the road (every 26 s). A gust turns the rain and the umbrellas; a few blow
+inside out and one, at most every 38 s, is torn loose. Code: `tokyo-street-air.ts`.
+
+Office: no running rain on the glass, because the text there speaks of cicadas; only a few late
+drops. A car's lamps cross the carpet every 19 s. Tea room: the hostess's shadow moves, then
+stops, every 23 s, or at once when the story sends `{ cue: "hostess" }`.
+
+Invented: the times, the steam's places and the runaway umbrella. None of it is from a source.

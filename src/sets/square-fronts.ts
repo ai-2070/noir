@@ -388,7 +388,7 @@ export function strip(k: Kit, a: Ground, b: Ground, thick: number) {
 /**
  * A house whose front bends with the street, left to right through `pts`: one
  * roof over all of it, one painted front to each length. `extra` gets the index
- * of a length and works in that front's own frame.
+ * of a length and works in that front's own frame. Returns the tops of the chimneys.
  */
 export function bentHouse(
   k: Kit,
@@ -485,6 +485,7 @@ export function bentHouse(
     side.computeVertexNormals();
     k.add(side, 0, 0, 0, flat(flankTexture(fronts[0]!.tone, fronts[0]!.seed)));
   }
+  const pots: THREE.Vector3[] = [];
   const r = rng(fronts[0]!.seed + 9);
   const n = o.chimneys ?? 0;
   for (let i = 0; i < n; i++) {
@@ -493,8 +494,10 @@ export function bentHouse(
     k.push(at.x, 0, at.z, segs[Math.min(Math.floor(t), last - 1)]!.yaw);
     k.box(1, 2.6, 0.9, 0, h + rise - 0.9, 0.6, toon(C.wood4));
     k.box(1.25, 0.24, 1.1, 0, h + rise + 1.7, 0.6, toon(C.grey3));
+    pots.push(k.here(0, h + rise + 2, 0.6));
     k.pop();
   }
+  return pots;
 }
 
 export interface HouseOpts {
@@ -550,6 +553,7 @@ export function house(k: Kit, front: Front, o: HouseOpts, night: boolean, extra?
     k.box(w - (o.hip ?? 0) * 2, 0.25 * DETAIL, 0.4 * DETAIL, 0, rise - 0.12, -o.depth / 2 - over, toon(C.red1));
     k.pop();
   }
+  const pots: THREE.Vector3[] = [];
   const r = rng(f.seed + 9);
   for (let i = 0; i < (o.chimneys ?? 0); i++) {
     const cx = ((i + 0.5) / o.chimneys! - 0.5) * (w - (o.hip ?? 1) * 1.4) + (r() - 0.5) * 3 * DETAIL;
@@ -558,6 +562,7 @@ export function house(k: Kit, front: Front, o: HouseOpts, night: boolean, extra?
     const stack = rise * 0.5 + 2.2 * DETAIL;
     k.box(1.3 * DETAIL, stack, 1.1 * DETAIL, cx, foot, cz, toon(C.wood4));
     k.box(1.6 * DETAIL, 0.3 * DETAIL, 1.4 * DETAIL, cx, foot + stack, cz, toon(C.grey3));
+    pots.push(k.here(cx, foot + stack + 0.3, cz));
   }
   if (o.relief) {
     const ground = f.ground ?? GROUND;
@@ -586,4 +591,5 @@ export function house(k: Kit, front: Front, o: HouseOpts, night: boolean, extra?
   }
   extra?.();
   k.pop();
+  return pots;
 }

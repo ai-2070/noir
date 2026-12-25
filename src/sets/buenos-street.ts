@@ -1,6 +1,6 @@
 /**
  * ch05 — the square before the Recoleta cemetery, Buenos Aires, July 2006, a
- * winter afternoon under open sky,.
+ * winter afternoon under open sky.
  * From the left: Aldana's house behind its garden railing; Junín coming in
  * between flats and the cemetery wall, with the number 60 on it; the Doric gate
  * behind its oval lawn; the church of Nuestra Señora del Pilar, set back; the
@@ -10,10 +10,14 @@
  * square's; the distances between them are not. The house, the café and everyone
  * in the square are invented; sources in docs/reference/buenosaires.md.
  *
+ * What moves: one west wind takes the leaves, the flags and the hems of the
+ * awnings; the shade of the great tree stirs on the ground with single beams in
+ * it; now and then a cloud, and a few parakeets between the cemetery and the tree.
+ *
  * Variant: any name containing "evening" has the lamps lit and the paving wet.
  */
 import * as THREE from "three";
-import type { SetBuilder } from "../core/types";
+import type { FxDef, SetBuilder } from "../core/types";
 import { applyFrame, basePose, makeFrame, STRIDE, walk } from "../engine/animate";
 import { Kit } from "../engine/kit";
 import { NO_OUTLINE } from "../engine/layers";
@@ -22,6 +26,7 @@ import { makeCharacter, type ModelId } from "../engine/models";
 import { C } from "../engine/palette";
 import { rig } from "../engine/rig";
 import { rng } from "../engine/textures";
+import { wind } from "../engine/weather";
 import * as B from "./buenos-street-parts";
 import * as T from "./buenos-street-textures";
 import { extra } from "./court-people";
@@ -30,6 +35,8 @@ import * as P from "./props";
 import { gateLeaf, gatePillar, ironRail } from "./villa-kit";
 
 const WHITE = "#ffffff";
+/** What a lamp makes of damp air. */
+const LAMP = "#ffa850";
 
 /**
  * The whole square is planned at life size and set out at this share of it. Houses, landmarks, lawns, streets and
@@ -56,6 +63,18 @@ const MOUNDS = [
   [-3, -5.2, 13, 5.8, 1.6],
   [-46, -0.8, 8, 4.8, 0.9],
   [20.5, 1.2, 7, 4.6, 0.9],
+] as const;
+
+/** What the shower at dusk left standing: [x, z, width, depth]. */
+const PUDDLES = [
+  [-27, -4, 5, 1.8],
+  [-52, -8, 4, 1.4],
+  [-14, -15.6, 6, 1.6],
+  [8, -13, 5, 1.6],
+  [22, 5, 5, 1.6],
+  [-37, -22, 5, 2.4],
+  [47, -5, 4, 1.4],
+  [4, -29, 5, 1.5],
 ] as const;
 
 /** The lie of the plan at (x, z) of it. */
@@ -90,15 +109,23 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
    * Things tall enough to stand between the camera and the detective once he is
    * well past them. Each is drawn on its own, and left out while it would.
    */
-  const screens: { kit: Kit; x: number; z: number }[] = [];
+  const screens: { kit: Kit; x: number; z: number; loose: THREE.Object3D[]; shown: boolean }[] = [];
   const screen = (x: number, z: number, build: (kit: Kit) => void, turn = 0, scale = 1) => {
     const kit = new Kit();
     kit.push(x * SCALE, lie(x, z) * SCALE, z * SCALE, turn, scale);
     build(kit);
     kit.pop();
     k.colliders.push(...kit.colliders);
-    screens.push({ kit, x: x * SCALE, z: z * SCALE });
+    const s = { kit, x: x * SCALE, z: z * SCALE, loose: [] as THREE.Object3D[], shown: true };
+    screens.push(s);
+    return s;
   };
+
+  /** Shadows of leaves and branches, each on its own so that it can stir. */
+  const shade: THREE.Group[] = [];
+
+  /** What falls, rises and shines here; gathered as the things that need it are set up. */
+  const fx: FxDef[] = [];
 
   /** Fences keep their height on the smaller plan. */
   const TALL = 1 / SCALE;
@@ -259,6 +286,12 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
     // bare planes that stand toward the avenue
     if (!evening) {
       const cast = (map: THREE.Texture) => toon(WHITE, { map, transparent: true, opacity: 0.99 });
+      const lay = (w: number, d: number, x: number, y: number, z: number, map: THREE.Texture) => {
+        const one = new Kit();
+        one.push(0, 0, 0, 0, SCALE);
+        one.decal(w, d, x, y, z, cast(map));
+        shade.push(one.build());
+      };
       for (const [x, z, y] of [
         [TREE.x - 9, TREE.z + 5.6, 0.034],
         [TREE.x + 8.5, TREE.z + 6.4, 0.036],
@@ -266,22 +299,13 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
         [TREE.x + 11, TREE.z - 3, 0.04],
         [TREE.x - 1, TREE.z - 12, 0.042],
       ])
-        k.decal(24, 10, x!, y!, z!, cast(T.dappleTexture()));
-      k.decal(62, 10, -28, 0.032, 4.4, cast(T.planeShadows()));
-      k.decal(74, 12, -14, 0.029, -6.4, cast(T.planeShadows()));
+        lay(24, 10, x!, y!, z!, T.dappleTexture());
+      lay(62, 10, -28, 0.032, 4.4, T.planeShadows());
+      lay(74, 12, -14, 0.029, -6.4, T.planeShadows());
     } else {
       // a shower came through at dusk
       const water = toon(C.blue0, { emissive: C.ink1 });
-      for (const [x, z, w, d] of [
-        [-27, -4, 5, 1.8],
-        [-52, -8, 4, 1.4],
-        [-14, -15.6, 6, 1.6],
-        [8, -13, 5, 1.6],
-        [22, 5, 5, 1.6],
-        [-37, -22, 5, 2.4],
-        [47, -5, 4, 1.4],
-        [4, -29, 5, 1.5],
-      ]) {
+      for (const [x, z, w, d] of PUDDLES) {
         for (let i = 0; i < 6; i++) {
           const pool = new THREE.CircleGeometry((d! / 2) * (0.45 + r() * 0.5), 9).scale(1.6, 1, 1);
           pool.rotateX(-Math.PI / 2);
@@ -377,6 +401,10 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
       k.panel(1.4, 1.9, x, H + 2.0, 0.14, evening && x < 1 ? glow(C.brass2, 1.0) : toon(C.blue1));
       k.box(2.9, 0.35, 2.4, x, H + 3.4, -0.9, slate);
     }
+    // the chimney of the library's fire
+    k.box(1.5, 3.4, 1.1, 5.4, H + 4.8, -4.2, toon(C.grey3));
+    k.box(1.8, 0.3, 1.4, 5.4, H + 8.1, -4.2, stone);
+    k.cyl(0.26, 0.32, 0.8, 5.4, H + 8.4, -4.2, toon(C.red3), 8);
     // the steps to the door
     k.box(5.4, 0.3, 1.8, 0, 0, 0.9, toon(C.grey4));
     k.box(4.6, 0.3, 1.0, 0, 0.3, 0.5, toon(C.grey5));
@@ -701,8 +729,33 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
     [PILAR.x + 6.4, -33.8],
     [33.6, -13.6],
     [HOUSE.x - 5.8, -14],
-  ])
-    screen(x!, z!, (kit) => B.farola(kit, evening), 0, 0.85);
+  ]) {
+    const post = screen(x!, z!, (kit) => B.farola(kit, evening), 0, 0.85);
+    if (!evening) continue;
+    // the damp air round its two lanterns, and what still flies in July
+    const heads = [-1, 1].map((s) => v(x! * SCALE + s * 0.81, lie(x!, z!) * SCALE + 7.45, z! * SCALE));
+    // they go when the post is left out of the picture
+    const add = (d: FxDef) => fx.push({ ...d, level: () => (post.shown ? 1 : 0) });
+    add({
+      kind: "halo",
+      at: heads,
+      radius: 1.5,
+      color: LAMP,
+      strength: 0.42,
+      waver: 0.12,
+      seed: Math.round(x! + 90),
+    });
+    if (x! > -30 && x! < 20 && z! > -20)
+      add({
+        kind: "swarm",
+        at: [heads[1]!],
+        count: 3,
+        radius: 0.9,
+        color: C.light,
+        boost: 0.9,
+        seed: Math.round(x! + 60),
+      });
+  }
   screen(37.6, -21.4, (kit) => B.bareTree(kit, 27, 5.4), 27, 2.3);
   // smaller ones running off up the streets
   for (const z of [-50, -66, -82]) {
@@ -759,8 +812,36 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
   // The kiosk and the fair
   // ======================================================================
   screen(-25.8, -19.4, (kit) => B.kiosk(kit, evening), 0, 1.3);
+  /** The loose hem along the front of a canvas: hinged where it is sewn on. */
+  const hem = (x: number, y: number, z: number, turn: number, scale: number, build: (kit: Kit) => void) => {
+    const kit = new Kit();
+    build(kit);
+    const arm = new THREE.Group();
+    const cloth = kit.build();
+    arm.position.set(x, y, z);
+    arm.rotation.y = turn;
+    arm.scale.setScalar(scale);
+    arm.add(cloth);
+    hems.push(cloth);
+    return arm;
+  };
+  const hems: THREE.Group[] = [];
+  const STALL = 1.2;
+  const canvas = (x: number, z: number, hue: string, turn = 0) => {
+    const [, y, dz] = B.STALL_HEM;
+    const out = dz * STALL;
+    return hem(
+      x * SCALE + Math.sin(turn) * out,
+      lie(x, z) * SCALE + y * STALL,
+      z * SCALE + Math.cos(turn) * out,
+      turn,
+      STALL,
+      (kit) => B.stallHem(kit, hue),
+    );
+  };
   // the flower stand keeps close to the gate, where its trade is
-  real(10.6, -24, () => B.stall(k, C.red3, 62, "flowers"), 0, 1.2);
+  real(10.6, -24, () => B.stall(k, C.red3, 62, "flowers"), 0, STALL);
+  const loose: THREE.Object3D[] = [canvas(10.6, -24, C.red3)];
   screen(
     21,
     -15.4,
@@ -769,10 +850,18 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
       B.board(kit, "LIBROS", C.grey6, C.blue1, 0, 3.05, 0.15, { scale: 1.55, tilt: 0.15 });
     },
     0,
-    1.2,
+    STALL,
+  ).loose.push(canvas(21, -15.4, C.blue1));
+  screen(29.2, -16, (kit) => B.stall(kit, C.green3, 63, "leather"), 0, STALL).loose.push(canvas(29.2, -16, C.green3));
+  screen(37.6, -17.4, (kit) => B.stall(kit, C.wood5, 64, "leather"), -0.3, STALL).loose.push(
+    canvas(37.6, -17.4, C.wood5, -0.3),
   );
-  screen(29.2, -16, (kit) => B.stall(kit, C.green3, 63, "leather"), 0, 1.2);
-  screen(37.6, -17.4, (kit) => B.stall(kit, C.wood5, 64, "leather"), -0.3, 1.2);
+  for (const [x, w] of B.CAFE_AWNINGS)
+    loose.push(
+      hem((69.5 + x) * SCALE, B.CAFE_HEM[0] * SCALE, (-20 + B.CAFE_HEM[1]) * SCALE, 0, SCALE, (kit) =>
+        B.cafeHem(kit, w),
+      ),
+    );
   real(43.6, -23, () => B.peanutCart(k), 0, 1.1);
   for (const [x, z] of [
     [21, -18.2],
@@ -912,6 +1001,8 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
   const aim = v(0, 0, -10);
   // by day a July sun from the north, over the right shoulder, and long shadows
   const from = (evening ? v(-0.35, 0.72, 0.6) : v(0.6, 0.52, 0.6)).normalize();
+  /** A small cloud before the sun, about once a minute. */
+  const light = (t: number) => 1 - 0.42 * THREE.MathUtils.smoothstep(Math.sin(t * 0.105 - 1.2), 0.86, 0.97);
   k.lights.push({
     kind: "spot",
     pos: aim.clone().addScaledVector(from, 125),
@@ -924,6 +1015,7 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
     shadow: true,
     shadowMap: 2048,
     shadowFar: 220,
+    level: evening ? undefined : light,
   });
   const lamp = (x: number, y: number, z: number, intensity: number, distance: number, seed: number, shadow = false) =>
     k.lights.push({
@@ -959,11 +1051,14 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
   const group = k.build();
   const roof = roofKit.build();
   group.add(roof);
-  const standing = screens.map(({ kit, x, z }) => {
-    const body = kit.build();
+  group.add(...shade, ...loose);
+  const standing: { body: THREE.Group; screen: (typeof screens)[number] }[] = [];
+  for (const s of screens) {
+    const body = s.kit.build();
+    if (s.loose.length) body.add(...s.loose);
     group.add(body);
-    return { body, x, z };
-  });
+    standing.push({ body, screen: s });
+  }
 
   /** Something that drives along a line of points and comes round again. Nose toward its own -X. */
   const vehicle = (
@@ -988,6 +1083,26 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
     const length = way.getLength();
     const drive = length / speed;
     const round = drive + pause + (halt?.[1] ?? 0);
+    // an old diesel pulling away: up behind the roof, where it shows from the square
+    let pulling = -1;
+    if (halt)
+      fx.push({
+        kind: "plume",
+        follow: body,
+        at: [v(0.9, 3.4, -8.2)],
+        count: 22,
+        height: 4.4,
+        width: 2.8,
+        size: 1.7,
+        pace: 0.42,
+        color: C.grey2,
+        boost: evening ? 0.6 : 0.8,
+        opacity: 0.55,
+        level: () =>
+          body.visible
+            ? THREE.MathUtils.smoothstep(pulling, -0.5, 0.4) * (1 - THREE.MathUtils.smoothstep(pulling, 2.4, 4.4))
+            : 0,
+      });
     return (t: number) => {
       const u = (t + start) % round;
       let gone = u;
@@ -1007,6 +1122,7 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
       const d = way.getTangentAt(Math.min(1, Math.max(0, share)));
       body.position.set(p.x, 0, p.z);
       body.rotation.y = Math.atan2(d.z, -d.x);
+      if (halt) pulling = u - halt[0] * drive - halt[1];
     };
   };
   const down: [number, number][] = [
@@ -1112,49 +1228,275 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
   });
 
   const flagMat = toon(WHITE, { map: T.flagTexture(), side: THREE.DoubleSide, emissive: C.blue0 });
-  const flags: THREE.Group[] = [];
-  for (const [x, y, z, w] of [
-    [(HOUSE.x + 5.6) * SCALE, 9.7 * SCALE, (HOUSE.z + 1.62) * SCALE, 3.4],
-    [25.4 * SCALE + 1.1, 4.1, -15.5 * SCALE, 2.0],
-  ]) {
-    const hang = new THREE.Group();
-    const cloth = new THREE.Mesh(new THREE.PlaneGeometry(w, w! * 0.62), flagMat);
-    cloth.position.y = -w! * 0.31;
-    hang.position.set(x!, y!, z!);
-    hang.add(cloth);
-    flags.push(hang);
-    group.add(hang);
-  }
+  const COLS = 10;
+  const ROWS = 4;
+  /** A flag with its hoist at the origin's side; `hung` by its upper edge from a balcony, or flown from a pole. */
+  const flag = (x: number, y: number, z: number, w: number, hung: boolean) => {
+    const h = w * 0.62;
+    const g = new THREE.PlaneGeometry(w, h, COLS, ROWS).translate(w / 2, -h / 2, 0);
+    const cloth = new THREE.Mesh(g, flagMat);
+    cloth.position.set(x, y, z);
+    cloth.frustumCulled = false;
+    group.add(cloth);
+    const pos = g.getAttribute("position") as THREE.BufferAttribute;
+    const flat = pos.clone();
+    return (t: number) => {
+      const blown = 0.25 + 0.75 * wind.gust;
+      for (let i = 0; i < pos.count; i++) {
+        const px = flat.getX(i);
+        const py = flat.getY(i);
+        // free is 0 where it is made fast and 1 at the far edge
+        const free = hung ? -py / h : px / w;
+        const wave = Math.sin(t * (2.2 + 3 * wind.gust) - (hung ? px * 1.4 - py : px * 3.2) + x);
+        // what is flown hangs down in a lull and lifts with the gust
+        const drop = hung ? 0 : free * free * w * 0.32 * (1 - wind.gust);
+        pos.setXYZ(
+          i,
+          px - drop * 0.5,
+          py - drop,
+          free * w * 0.11 * blown * wave + (hung ? free * 0.16 * wind.gust : 0),
+        );
+      }
+      pos.needsUpdate = true;
+    };
+  };
+  const flags = [
+    flag((HOUSE.x + 5.6) * SCALE - 1.7, 9.7 * SCALE, (HOUSE.z + 1.62) * SCALE, 3.4, true),
+    flag(25.4 * SCALE + 0.08, 4.1, -15.5 * SCALE, 2, false),
+  ];
 
-  const pigeons: THREE.Group[] = [];
-  for (const [x, z, turn] of [
-    [-3.4, -27.4, 0.4],
-    [-5.6, -26.8, 2.4],
-    [-19, -26.6, 4.2],
-    [-21, -3, 1.1],
-    [-24, -7, 5.4],
-    [18.6, -8, 3.2],
-    [22, -7, 0.2],
-    [56, 1.6, 2.2],
-    [58.4, 3.2, 4.0],
-    [-34.6, -7, 1.7],
-  ]) {
-    const one = new Kit();
-    B.pigeon(one);
-    const bird = one.build();
-    bird.position.set(x! * SCALE, 0, z! * SCALE);
-    bird.userData = { x: x! * SCALE, z: z! * SCALE, turn };
-    pigeons.push(bird);
-    group.add(bird);
-  }
+  // monk parakeets: out of the cemetery's trees into the rubber tree, and back
+  // later; quick straight flight, all beating at once
+  const FLOCK = 6;
+  const parrots = (["body", "wings"] as const).map((part) => {
+    const geo =
+      part === "body"
+        ? new THREE.BoxGeometry(0.2, 0.2, 0.75)
+        : new THREE.BoxGeometry(0.55, 0.05, 0.3).translate(0.27, 0, 0);
+    const mesh = new THREE.InstancedMesh(
+      geo,
+      toon(part === "body" ? C.green5 : C.green3),
+      part === "body" ? FLOCK : FLOCK * 2,
+    );
+    mesh.layers.set(NO_OUTLINE);
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    group.add(mesh);
+    return mesh;
+  });
+  // behind the gate, so that they never cross its inscription
+  const ROUTES = [
+    [v(-46, 17, -58), v(28, 12.5, -16)],
+    [v(18, 12, -11), v(-14, 21, -66)],
+  ] as const;
+  const bird = new THREE.Object3D();
+  const wing = new THREE.Object3D();
+  bird.add(wing);
+  const fly = (t: number) => {
+    const clock = (t + 14) % 44;
+    const route = ROUTES[clock < 22 ? 0 : 1];
+    const [a, b] = route;
+    const len = a.distanceTo(b);
+    const gone = (clock % 22) * 12;
+    const out = gone < len + 9;
+    for (const m of parrots) m.visible = out;
+    if (!out) return;
+    for (let i = 0; i < FLOCK; i++) {
+      const u = (gone - i * 1.5) / len;
+      const there = u > 0 && u < 1;
+      bird.position.lerpVectors(a, b, Math.min(1, Math.max(0, u)));
+      bird.position.x += Math.sin(i * 4.1) * 1.3;
+      bird.position.y += Math.sin(i * 2.7) * 1.1 + 0.35 * Math.sin(t * 5 + i * 2);
+      bird.position.z += Math.cos(i * 5.3) * 1.5;
+      bird.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+      bird.scale.setScalar(there ? 1 : 0.001);
+      const beat = 0.85 * Math.sin(t * 34 + i);
+      for (const side of [0, 1]) {
+        wing.rotation.set(0, side ? Math.PI : 0, beat);
+        bird.updateMatrixWorld(true);
+        parrots[1]!.setMatrixAt(i * 2 + side, wing.matrixWorld);
+      }
+      parrots[0]!.setMatrixAt(i, bird.matrixWorld);
+    }
+    for (const m of parrots) m.instanceMatrix.needsUpdate = true;
+  };
 
-  const leafGeo = new THREE.PlaneGeometry(0.26, 0.16);
-  const leaves: THREE.Mesh[] = [];
-  for (let i = 0; i < 20; i++) {
-    const leaf = new THREE.Mesh(leafGeo, toon([C.wood6, C.brass2, C.wood5][i % 3]!, { side: THREE.DoubleSide }));
-    leaf.layers.set(NO_OUTLINE);
-    leaves.push(leaf);
-    group.add(leaf);
+  // single beams through holes in the crown, along the sun's own way to the ground;
+  // they go when the roof is lifted
+  let lifted = 0;
+  const HOLES = 15.6;
+  if (!evening)
+    for (const [i, [x, z, w]] of (
+      [
+        [38.1, 15.5, 0.6],
+        [42.7, 17.3, 0.45],
+        [32.5, 11.7, 0.4],
+      ] as const
+    ).entries())
+      fx.push({
+        kind: "shaft",
+        from: [
+          v(x - w / 2, HOLES, z - w / 3),
+          v(x + w / 2, HOLES, z - w / 3),
+          v(x + w / 2, HOLES, z + w / 3),
+          v(x - w / 2, HOLES, z + w / 3),
+        ],
+        along: from.clone().multiplyScalar(-HOLES / from.y),
+        color: C.wood7,
+        strength: 0.07,
+        level: (t) => (0.62 + 0.38 * Math.sin(t * (0.5 + 0.12 * i) + i * 2.1)) * (1 - lifted) * light(t),
+      });
+
+  // ======================================================================
+  // Air
+  // ======================================================================
+  const leafInks = [C.wood5, C.wood6, C.brass1, C.wood4];
+  const cup = (x: number, z: number) => v(x * SCALE + 0.16, 1.45, z * SCALE + 0.1);
+  fx.push(
+    // the last leaves of the planes, and what lies about when a gust comes
+    {
+      kind: "drift",
+      colors: leafInks,
+      box: { min: v(-50, 0, -13), max: v(20, 10, 3.5) },
+      count: evening ? 16 : 30,
+      size: 0.15,
+      fall: 0.9,
+      sway: 0.9,
+      tumble: true,
+      boost: evening ? 0.6 : 0.9,
+      seed: 5,
+    },
+    {
+      kind: "litter",
+      colors: leafInks,
+      box: { min: v(-44, 0, -10.4), max: v(23, 0, 6.6) },
+      count: 100,
+      size: 0.13,
+      boost: evening ? 0.5 : 0.85,
+    },
+    // the rubber tree drops a big leathery leaf now and then, all the year
+    {
+      kind: "drift",
+      colors: [C.wood6, C.brass1, C.green3, C.wood5],
+      box: { min: v(20, 0, -12), max: v(46, 9.4, 7) },
+      count: 7,
+      size: 0.2,
+      fall: 1.1,
+      sway: 0.5,
+      carry: 0.4,
+      tumble: true,
+      boost: evening ? 0.5 : 0.85,
+      seed: 6,
+    },
+    // the peanut man's copper pan
+    {
+      kind: "plume",
+      at: [v(43.6 * SCALE - 0.31, 1.65, -23 * SCALE)],
+      count: 16,
+      height: 2.8,
+      width: 0.6,
+      size: 0.42,
+      lean: 0.6,
+      color: C.grey6,
+      opacity: 0.3,
+    },
+    // Aldana keeps a fire in the library
+    {
+      kind: "plume",
+      at: [v((HOUSE.x + 5.4) * SCALE, 30.1 * SCALE, (HOUSE.z - 4.2) * SCALE)],
+      count: 22,
+      height: 6,
+      width: 1.4,
+      size: 0.9,
+      pace: 0.09,
+      lean: 2.4,
+      color: evening ? C.grey3 : C.grey4,
+      opacity: 0.3,
+    },
+  );
+  // the shower goes up again from the grass as the air cools: low banks that shift
+  // and thin out, over the lawns only
+  const mist = evening
+    ? (
+        [
+          [-3, 0.7, -5.4, 18],
+          [-34.4, 0.35, -1.2, 11],
+          [15.6, 0.35, 0.4, 10],
+          [-29, 0.05, 8.4, 24],
+          [9, 0.05, 9, 26],
+          [31, 0.05, 8.2, 22],
+          [-3.4, 0.1, -21.4, 14],
+        ] as const
+      ).map(([x, y, z, w]) => {
+        const sheet = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, w / 10),
+          new THREE.MeshBasicMaterial({ map: T.mistTexture(), color: C.blue3, transparent: true, depthWrite: false }),
+        );
+        sheet.layers.set(NO_OUTLINE);
+        sheet.position.set(x, y + w / 20, z);
+        sheet.userData = { x };
+        group.add(sheet);
+        return sheet;
+      })
+    : [];
+  if (evening) {
+    fx.push(
+      // the lamps up the two streets, the café's globes, the lanterns on Aldana's gate
+      {
+        kind: "halo",
+        at: [-50, -66, -82].flatMap((z) =>
+          [JUNIN[1] + 1.2, QUINTANA[0] - 1.2].flatMap((x) =>
+            [-0.95, 0.95].map((s) => v((x + s) * SCALE, 8.8 * SCALE, z * SCALE)),
+          ),
+        ),
+        radius: 1.3,
+        color: LAMP,
+        strength: 0.42,
+      },
+      {
+        kind: "halo",
+        at: [-4.1, 2.9].map((x) => v((69.5 + x) * SCALE, 4.2 * SCALE, -19.3 * SCALE)),
+        radius: 1.1,
+        color: LAMP,
+        strength: 0.42,
+      },
+      {
+        kind: "glints",
+        box: { min: v(-28, 0.06, -23), max: v(26, 0.06, -9) },
+        count: 34,
+        pace: 0.8,
+        color: C.brass3,
+        boost: 0.9,
+      },
+    );
+  } else {
+    fx.push(
+      {
+        kind: "plume",
+        at: [cup(60.6, -12.6), cup(66.4, -11.4), cup(73, -12.2)],
+        count: 8,
+        height: 0.8,
+        width: 0.14,
+        size: 0.13,
+        color: C.grey6,
+        opacity: 0.32,
+      },
+      // midges in the beams
+      {
+        kind: "swarm",
+        at: [v(25.6, 4.6, 3), v(30.4, 4.8, 5.2)],
+        count: 9,
+        radius: 0.8,
+        pace: 1.1,
+        color: C.skin1,
+        boost: 0.9,
+      },
+      // doves: on the crown of the big lawn, before the gate, by the bed, on the terrace side
+      { kind: "pigeons", at: v(MOUNDS[0][0] * SCALE, 1.08, MOUNDS[0][1] * SCALE), radius: 1.5, count: 5, seed: 3 },
+      { kind: "pigeons", at: v(-13.6, 0, -19.4), radius: 1.8, count: 6, seed: 4 },
+      { kind: "pigeons", at: v(-15.4, 0, -4.8), radius: 2, count: 6, seed: 8 },
+      { kind: "pigeons", at: v(42.6, 0, 1.6), radius: 1.5, count: 4, seed: 9 },
+    );
   }
 
   return {
@@ -1176,36 +1518,49 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
       ? { sky: "#3b4468", ground: "#261c30", intensity: 2.1 }
       : { sky: "#a0a6c8", ground: "#5c484a", intensity: 2.5 },
     views: { arrival: { pos: v(-7, 19.5, 52), target: v(-7, 8.4, -16), fov: 45 } },
-    smoke: [v(43.4 * SCALE, 1.9, -23 * SCALE)],
+    fx,
+    // from the west, so that the flags fly away from their poles
+    wind: { x: 1.3, z: 0.35 },
+    haze: evening
+      ? { color: "#4a3f66", near: 70, far: 160, amount: 0.42 }
+      : { color: "#b4c2dc", near: 72, far: 160, amount: 0.55 },
+    cold: evening,
+    tread: (x, z) =>
+      evening &&
+      PUDDLES.some(([px, pz, w, d]) => Math.hypot((x / SCALE - px) / (w / 2), (z / SCALE - pz) / (d * 0.7)) < 1)
+        ? "wet"
+        : null,
     animate: (t, dt) => {
       const { x: hx, z: hz } = rig.target;
       const playing = rig.view === null;
-      for (const s of standing) s.body.visible = !(playing && s.z - hz > 7 && Math.abs(s.x - hx) < 23);
+      for (const { body, screen: s } of standing) {
+        s.shown = !(playing && s.z - hz > 7 && Math.abs(s.x - hx) < 23);
+        body.visible = s.shown;
+      }
       // the roof of leaves goes up out of the frame as the camera comes in under its back edge
       const inside = playing && hx > 2 ? THREE.MathUtils.smoothstep(-hz, 13, 19) : 0;
+      lifted = inside;
       roof.position.y = inside * 15;
       roof.visible = inside < 1;
       for (const drive of traffic) drive(t);
       for (const stroll of strollers) stroll(dt);
-      flags.forEach((f, i) => {
-        f.rotation.x = -0.05 - 0.07 * Math.sin(t * 1.7 + i * 2);
-        f.rotation.z = 0.025 * Math.sin(t * 2.9 + i);
+      for (const wave of flags) wave(t);
+      hems.forEach((h, i) => {
+        h.rotation.x =
+          -0.05 - 0.3 * wind.gust + (0.05 + 0.22 * wind.gust) * Math.sin(t * (2.6 + 3 * wind.gust) + i * 1.7);
       });
-      pigeons.forEach((p, i) => {
-        const home = p.userData as { x: number; z: number; turn: number };
-        const step = Math.floor(t * 0.4 + i * 0.37);
-        p.rotation.y = home.turn + Math.sin(step * 2.3 + i) * 0.9;
-        p.rotation.z = -Math.max(0, Math.sin(t * 5 + i * 1.9)) * 0.4;
-        p.position.x = home.x + Math.sin(step * 1.7 + i) * 0.4;
-        p.position.z = home.z + Math.cos(step * 1.3 + i) * 0.35;
+      // the shade stirs, a texel or two; more in a gust
+      const stir = 0.06 + 0.2 * wind.gust;
+      shade.forEach((g, i) => {
+        g.position.x = stir * Math.sin(t * (0.9 + (i % 3) * 0.23) + i * 1.9);
+        g.position.z = stir * 0.6 * Math.sin(t * (0.7 + (i % 2) * 0.3) + i);
       });
-      leaves.forEach((leaf, i) => {
-        const w = (t * 0.06 + i * 0.137) % 1;
-        const x = 38 - w * 18 - (i % 7) * 9;
-        const z = -10 + (i % 5) * 3.4 + Math.sin(t + i) * 0.5;
-        leaf.position.set(x, heightAt(x, z) + Math.max(0.08, 7 - w * 8.5 + Math.sin(t * 2 + i) * 0.4), z);
-        leaf.rotation.set(t * 2 + i, t * 1.3 + i * 2, i);
+      roof.position.x = 0.14 * wind.gust * Math.sin(t * 1.9);
+      mist.forEach((m, i) => {
+        m.position.x = (m.userData as { x: number }).x + 1.6 * Math.sin(t * 0.07 + i * 1.3);
+        m.material.opacity = (0.2 + 0.1 * Math.sin(t * 0.16 + i * 2.2)) * (1 - 0.6 * wind.gust);
       });
+      if (!evening) fly(t);
     },
   };
 };

@@ -101,10 +101,8 @@ export function bow(k: Kit, w: number, rise: number, d: number, x: number, y: nu
 }
 
 /** A flag on a staff leaning out from a front. */
-export function flag(k: Kit, x: number, y: number, hues: readonly string[]) {
+export function flag(k: Kit, x: number, y: number) {
   k.box(0.06, 0.06, 1.5, x, y + 0.45, 0.65, toon(C.ink3), { rot: [-0.55, 0, 0], cast: false });
-  for (const [i, hue] of hues.entries())
-    k.box(0.7, 0.3, 0.05, x + 0.38, y + 0.55 - i * 0.3, 1.2, toon(hue), { cast: false });
 }
 
 /** Tall iron post, three lamps hung from curled arms, geraniums half way up. */

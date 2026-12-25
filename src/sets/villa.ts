@@ -4,11 +4,16 @@
  * marble hall with the iron inner door, the library with its gallery, and the
  * bar where he holds his monthly Verne evenings. OWNER: lane C4.
  *
+ * What moves: the fire, which lights the room by breaths; now and then a bus on
+ * the avenue, at which the chandelier's glass trembles and lamps go over the hall.
+ *
  * Plan (units):  hall x -14.6…-9.95 | library x -9.25…3.65 | bar x 4.35…13
  */
 import * as THREE from "three";
 import type { SetBuilder } from "../core/types";
+import { puff } from "../engine/effects";
 import { Kit } from "../engine/kit";
+import { NO_OUTLINE } from "../engine/layers";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
 import { WALL_H } from "../engine/textures";
@@ -163,7 +168,9 @@ export const buildVilla: SetBuilder = () => {
   at(1.72, ZL + 0.45, () => H.verneCase(k, 1.95));
   k.spot("shelves", 1.9, 2.6, ZL + 1.0, { reach: 3.0 });
   at(P2 - T / 2 - 0.42, -7.45, () => H.floorCase(k, 2.7, 6, 4.0), -Math.PI / 2);
-  at(win.x, ZL, () => H.gardenWindow(k, win.w, win.top));
+  k.push(win.x, 0, ZL);
+  const curtains = H.gardenWindow(k, win.w, win.top);
+  k.pop();
   at(-8.0, ZL + 2.05, () => H.rollingLadder(k));
   k.box(3.2, 0.07, 0.07, -7.5, 4.0, ZL + 0.95, toon(C.brass2));
   k.spot("ladder", -8.0, 2.2, ZL + 2.0, { reach: 2.6 });
@@ -186,7 +193,12 @@ export const buildVilla: SetBuilder = () => {
     V.bottle(k, 0.06, 1.38, -0.24, C.wood5, 0.28);
     V.glass(k, 0.25, 1.38, 0.12, C.brass2);
     V.glass(k, -0.08, 1.38, 0.22);
+    // his cigar, left burning in a saucer
+    k.cyl(0.13, 0.09, 0.04, 0.3, 1.38, -0.14, toon(C.grey5), 9);
+    k.box(0.24, 0.05, 0.05, 0.36, 1.43, -0.14, toon(C.wood3), { rot: [0, 0.5, 0.1], cast: false });
+    k.box(0.05, 0.055, 0.055, 0.245, 1.42, -0.08, glow(C.red5, 1.1), { rot: [0, 0.5, 0.1], cast: false });
   });
+  const cigar = new THREE.Vector3(-7.75 + 0.24, 1.5, -5.2 - 0.08);
   k.spot("aldana_lib", -6.5, 0, -4.45, { reach: 2.9, face: 0.35 });
   at(-8.65, -6.9, () => {
     const l = P.floorLamp(k);
@@ -219,6 +231,9 @@ export const buildVilla: SetBuilder = () => {
   // ---------------------------------------------------------------- the bar
   const cx = 8.65;
   at(cx, ZB, () => B.backBar(k, 8.3));
+  k.push(cx + 3.5, 1.5, ZB + 0.56);
+  B.coffeeMachine(k);
+  k.pop();
   k.push(cx, 5.12, ZB + 0.12);
   k.box(5.7, 1.02, 0.08, 0, 0.02, 0.36, toon(C.ink1), { rot: [-0.5, 0, 0] });
   k.panel(5.5, 1.0, 0, 0.53, 0.42, toon("#ffffff", { map: X.filete(), emissive: C.wood2 }), { rot: [-0.5, 0, 0] });
@@ -296,6 +311,9 @@ export const buildVilla: SetBuilder = () => {
   k.pop();
   at(4.85, 2.35, () => P.umbrellaStand(k));
 
+  // the chandelier's arm
+  k.box(0.09, 0.09, 1.3, win.x, TALL - 0.15, ZL + 0.62, toon(C.brass1));
+
   // ---------------------------------------------------------------- light
   const lamp = (
     x: number,
@@ -317,15 +335,31 @@ export const buildVilla: SetBuilder = () => {
   lamp(cx, 3.8, -4.6, 9, 9, 7, "#ffd59a");
   lamp(8.4, 3.4, 0.6, 7, 8, 8, "#ffc27a");
   lamp(stack.x, 5.0, ZL + 2.0, 4, 5, 9);
+  // the fire sinks and draws up again, slowly, with a quick unrest on top
   k.light({
     kind: "point",
     pos: [fire.x, fire.y, fire.z],
     color: "#ff8a45",
-    intensity: 8,
-    distance: 7,
+    intensity: 9,
+    distance: 8.5,
     decay: 1.6,
-    flicker: "bulb",
-    seed: 4,
+    level: (t) =>
+      0.86 + 0.2 * Math.sin(t * 0.55) * Math.sin(t * 0.23 + 1) + 0.07 * Math.sin(t * 5.3) * Math.sin(t * 2.1),
+  });
+  /** A bus on the avenue every fifty seconds or so: 0 most of the time, 1 as it passes. */
+  const bus = (t: number) => {
+    const u = ((t + 32) % 53) / 5;
+    return u < 1 ? Math.sin(Math.PI * u) ** 2 : 0;
+  };
+  // its lamps, over the inner door
+  k.light({
+    kind: "point",
+    pos: [door.x + 0.5, 2.8, ZH + 1.1],
+    color: "#ffe2b0",
+    intensity: 11,
+    distance: 8,
+    decay: 1.6,
+    level: bus,
   });
   // the lantern in the front garden, through the open leaf
   k.light({ kind: "point", pos: [door.x, 2.2, ZH + 0.9], color: "#8ab4ff", intensity: 3, distance: 6, decay: 1.4 });
@@ -345,14 +379,131 @@ export const buildVilla: SetBuilder = () => {
   });
 
   const group = k.build();
-  group.add(...flames);
+  group.add(...flames, ...curtains);
+
+  // on an arm from the library's back wall, over the gallery's rail
+  const lustre = H.chandelier();
+  const hook = new THREE.Vector3(win.x, TALL - 0.15, ZL + 1.25);
+  const hanging = new THREE.Group();
+  hanging.position.copy(hook);
+  hanging.add(lustre.brass, lustre.glass);
+  group.add(hanging);
+
+  // the lit arch throws its colours over the counter and the tiles before it
+  const stains = [C.green5, C.brass3, C.wood7, C.green4, C.brass3, C.green5, C.wood7].map((ink, i) => {
+    const onFloor = i > 3;
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(onFloor ? 0.9 : 0.62, onFloor ? 0.36 : 0.2),
+      new THREE.MeshBasicMaterial({
+        color: ink,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    m.layers.set(NO_OUTLINE);
+    m.rotation.set(-Math.PI / 2, 0, (i % 2 ? 1 : -1) * 0.25);
+    const across = onFloor ? (i - 5) * 2.1 : (i - 1.5) * 1.5;
+    m.position.set(cx + across * 0.9, onFloor ? 0.03 : top + 0.012, onFloor ? -3.3 + (i % 2) * 0.4 : -5.0);
+    m.userData = { x: m.position.x };
+    group.add(m);
+    return m;
+  });
+
+  const EMBER = new THREE.Color(C.brass3).multiplyScalar(2.2);
+  let nextSpark = 3;
 
   return {
     group,
-    animate: (t) =>
+    animate: (t) => {
       flames.forEach((f, i) => {
         f.scale.y = 0.85 + 0.25 * Math.sin(t * (7 + i * 2.3) + i * 4) * Math.sin(t * 3.1 + i);
-      }),
+      });
+      if (t > nextSpark || t < nextSpark - 20) {
+        const n = 1 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n; i++)
+          puff(
+            new THREE.Vector3(fire.x + (Math.random() - 0.5) * 0.7, 0.5, fire.z - 0.35),
+            new THREE.Vector3((Math.random() - 0.5) * 0.8, 1.1 + Math.random() * 0.7, 0.35 + Math.random() * 0.5),
+            EMBER,
+            0.05,
+            0.6 + Math.random() * 0.5,
+          );
+        nextSpark = t + 5 + Math.random() * 9;
+      }
+      const near = bus(t);
+      lustre.glass.rotation.z = 0.012 * Math.sin(t * 1.1) + 0.075 * near * Math.sin(t * 31);
+      lustre.glass.position.x = 0.03 * near * Math.sin(t * 27);
+      hanging.rotation.z = 0.006 * Math.sin(t * 0.9) + 0.014 * near * Math.sin(t * 5);
+      curtains.forEach((c, i) => {
+        c.rotation.x = 0.03 + 0.045 * Math.sin(t * 0.6 + i * 0.8) * Math.sin(t * 0.17 + i);
+        c.rotation.z = 0.012 * Math.sin(t * 0.8 + i * 2);
+      });
+      stains.forEach((m, i) => {
+        m.material.opacity = (i > 3 ? 0.08 : 0.13) + 0.04 * Math.sin(t * 0.7 + i * 1.9);
+        m.position.x = (m.userData as { x: number }).x + 0.06 * Math.sin(t * 0.4 + i);
+      });
+    },
+    fx: [
+      // the cigar, the coffee, a candle here and there
+      {
+        kind: "plume",
+        at: [cigar],
+        count: 22,
+        height: 2.3,
+        width: 0.26,
+        size: 0.12,
+        pace: 0.13,
+        color: C.grey5,
+        opacity: 0.4,
+      },
+      {
+        kind: "plume",
+        at: [new THREE.Vector3(cx + 3.5, 2.45, ZB + 0.58)],
+        count: 14,
+        height: 1.3,
+        width: 0.34,
+        size: 0.24,
+        pulse: true,
+        color: C.grey6,
+        opacity: 0.4,
+      },
+      {
+        kind: "halo",
+        at: [-1.3, 1.3].map((s) => new THREE.Vector3(stack.x + s, 2.66, ZL + 1.36)),
+        radius: 0.5,
+        color: "#ffa850",
+        strength: 0.2,
+        waver: 0.35,
+      },
+      {
+        kind: "halo",
+        at: [hook.clone().add(new THREE.Vector3(0, -0.95, 0.3))],
+        radius: 1.3,
+        color: "#ffa850",
+        strength: 0.16,
+      },
+      {
+        kind: "halo",
+        at: [-2.95, 2.95].map((x) => new THREE.Vector3(cx + x, 3.78, ZB + 0.9)),
+        radius: 0.8,
+        color: "#ffa850",
+        strength: 0.2,
+      },
+      // the moon over the cemetery, in the old air of the room
+      {
+        kind: "shaft",
+        from: [
+          new THREE.Vector3(wa + 0.35, 0.8, ZL + 0.1),
+          new THREE.Vector3(wb - 0.35, 0.8, ZL + 0.1),
+          new THREE.Vector3(wb - 0.35, win.top - 0.3, ZL + 0.1),
+          new THREE.Vector3(wa + 0.35, win.top - 0.3, ZL + 0.1),
+        ],
+        along: dir.clone().multiplyScalar(5),
+        color: C.blue4,
+        strength: 0.02,
+      },
+    ],
     colliders: k.colliders,
     spots: k.spots,
     lights: k.lights,

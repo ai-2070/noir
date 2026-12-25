@@ -20,6 +20,13 @@ nothing.
 - `haze: { color, near, far, amount }`: visible air between the eye and far things. The
   strongest tool out of doors: it gives depth and colours the whole picture.
 - `cold: true`: everyone's breath shows. `tread`: dust, wet or snow under his steps.
+- Every effect can have a `level: (t) => 0..1` (its strength over time) and a `follow: object`
+  (it goes along with a ferry, a cart, a bus; smoke trails behind; `at` is then measured
+  from the thing). A light can have a `level` too: a cloud before the sun, a train going by.
+- `haze.until`: what is further than this keeps its painted colours (a backdrop).
+- `pigeons`: fright spreads from bird to bird; `cue: "name"` sends them all up.
+- The story can call to the scene: a step `{ cue: "seed" }` in a chapter, and in the set's
+  `animate` or a `level`, `sinceCue("seed")` from `weather.ts` gives the seconds since then.
 - `puff()` for things that happen: a match struck, a bus pulling off, a book clapped shut.
 
 Replace a set's own older particles (dust, smoke, snow, rain, litter made by hand) with

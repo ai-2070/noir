@@ -12,10 +12,11 @@
  *   bench                  visitors                drinks machine
  */
 import * as THREE from "three";
-import type { SetBuilder } from "../core/types";
+import type { FxDef, SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
+import { neonFlicker } from "../engine/rig";
 import { grainTexture } from "../engine/textures";
 import { machineTexture, prisonWallTexture, rulesTexture, terrazzoTexture } from "./prison-textures";
 import * as P from "./props";
@@ -33,6 +34,17 @@ const DEEP = 1.5;
 const ARM = 4.95;
 const TOP = 1.42;
 
+/** Where the low sun falls through the bars. */
+const SUN = new THREE.Vector3(0.24, -0.34, 0.91).normalize();
+/** The one tube that works, and the light it gives, stutter by the same seed. */
+const TUBE = 4;
+
+/** Thin cloud over the winter sun: 1 clear, less as one passes, about twice in a minute. */
+const clear = (t: number) => {
+  const s = 0.5 + 0.5 * Math.sin(t * 0.17 + 0.8) * Math.cos(t * 0.053);
+  return 0.3 + 0.7 * s * s * (3 - 2 * s);
+};
+
 export const buildPrison: SetBuilder = () => {
   const k = new Kit();
   const { backWall, sideWall, floor, frontRail, wall: solid, cap } = shell(k);
@@ -44,6 +56,9 @@ export const buildPrison: SetBuilder = () => {
   const yellow = toon(C.brass3);
   const laminate = toon(C.grey6);
   const frame = toon(C.skin0);
+  const sky = new THREE.MeshBasicMaterial({ toneMapped: false });
+  const skyLow = new THREE.MeshBasicMaterial({ toneMapped: false });
+  const tube = new THREE.MeshBasicMaterial({ toneMapped: false });
 
   floor(-X, X, BACK - T, 3, flat(terrazzoTexture()), 4);
   // left of the counter the wall is broken by the gate, the rest by two windows
@@ -66,8 +81,8 @@ export const buildPrison: SetBuilder = () => {
     // a sloping sill, as deep as the old wall
     k.box(2.5, 0.12, 0.5, x, WINDOW.y0 - 0.12, BACK + 0.16, toon(C.grey5));
     k.box(2.5, 0.12, 0.2, x, WINDOW.y1, BACK + 0.05, toon(C.grey5));
-    k.panel(2.3, h, x, WINDOW.y0 + h / 2, BACK - 0.45, glow(C.blue4, 0.85));
-    k.panel(2.3, 0.5, x, WINDOW.y0 + 0.25, BACK - 0.44, glow(C.blue5, 0.75));
+    k.panel(2.3, h, x, WINDOW.y0 + h / 2, BACK - 0.45, sky);
+    k.panel(2.3, 0.5, x, WINDOW.y0 + 0.25, BACK - 0.44, skyLow);
     for (let i = 0; i < 6; i++) k.box(0.09, h, 0.09, x - 0.95 + i * 0.38, WINDOW.y0, BACK + 0.04, iron);
     k.box(2.3, 0.08, 0.08, x, WINDOW.y0 + h / 2, BACK + 0.06, iron);
     k.push(x, 0, BACK + 0.3);
@@ -75,21 +90,32 @@ export const buildPrison: SetBuilder = () => {
     k.pop();
   }
   // the low winter sun, through both sets of bars and across the counter
-  {
-    const dir = new THREE.Vector3(0.24, -0.34, 0.91).normalize();
-    const through = new THREE.Vector3(0, 3.5, BACK);
-    k.lights.push({
-      kind: "spot",
-      pos: through.clone().addScaledVector(dir, -22),
-      target: through.clone().addScaledVector(dir, 8),
-      color: "#a8c4ff",
-      intensity: 26,
-      distance: 0,
-      decay: 0,
-      angle: 0.22,
-      shadow: true,
-    });
-  }
+  // (a light of the set's own, because it has to move: the shadows of the bars creep)
+  const through = new THREE.Vector3(0, 3.5, BACK);
+  const sun = new THREE.SpotLight("#a8c4ff", 26, 0, 0.22, 0.05, 0);
+  sun.castShadow = true;
+  sun.shadow.mapSize.setScalar(1024);
+  sun.shadow.camera.near = 10;
+  sun.shadow.camera.far = 60;
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.02;
+  sun.target.position.copy(through).addScaledVector(SUN, 8);
+  // the same light in the air, one thin blade between bar and bar
+  const blades: FxDef[] = [];
+  for (const x of [-WINDOW.x, WINDOW.x])
+    for (let i = 0; i < 5; i++) {
+      const [a, b] = [x - 0.95 + i * 0.38 + 0.11, x - 0.95 + (i + 1) * 0.38 - 0.11];
+      const corner = (cx: number, y: number) => new THREE.Vector3(cx, y, BACK + 0.1);
+      const [low, high] = [WINDOW.y0 + 0.05, WINDOW.y1];
+      blades.push({
+        kind: "shaft",
+        from: [corner(a, low), corner(b, low), corner(b, high), corner(a, high)],
+        along: SUN.clone().multiplyScalar(5.7),
+        color: C.blue4,
+        strength: 0.13,
+        level: clear,
+      });
+    }
 
   // ---- the iron door: it opens into the inmates' side and nowhere else
   k.box(2.3, 3.5, 0.1, 0, 0, BACK + 0.02, iron);
@@ -144,7 +170,7 @@ export const buildPrison: SetBuilder = () => {
   ] as const) {
     k.box(2.6, 0.1, 0.24, x, 4.35, FRONT_Z - 0.9, toon(C.grey4), { cast: false });
     for (const s of [-0.09, 0.09])
-      k.box(2.5, 0.07, 0.06, x, 4.29, FRONT_Z - 0.9 + s * 1.9, on ? glow(C.light, 1.8) : toon(C.grey6), {
+      k.box(2.5, 0.07, 0.06, x, 4.29, FRONT_Z - 0.9 + s * 1.9, on ? tube : toon(C.grey6), {
         cast: false,
       });
   }
@@ -290,7 +316,7 @@ export const buildPrison: SetBuilder = () => {
     decay: 1.6,
     shadow: true,
     flicker: "neon",
-    seed: 4,
+    seed: TUBE,
   });
   k.light({ kind: "point", pos: [0.6, 3.8, 0.8], color: "#8fa0d8", intensity: 4, distance: 8, decay: 1.5 });
   // a cold spill over the lockers, or they vanish into the wall
@@ -309,8 +335,11 @@ export const buildPrison: SetBuilder = () => {
   k.spot("clock", -5.15, 3.5, BACK + 0.3, { reach: 7 });
   k.spot("exit", GATE.x, 1.8, BACK + 0.5);
 
+  const group = k.build();
+  group.add(sun, sun.target);
+
   return {
-    group: k.build(),
+    group,
     colliders: k.colliders,
     spots: k.spots,
     lights: k.lights,
@@ -321,6 +350,29 @@ export const buildPrison: SetBuilder = () => {
     occluders: [{ pos: new THREE.Vector3(0, 10, BACK - 0.35), size: new THREE.Vector3(2 * X + 1.5, 10.8, 0.7) }],
     ambience: "prison",
     fill: { sky: "#6a7fb4", ground: "#3a2a34", intensity: 3.0 },
-    dust: [{ min: new THREE.Vector3(-4, 0.8, -7.4), max: new THREE.Vector3(4, 3.6, -3.8), count: 26, color: C.blue3 }],
+    // almost nothing else moves in here
+    fx: [
+      ...blades,
+      {
+        kind: "drift",
+        box: { min: new THREE.Vector3(-3.6, 0.9, -7.6), max: new THREE.Vector3(4.4, 3.6, -2.7) },
+        colors: [C.blue5, C.blue4],
+        count: 24,
+        size: 0.03,
+        fall: 0.03,
+        sway: 0.3,
+        opacity: 0.6,
+      },
+    ],
+    animate: (t) => {
+      const light = clear(t);
+      sun.intensity = 26 * light;
+      // the edge of a cloud pulls the light aside a little, and lets it back
+      sun.position.copy(through).addScaledVector(SUN, -22);
+      sun.position.x += 0.9 * (1 - light) + 0.12 * Math.sin(t * 0.21);
+      sky.color.set(C.blue4).multiplyScalar(0.7 + 0.2 * light);
+      skyLow.color.set(C.blue5).multiplyScalar(0.62 + 0.18 * light);
+      tube.color.set(C.light).multiplyScalar(1.8 * neonFlicker(t, TUBE));
+    },
   };
 };

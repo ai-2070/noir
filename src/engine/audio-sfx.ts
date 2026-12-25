@@ -2,11 +2,22 @@
  * One short, tactile effect per SfxId.
  * OWNER: the audio lane.
  */
-import type { SfxId } from "../core/types";
+import type { Floor, SfxId } from "../core/types";
 import { between, burst, tone, type Burst, type Rand, type Tone } from "./audio-core";
 import { piano } from "./audio-music";
+import { flush } from "./audio-room";
 
-interface Kit {
+/** How this one differs from others of its kind. */
+export interface Manner {
+  /** What the foot comes down on. */
+  floor?: Floor;
+  /** -1 left .. 1 right. */
+  pan?: number;
+  /** How many pigeons. */
+  birds?: number;
+}
+
+interface Kit extends Manner {
   t: number;
   rand: Rand;
   /** `at` is relative to the start of the effect. `wet` adds the room. */
@@ -28,6 +39,106 @@ function wood(k: Kit, at: number, f: number, g: number) {
   k.tone(at, { f: f * 2.7, g: g * 0.25, d: 0.05 }, true);
   k.burst(at, { noise: "pink", f: f * 4, q: 1.2, g: g * 1.2, d: 0.035 }, true);
 }
+
+/**
+ * One footfall by what it lands on. Heard thousands of times: soft, short, and
+ * never twice the same. Hard floors have a heel, soft ones only weight.
+ */
+const weight = (k: Kit, g: number, f: number, d: number, room = false) => {
+  const pan = (k.pan ?? 0) + k.between(-0.06, 0.06);
+  k.burst(0, { noise: "brown", filter: "lowpass", f: f * k.between(0.85, 1.15), g, a: 0.004, d, pan }, room);
+};
+const heel = (k: Kit, g: number, f: number, room = false) => {
+  k.burst(0, { noise: "pink", f: f * k.between(0.85, 1.2), q: 1.6, g, a: 0.002, d: 0.022, pan: k.pan }, room);
+};
+/** The sole following the heel, or grains giving way under it. */
+const grains = (k: Kit, n: number, seconds: number, o: { f: [number, number]; q: number; g: number; d: number }) => {
+  for (let i = 0; i < n; i++) {
+    k.burst((seconds * (i + k.rand())) / n, {
+      noise: "pink",
+      f: k.between(...o.f),
+      q: o.q,
+      g: o.g * k.between(0.4, 1),
+      a: 0.004,
+      d: o.d,
+      pan: (k.pan ?? 0) + k.between(-0.12, 0.12),
+    });
+  }
+};
+
+const STEPS: Record<Floor, (k: Kit) => void> = {
+  stone(k) {
+    weight(k, 0.3, 480, 0.06);
+    heel(k, 0.13, 1500);
+    k.tone(0, { f: k.between(95, 125), to: 60, g: 0.06, d: 0.07, pan: k.pan });
+    grains(k, 1, 0.09, { f: [1800, 2800], q: 1.4, g: 0.04, d: 0.035 });
+  },
+  wet(k) {
+    weight(k, 0.26, 420, 0.06);
+    heel(k, 0.08, 1300);
+    // a film of water pressed out, and let go again
+    k.burst(0.008, { f: k.between(2300, 3300), to: 4200, q: 0.8, g: k.between(0.03, 0.05), a: 0.014, d: 0.075 });
+    if (k.rand() < 0.7) {
+      const f = k.between(650, 1000);
+      k.tone(k.between(0.07, 0.11), { f, to: f * 1.7, g: 0.012, a: 0.004, d: 0.03, pan: k.pan });
+    }
+  },
+  snow(k) {
+    // it packs, squeaking, and gives a little more as the weight comes on
+    weight(k, 0.22, 300, 0.09);
+    grains(k, 6, 0.13, { f: [900, 1900], q: 1.5, g: 0.13, d: 0.04 });
+    const f = k.between(1000, 1500);
+    k.burst(0.05, { noise: "pink", f, to: f * 1.5, q: 3, g: 0.1, a: 0.05, d: 0.09, pan: k.pan });
+  },
+  grass(k) {
+    weight(k, 0.3, 260, 0.08);
+    k.burst(0, { noise: "pink", f: k.between(1500, 2400), q: 0.7, g: 0.08, a: 0.03, d: 0.08, pan: k.pan });
+  },
+  gravel(k) {
+    weight(k, 0.2, 380, 0.07);
+    grains(k, 8, 0.15, { f: [1700, 4200], q: 3, g: 0.13, d: 0.02 });
+  },
+  parquet(k) {
+    // boards over a hollow
+    const f = k.between(130, 165);
+    k.tone(0, { f, to: f * 0.68, g: 0.12, a: 0.003, d: 0.09, pan: k.pan }, true);
+    k.tone(0, { f: f * 2.4, g: 0.028, d: 0.05, pan: k.pan }, true);
+    weight(k, 0.28, 620, 0.05, true);
+    heel(k, 0.07, 1200);
+    if (k.rand() < 0.06) {
+      const creak = k.between(320, 480);
+      k.burst(0.06, { f: creak, to: creak * 1.4, q: 18, g: 0.12, a: 0.05, d: 0.14, pan: k.pan }, true);
+    }
+  },
+  tile(k) {
+    weight(k, 0.24, 520, 0.045, true);
+    heel(k, 0.17, 2300, true);
+    k.tone(0, { f: k.between(125, 155), to: 85, g: 0.05, d: 0.05, pan: k.pan });
+    grains(k, 1, 0.09, { f: [2200, 3200], q: 1.4, g: 0.04, d: 0.03 });
+  },
+  carpet(k) {
+    weight(k, 0.42, 240, 0.08);
+    k.burst(0.02, { noise: "pink", f: k.between(900, 1300), q: 0.8, g: 0.022, a: 0.025, d: 0.05, pan: k.pan });
+  },
+  tatami(k) {
+    // in his socks, on straw
+    weight(k, 0.3, 300, 0.07);
+    k.burst(0.01, { noise: "pink", f: k.between(1700, 2300), q: 1, g: 0.035, a: 0.02, d: 0.055, pan: k.pan });
+  },
+};
+
+/** Evens the floors out to the ear: hard ones a little forward, soft ones a little back. */
+const FLOOR_LEVEL: Record<Floor, number> = {
+  stone: 1,
+  wet: 1.5,
+  snow: 1.4,
+  grass: 1,
+  gravel: 1.8,
+  parquet: 0.62,
+  tile: 1.25,
+  carpet: 0.7,
+  tatami: 0.9,
+};
 
 const EFFECTS: Record<SfxId, (k: Kit) => void> = {
   tick(k) {
@@ -144,21 +255,17 @@ const EFFECTS: Record<SfxId, (k: Kit) => void> = {
     k.tone(1.9, { f: 2000, to: 1100, type: "triangle", g: 0.012, a: 0.04, h: 0.5, d: 0.3 });
   },
   wings(k) {
-    // a dozen birds leaving at once: quick soft claps that thin out as they climb
-    for (let i = 0; i < 26; i++)
-      k.burst(0.02 + i * k.between(0.028, 0.044), {
-        noise: "pink",
-        f: k.between(700, 1900),
-        q: 1.1,
-        g: 0.16 * (1 - i / 30),
-        a: 0.006,
-        d: k.between(0.025, 0.05),
-      });
+    const birds = Math.max(5, Math.min(9, Math.round((k.birds ?? 12) * 0.6)));
+    flush(k.rand, (at, o) => k.burst(0.02 + at, o), { g: k.between(0.42, 0.55), birds, pan: k.pan ?? 0 });
   },
   footstep(k) {
-    k.tone(0, { f: k.between(95, 125), to: 60, g: 0.085, d: 0.08 });
-    k.burst(0, { noise: "pink", filter: "lowpass", f: k.between(700, 1100), g: 0.16, a: 0.004, d: 0.06 });
-    k.burst(k.between(0.035, 0.06), { f: k.between(1800, 2800), q: 1.5, g: 0.028, a: 0.01, d: 0.035 });
+    const floor = k.floor ?? "stone";
+    const by = FLOOR_LEVEL[floor];
+    STEPS[floor]({
+      ...k,
+      tone: (at, o, room) => k.tone(at, { ...o, g: o.g * by }, room),
+      burst: (at, o, room) => k.burst(at, { ...o, g: o.g * by }, room),
+    });
   },
 };
 
@@ -188,10 +295,19 @@ const LEVEL: Record<SfxId, number> = {
 /** Shortest time between two of the same effect; anything closer is dropped. */
 export const SFX_GAP: Partial<Record<SfxId, number>> = { wings: 1.5, tick: 0.09, footstep: 0.18, fax: 2, phone: 2 };
 
-export function playSfx(ctx: BaseAudioContext, id: SfxId, dry: AudioNode, wet: AudioNode, t: number, rand: Rand) {
+export function playSfx(
+  ctx: BaseAudioContext,
+  id: SfxId,
+  dry: AudioNode,
+  wet: AudioNode,
+  t: number,
+  rand: Rand,
+  manner: Manner = {},
+) {
   const out = (room?: boolean) => (room ? [dry, wet] : dry);
   const level = LEVEL[id];
   EFFECTS[id]({
+    ...manner,
     t,
     rand,
     tone: (at, o, room) => tone(ctx, out(room), { ...o, t: t + at, g: o.g * level }),

@@ -99,7 +99,7 @@ export function backBar(k: Kit, w: number) {
   arch(k, 2.85, 0.68);
   k.pop();
   // siphons and glasses along the marble
-  for (const x of [-3.7, -3.35, 3.5]) V.siphon(k, x, 1.5, 0.6);
+  for (const x of [-3.7, -3.35]) V.siphon(k, x, 1.5, 0.6);
   // the lamps on the columns: opal globes on brass arms
   for (const x of [-2.95, 2.95]) {
     k.box(0.06, 0.06, 0.4, x, 3.62, 0.62, toon(C.brass2));
@@ -140,6 +140,21 @@ export function chopera(k: Kit) {
     k.cyl(0.03, 0.03, 0.16, x, 0.66, 0.14, toon(C.brass3), 6);
     k.box(0.05, 0.24, 0.05, x, 0.92, 0.1, toon(C.ink2), { rot: [0.3, 0, 0] });
   }
+}
+
+/** A little upright coffee machine of the thirties: brass boiler, domed lid, two spouts. */
+export function coffeeMachine(k: Kit) {
+  k.box(0.5, 0.1, 0.42, 0, 0, 0, toon(C.ink3));
+  k.cyl(0.2, 0.22, 0.62, 0, 0.1, -0.02, toon(C.brass2), 12);
+  for (const y of [0.16, 0.42, 0.68]) k.cyl(0.235, 0.235, 0.05, 0, y, -0.02, toon(C.brass3), 12);
+  k.sphere(0.21, 0, 0.74, -0.02, toon(C.brass2), { squash: [1, 0.75, 1] });
+  k.sphere(0.06, 0, 0.94, -0.02, toon(C.brass3));
+  for (const s of [-1, 1]) {
+    k.box(0.05, 0.05, 0.16, s * 0.12, 0.44, 0.26, toon(C.grey5));
+    k.box(0.05, 0.1, 0.05, s * 0.12, 0.36, 0.32, toon(C.grey5));
+    k.box(0.05, 0.05, 0.2, s * 0.27, 0.5, 0.06, toon(C.ink2));
+  }
+  k.cyl(0.07, 0.05, 0.1, 0.12, 0.1, 0.3, toon(C.grey6), 7);
 }
 
 /** Clean glasses upside down in rows, as every bar keeps them. */

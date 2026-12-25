@@ -31,12 +31,16 @@
  * living business and nothing of it is copied (docs/reference/pecs.md).
  */
 import * as THREE from "three";
-import type { SetBuilder, SetDef } from "../core/types";
+import type { FxDef, SetBuilder, SetDef } from "../core/types";
+import { puff } from "../engine/effects";
 import { Kit } from "../engine/kit";
+import { NO_OUTLINE } from "../engine/layers";
 import { glow, toon } from "../engine/materials";
 import { propMeshes, type PropId } from "../engine/models";
 import { C } from "../engine/palette";
+import { rig } from "../engine/rig";
 import { grainTexture, rng } from "../engine/textures";
+import { sinceCue } from "../engine/weather";
 import * as P from "./props";
 import { shell, T } from "./shell";
 import {
@@ -89,6 +93,8 @@ const DIV = { x: 2.0, angle: 0.38, len: 9 };
 const LADDER_S = 5.8;
 
 const WINDOW = { x0: -7.2, x1: -4.6, y0: 1.0, y1: 3.7 };
+/** On the floor by the cleaner's chair: a paper cup somebody has brought her. */
+const CUP = { x: -5.7, z: -1.75 };
 const DOOR_X = -2.9;
 const YARD_X = 4.8;
 
@@ -524,6 +530,8 @@ export const buildShop: SetBuilder = (variant) => {
     const l = workLamp(k);
     workBulb = k.here(l.x, l.y, l.z);
     k.pop();
+    k.cyl(0.11, 0.08, 0.26, CUP.x, 0, CUP.z, toon(C.grey6), 8);
+    k.cyl(0.09, 0.09, 0.01, CUP.x, 0.255, CUP.z, toon(C.wood1), 8, { cast: false });
     // numbered markers, and the little that was spilt at the corner of the low shelf
     for (const [id, x, z, a] of [
       ["evidenceMarker", 0.85, -8.15, 0.1],
@@ -729,7 +737,94 @@ export const buildShop: SetBuilder = (variant) => {
   const group = new THREE.Group();
   group.add(k.build(), divider, streetDoor, yardDoor, lamp, ladder);
 
+  // what the light shows in the air. From the ladder's top it is perfectly clear
+  const clear = () => (rig.view === null ? 1 : 0);
+  const beam: FxDef[] = [
+    {
+      kind: "shaft",
+      from: [
+        new THREE.Vector3(WINDOW.x0 + 0.1, WINDOW.y0 + 0.1, BACK + 0.05),
+        new THREE.Vector3(WINDOW.x1 - 0.1, WINDOW.y0 + 0.1, BACK + 0.05),
+        new THREE.Vector3(WINDOW.x1 - 0.1, WINDOW.y1 - 0.4, BACK + 0.05),
+        new THREE.Vector3(WINDOW.x0 + 0.1, WINDOW.y1 - 0.4, BACK + 0.05),
+      ],
+      along: dir.clone().multiplyScalar(night ? 7 : 5),
+      color: night ? C.blue4 : C.grey5,
+      strength: night ? 0.07 : 0.05,
+      level: clear,
+    },
+    {
+      kind: "drift",
+      colors: night ? [C.blue4, C.blue5] : [C.grey5, C.blue5],
+      box: { min: new THREE.Vector3(-7, 0.3, -9.6), max: new THREE.Vector3(night ? -2 : -3.4, 3.4, night ? -5 : -6.4) },
+      count: night ? 60 : 26,
+      level: clear,
+      size: 0.03,
+      fall: 0.03,
+      sway: 0.3,
+      opacity: 0.7,
+    },
+  ];
+  const fx: FxDef[] = night
+    ? beam
+    : [
+        ...beam,
+        { kind: "halo", at: [workBulb], radius: 1.1, color: C.brass3, strength: 0.09, waver: 0.05 },
+        {
+          kind: "drift",
+          colors: [C.light, C.brass3],
+          box: {
+            min: workBulb.clone().add(new THREE.Vector3(-0.4, -1.9, -1.2)),
+            max: workBulb.clone().add(new THREE.Vector3(2.4, 0.1, 1.4)),
+          },
+          count: 18,
+          size: 0.03,
+          fall: 0.05,
+          sway: 0.35,
+          opacity: 0.7,
+          seed: 5,
+        },
+        {
+          kind: "plume",
+          at: [new THREE.Vector3(CUP.x, 0.3, CUP.z)],
+          count: 12,
+          height: 1,
+          width: 0.2,
+          size: 0.2,
+          pace: 0.2,
+          color: C.grey6,
+          boost: 1.1,
+          opacity: 0.8,
+        },
+      ];
+
   let animate: SetDef["animate"];
+  if (night) {
+    // the torch's cone in the dust, while he walks; the ladder's view stays clear
+    const cone = torchBeam(
+      new THREE.Vector3(0.44, 1.33, -0.3),
+      bare ? onDivider(-1.4, 0.4, LADDER_S) : onDivider(-1.1, 1.6, LADDER_S),
+    );
+    group.add(cone);
+    // eight years on the piles: brushing past one sends it up
+    const was = new THREE.Vector3();
+    let walked = 0;
+    let knock = Infinity;
+    animate = () => {
+      const here = rig.target;
+      // the street door pulled to: eight years come down off its lintel
+      const since = sinceCue("shop_door");
+      if (since < knock && since < 1) dustOff(new THREE.Vector3(DOOR_X, 3.5, BACK + 0.5));
+      knock = since;
+      cone.visible = rig.view === null;
+      if (rig.view === null) walked += Math.min(1, was.distanceTo(here));
+      was.copy(here);
+      if (walked < 2.6) return;
+      walked = 0;
+      const pile = DUSTY.find(([x, , z]) => Math.hypot(x - here.x, z - here.z) < 1.9);
+      if (pile) dustOff(new THREE.Vector3(...pile));
+    };
+  }
   if (!night) {
     // the patrol car's beacon, seen through the window
     const beacon = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.12), glow("#3fa0ff", 2.4));
@@ -775,15 +870,71 @@ export const buildShop: SetBuilder = (variant) => {
       ? { sky: "#5c80c4", ground: "#3f3470", intensity: 7.2 }
       : { sky: "#8490bc", ground: "#4a3238", intensity: 4.4 },
     occluders: [{ pos: new THREE.Vector3(0, 10, BACK - 0.35), size: new THREE.Vector3(20.5, 10.8, 0.7) }],
-    dust: night
-      ? [
-          { min: new THREE.Vector3(-7, 0.4, -9.4), max: new THREE.Vector3(-1, 3.6, -3), count: 90, color: C.blue4 },
-          { min: new THREE.Vector3(-1, 0.4, -7), max: new THREE.Vector3(3.5, 4, -1), count: 50, color: C.grey5 },
-        ]
-      : [{ min: new THREE.Vector3(-6, 0.6, -9), max: new THREE.Vector3(-2, 3.4, -5), count: 24, color: C.blue3 }],
+    fx,
+    // February again, and nobody has heated here for eight years
+    cold: night,
+    tread: night ? "dust" : undefined,
     animate,
   };
 };
+
+/** Tops of the book piles beside the lanes, where a coat brushes past. */
+const DUSTY: [number, number, number][] = [
+  [-7.4, 1.4, -8.5],
+  [COUNTER_X - 0.6, 2.5, -5.6],
+  [COUNTER_X - 1.35, 1, -4.6],
+  // the overflow at the foot of the dividing bookcase
+  [4.1, 0.9, -2.7],
+];
+
+/** A little cloud off the top of a pile of books. */
+function dustOff(at: THREE.Vector3) {
+  const ink = new THREE.Color(C.grey4).multiplyScalar(0.6);
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.9;
+    const off = new THREE.Vector3(Math.cos(a) * 0.3, 0, Math.sin(a) * 0.2);
+    puff(
+      at.clone().add(off),
+      off
+        .clone()
+        .multiplyScalar(0.8)
+        .setY(0.16 + (i % 3) * 0.08),
+      ink,
+      0.24 + (i % 3) * 0.08,
+      2.2 + (i % 4) * 0.4,
+    );
+  }
+}
+
+/** The widening beam of the torch, brightest at the glass, gone where it lands. */
+function torchBeam(from: THREE.Vector3, to: THREE.Vector3) {
+  const len = from.distanceTo(to);
+  const geo = new THREE.CylinderGeometry(0.75, 0.09, len, 14, 6, true).translate(0, len / 2, 0);
+  const at = geo.getAttribute("position");
+  const tint = new Float32Array(at.count * 3);
+  const ink = new THREE.Color(C.skin1);
+  for (let i = 0; i < at.count; i++) {
+    const u = Math.min(1, Math.max(0, at.getY(i) / len));
+    const glow = 0.05 * (1 - u) ** 1.2;
+    tint.set([ink.r * glow, ink.g * glow, ink.b * glow], i * 3);
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(tint, 3));
+  const mesh = new THREE.Mesh(
+    geo,
+    new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+  );
+  mesh.position.copy(from);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+  mesh.layers.set(NO_OUTLINE);
+  mesh.renderOrder = 5;
+  return mesh;
+}
 
 /** A prop with its bulbs out: the shop has had no power for eight years. */
 function unlitProp(k: Kit, id: PropId) {

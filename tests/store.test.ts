@@ -264,3 +264,16 @@ test("asking one person does not use up the same question for another", () => {
   game.getState().interact("ch01.barman");
   expect(labels()).toEqual(["Elég ennyi"]);
 });
+
+test("a cue in the story reaches the scene, once, in its place", () => {
+  const heard: string[] = [];
+  const chapter = (id: ChapterId): Chapter => ({ ...emptyChapter(id), intro: ["egy", { cue: "seed" }, "kettő"] });
+  const game = createGameStore({ chapter, cue: (name) => void heard.push(name) });
+  game.getState().newGame();
+  game.getState().dismissCard();
+  expect(heard).toEqual([]);
+  game.getState().advance();
+  expect(heard).toEqual(["seed"]);
+  game.getState().advance();
+  expect(heard).toEqual(["seed"]);
+});

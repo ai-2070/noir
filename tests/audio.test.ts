@@ -4,11 +4,13 @@
  * sounds is measured by `bun tools/audio-render.ts`, which needs Chrome.
  */
 import { describe, expect, test } from "bun:test";
-import type { AmbienceId, SfxId } from "../src/core/types";
+import { SET_IDS, type Floor, type SfxId } from "../src/core/types";
 import * as api from "../src/engine/audio";
 import { hz, loopNoise, seeded } from "../src/engine/audio-core";
-import { createAudio } from "../src/engine/audio-engine";
+import { createAudio, type Heard } from "../src/engine/audio-engine";
+import { floorAt } from "../src/engine/audio-floors";
 import { stringBuffer, stringRate } from "../src/engine/audio-music";
+import { CROSSING, type World } from "../src/engine/audio-room";
 import { composer, degree, pitchAt, read, SCORE, THEMES, type Phrase, type ThemeId } from "../src/engine/audio-score";
 
 // `satisfies Record` makes a new id in types.ts a type error here until it is listed
@@ -33,8 +35,13 @@ const AMBIENCES = Object.keys({
   pecs_centre: 1,
   pecs_advent: 1,
   uranvaros: 1,
+  teahouse: 1,
+  square_night: 1,
+  kitchen: 1,
+  foyer: 1,
+  party: 1,
   silence: 1,
-} satisfies Record<AmbienceId | "pecs_advent", 1>) as AmbienceId[];
+} satisfies Record<Heard, 1>) as Heard[];
 const EFFECTS = Object.keys({
   tick: 1,
   stamp: 1,
@@ -56,6 +63,17 @@ const EFFECTS = Object.keys({
   footstep: 1,
   wings: 1,
 } satisfies Record<SfxId, 1>) as SfxId[];
+const FLOORS = Object.keys({
+  stone: 1,
+  wet: 1,
+  snow: 1,
+  grass: 1,
+  gravel: 1,
+  parquet: 1,
+  tile: 1,
+  carpet: 1,
+  tatami: 1,
+} satisfies Record<Floor, 1>) as Floor[];
 
 const finite = (...values: number[]) => {
   for (const v of values) if (!Number.isFinite(v)) throw new Error(`non-finite audio value ${v}`);
@@ -63,6 +81,7 @@ const finite = (...values: number[]) => {
 
 class Param {
   value = 0;
+  automationRate = "a-rate";
   setValueAtTime(v: number, t: number) {
     finite(v, t);
     this.value = v;
@@ -123,9 +142,12 @@ class Context {
   state = "running";
   destination = new Node("destination");
   nodes: Node[] = [];
+  /** Sources that have not ended: all that the clock has to look at. */
+  private live: Node[] = [];
   private make(kind: string) {
     const node = new Node(kind);
     this.nodes.push(node);
+    if (kind === "oscillator" || kind === "source") this.live.push(node);
     return node;
   }
   createGain = () => this.make("gain");
@@ -146,24 +168,28 @@ class Context {
   /** Move the clock on and end every source that is due, as the browser would. */
   advance(seconds: number) {
     this.currentTime += seconds;
-    for (const n of this.nodes) {
-      if (n.started && n.stopAt <= this.currentTime) {
-        n.started = false;
-        n.onended?.();
-      }
+    const due = this.live.filter((n) => n.started && n.stopAt <= this.currentTime);
+    this.live = this.live.filter((n) => !(n.started && n.stopAt <= this.currentTime));
+    for (const n of due) {
+      n.started = false;
+      n.onended?.();
     }
   }
   /** Nodes still wired into the graph. */
   wired = () => this.nodes.filter((n) => n.outputs > 0);
 }
 
-function rig() {
+function rig(ask?: () => World) {
   const ctx = new Context();
   let made = 0;
-  const audio = createAudio(() => {
-    made++;
-    return ctx as unknown as BaseAudioContext;
-  }, seeded(11));
+  const audio = createAudio(
+    () => {
+      made++;
+      return ctx as unknown as BaseAudioContext;
+    },
+    seeded(11),
+    ask,
+  );
   /** Run the scheduler the way its timer would. */
   const run = (seconds: number) => {
     for (let t = 0; t < seconds; t++) {
@@ -200,6 +226,7 @@ describe("audio", () => {
       "setMusicVolume",
       "setMuted",
       "setSfxVolume",
+      "setTalking",
       "sfx",
       "unlockAudio",
     ]);
@@ -297,7 +324,7 @@ describe("audio", () => {
   test("places that share a theme leave the music playing", () => {
     const { audio, run } = rig();
     audio.unlock();
-    const heard = (id: AmbienceId) => {
+    const heard = (id: Heard) => {
       audio.setAmbience(id);
       run(5);
       return audio.theme;
@@ -321,13 +348,15 @@ describe("audio", () => {
       pecs_centre: "pecs",
       pecs_advent: "pecs",
       uranvaros: "pecs",
+      square: "pecs",
+      square_night: "room",
     } as const;
     for (const [id, theme] of Object.entries(streets)) {
       const { ctx, audio, run } = rig();
       audio.unlock();
       // no score, so that only the place is counted
       audio.setMusicVolume(0);
-      audio.setAmbience(id as AmbienceId);
+      audio.setAmbience(id as Heard);
       let most = 0;
       for (let minute = 0; minute < 10; minute++) {
         run(60);
@@ -339,6 +368,118 @@ describe("audio", () => {
       expect(most, id).toBeLessThan(900);
       audio.dispose();
     }
+  });
+
+  test("the wind outside is the wind on the screen: louder, brighter and busier in a gust", () => {
+    const world: World = { gust: 0 };
+    const loudness = (id: Heard, gust: number) => {
+      const { ctx, audio, run } = rig(() => world);
+      world.gust = 0;
+      audio.unlock();
+      audio.setMusicVolume(0);
+      audio.setAmbience(id);
+      const beds = ctx.nodes.slice();
+      run(3);
+      const before = beds.map((n) => [n.gain.value, n.frequency.value]);
+      world.gust = gust;
+      run(1);
+      const louder = beds.filter(
+        (n, i) => n.kind === "gain" && n.gain.value > before[i][0] * 1.5 && n.gain.value > 0.01,
+      );
+      const brighter = beds.filter((n, i) => n.kind === "filter" && n.frequency.value > before[i][1] * 1.4);
+      const made = ctx.nodes.length;
+      run(60);
+      audio.dispose();
+      return { louder: louder.length, brighter: brighter.length, busy: ctx.nodes.length - made };
+    };
+    for (const id of [
+      "istanbul_street",
+      "cairo_street",
+      "buenos_street",
+      "uranvaros",
+      "pecs_centre",
+      "square",
+    ] as const) {
+      const still = loudness(id, 0);
+      const gale = loudness(id, 1);
+      expect(gale.louder, id).toBeGreaterThanOrEqual(2);
+      expect(gale.brighter, id).toBeGreaterThanOrEqual(2);
+      expect(gale.busy, id).toBeGreaterThan(still.busy);
+    }
+  });
+
+  test("people cross at Shibuya while the lamps are green, wherever in the turn one arrives", () => {
+    for (const arrival of [1, 15, 30, 47]) {
+      const world: World = {};
+      const { ctx, audio } = rig(() => {
+        world.lights = arrival + ctx.currentTime;
+        return world;
+      });
+      audio.unlock();
+      audio.setMusicVolume(0);
+      audio.setAmbience("tokyo_street");
+      const seen = { green: 0, red: 0 };
+      for (let t = 0; t < 2 * CROSSING.cycle; t += 0.5) {
+        ctx.advance(0.5);
+        audio.pump();
+        const at = (arrival + ctx.currentTime) % CROSSING.cycle;
+        // the bed of footsteps at its full level
+        const loud = ctx.nodes.slice(0, 400).some((n) => n.kind === "gain" && n.gain.value === 0.05);
+        if (at > 7 && at < CROSSING.walk - 5 && loud) seen.green++;
+        if (at > CROSSING.walk + 6 && at < CROSSING.cycle - 1 && loud) seen.red++;
+      }
+      expect(seen.green, `from ${arrival}`).toBeGreaterThan(30);
+      expect(seen.red, `from ${arrival}`).toBe(0);
+      audio.dispose();
+    }
+  });
+
+  test("the place steps back for talk, further for a voice, and returns only when it is over", () => {
+    const world: World = {};
+    const { ctx, audio, run } = rig(() => world);
+    audio.unlock();
+    // no other gain is ever at these two values
+    const levels = () => ctx.nodes.slice(0, 40).map((n) => n.gain.value);
+    world.talk = "voice";
+    run(1);
+    expect(levels()).toContain(0.6);
+    world.talk = null;
+    ctx.advance(0.5);
+    audio.pump();
+    expect(levels()).toContain(0.6); // between two lines
+    world.talk = "text";
+    ctx.advance(0.2);
+    audio.pump();
+    expect(levels()).toContain(0.8);
+    world.talk = null;
+    run(3);
+    expect(levels()).not.toContain(0.6);
+    expect(levels()).not.toContain(0.8);
+    audio.dispose();
+  });
+
+  test("every floor has its own step, and every set a floor", () => {
+    const { ctx, audio } = rig();
+    audio.unlock();
+    const idle = ctx.wired().length;
+    for (const floor of FLOORS) {
+      const count = ctx.nodes.length;
+      audio.sfx("footstep", { floor });
+      expect(ctx.nodes.length, floor).toBeGreaterThan(count);
+      ctx.advance(3);
+      expect(ctx.wired().length, floor).toBe(idle);
+    }
+    audio.dispose();
+    for (const set of SET_IDS) expect(FLOORS, set).toContain(floorAt({}, set, "", 0, 0));
+    expect(floorAt({}, "pecs_centre", "advent", 0, 0)).toBe("snow");
+    expect(floorAt({}, "square", "night", 0, 0)).toBe("wet");
+    expect(floorAt({}, "tokyo", "tea", 3, -3)).toBe("tatami");
+    expect(floorAt({}, "tokyo", "tea", 9, 0)).toBe("gravel");
+    expect(floorAt({}, "buenos_street", "evening", -34.5, -0.6)).toBe("grass");
+    // the set knows better, and what splashes under his feet is wet
+    expect(floorAt({ floor: "gravel" }, "shop", "", 0, 0)).toBe("gravel");
+    expect(floorAt({ tread: "wet" }, "pecs_centre", "", 0, 0)).toBe("wet");
+    expect(floorAt({ tread: "dust" }, "shop", "", 0, 0)).toBe("parquet");
   });
 
   test("volumes are remembered, clamped and silence what they name", () => {
@@ -373,7 +514,9 @@ describe("audio", () => {
     ctx.advance(3600);
     const before = ctx.nodes.length;
     audio.pump();
-    expect(ctx.nodes.length - before).toBeLessThan(40);
+    // a phrase of the score may well begin just then, a chord of ninety nodes; the hour missed
+    // would be thousands
+    expect(ctx.nodes.length - before).toBeLessThan(200);
     audio.dispose();
   });
 

@@ -599,7 +599,7 @@ export function timetableTexture() {
 export const FAR = 2.25;
 
 /** How hard the painted distance is driven, so that the tonemap hands back the ink. */
-const BOOST = 1.6;
+export const BOOST = 1.6;
 
 const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const srgb = (v: number) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
@@ -780,6 +780,23 @@ export function skyTexture(w: number, h: number) {
       const y = 10 + Math.sin(x * 0.013) * 3 + Math.sin(x * 0.041) * 1.4;
       rect(ctx, x, at(y), 1, H - at(y), C.blue4);
       rect(ctx, x, at(y * 0.62), 1, H - at(y * 0.62), C.blue3);
+    }
+    unTonemap(ctx);
+  });
+}
+
+/** Morning mist on the water: rows of a dither that open as they rise, in long uneven banks. */
+export function mistTexture(w: number, h: number, seed: number) {
+  const W = Math.round(w * FAR);
+  const H = Math.round(h * FAR);
+  return paint(`mist-${W}x${H}-${seed}`, W, H, false, (ctx) => {
+    const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    for (let x = 0; x < W; x++) {
+      const bank = 0.55 + 0.3 * Math.sin(x * 0.021 + seed) + 0.25 * Math.sin(x * 0.057 + seed * 3);
+      for (let y = 0; y < H; y++) {
+        const thick = bank * (1 - (H - y) / H) ** 1.2 * 9;
+        if (thick > bayer[(x % 4) + (y % 4) * 4]! + 0.5) rect(ctx, x, y, 1, 1, C.grey6);
+      }
     }
     unTonemap(ctx);
   });

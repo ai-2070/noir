@@ -5,20 +5,31 @@
  * Two buses feed the output chain: effects (places and UI sounds) and music.
  * The score is kept apart from the places, so it plays on undisturbed while the
  * player moves between sets that share a theme.
+ *
+ * Five times a second the engine asks the game for the wind, the lights at the
+ * crossing and whether somebody is talking (World), and leans the place on it.
  * OWNER: the audio lane.
  */
-import type { AmbienceId, SfxId } from "../core/types";
+import type { SfxId } from "../core/types";
 import { createScene, type Scene } from "./audio-ambience";
 import { createOutput, reverb, type Rand } from "./audio-core";
 import { createPlayer } from "./audio-music";
+import type { PlaceId, World } from "./audio-room";
 import { composer, SCORE, type Composer, type ThemeId } from "./audio-score";
-import { playSfx, SFX_GAP } from "./audio-sfx";
+import { playSfx, SFX_GAP, type Manner } from "./audio-sfx";
+import { gustAt } from "./weather";
 
 export const FADE_SECONDS = 2.5;
 export const MUSIC_FADE_SECONDS = 3.5;
 /** How far ahead events are queued. Background tabs run timers once a second. */
 const AHEAD_SECONDS = 1.6;
 const TICK_MS = 200;
+/** How far a place steps back while someone talks, and while there is only a line to read. */
+const TALK_LEVEL = { voice: 0.6, text: 0.8 };
+/** It gives way at once, waits out the gap between two lines, and comes back slowly. Seconds. */
+const TALK = { down: 0.3, hold: 1.4, up: 1.3 };
+/** What blows where the game says nothing of the wind: behind windows, and in offline renders. */
+const breeze = (t: number) => gustAt(t, 0.6);
 
 /**
  * Move a gain to `to` along two straight lines through the equal-power point,
@@ -50,15 +61,24 @@ interface Music {
   send: GainNode;
 }
 
-export function createAudio(makeContext: () => BaseAudioContext | null, rand: Rand = Math.random) {
+export type Heard = PlaceId | "silence";
+
+export function createAudio(
+  makeContext: () => BaseAudioContext | null,
+  rand: Rand = Math.random,
+  ask: () => World = () => ({}),
+) {
   let ctx: BaseAudioContext | null = null;
   let output: ReturnType<typeof createOutput> | null = null;
-  let buses: { sfx: GainNode; music: GainNode; hall: AudioNode } | null = null;
+  /** `place` lies on top of `sfx`: the ambiences only, so that they can step back. */
+  let buses: { sfx: GainNode; place: GainNode; music: GainNode; hall: AudioNode } | null = null;
   let effects: { dry: GainNode; wet: GainNode } | null = null;
   let scene: Scene | null = null;
   let music: Music | null = null;
-  let playing: AmbienceId | null = null;
-  let wanted: AmbienceId = "silence";
+  let playing: Heard | null = null;
+  let wanted: Heard = "silence";
+  let level = 1;
+  let spoken = -Infinity;
   let muted = false;
   const volume = { music: 1, sfx: 1 };
   let timer: ReturnType<typeof setInterval> | null = null;
@@ -66,8 +86,23 @@ export function createAudio(makeContext: () => BaseAudioContext | null, rand: Ra
   // kept for the whole session, so that a theme never starts over
   const composers: Partial<Record<ThemeId, Composer>> = {};
 
+  /** The place makes room for talk. */
+  function giveWay(talk: World["talk"], now: number) {
+    if (!buses) return;
+    if (talk) spoken = now;
+    else if (now - spoken < TALK.hold) return;
+    const to = talk ? TALK_LEVEL[talk] : 1;
+    if (to === level) return;
+    buses.place.gain.setTargetAtTime(to, now, to < level ? TALK.down : TALK.up);
+    level = to;
+  }
+
   const pump = () => {
     if (!ctx) return;
+    const world = ask();
+    const now = ctx.currentTime;
+    giveWay(world.talk, now);
+    scene?.blow({ ...world, gust: Math.min(1, world.gust ?? breeze(now)) }, now);
     const until = ctx.currentTime + AHEAD_SECONDS;
     scene?.schedule(until);
     if (volume.music > 0) music?.player.schedule(until);
@@ -117,7 +152,7 @@ export function createAudio(makeContext: () => BaseAudioContext | null, rand: Ra
       scene.stop(now + FADE_SECONDS + 0.05);
     }
     playing = wanted;
-    scene = createScene(ctx, wanted, buses.sfx, now, rand);
+    scene = createScene(ctx, wanted, buses.place, now, rand);
     scene.out.gain.value = 0;
     fade(scene.out.gain, 1, now, FADE_SECONDS);
     changeMusic(now);
@@ -137,7 +172,9 @@ export function createAudio(makeContext: () => BaseAudioContext | null, rand: Ra
     };
     const sfxBus = bus(volume.sfx);
     const musicBus = bus(volume.music);
-    buses = { sfx: sfxBus, music: musicBus, hall: reverb(ctx, musicBus, 2.8, 0.55).send };
+    const place = ctx.createGain();
+    place.connect(sfxBus);
+    buses = { sfx: sfxBus, place, music: musicBus, hall: reverb(ctx, musicBus, 2.8, 0.55).send };
     const dry = ctx.createGain();
     dry.connect(sfxBus);
     effects = { dry, wet: reverb(ctx, sfxBus, 1.6, 0.55).send };
@@ -163,11 +200,11 @@ export function createAudio(makeContext: () => BaseAudioContext | null, rand: Ra
       const live = ctx as Partial<AudioContext> | null;
       if (live && live.state !== "running" && live.state !== "closed") void live.resume?.()?.catch(() => {});
     },
-    setAmbience(id: AmbienceId) {
+    setAmbience(id: Heard) {
       wanted = id;
       crossfade();
     },
-    sfx(id: SfxId) {
+    sfx(id: SfxId, manner: Manner = {}) {
       if (!ctx || !effects || muted || volume.sfx === 0) return;
       const now = ctx.currentTime;
       // a suspended context would save these up and play them all at once
@@ -175,7 +212,7 @@ export function createAudio(makeContext: () => BaseAudioContext | null, rand: Ra
       const before = last[id];
       if (before !== undefined && now - before < (SFX_GAP[id] ?? 0.06)) return;
       last[id] = now;
-      playSfx(ctx, id, effects.dry, effects.wet, now + 0.01, rand);
+      playSfx(ctx, id, effects.dry, effects.wet, now + 0.01, rand, manner);
     },
     setMuted(value: boolean) {
       muted = value;

@@ -483,7 +483,44 @@ export function wovenWall() {
   });
 }
 
-/** The host's two paper screens, 1.84u x 3.1u, with the shadow of her on them. */
+/** Her shadow on the paper, by itself: kneeling, her hair up, in profile over the shelf she works at. 1.1u x 1.7u. */
+export function hostess() {
+  return cached("tokyo-hostess", () => {
+    const { canvas, ctx } = makeCanvas(18, 27);
+    const s = C.wood3;
+    // head and the knot of hair, a thin neck, shoulders falling to the lap, an arm held out
+    rect(ctx, 8, 2, 5, 6, s);
+    rect(ctx, 7, 4, 1, 2, s);
+    rect(ctx, 12, 0, 4, 4, s);
+    rect(ctx, 10, 8, 2, 2, s);
+    for (const [x, y, w, h] of [
+      [9, 10, 5, 1],
+      [8, 11, 7, 2],
+      [7, 13, 8, 5],
+      [6, 18, 10, 4],
+      [4, 22, 13, 5],
+      [3, 14, 5, 2],
+      [0, 13, 4, 2],
+    ] as const)
+      rect(ctx, x, y, w, h, s);
+    return toTexture(canvas, false);
+  });
+}
+
+/** Light through a drawn blind, as a passing lamp throws it on a floor: slats, on black. */
+export function slatLight() {
+  return cached("tokyo-slat-light", () => {
+    const { canvas, ctx } = makeCanvas(40, 72);
+    rect(ctx, 0, 0, 40, 72, "#000000");
+    for (let y = 2; y < 70; y += 7) {
+      const v = y < 24 ? "#ffffff" : y < 48 ? "#a0a0a0" : "#505050";
+      rect(ctx, 3, y, 34, 4, v);
+    }
+    return toTexture(canvas, false);
+  });
+}
+
+/** The host's two paper screens, 1.84u x 3.1u. */
 export function shoji() {
   return cached("tokyo-shoji", () => {
     const W = 30;
@@ -492,15 +529,6 @@ export function shoji() {
     const r = rng(77);
     rect(ctx, 0, 0, W, H, C.grey5);
     speckle(ctx, W, H, r, [C.grey6, C.grey4], 0.08);
-    // kneeling, her hair up, in profile over the shelf she works at
-    const s = C.wood5;
-    rect(ctx, 17, 15, 6, 6, s);
-    rect(ctx, 21, 13, 4, 4, s);
-    rect(ctx, 16, 17, 1, 2, s);
-    rect(ctx, 16, 21, 8, 4, s);
-    rect(ctx, 15, 25, 11, 14, s);
-    rect(ctx, 11, 27, 5, 2, s);
-    rect(ctx, 9, 26, 3, 2, s);
     for (let x = 0; x < W; x += 5) rect(ctx, x, 0, 1, 39, C.wood2);
     for (let y = 0; y < 40; y += 6) rect(ctx, 0, y, W, 1, C.wood2);
     rect(ctx, 0, 39, W, 11, C.wood2);

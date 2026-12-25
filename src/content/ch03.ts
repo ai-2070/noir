@@ -487,6 +487,7 @@ export const ch03: Chapter = {
           {
             label: "Vesz egy tányér magot",
             steps: [
+              { cue: "seed" },
               "A nyomozó szétszórja. A tér egy percre csupa szárny, és az asszony elégedetten bólint.",
               { say: "Egy tányér a madaraknak, egy jókívánság magának.", who: "florist", name: "A galambeledel-árus" },
               { goto: "seed_talk" },

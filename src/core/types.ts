@@ -139,6 +139,9 @@ export type SfxId =
   /** Pigeons going up. */
   | "wings";
 
+/** What a footstep lands on; the sound of it is in engine/audio-sfx.ts. */
+export type Floor = "stone" | "wet" | "snow" | "grass" | "gravel" | "parquet" | "tile" | "carpet" | "tatami";
+
 /** "climb" is standing on a ladder rung: the spot's height is the height of the feet. */
 export type Pose = "stand" | "sit" | "lean" | "lie" | "desk" | "climb";
 
@@ -186,6 +189,8 @@ export type Step =
   /** Switch to a named set view (e.g. the ladder eye-line). `null` returns to the play camera. */
   | { view: string | null }
   | { sfx: SfxId }
+  /** Something happens in the scene: the set hears it through `sinceCue` (engine/weather.ts). */
+  | { cue: string }
   /** Chapter complete: go to the next one. */
   | { end: true };
 
@@ -407,6 +412,8 @@ export interface LightDef {
   shadowFar?: number;
   shadowMap?: number;
   cookie?: "blinds";
+  /** Its strength over time (a cloud before the sun, a train going by); asked once a frame. Multiplies `intensity`. */
+  level?: (t: number) => number;
 }
 
 export interface WindowDef {
@@ -437,7 +444,16 @@ interface Box {
  * lifts a colour against the dark. Without a `box`, falling things fill the air round
  * the eye wherever it goes. Everything leans with the set's `wind`.
  */
-export type FxDef =
+export type FxDef = FxShape & FxLife;
+
+interface FxLife {
+  /** Its strength over time, 0 to 1 or a little more; asked once a frame with the clock in seconds. */
+  level?: (t: number) => number;
+  /** Goes along with a thing that moves: the places given are then measured from it, and smoke trails behind. */
+  follow?: THREE.Object3D;
+}
+
+type FxShape =
   /** Streaks of rain. `count` is for the whole box (900). */
   | {
       kind: "rain";
@@ -554,7 +570,15 @@ export type FxDef =
       seed?: number;
     }
   /** Pigeons on the ground that fly up when the detective walks among them. */
-  | { kind: "pigeons"; at: THREE.Vector3; radius?: number; count?: number; seed?: number };
+  | {
+      kind: "pigeons";
+      at: THREE.Vector3;
+      radius?: number;
+      count?: number;
+      seed?: number;
+      cue?: string;
+      colors?: string[];
+    };
 
 /** What lies between the eye and far things: they fade toward `color`. */
 export interface Haze {
@@ -564,6 +588,8 @@ export interface Haze {
   far: number;
   /** 0..1: how much of a far thing it takes. */
   amount: number;
+  /** Anything further than this is left as it was painted: a backdrop that has its own air. */
+  until?: number;
 }
 
 /**
@@ -614,6 +640,8 @@ export interface SetDef {
   cold?: boolean;
   /** What the detective's steps throw up. A function where the ground differs. */
   tread?: "dust" | "wet" | "snow" | ((x: number, z: number) => "dust" | "wet" | "snow" | null);
+  /** What his steps sound of. Left out, engine/audio-floors.ts knows it by the set's id. */
+  floor?: Floor | ((x: number, z: number) => Floor);
   /** Per-frame animation (ceiling fan, sign, lantern sway). */
   animate?: (t: number, dt: number) => void;
   heightAt?: (x: number, z: number) => number;

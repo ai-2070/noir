@@ -279,6 +279,63 @@ export function ripples(w: number, d: number, seed: number) {
   });
 }
 
+/** A round of light in three flat steps, on black. */
+export function disc() {
+  return cached("tky-disc", () =>
+    pixels(48, 48, false, (x, y) => {
+      const d = Math.hypot(x - 23.5, y - 23.5) / 24;
+      return d > 1 ? "#000000" : d > 0.68 ? "#2c2c2c" : d > 0.36 ? "#6e6e6e" : "#d8d8d8";
+    }),
+  );
+}
+
+/**
+ * The wet air round a lit screen: steps of light outside its frame and nothing over
+ * the picture. The frame takes 0.62 of the width and 0.57 of the height.
+ */
+export function screenGlow() {
+  return cached("tky-screen-glow", () =>
+    pixels(90, 66, false, (x, y) => {
+      const dx = Math.max(0, Math.abs(x - 44.5) - 28);
+      const dy = Math.max(0, Math.abs(y - 32.5) - 18.8);
+      const d = Math.hypot(dx, dy);
+      return d === 0 || d > 14 ? "#000000" : d < 3.5 ? "#a8a8a8" : d < 8 ? "#5c5c5c" : "#262626";
+    }),
+  );
+}
+
+/** Drops in a headlamp's beam: short slanted strokes, few of them. */
+export function beamRain() {
+  return cached("tky-beam-rain", () => {
+    const { canvas, ctx } = makeCanvas(96, 48);
+    const r = rng(311);
+    rect(ctx, 0, 0, 96, 48, "#000000");
+    for (let i = 0; i < 46; i++) {
+      const x = Math.floor(r() * 94);
+      const y = Math.floor(r() * 40);
+      const v = r() < 0.3 ? "#ffffff" : "#8a8a8a";
+      for (let j = 0; j < 5; j++) rect(ctx, x + (j > 2 ? 1 : 0), y + j, 1, 1, v);
+    }
+    return toTexture(canvas);
+  });
+}
+
+/** What four windows of a train throw on the ground, brightest near the rails. */
+export function trainWindows() {
+  return cached("tky-train-light", () => {
+    const { canvas, ctx } = makeCanvas(128, 48);
+    rect(ctx, 0, 0, 128, 48, "#000000");
+    for (let i = 0; i < 4; i++)
+      for (const [y, h, v] of [
+        [32, 16, "#ffffff"],
+        [16, 16, "#c4c4c4"],
+        [4, 12, "#8a8a8a"],
+      ] as const)
+        rect(ctx, i * 32 + 3, y, 20, h, v);
+    return toTexture(canvas);
+  });
+}
+
 /** Clipped azalea in the rain. */
 export function leaves() {
   return cached("tky-leaves", () => {
@@ -965,6 +1022,16 @@ export function paintScreen(ctx: Ctx, t: number) {
   for (const x of [-off, run - off]) drawJp(ctx, news, x, Math.round((top + 2) / 2), C.brass3);
   ctx.restore();
 }
+
+/** The colour the screen throws into the wet air at second `t`, turning over between its pictures. */
+export function screenTint(t: number, out: THREE.Color) {
+  const inks = [C.blue3, C.green5, C.neonTeal];
+  const now = t / 5;
+  const into = Math.min(1, (now % 1) * 9);
+  out.set(inks[(Math.floor(now) + 2) % 3]!);
+  return out.lerp(tint.set(inks[Math.floor(now) % 3]!), into);
+}
+const tint = new THREE.Color();
 
 /** A fresh canvas texture the set can repaint. */
 export function screenCanvas() {

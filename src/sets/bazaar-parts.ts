@@ -369,6 +369,10 @@ export function shaft(k: Kit, a: [number, number, number], b: [number, number, n
   g.computeVertexNormals();
   k.add(g, 0, 0, 0, shaftMaterial(), { cast: false });
 }
+/** How bright the shafts stand just now, 1 being a clear sky. */
+export function breatheShafts(level: number) {
+  shaftMaterial().color.set(0.36, 0.39, 0.42).multiplyScalar(level);
+}
 let beam: THREE.MeshBasicMaterial | undefined;
 function shaftMaterial() {
   beam ??= new THREE.MeshBasicMaterial({
@@ -492,8 +496,10 @@ export function brassware(k: Kit, x: number, y: number, z: number, seed: number)
   }
 }
 
-/** Glass lamps hung close as grapes from a frame: `n` of them round (x, y, z). */
-export function lampCluster(k: Kit, x: number, y: number, z: number, w: number, n: number, seed: number) {
+/** Glass lamps hung close as grapes, `n` of them along `w`, from the origin of their own group, to sway there. */
+export function lampCluster(w: number, n: number, seed: number) {
+  const k = new Kit();
+  const [x, y, z] = [0, 0, 0];
   const r = rng(seed);
   const hues = [C.red5, C.brass3, C.neonTeal, C.green5, C.wood7, C.blue3, C.red4];
   for (let i = 0; i < n; i++) {
@@ -508,6 +514,7 @@ export function lampCluster(k: Kit, x: number, y: number, z: number, w: number, 
     k.cyl(s * 1.02, s * 1.02, 0.04, px, y - drop - s - 0.03, pz, toon(C.brass0), 8, { cast: false });
     k.sphere(0.04, px, y - drop - s * 2 - 0.04, pz, toon(C.brass2), { cast: false });
   }
+  return k.build();
 }
 
 // ---------------------------------------------------------------------------

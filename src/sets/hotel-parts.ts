@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
+import { wind } from "../engine/weather";
 import { wood } from "./bazaar-parts";
 import {
   bottlesTexture,
@@ -314,7 +315,8 @@ export function foldingScreen(k: Kit, x: number, z: number) {
 /** Tall arched window under voile. `yaw` turns it onto a side wall; the origin is at the wall face. */
 export function voileWindow(k: Kit, x: number, z: number, yaw = 0) {
   k.push(x, 0, z, yaw);
-  k.panel(3.0, 3.75, 0, 2.2, 0.05, painted(voileTexture(), C.wood5));
+  // the bright pane behind the cloth, which itself hangs loose (`hanging`)
+  k.panel(2.7, 3.5, 0, 2.2, 0.03, toon(C.skin1, { emissive: C.wood5 }));
   k.box(3.3, 0.18, 0.26, 0, 4.05, 0.13, wood("dark"));
   k.pop();
 }
@@ -324,6 +326,37 @@ export function voileWindow(k: Kit, x: number, z: number, yaw = 0) {
 // ---------------------------------------------------------------------------
 
 /** A guitar hung by its neck, facing +Z. */
+/**
+ * A cloth that hangs from its top edge and swells into the room with the wind; it
+ * looks along its own +z. `sway` moves it: call it every frame.
+ */
+export function hanging(map: THREE.Texture, w: number, h: number, swell: number, emissive?: string) {
+  const geo = new THREE.PlaneGeometry(w, h, 6, 9).translate(0, -h / 2, 0);
+  const pos = (geo.getAttribute("position") as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
+  const mesh = new THREE.Mesh(geo, toon("#ffffff", { map, emissive, side: THREE.DoubleSide }));
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  return {
+    object: mesh as THREE.Object3D,
+    sway(t: number) {
+      const by = mesh.position.x + mesh.position.z;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const f = -pos.getY(i) / h;
+        // fullest a little above the hem, which trails behind
+        const belly = Math.sin(Math.min(1, f * 1.08) * 2.3);
+        const idle = 0.05 * Math.sin(t * 0.8 + x * 1.4 + by);
+        pos.setZ(
+          i,
+          0.03 + f * (idle + 0.05) + belly * f * swell * wind.gust * (1 + 0.3 * Math.sin(t * 1.9 + x * 2 + f * 3)),
+        );
+      }
+      pos.needsUpdate = true;
+    },
+  };
+}
+export const voile = (swell: number) => hanging(voileTexture(), 3.0, 3.75, swell, C.wood5);
+
 export function guitar(k: Kit, x: number, y: number, z: number) {
   const body = toon(C.wood6);
   k.sphere(0.34, x, y, z, body, { squash: [1, 1, 0.25] });
@@ -376,7 +409,7 @@ export function switchboard(k: Kit, x: number, z: number) {
     for (let col = 0; col < 6; col++) {
       k.box(0.09, 0.09, 0.04, x - 0.5 + col * 0.2, 1.52 + row * 0.22, z - 0.02, toon(C.brass2), { cast: false });
       if ((row * 6 + col) % 7 === 2)
-        k.box(0.05, 0.05, 0.05, x - 0.5 + col * 0.2, 1.62 + row * 0.22, z, glow(C.red5, 1.6), { cast: false });
+        k.box(0.05, 0.05, 0.05, x - 0.5 + col * 0.2, 1.62 + row * 0.22, z, toon(C.red2), { cast: false });
     }
   const cords: [number, number, string][] = [
     [-0.45, 0.1, C.red3],
@@ -425,7 +458,6 @@ export function liftCage(k: Kit, x: number, z: number) {
   k.cyl(0.14, 0.14, 0.07, x + 0.85, 1.45, z + 0.55, toon(C.brass2), 10);
   k.box(0.06, 0.45, 0.06, x + 0.85, 1.5, z + 0.55, toon(C.brass3), { rot: [0, 0, -0.5] });
   k.sphere(0.08, x + 0.99, 1.95, z + 0.55, toon(C.ink2));
-  k.sphere(0.12, x, 3.45, z + 0.4, glow(C.light, 2.0), { cast: false });
   k.collide(x, z - 0.1, 2.9, 1.9);
 }
 

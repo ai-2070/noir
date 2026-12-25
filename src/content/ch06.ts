@@ -398,7 +398,10 @@ export const ch06: Chapter = {
       set: "tokyo",
       at: "shoji",
       label: "A papírfal",
-      steps: ["A papír mögött a háziasszony árnyéka mozdul, aztán megáll. Figyel, de nem hallgatózik."],
+      steps: [
+        { cue: "hostess" },
+        "A papír mögött a háziasszony árnyéka mozdul, aztán megáll. Figyel, de nem hallgatózik.",
+      ],
     },
     {
       id: "ch06.gate",

@@ -28,6 +28,7 @@ import { rng } from "../engine/textures";
 import { extra } from "./court-people";
 import { OUTDOORS } from "./outdoors";
 import * as P from "./pecs-centre-parts";
+import * as A from "./uranvaros-air";
 import * as U from "./uranvaros-parts";
 import * as T from "./uranvaros-textures";
 
@@ -95,6 +96,10 @@ export const buildUranvaros: SetBuilder = () => {
   const tree = (x: number, z: number, h: number, seed: number, bark?: string) =>
     put(x, z, 0, 1, () => U.bareTree(k, h, seed, bark));
   const lamp = (x: number, z: number, lit: boolean, h = 10) => put(x, z, 0, 0.85, () => U.lamp(k, 0, 0, h, lit));
+  /** What moves of itself. The near trees sway; those further off stand in the houses' lee. */
+  const movers: P.Mover[] = [];
+  const swaying = (x: number, z: number, h: number, seed: number, bark?: string) =>
+    put(x, z, 0, 1, () => void movers.push(A.swayingTree(k, h, seed, bark)));
   /** Ground laid over ground, layer by layer. */
   const lay = (x0: number, x1: number, z0: number, z1: number, layer: number, mat: THREE.Material) =>
     k.decal(x1 - x0, z1 - z0, (x0 + x1) / 2, layer * 0.025, (z0 + z1) / 2, mat, { worldUV: [T.TILE, T.TILE] });
@@ -314,11 +319,19 @@ export const buildUranvaros: SetBuilder = () => {
   ] as const)
     put(x, z, yaw, 1, () => U.bench(k, wood));
   U.bin(k, 2.6, -34.6);
-  lamp(21.8, -16.2, true);
-  lamp(-14.6, -38.4, true);
-  lamp(41, -35.4, true);
-  lamp(-30.6, -23, false);
-  lamp(44, -17.8, true);
+  {
+    const lit = new Kit();
+    U.lamp(lit, 0, 0, 10, true);
+    const posts = [
+      [21.8, -16.2],
+      [-14.6, -38.4],
+      [41, -35.4],
+      [-30.6, -23],
+      [44, -17.8],
+    ] as const;
+    for (const [x, z] of posts) k.collide(x, z, 0.45, 0.45);
+    movers.push(A.rocking(lit.build(), posts, 0.85));
+  }
   // plane trees before the store, none where they would stand between him and us
   for (const [i, [x, z]] of (
     [
@@ -328,7 +341,7 @@ export const buildUranvaros: SetBuilder = () => {
       [-31.4, -38.4],
     ] as const
   ).entries()) {
-    tree(x, z, 13.4 + ((i * 3) % 4) * 0.8, i + 1, i % 2 ? C.grey1 : C.wood2);
+    swaying(x, z, 13.4 + ((i * 3) % 4) * 0.8, i + 1, i % 2 ? C.grey1 : C.wood2);
     k.box(2.2, 0.2, 2.2, x, 0, z, concreteDk, { cast: false });
   }
 
@@ -345,6 +358,17 @@ export const buildUranvaros: SetBuilder = () => {
     k.collide(x, z + 0.3, 6.8, 5.2);
   });
   extra(k, { who: "caretaker", x: -37, z: -35.3, yaw: 0, pose: "stand" });
+
+  /** Washing, a cloth valance and lit windows, noted in the frame of the house they belong to. */
+  const washing: A.Cloth[] = [];
+  const valance: A.Cloth[] = [];
+  const evening: A.Pane[] = [];
+  const cloth = (list: A.Cloth[], x: number, y: number, z: number, w: number, h: number, ink: string) =>
+    list.push({ at: k.here(x, y, z), w: w * HOUSES, h: h * HOUSES, ink });
+  const wash = (x: number, y: number, z: number, w: number, h: number, ink: string) =>
+    cloth(washing, x, y, z, w, h, ink);
+  const lights = (x: number, y: number, z: number, w: number, h: number, scale: number) =>
+    evening.push({ at: k.here(x, y, z), w: w * scale, h: h * scale });
 
   // ======================================================================
   // The Mecsek department store
@@ -409,7 +433,7 @@ export const buildUranvaros: SetBuilder = () => {
         k.box(bay - 0.4, 0.16, 0.36, x, y + 1.8, z + 0.2, white);
         if (b === 3 && f === 0)
           for (let i = 0; i < 4; i++)
-            k.box(0.7, 1.1, 0.08, x - 1.5 + i, y + 0.8, z + 0.42, toon([C.blue4, C.red4, C.grey6, C.blue3][i]!));
+            wash(x - 1.5 + i, y + 1.9, z + 0.42, 0.7, 1.1, [C.blue4, C.red4, C.grey6, C.blue3][i]!);
         if (b === 1 && f === 1) k.sphere(0.75, x + 1, y + 2.5, z + 0.6, white, { squash: [1, 1, 0.35] });
       }
 
@@ -467,6 +491,17 @@ export const buildUranvaros: SetBuilder = () => {
       k.box(0.95, 0.9, 0.8, shop + dx, 0, z + 1.0, toon(hue));
       k.sphere(0.4, shop + dx, 0.95, z + 1.0, toon(hue === C.green3 ? C.wood6 : C.green4), { squash: [1, 0.5, 0.9] });
     }
+
+    // its valance, striped cloth along the canopy's edge
+    for (let i = 0; i < 14; i++)
+      cloth(valance, shop - 4.9 + i * 0.75, 5.75, z + 1.95, 0.72, 0.85, i % 2 ? C.grey6 : C.green3);
+    for (const [b, f] of [
+      [2, 2],
+      [4, 0],
+      [0, 1],
+      [2, 3],
+    ] as const)
+      lights(x0 + (b + 0.5) * bay, shops + 4 * storey - (f * 40 + 20) / 8, z + 0.05, 2.2, 1.9, HOUSES);
 
     // the state tobacconist, new last summer: blind brown film and a number
     const smoke = 7.2;
@@ -552,8 +587,17 @@ export const buildUranvaros: SetBuilder = () => {
         if ((f + b) % 4 === 1) k.box(1.0, 0.9, 0.7, bx - 1.1, y + 0.2, z + 1.0, toon(C.green3));
         if ((f + b) % 3 === 0)
           for (let i = 0; i < 4; i++)
-            k.box(0.8, 1.2, 0.1, bx - 1.4 + i * 0.95, y + 0.65, z + 1.85, toon([C.blue4, C.red4, C.grey6][i % 3]!));
+            wash(bx - 1.4 + i * 0.95, y + 1.85, z + 1.85, 0.8, 1.2, [C.blue4, C.red4, C.grey6][i % 3]!);
       }
+    for (const [b, f] of [
+      [1, 1],
+      [5, 2],
+      [0, 3],
+      [3, 0],
+      [6, 3],
+      [1, 2],
+    ] as const)
+      lights(x0 + ((b + 0.5) * w) / bays, top - (f * 40 + 21) / 8, z + 0.05, 2.0, 2.0, HOUSES);
     // the stairwell: canopy, glazed door, a carved panel, the bells and names
     k.box(5.0, 0.34, 2.4, DOOR, 5.0, z + 1.2, white);
     k.box(3.4, 4.7, 0.2, DOOR, 0, z + 0.12, toon(C.wood2));
@@ -609,8 +653,8 @@ export const buildUranvaros: SetBuilder = () => {
     k.collide(-3.4, 6.6, 3.7, 3.7);
   });
   put(26.4, -32.4, Math.PI, 1, () => U.bench(k, C.red3));
-  tree(28.8, -47.4, 12, 21);
-  tree(43, -30, 12.6, 23);
+  swaying(28.8, -47.4, 12, 21);
+  swaying(43, -30, 12.6, 23);
 
   // ======================================================================
   // The tower: white slabs, the blind shaft, the red band round the top
@@ -637,6 +681,19 @@ export const buildUranvaros: SetBuilder = () => {
           z + 0.55,
           (f + s) % 3 ? white : toon(C.wood3),
         );
+    for (const [side, i, f] of [
+      [0, 3, 12],
+      [1, 5, 14],
+      [0, 6, 9],
+      [1, 1, 10],
+      [1, 6, 4],
+      [0, 1, 6],
+      [0, 5, 2],
+      [1, 3, 7],
+    ] as const) {
+      const left = x - w / 2 + (side ? 0.5 * (w + w * 0.18) + 0.1 : 0.25);
+      lights(left + i * 1.75 + 1, base + rise - (f * 40 + 14) / 8, z + 0.05, 1.5, 2.1, TOWER_AT.s);
+    }
     // the shaft stands forward of the flats and climbs above them
     k.box(w * 0.18, h + 6, 1.7, x, 0, z - 0.1, concrete);
     for (let f = 0; f < floors; f++) {
@@ -921,6 +978,8 @@ export const buildUranvaros: SetBuilder = () => {
   const BUS = { from: 120, stop: 25, gone: -120, z: FAR + 2.5 };
   let bx = 72;
   let wait = 0;
+  /** What it can do after pulling off: it gathers way. */
+  let pace = 15;
   let stopped = false;
   /** A bus at its stop would stand between us and whoever is behind it: then it drives on. */
   const inBusShadow = () => {
@@ -946,35 +1005,64 @@ export const buildUranvaros: SetBuilder = () => {
     ped.update(pedClock);
   };
 
-  const movers: P.Mover[] = [
+  const strollers = [
     // across the square on the long diagonal, and along the shops
     P.walker("townwoman", [-26.5, -18.6], [7, -39.8], { speed: 2.0, rest: 5, recolor: [[C.red2, C.blue3]] }),
     P.walker("youth", [44, -14.3], [-14, -14], { speed: 3.0, offset: 8 }),
     P.walker("townman", [17.6, -47.6], [17.6, -15], { speed: 1.7, offset: 12, rest: 6 }),
-    P.walker("youth", [21, -67.6], [17.6, -53], { speed: 2.4, offset: 20, recolor: [[C.green3, C.red3]] }),
-    P.walker("townman", [-28.8, -130], [-28.8, -53], { speed: 1.9, offset: 4 }),
     P.walker("townwoman", [-43, 5.8], [40, 6], { speed: 2.1, offset: 30, rest: 8 }),
   ];
-  for (const [px, pz, seed] of [
-    [2.8, -27.4, 11],
-    [4, -26.6, 12],
-    [1.4, -26, 13],
-    [5, -28.4, 14],
-    [-40.6, -33, 15],
-    [-41.8, -32, 16],
-  ] as const)
-    movers.push(P.pigeonMover(px, pz, seed));
-  // stoves, and the breath of those who stand about
   movers.push(
-    P.plume(38.6, 28, -45, { height: 11, lean: 0.9, seed: 3, ink: C.grey5 }),
-    P.plume(49.6, 28, -45, { height: 13, lean: 0.9, seed: 8, ink: C.grey5 }),
-    P.plume(-39, 21, -74, { height: 10, lean: 0.9, seed: 9, ink: C.grey5 }),
-    P.plume(-11.1, 2.75, 4.5, { height: 0.9, lean: 0.5, count: 5, seed: 5, ink: C.blue5, size: 2, opacity: 0.35 }),
-    P.plume(-3.5, 2.9, -39.4, { height: 1.1, lean: 0.5, count: 7, seed: 6, ink: C.blue5, size: 2, opacity: 0.4 }),
-    P.plume(-34.8, 4.6, -36.2, { height: 4.4, lean: 0.7, count: 14, seed: 7, ink: C.blue5, size: 2, opacity: 0.35 }),
+    ...strollers,
+    P.walker("youth", [21, -67.6], [17.6, -53], { speed: 2.4, offset: 20, recolor: [[C.green3, C.red3]] }),
+    P.walker("townman", [-28.8, -130], [-28.8, -53], { speed: 1.9, offset: 4 }),
   );
-  movers.push(U.litter(-47, 47, -40, -13, 40), U.litter(-47, 47, -9, 7, 20));
+  // the wind's work: washing, the valance, leaves, a carrier bag
+  const autumn = [C.wood4, C.wood5, C.wood3, C.wood6];
+  movers.push(
+    A.hanging(washing, 0.9),
+    A.hanging(valance, 0.7),
+    A.leaves({
+      kind: "litter",
+      colors: autumn,
+      box: { min: v(-46, 0, -40), max: v(46, 0, -16) },
+      count: 80,
+      size: 0.17,
+    }),
+    A.leaves({
+      kind: "litter",
+      colors: autumn,
+      box: { min: v(-46, 0, -13), max: v(46, 0, 7) },
+      count: 46,
+      size: 0.17,
+      seed: 32,
+    }),
+    A.leaves({
+      kind: "litter",
+      colors: [C.grey6, C.grey5],
+      box: { min: v(-46, 0, -36), max: v(46, 0, -14) },
+      count: 6,
+      size: 0.22,
+      seed: 33,
+    }),
+    A.carrierBag(-47, 47, -30.2, (x) => (x > -30 && x < -5) || (x > 6 && x < 23)),
+    A.eveningWindows(evening, 9),
+  );
+  // the set's own people breathe like everybody else
+  const breath = A.breathing([
+    () => ({ x: 31.5, y: 2.3, z: -31.6, yaw: Math.PI / 2 - 0.3 }),
+    () => ({ x: -11.2, y: 2.75, z: 4.2, yaw: 0.5 }),
+    () => ({ x: -3.7, y: 2.75, z: -39.7, yaw: 0.6 }),
+    () => ({ x: -33.8, y: 2.75, z: -32.6, yaw: Math.PI - 0.5 }),
+    ...[ped, ...strollers].map((w) => () => {
+      const { x, y, z } = w.object.position;
+      return { x, y: y + 2.75, z, yaw: w.object.rotation.y };
+    }),
+  ]);
   group.add(ped.object, ...movers.map((m) => m.object));
+  /** Seconds of black smoke left after the bus has pulled off, and until its next puff. */
+  let fumes = 0;
+  let nextPuff = 0;
 
   return {
     group,
@@ -998,11 +1086,51 @@ export const buildUranvaros: SetBuilder = () => {
     },
     ambience: "uranvaros",
     fill: { sky: "#8f97bc", ground: "#5c4852", intensity: 2.5 },
-    dust: [],
+    // a wide, empty wind out of the south-west: calm for a while, then a long gust
+    wind: { x: 1.3, z: -0.35 },
+    cold: true,
+    haze: { color: "#7d7c9a", near: 58, far: 240, amount: 0.3, until: 222 },
+    fx: [
+      // stoves in the early houses, the vents on the tower's roof
+      {
+        kind: "plume",
+        at: [v(38.5, 26.4, -45.5), v(49.3, 26.4, -45.5), v(-39, 19.5, -74)],
+        height: 10,
+        width: 2.2,
+        size: 1.1,
+        pace: 0.07,
+        lean: 2.2,
+        count: 30,
+        color: C.grey3,
+        opacity: 0.6,
+      },
+      {
+        kind: "plume",
+        at: [v(17, 60.5, -76), v(28.5, 60.5, -76)],
+        height: 7,
+        width: 2.4,
+        size: 1.3,
+        pace: 0.09,
+        lean: 2.4,
+        count: 18,
+        color: C.grey6,
+        boost: 1.2,
+        opacity: 0.7,
+      },
+      // hot fat at the kiosk
+      { kind: "plume", at: [v(-34.8, 4.6, -36.2)], height: 3.4, width: 1, size: 0.5, lean: 0.8, color: C.grey6 },
+      // crows round the tower, and a few over the roofs of the side street
+      { kind: "flock", at: v(23, 46, -78), reach: 19, count: 11, size: 1.3, pace: 0.22, color: C.ink3 },
+      { kind: "flock", at: v(-23, 25.5, -80), reach: 8, count: 5, size: 1.0, pace: 0.3, color: C.ink3, seed: 102 },
+      { kind: "pigeons", at: v(3.4, 0, -24.6), radius: 2.4, count: 11 },
+      { kind: "pigeons", at: v(-39.6, 0, -32.6), radius: 1.6, count: 5, seed: 112 },
+    ],
     animate: (t, dt) => {
       for (const m of movers) m.update(t);
       comeOn(dt);
+      breath(t);
       const shy = inBusShadow();
+      const standing = wait > 0;
       if (shy && stopped) wait = 0;
       if (wait > 0) wait -= dt;
       else {
@@ -1010,7 +1138,8 @@ export const buildUranvaros: SetBuilder = () => {
         const nose = bx - U.BUS_HALF * BUSES;
         const held = crossing() && nose > ZEBRA[1] + 0.8 && nose < ZEBRA[1] + 6;
         const toStop = !stopped && !shy && bx >= BUS.stop ? bx - BUS.stop : Number.POSITIVE_INFINITY;
-        const speed = Math.min(15, 1 + toStop * 0.8);
+        const speed = Math.min(15, 1 + toStop * 0.8, pace);
+        pace += dt * 4;
         // nor does it come at all while he stands at the kerb it would hide
         const later = atKerbside() && bx > 62;
         if (!held && !later) bx -= speed * dt;
@@ -1025,6 +1154,19 @@ export const buildUranvaros: SetBuilder = () => {
         }
       }
       ikarus.position.set(bx, 0, BUS.z);
+      // a cold diesel pulls off
+      if (standing && wait <= 0 && bx < BUS.stop + 1 && bx > 0) {
+        fumes = 2.8;
+        pace = 0.6;
+      }
+      if (fumes > 0) {
+        fumes -= dt;
+        nextPuff -= dt;
+        if (nextPuff <= 0) {
+          nextPuff = 0.03 + 0.05 * Math.random();
+          A.exhaust(bx + U.BUS_HALF * BUSES + 0.2, 0.6, BUS.z + 1);
+        }
+      }
       for (const c of traffic) {
         const atLine = c.x > c.line - 3.4 && c.x < c.line;
         if (!(atLine && crossing())) c.x += 14 * dt;

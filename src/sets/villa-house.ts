@@ -5,7 +5,7 @@
  * Retiro and Recoleta (docs/reference/buenosaires.md, "Reference pass").
  */
 import * as THREE from "three";
-import type { Kit } from "../engine/kit";
+import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
 import { clockTexture, paperTexture } from "../engine/textures";
@@ -408,13 +408,45 @@ export function gardenWindow(k: Kit, w: number, top: number) {
   k.box(w + 0.2, 0.16, 0.45, 0, 0.2, 0.12, m);
   // velvet to the floor, looped back, and a deep pelmet
   const cloth = tex(X.velvet());
-  for (const s of [-1, 1]) {
+  const curtains = [-1, 1].map((s) => {
     k.box(0.62, top - 1.5, 0.3, s * (w / 2 + 0.1), 1.5, 0.36, cloth, { worldUV: [1, 1] });
-    k.taper(0.75, 1.5, 0.34, [0.5, 0.3, s * 0.12], s * (w / 2 + 0.14), 0.02, 0.36, cloth, { worldUV: [1, 1] });
     k.box(0.66, 0.12, 0.38, s * (w / 2 + 0.16), 1.46, 0.36, toon(C.brass2));
-  }
+    // below the loop it hangs free, and an old window lets a little of the night in
+    const free = new Kit();
+    free.taper(0.75, 1.5, 0.34, [0.5, 0.3, s * 0.12], 0, -1.48, 0, cloth, { worldUV: [1, 1] });
+    const tail = free.build();
+    tail.position.copy(k.here(s * (w / 2 + 0.14), 1.5, 0.36));
+    return tail;
+  });
   k.box(w + 1.1, 0.42, 0.5, 0, top - 0.12, 0.36, cloth, { worldUV: [1, 1] });
   k.box(w + 1.2, 0.09, 0.56, 0, top + 0.28, 0.36, toon(C.brass1));
+  return curtains;
+}
+
+/**
+ * A chandelier of eight candles and cut glass on a chain. Hangs from its origin,
+ * 1.5 u deep, in two pieces: the brass, and the drops that tremble under it.
+ */
+export function chandelier() {
+  const brass = new Kit();
+  const glass = new Kit();
+  const candles: THREE.Vector3[] = [];
+  for (let y = 0; y > -0.72; y -= 0.14) brass.box(0.05, 0.1, 0.05, 0, y - 0.1, 0, toon(C.brass1), { cast: false });
+  brass.cyl(0.07, 0.12, 0.5, 0, -1.22, 0, toon(C.brass2), 8);
+  brass.sphere(0.15, 0, -1.24, 0, toon(C.brass3), { squash: [1, 0.8, 1] });
+  brass.add(new THREE.TorusGeometry(0.62, 0.035, 5, 20), 0, -1.06, 0, toon(C.brass2), { rot: [Math.PI / 2, 0, 0] });
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.2;
+    const [x, z] = [Math.cos(a), Math.sin(a)];
+    rod(brass, [x * 0.08, -1.12, z * 0.08], [x * 0.62, -1.05, z * 0.62], 0.025, toon(C.brass1), 4);
+    brass.cyl(0.04, 0.04, 0.15, x * 0.62, -1.02, z * 0.62, toon(C.grey6), 6, { cast: false });
+    brass.box(0.055, 0.09, 0.055, x * 0.62, -0.87, z * 0.62, glow(C.light, 1.8), { cast: false });
+    candles.push(new THREE.Vector3(x * 0.62, -0.82, z * 0.62));
+    glass.box(0.05, 0.15, 0.05, x * 0.62, -1.26, z * 0.62, glow(i % 2 ? C.skin1 : C.blue5, 0.7), { cast: false });
+    glass.box(0.05, 0.12, 0.05, x * 0.34, -1.33, z * 0.34, glow(i % 2 ? C.blue5 : C.skin1, 0.6), { cast: false });
+  }
+  glass.box(0.08, 0.14, 0.08, 0, -1.5, 0, glow(C.light, 0.7), { cast: false });
+  return { brass: brass.build(), glass: glass.build(), candles };
 }
 
 /** The Verne case: thirty-one languages, then a gap with a brass plate. */

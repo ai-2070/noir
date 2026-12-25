@@ -7,6 +7,7 @@ import * as THREE from "three";
 import type { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
+import type { Cloth } from "./pecs-centre-air";
 import { bow, flag } from "./pecs-centre-buildings";
 import * as F from "./pecs-centre-fronts";
 import { unlit } from "./pecs-centre-parts";
@@ -20,13 +21,15 @@ const half = (r: number, seg: number, rows: number) =>
   new THREE.SphereGeometry(r, seg, rows, 0, Math.PI * 2, 0, Math.PI / 2);
 
 /** A flag at twice its old size, on a front. */
-const bigFlag = (k: Kit, x: number, y: number, hues: readonly string[]) => {
+/** A flag's pole on the wall; the cloth itself goes to `loose`, for the wind to move. */
+const bigFlag = (k: Kit, x: number, y: number, hues: readonly string[], loose: Cloth[]) => {
   k.push(x, y, 0, 0, 2.1);
-  flag(k, 0, 0, hues);
+  flag(k, 0, 0);
   k.pop();
+  loose.push({ at: k.here(x + 0.06, y + 1.5, 2.55), yaw: k.yaw(), w: 1.5, h: 0.63 * hues.length, hues, held: "pole" });
 };
 
-export function countyHall(k: Kit, advent: boolean, flank: THREE.Texture) {
+export function countyHall(k: Kit, advent: boolean, flank: THREE.Texture, loose: Cloth[]) {
   const pale = toon(C.grey6);
   const white = toon(C.grey5);
   const snow = toon(C.grey6);
@@ -104,17 +107,24 @@ export function countyHall(k: Kit, advent: boolean, flank: THREE.Texture) {
         [-0.8, HU],
         [2.6, [C.green3, C.green3, C.brass2]],
       ] as const)
-        bigFlag(k, fx, 10.4, hues);
+        bigFlag(k, fx, 10.4, hues, loose);
       // the awning of the coffee house, its valance, and the lamps under it
       k.box(11.6, 0.16, 4.6, -w / 2 + 9.6, 5.8, 2.2, pale, { rot: [0.24, 0, 0] });
-      k.box(11.6, 0.6, 0.1, -w / 2 + 9.6, 4.75, 4.45, toon(C.grey5));
+      loose.push({
+        at: k.here(-w / 2 + 3.8, 5.36, 4.46),
+        yaw: k.yaw(),
+        w: 11.6,
+        h: 0.8,
+        hues: [C.grey5, C.grey6],
+        held: "eaves",
+      });
       if (advent) k.box(11.5, 0.12, 4.4, -w / 2 + 9.6, 5.96, 2.2, snow, { rot: [0.24, 0, 0] });
       for (const dx of [4.1, 9.6, 15.1]) k.cyl(0.07, 0.09, 4.9, -w / 2 + dx, 0, 4.3, iron, 6);
     },
   );
 }
 
-export function townHall(k: Kit, advent: boolean, flank: THREE.Texture) {
+export function townHall(k: Kit, advent: boolean, flank: THREE.Texture, loose: Cloth[]) {
   const gold = toon(C.brass2);
   const cream = toon(C.grey5);
   const white = toon(C.grey6);
@@ -175,7 +185,7 @@ export function townHall(k: Kit, advent: boolean, flank: THREE.Texture) {
         [0, HU],
         [3.4, [C.brass3, C.blue1, C.brass3]],
       ] as const)
-        bigFlag(k, x, 9.6, hues);
+        bigFlag(k, x, 9.6, hues, loose);
 
       // the clock tower, over the corner of Király utca
       const tx = -w / 2 + 6;

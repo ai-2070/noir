@@ -1,12 +1,16 @@
 /**
  * Render the game's sound to WAV and measure it, for people who cannot listen.
  *
- *   bun tools/audio-render.ts --out <dir> [--only ambience,music,sfx,mix]
+ *   bun tools/audio-render.ts --out <dir> [--only ambience,wind,music,sfx,mix]
  *                             [--match tokyo] [--seconds 60] [--pictures] [--jobs 4]
+ *                             [--page <file>]
  *
  * Every file goes through the real engine (audio-engine.ts) in headless Chrome.
  * Writes <name>.wav, metrics.json, and with --pictures a spectrogram and a
- * waveform per file (needs ffmpeg).
+ * waveform per file (needs ffmpeg). `wind` renders the places out of doors in still
+ * air and in the height of a gust. `cost` is milliseconds of processor per second of
+ * sound; compare it only between runs with the same --jobs. --page renders another
+ * copy of the engine: point it at an old audio-render-page.ts beside an old src/.
  * OWNER: the audio lane.
  */
 import { mkdir } from "node:fs/promises";
@@ -14,7 +18,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import puppeteer from "puppeteer-core";
 import { analyse, wav, type Metrics } from "./audio-measure";
-import type { Action, Scenario } from "./audio-render-page";
+import type { Action, RenderAudio, Scenario } from "./audio-render-page";
 
 const AMBIENCES = [
   "title",
@@ -37,7 +41,26 @@ const AMBIENCES = [
   "pecs_centre",
   "pecs_advent",
   "uranvaros",
+  // rooms and hours that share an AmbienceId with another (audio.ts)
+  "teahouse",
+  "square_night",
+  "kitchen",
+  "foyer",
+  "party",
 ];
+const WINDY = [
+  "istanbul_street",
+  "cairo_street",
+  "buenos_street",
+  "tokyo_street",
+  "pecs_centre",
+  "pecs_advent",
+  "uranvaros",
+  "square",
+  "square_night",
+  "night",
+];
+const FLOORS = ["stone", "wet", "snow", "grass", "gravel", "parquet", "tile", "carpet", "tatami"];
 const SFX = [
   "tick",
   "stamp",
@@ -64,12 +87,13 @@ const CHROME = process.env.CHROME_PATH ?? "C:/Program Files/Google/Chrome/Applic
 const { values: a } = parseArgs({
   options: {
     out: { type: "string", default: "audio-out" },
-    only: { type: "string", default: "ambience,music,sfx,mix" },
+    only: { type: "string", default: "ambience,wind,music,sfx,mix" },
     match: { type: "string", default: "" },
     seconds: { type: "string", default: "60" },
     seed: { type: "string", default: "7" },
     pictures: { type: "boolean" },
     jobs: { type: "string", default: "4" },
+    page: { type: "string", default: join(import.meta.dir, "audio-render-page.ts") },
   },
 });
 
@@ -82,7 +106,12 @@ interface Job extends Scenario {
 
 const length = Number(a.seconds);
 const seed = Number(a.seed);
-const at = (time: number, call: Action["call"], arg: Action["arg"]): Action => ({ at: time, call, arg });
+const at = (time: number, call: Action["call"], arg: Action["arg"], how?: object): Action => ({
+  at: time,
+  call,
+  arg,
+  how,
+});
 
 function jobs(): Job[] {
   const list: Job[] = [];
@@ -94,7 +123,28 @@ function jobs(): Job[] {
     add("music", id, length * 2, 4, [at(0, "setSfxVolume", 0), at(0, "setAmbience", id)]);
     add("mix", id, length, 4, [at(0, "setAmbience", id)]);
   }
+  for (const id of WINDY) {
+    for (const [name, gust] of [
+      ["still", 0],
+      ["gale", 1],
+    ] as const) {
+      add("wind", `${id}-${name}`, length / 2, 4, [
+        at(0, "setMusicVolume", 0),
+        at(0, "gust", gust),
+        at(0, "setAmbience", id),
+      ]);
+    }
+  }
   for (const id of SFX) add("sfx", id, 5, 0, [at(0.5, "sfx", id)]);
+  for (const floor of FLOORS) {
+    add(
+      "sfx",
+      `walking-${floor}`,
+      6,
+      0,
+      [...Array(14)].map((_, i) => at(0.3 + i * 0.35, "sfx", "footstep", { floor })),
+    );
+  }
   add(
     "sfx",
     "typing",
@@ -110,6 +160,13 @@ function jobs(): Job[] {
     [...Array(14)].map((_, i) => at(0.3 + i * 0.35, "sfx", "footstep")),
   );
   add("sfx", "pileup", 8, 0, [at(0, "setAmbience", "beerhall"), ...SFX.map((id) => at(4, "sfx", id))]);
+  // the place steps back for a conversation from 20 s to 40 s
+  add("mix", "dialogue", 60, 4, [
+    at(0, "setMusicVolume", 0),
+    at(0, "setAmbience", "pecs_centre"),
+    at(20, "talk", "voice"),
+    at(40, "talk", false),
+  ]);
   add("mix", "crossfade", 30, 0, [
     at(0, "setAmbience", "rain"),
     at(10, "setAmbience", "tokyo"),
@@ -161,10 +218,10 @@ function pictures(file: string) {
 
 const out = resolve(a.out!);
 await mkdir(out, { recursive: true });
-const built = await Bun.build({ entrypoints: [join(import.meta.dir, "audio-render-page.ts")], target: "browser" });
+const built = await Bun.build({ entrypoints: [resolve(a.page!)], target: "browser" });
 if (!built.success) throw new AggregateError(built.logs, "page build failed");
 const script = await built.outputs[0].text();
-const results: (Metrics & { name: string })[] = [];
+const results: (Metrics & { name: string; cost: number })[] = [];
 const problems = new Set<string>();
 const queue = jobs();
 
@@ -179,16 +236,16 @@ async function worker() {
     });
     await page.addScriptTag({ content: script });
     for (let job = queue.shift(); job; job = queue.shift()) {
-      const [left, right] = (await page.evaluate(
-        (scenario) =>
-          (globalThis as unknown as { renderAudio: (s: typeof scenario) => Promise<string[]> }).renderAudio(scenario),
+      const made = await page.evaluate(
+        (scenario) => (globalThis as unknown as { renderAudio: RenderAudio }).renderAudio(scenario),
         { seconds: job.seconds, seed: job.seed, actions: job.actions },
-      )) as string[];
-      const channels = [decode(left), decode(right)];
+      );
+      const channels = made.channels.map(decode);
       const file = join(out, job.name);
       await Bun.write(`${file}.wav`, wav(channels, 48_000));
       if (a.pictures) pictures(file);
-      const metrics = { name: job.name, ...analyse(channels, 48_000, job.skip) };
+      const cost = Number((made.ms / job.seconds).toFixed(1));
+      const metrics = { name: job.name, cost, ...analyse(channels, 48_000, job.skip) };
       results.push(metrics);
       console.log(JSON.stringify(metrics));
     }

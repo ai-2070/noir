@@ -4,10 +4,8 @@
  */
 import * as THREE from "three";
 import { Kit } from "../engine/kit";
-import { NO_OUTLINE } from "../engine/layers";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
-import { rig } from "../engine/rig";
 import { rng } from "../engine/textures";
 import * as P from "./pecs-centre-parts";
 import * as T from "./uranvaros-textures";
@@ -141,29 +139,35 @@ function limb(k: Kit, a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number
   k.add(g, m.x, m.y, m.z, mat);
 }
 
-/** A grown street tree, bare: a clean trunk, then limbs that fork twice. Origin at its foot. */
-export function bareTree(k: Kit, h: number, seed: number, bark: string = C.wood2) {
+/**
+ * A grown street tree, bare: a clean trunk, then limbs that fork twice. Origin at its
+ * foot. Given a `crown`, the limbs go there instead, about the fork, which is returned.
+ */
+export function bareTree(k: Kit, h: number, seed: number, bark: string = C.wood2, crown = k) {
   const r = rng(seed * 97 + 5);
   const mat = toon(bark);
   const fork = h * (0.3 + r() * 0.06);
   const top = new THREE.Vector3((r() - 0.5) * 0.8, fork, (r() - 0.5) * 0.8);
   limb(k, new THREE.Vector3(0, -0.1, 0), top, h * 0.03, h * 0.022, mat);
   k.sphere(h * 0.024, top.x, top.y, top.z, mat);
+  if (crown !== k) crown.push(-top.x, -top.y, -top.z);
   const n = 5 + Math.floor(r() * 2);
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + r();
     const out = h * (0.12 + r() * 0.1);
     const up = h * (0.24 + r() * 0.12);
     const knee = top.clone().add(new THREE.Vector3(Math.cos(a) * out, up, Math.sin(a) * out));
-    limb(k, top, knee, h * 0.014, h * 0.008, mat);
+    limb(crown, top, knee, h * 0.014, h * 0.008, mat);
     for (let j = 0; j < 3; j++) {
       const b = a + (j - 1) * 0.9 + (r() - 0.5) * 0.5;
       const o2 = h * (0.06 + r() * 0.09);
       const tip = knee.clone().add(new THREE.Vector3(Math.cos(b) * o2, h * (0.14 + r() * 0.16), Math.sin(b) * o2));
-      limb(k, knee, tip, h * 0.007, h * 0.003, mat);
+      limb(crown, knee, tip, h * 0.007, h * 0.003, mat);
     }
   }
+  if (crown !== k) crown.pop();
   k.collide(0, 0, 1.1, 1.1);
+  return top;
 }
 
 /** A conical lamp on a thin post, six metres up; its shade glows when `lit`. */
@@ -306,41 +310,6 @@ export function roofSign(k: Kit, text: string, x: number, y: number, z: number, 
       }
   for (let i = 0; i <= text.length; i++)
     k.box(0.22, dot * 7.6, 0.22, x - w / 2 + (w * i) / text.length, y - dot * 0.8, z - 0.6, toon(C.ink3));
-}
-
-/** Leaves and paper the wind takes across the square, in gusts. One to three pixels each. */
-export function litter(x0: number, x1: number, z0: number, z1: number, n: number): P.Mover {
-  const r = rng(77);
-  const bits = Array.from({ length: n }, () => [r(), r(), r()] as const);
-  const pos = new Float32Array(n * 3);
-  const tint = new Float32Array(n * 3);
-  const inks = [C.wood5, C.wood6, C.grey6, C.wood4].map((c) => new THREE.Color(c));
-  for (let i = 0; i < n; i++) inks[i % inks.length]!.toArray(tint, i * 3);
-  const geo = new THREE.BufferGeometry()
-    .setAttribute("position", new THREE.BufferAttribute(pos, 3))
-    .setAttribute("color", new THREE.BufferAttribute(tint, 3));
-  const mat = new THREE.PointsMaterial({ vertexColors: true, sizeAttenuation: false });
-  const object = new THREE.Points(geo, mat);
-  object.layers.set(NO_OUTLINE);
-  object.frustumCulled = false;
-  const w = x1 - x0;
-  return {
-    object,
-    update: (t) => {
-      mat.size = 2 / rig.dpr;
-      // a gust every ten seconds or so; between them everything lies still
-      const blown = t * 1.6 + Math.sin(t * 0.62) * 2.4;
-      const gust = Math.max(0, 1.6 + Math.cos(t * 0.62) * 1.5) / 3.1;
-      for (const [i, [a, b, c]] of bits.entries()) {
-        const u = (a * w + blown * (1.4 + b * 1.6)) % w;
-        const hop = Math.abs(Math.sin(u * (0.5 + c) + a * 20));
-        pos[i * 3] = x0 + u;
-        pos[i * 3 + 1] = 0.08 + hop * gust * (0.4 + c * 1.6);
-        pos[i * 3 + 2] = z0 + c * (z1 - z0) + Math.sin(u * 0.18 + b * 9) * 2;
-      }
-      geo.attributes.position!.needsUpdate = true;
-    },
-  };
 }
 
 /** A picture on the ground: a puddle that froze again, keeping the sky's light. */

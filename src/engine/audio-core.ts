@@ -203,6 +203,19 @@ export interface Burst extends Shape {
   to?: number;
 }
 
+/**
+ * A filter whose settings move once per block of 128 samples. By default they move with
+ * every sample, which costs as much as all the rest of a place together and is not heard.
+ */
+export function biquad(ctx: BaseAudioContext, type: BiquadFilterType, f: number, q: number) {
+  const node = ctx.createBiquadFilter();
+  node.type = type;
+  node.frequency.automationRate = "k-rate";
+  node.frequency.value = f;
+  node.Q.value = q;
+  return node;
+}
+
 /** Envelope, pan, connect, start, and disconnect everything at the end. */
 function play(
   ctx: BaseAudioContext,
@@ -244,13 +257,7 @@ export function tone(ctx: BaseAudioContext, out: Out, o: Tone) {
   osc.type = o.type ?? "sine";
   osc.frequency.setValueAtTime(o.f, o.t);
   if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, o.t + (o.glide ?? o.d));
-  const chain: AudioNode[] = [];
-  if (o.lp) {
-    const lp = ctx.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.value = o.lp;
-    chain.push(lp);
-  }
+  const chain: AudioNode[] = o.lp ? [biquad(ctx, "lowpass", o.lp, 1)] : [];
   play(ctx, osc, chain, out, o);
 }
 
@@ -259,10 +266,8 @@ export function burst(ctx: BaseAudioContext, out: Out, o: Burst, rand: Rand) {
   const kind = o.noise ?? "white";
   source.buffer = noiseBuffer(ctx, kind);
   source.loop = true;
-  const filter = ctx.createBiquadFilter();
-  filter.type = o.filter ?? "bandpass";
-  filter.frequency.setValueAtTime(o.f, o.t);
+  const filter = biquad(ctx, o.filter ?? "bandpass", o.f, o.q ?? 0.8);
+  if (o.to) filter.frequency.setValueAtTime(o.f, o.t);
   if (o.to) filter.frequency.exponentialRampToValueAtTime(o.to, o.t + (o.a ?? 0.002) + (o.h ?? 0) + o.d);
-  filter.Q.value = o.q ?? 0.8;
   play(ctx, source, [filter], out, o, rand() * (LOOP_SECONDS[kind] - 0.1));
 }

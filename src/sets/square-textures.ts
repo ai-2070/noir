@@ -401,6 +401,30 @@ export function plateTexture(text: string) {
   });
 }
 
+/** A window with the lamp on behind its curtains. */
+export function lateWindowTexture() {
+  return surface("sq-late-window", 1.5625, 2.625, false, (ctx, W, H) => {
+    rect(ctx, 0, 0, W, H, C.grey2);
+    rect(ctx, 2, 2, W - 4, H - 4, C.brass3);
+    rect(ctx, 2, 2, 5, H - 4, C.brass2);
+    rect(ctx, W - 7, 2, 5, H - 4, C.brass2);
+    rect(ctx, 2, H - 9, W - 4, 7, C.brass2);
+    rect(ctx, Math.floor(W / 2) - 1, 2, 2, H - 4, C.grey2);
+    rect(ctx, 2, 13, W - 4, 2, C.grey2);
+  });
+}
+
+/** The café's sign on its bracket: a white cup on green. */
+export function cupSignTexture() {
+  return surface("sq-cup-sign", 0.4375, 0.4375, false, (ctx, W, H) => {
+    // seven texels, drawn large: more would break up at the distance it is seen from
+    rect(ctx, 0, 0, W, H, C.green3);
+    rect(ctx, 1, 2, 4, 2, C.grey6);
+    rect(ctx, 5, 2, 1, 1, C.grey6);
+    rect(ctx, 1, 5, 4, 1, C.grey6);
+  });
+}
+
 /** The board before the Elephant House: the tin elephant in chalk, tusk and trunk to the left. */
 export function elephantBoardTexture() {
   return surface("sq-elephant-board", 1.7, 2.1, false, (ctx, W, H) => {

@@ -14,7 +14,7 @@ import { NO_OUTLINE } from "./layers";
 import { C } from "./palette";
 import { rig } from "./rig";
 import { rng } from "./textures";
-import { wind } from "./weather";
+import { sinceCue, wind } from "./weather";
 
 export interface Effect {
   object: THREE.Object3D;
@@ -27,6 +27,7 @@ const shared = {
   uGust: { value: 0 },
   uWind: { value: wind.now },
   uDrift: { value: wind.drift },
+  uBlown: { value: wind.blown },
   /** Middle of the box that falling things fill round the eye. */
   uFocus: { value: new THREE.Vector3() },
   /** Art pixels that one unit covers at distance one. */
@@ -50,9 +51,14 @@ uniform float uTime;
 uniform float uGust;
 uniform vec3 uWind;
 uniform vec3 uDrift;
+uniform vec3 uBlown;
 uniform vec3 uFocus;
 uniform float uLens;
 uniform float uFlat;
+/** Where the thing it follows is, how that moves, and its strength just now. */
+uniform vec3 uAlong;
+uniform vec3 uMoving;
+uniform float uLevel;
 attribute vec4 aSeed;
 varying vec4 vSeed;
 varying float vAlpha;
@@ -116,7 +122,13 @@ function paint(
   additive = false,
 ) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...shared, ...uniforms },
+    uniforms: {
+      ...shared,
+      uAlong: { value: new THREE.Vector3() },
+      uMoving: { value: new THREE.Vector3() },
+      uLevel: { value: 1 },
+      ...uniforms,
+    },
     vertexShader,
     fragmentShader,
     transparent: true,
@@ -174,7 +186,7 @@ function rain(d: Kind<"rain">): Effect {
       vec3 p = fallen(aSeed);
       if (dry(p)) { hide(); return; }
       p += aEnd * uLength * (0.7 + 0.6 * aSeed.z) * normalize(vec3(-uWind.x * uCarry, uFall, -uWind.z * uCarry));
-      vAlpha = 1.0 - 0.6 * aEnd;
+      vAlpha = uLevel * (1.0 - 0.6 * aEnd);
       gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
     }`,
     /* glsl */ `
@@ -208,8 +220,10 @@ function drift(d: Kind<"drift">): Effect {
     void main() {
       vSeed = aSeed;
       vec3 p = fallen(aSeed);
-      if (dry(p)) { hide(); return; }
+      if (dry(p) || fract(aSeed.w * 7.31) > uLevel) { hide(); return; }
       vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      // right before the eye a flake would be a tile
+      if (-mv.z < 7.0) { hide(); return; }
       float turned = abs(sin(uTime * (1.5 + 3.0 * aSeed.w) + aSeed.x * 30.0));
       vAge = turned;
       gl_PointSize = texels(uGrain * (0.7 + 0.6 * aSeed.z) * mix(1.0, 0.45 + 0.55 * turned, uTumble), mv);
@@ -227,6 +241,9 @@ function drift(d: Kind<"drift">): Effect {
     varying float vAge;
     void main() {
       if (vAlpha < 0.5) discard;
+      // near enough to have a shape, a leaf is a slanting lozenge, not a square
+      vec2 q = gl_PointCoord * 2.0 - 1.0;
+      if (uTumble > 0.5 && abs(q.x + q.y) * 0.9 + abs(q.x - q.y) * 0.45 > 1.2) discard;
       int i = int(vSeed.w * 3.999);
       vec3 c = i == 0 ? uInks[0] : i == 1 ? uInks[1] : i == 2 ? uInks[2] : uInks[3];
       // a leaf is darker on the side it turns away
@@ -259,7 +276,7 @@ function litter(d: Kind<"litter">): Effect {
     void main() {
       vSeed = aSeed;
       // the heavier half stays until the gust is strong
-      vec2 p = aSeed.xz * uSize.xz + uDrift.xz * (0.5 + aSeed.w);
+      vec2 p = aSeed.xz * uSize.xz + uBlown.xz * (0.5 + aSeed.w);
       vec2 way = p;
       p = mod(p, uSize.xz);
       float hop = abs(sin((way.x + way.y) * (0.5 + aSeed.y) + aSeed.x * 20.0));
@@ -279,6 +296,8 @@ function litter(d: Kind<"litter">): Effect {
     varying float vAge;
     void main() {
       if (vAlpha < 0.5) discard;
+      vec2 q = gl_PointCoord * 2.0 - 1.0;
+      if (abs(q.x + q.y) * 0.9 + abs(q.x - q.y) * 0.45 > 1.2) discard;
       int i = int(vSeed.z * 3.999);
       vec3 c = i == 0 ? uInks[0] : i == 1 ? uInks[1] : i == 2 ? uInks[2] : uInks[3];
       gl_FragColor = vec4(c * (0.7 + 0.3 * step(0.4, vAge)), 1.0);
@@ -327,7 +346,7 @@ function ripples(d: Kind<"ripples">): Effect {
       float r = sqrt(hash(vec2(aSeed.z, turn))) * 0.92;
       vec4 mv = modelViewMatrix * vec4(aPool.x + cos(a) * r * aPool.z, aLevel, aPool.y + sin(a) * r * aPool.w, 1.0);
       gl_PointSize = max(3.0, texels(uWide * (0.25 + 0.75 * vAge), mv));
-      vAlpha = 1.0 - vAge;
+      vAlpha = uLevel * (1.0 - vAge);
       gl_Position = projectionMatrix * mv;
     }`,
     /* glsl */ `
@@ -379,7 +398,7 @@ function spatter(d: Kind<"spatter">): Effect {
       if (age > 0.45 || dry(q)) { hide(); return; }
       vec4 mv = modelViewMatrix * vec4(q, 1.0);
       gl_PointSize = texels(0.07, mv);
-      vAlpha = 1.0 - age * 2.0;
+      vAlpha = uLevel * (1.0 - age * 2.0);
       gl_Position = projectionMatrix * mv;
     }`,
     /* glsl */ `
@@ -407,9 +426,9 @@ function glints(d: Kind<"glints">): Effect {
     void main() {
       float wink = sin(uTime * uPace * (0.6 + aSeed.w) + aSeed.y * 60.0);
       if (wink < 0.86) { hide(); return; }
-      vec4 mv = modelViewMatrix * vec4(uCorner.x + aSeed.x * uSize.x, uCorner.y, uCorner.z + aSeed.z * uSize.z, 1.0);
+      vec4 mv = modelViewMatrix * vec4(uAlong + vec3(uCorner.x + aSeed.x * uSize.x, uCorner.y, uCorner.z + aSeed.z * uSize.z), 1.0);
       gl_PointSize = 1.0;
-      vAlpha = (wink - 0.86) / 0.14;
+      vAlpha = uLevel * (wink - 0.86) / 0.14;
       gl_Position = projectionMatrix * mv;
     }`,
     /* glsl */ `
@@ -456,14 +475,14 @@ function plume(d: Kind<"plume">): Effect {
       float u = fract(aPhase + uTime * uPace * (0.9 + 0.2 * aSeed.w));
       vAge = u;
       float spread = uWide * (0.12 + 0.88 * u);
-      vec3 p = aFrom;
+      vec3 p = aFrom + uAlong - uMoving * (u / uPace);
       p.y += uHigh * u * (0.85 + 0.3 * aSeed.y);
       p.xz += uWind.xz * uLean * u * u;
       p.x += spread * (0.5 * sin(uTime * 0.7 + aSeed.x * 9.0 + u * 5.0) + (aSeed.z - 0.5));
       p.z += spread * (aSeed.x - 0.5);
       vec4 mv = modelViewMatrix * vec4(p, 1.0);
       gl_PointSize = texels(uGrain * (0.35 + 0.65 * u), mv);
-      vAlpha = sin(3.1416 * min(1.0, u * 1.05 + 0.06)) * mix(1.0, step(0.0, sin(uTime * 0.9 + aFrom.x)), uPulse);
+      vAlpha = sin(3.1416 * min(1.0, u * 1.05 + 0.06)) * mix(1.0, step(0.0, sin(uTime * 0.9 + aFrom.x)), uPulse) * uLevel;
       gl_Position = projectionMatrix * mv;
     }`,
     /* glsl */ `
@@ -519,7 +538,7 @@ function swarm(d: Kind<"swarm">): Effect {
     void main() {
       float t = uTime * uPace * (0.7 + 0.6 * aSeed.w);
       vec3 o = vec3(sin(t * 1.3 + aSeed.x * 40.0), 0.6 * sin(t * 1.9 + aSeed.y * 40.0), cos(t * 1.1 + aSeed.z * 40.0));
-      vec4 mv = modelViewMatrix * vec4(aFrom + o * uRadius * (0.35 + 0.65 * aSeed.y), 1.0);
+      vec4 mv = modelViewMatrix * vec4(aFrom + uAlong + o * uRadius * (0.35 + 0.65 * aSeed.y), 1.0);
       gl_PointSize = texels(0.07, mv);
       // wings flash as they turn
       vAlpha = 0.45 + 0.55 * step(0.0, sin(t * 17.0 + aSeed.x * 50.0));
@@ -572,31 +591,51 @@ function shaft(d: Kind<"shaft">): Effect {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  const mat = paint(
-    /* glsl */ `
+  // Adding light alone turns dark wood grey. Most of a beam therefore brightens what lies
+  // behind it in its own colour, and only a little is laid over it as lit dust.
+  const uniforms = {
+    uAlong: { value: new THREE.Vector3() },
+    uMoving: { value: new THREE.Vector3() },
+    uLevel: { value: 1 },
+    uInk: { value: ink(d.color ?? C.light) },
+    uStrength: { value: d.strength ?? 0.035 },
+  };
+  const beam = (share: string) =>
+    paint(
+      /* glsl */ `
+    uniform vec3 uAlong;
     varying vec2 vUv;
     varying vec3 vAt;
     void main() {
       vUv = uv;
       vAt = position;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position + uAlong, 1.0);
     }`,
-    /* glsl */ `
+      /* glsl */ `
     uniform vec3 uInk;
     uniform float uStrength;
     uniform float uTime;
+    uniform float uLevel;
     varying vec2 vUv;
     varying vec3 vAt;
     void main() {
       float slow = 0.75 + 0.25 * sin(vAt.x * 1.7 + vAt.y * 2.3 + uTime * 0.25) * sin(vAt.z * 1.3 - uTime * 0.18);
       float edge = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
-      float fade = (1.0 - vUv.y) * (0.6 + 0.4 * edge);
-      gl_FragColor = vec4(uInk * uStrength * fade * slow, 1.0);
+      float fade = smoothstep(0.0, 0.1, vUv.y) * (1.0 - vUv.y) * (0.6 + 0.4 * edge);
+      gl_FragColor = vec4(uInk * uStrength * uLevel * fade * slow * ${share}, 1.0);
     }`,
-    { uInk: { value: ink(d.color ?? C.light) }, uStrength: { value: d.strength ?? 0.035 } },
-    true,
-  );
-  return { object: free(new THREE.Mesh(g, mat)) };
+      uniforms,
+      true,
+    );
+  // several sheets of it lie behind one another, so each may only lift a little
+  const strength = uniforms.uStrength.value;
+  const lift = beam(((0.45 * (1 - Math.exp(-20 * strength))) / strength).toFixed(3));
+  lift.blending = THREE.CustomBlending;
+  lift.blendSrc = THREE.DstColorFactor;
+  lift.blendDst = THREE.OneFactor;
+  const object = free(new THREE.Mesh(g, beam("0.4")));
+  object.add(free(new THREE.Mesh(g, lift)));
+  return { object };
 }
 
 /** The bloom round a lamp in damp or dusty air, in three steps. */
@@ -609,9 +648,9 @@ function halo(d: Kind<"halo">): Effect {
     uniform float uRadius;
     uniform float uWaver;
     void main() {
-      vec4 mv = modelViewMatrix * vec4(aFrom, 1.0);
+      vec4 mv = modelViewMatrix * vec4(aFrom + uAlong, 1.0);
       gl_PointSize = texels(uRadius * 2.0, mv);
-      vAlpha = 1.0 - uWaver * (0.5 + 0.5 * sin(uTime * 5.0 + aSeed.x * 40.0) * sin(uTime * 2.3 + aSeed.y * 40.0));
+      vAlpha = uLevel * (1.0 - uWaver * (0.5 + 0.5 * sin(uTime * 5.0 + aSeed.x * 40.0) * sin(uTime * 2.3 + aSeed.y * 40.0)));
       gl_Position = projectionMatrix * mv;
     }`,
     /* glsl */ `
@@ -653,7 +692,7 @@ function flock(d: Kind<"flock">): Effect {
     void main() {
       vSeed = aSeed;
       float a = uTime * uPace * (0.85 + 0.3 * aSeed.w) + aSeed.x * uReach.y;
-      vec3 p = uMiddle + vec3(cos(a) * uReach.x * (0.7 + 0.5 * aSeed.y), (aSeed.z - 0.5) * 3.0 + sin(a * 2.0 + aSeed.y * 6.0), sin(a) * uReach.z * (0.7 + 0.5 * aSeed.z));
+      vec3 p = uMiddle + uAlong + vec3(cos(a) * uReach.x * (0.7 + 0.5 * aSeed.y), (aSeed.z - 0.5) * 3.0 + sin(a * 2.0 + aSeed.y * 6.0), sin(a) * uReach.z * (0.7 + 0.5 * aSeed.z));
       vec4 mv = modelViewMatrix * vec4(p, 1.0);
       gl_PointSize = max(3.0, texels(uSpan, mv));
       // some beats, then a glide
@@ -691,15 +730,24 @@ function pigeons(d: Kind<"pigeons">, startled: () => void): Effect {
   const n = d.count ?? 12;
   const r = rng(d.seed ?? 111);
   const plain = (c: string) => new THREE.MeshToonMaterial({ color: c });
-  const body = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 7, 5).scale(0.9, 0.85, 1.35), plain(C.grey3), n);
-  const head = new THREE.InstancedMesh(new THREE.SphereGeometry(0.085, 6, 4), plain(C.blue3), n);
-  const wing = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.03, 0.24), plain(C.grey4), n * 2);
+  const body = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.16, 7, 5).scale(0.9, 0.85, 1.35),
+    plain("#ffffff"),
+    n,
+  );
+  // a town flock is of all sorts: slate, blue-grey, a rusty one, a pale one
+  const coats = (d.colors ?? [C.grey1, C.grey2, C.grey2, C.grey3, C.blue3, C.wood4, C.grey5]).map(
+    (c) => new THREE.Color(c),
+  );
+  const head = new THREE.InstancedMesh(new THREE.SphereGeometry(0.085, 6, 4), plain(C.blue2), n);
+  const wing = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.03, 0.24), plain(C.grey3), n * 2);
   const group = new THREE.Group();
   group.add(body, head, wing);
   for (const m of [body, head, wing]) {
     m.frustumCulled = false;
-    m.castShadow = false;
+    m.castShadow = m === body;
   }
+  let last = Infinity;
   const birds = Array.from({ length: n }, () => {
     const a = r() * 6.283;
     const s = Math.sqrt(r()) * (d.radius ?? 3);
@@ -709,8 +757,11 @@ function pigeons(d: Kind<"pigeons">, startled: () => void): Effect {
       seed: r(),
       /** Seconds since it took off, or -1 on the ground. */
       up: -1,
+      /** Seconds until its neighbours' alarm reaches it; 0 when calm. */
+      fright: 0,
     };
   });
+  birds.forEach((b, i) => body.setColorAt(i, coats[Math.floor(b.seed * coats.length)]!));
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
@@ -723,12 +774,27 @@ function pigeons(d: Kind<"pigeons">, startled: () => void): Effect {
     update(t, dt) {
       const him = rig.target;
       let burst = 0;
+      // called up by the story: all of them, from the middle outwards
+      const since = d.cue ? sinceCue(d.cue) : Infinity;
+      const called = since < last && since < 1;
+      last = since;
       const near = d.at.distanceTo(him) < (d.radius ?? 3) + 5;
       birds.forEach((b, i) => {
         const close = Math.hypot(b.home.x - him.x, b.home.z - him.z);
-        if (b.up < 0 && close < 2.6 + b.seed * 1.2) {
-          b.up = -0.0001 + b.seed * 0.02;
+        if (b.fright > 0 && (b.fright -= dt) <= 0 && b.up < 0) {
+          b.up = 0;
           burst++;
+        }
+        if (called && b.up < 0) b.fright = 0.02 + b.home.distanceTo(d.at) * 0.08;
+        if (b.up < 0 && close < 2.6 + b.seed * 1.2) {
+          b.up = b.seed * 0.02;
+          b.fright = 0;
+          burst++;
+          // one goes up and its neighbours follow, and theirs after them
+          for (const o of birds) {
+            const gap = o.home.distanceTo(b.home);
+            if (o.up < 0 && o.fright <= 0 && gap < 3.2) o.fright = 0.04 + gap * 0.09 + o.seed * 0.1;
+          }
         } else if (b.up >= 0) {
           b.up += dt;
           // it comes down only where nobody stands
@@ -770,7 +836,7 @@ function pigeons(d: Kind<"pigeons">, startled: () => void): Effect {
 
 // --------------------------------------------------- puffs made as things happen
 
-const POOL = 96;
+const POOL = 256;
 const pool = (() => {
   const g = new THREE.BufferGeometry();
   const attr = (n: number) => new THREE.BufferAttribute(new Float32Array(POOL * n), n).setUsage(THREE.DynamicDrawUsage);
@@ -857,7 +923,7 @@ export function tread(kind: keyof typeof UNDERFOOT, at: THREE.Vector3) {
 
 // ---------------------------------------------------------------------------
 
-export function buildEffect(d: FxDef, startled: () => void): Effect {
+function make(d: FxDef, startled: () => void): Effect {
   switch (d.kind) {
     case "rain":
       return rain(d);
@@ -884,6 +950,36 @@ export function buildEffect(d: FxDef, startled: () => void): Effect {
     case "pigeons":
       return pigeons(d, startled);
   }
+}
+
+/** An effect with its life: its strength over time and the thing it goes along with. */
+export function buildEffect(d: FxDef, startled: () => void): Effect {
+  const e = make(d, startled);
+  if (!d.level && !d.follow) return e;
+  const mat = (e.object as THREE.Mesh).material;
+  if (!(mat instanceof THREE.ShaderMaterial)) return e;
+  const { uAlong, uMoving, uLevel } = mat.uniforms;
+  const at = new THREE.Vector3();
+  const step = new THREE.Vector3();
+  let first = true;
+  return {
+    object: e.object,
+    update(t, dt) {
+      e.update?.(t, dt);
+      if (d.level) {
+        uLevel!.value = Math.max(0, d.level(t));
+        e.object.visible = uLevel!.value > 0.01;
+      }
+      if (!d.follow) return;
+      d.follow.getWorldPosition(at);
+      step.copy(at).sub(uAlong!.value);
+      // jumped back to its start: do not drag the smoke across the scene
+      if (first || step.length() > 6 || dt <= 0) uMoving!.value.set(0, 0, 0);
+      else uMoving!.value.lerp(step.divideScalar(dt), Math.min(1, dt * 4));
+      uAlong!.value.copy(at);
+      first = false;
+    },
+  };
 }
 
 /** Give back what an effect holds on the graphics card. */

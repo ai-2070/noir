@@ -11,11 +11,13 @@
  *   cut front z = 3
  */
 import * as THREE from "three";
-import type { SetBuilder } from "../core/types";
+import type { FxDef, SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
 import { corkboardTexture, darkroomWallTexture, grainTexture, rugTexture, WALL_H } from "../engine/textures";
+import { wind } from "../engine/weather";
+import { flame, unlined } from "./court-air";
 import { parquet } from "./court-textures";
 import {
   adventWreath,
@@ -29,6 +31,7 @@ import {
   dossierShelf,
   festiveTray,
   firJug,
+  fogBank,
   frontDoor,
   garland,
   justitia,
@@ -69,16 +72,21 @@ const WINDOWS = [
 ] as const;
 const SILL = 1.5;
 const HEAD = 4.15;
+const CANDLE = "#ffb45a";
 
 export const buildOffice: SetBuilder = (variant) => {
   const koda = variant === "koda";
   const k = new Kit();
   const { mats: base, wall, cap, backWall, partition, floor } = shell(k);
   const { lights } = k;
-  const smoke = new THREE.Vector3();
   const cat = officeCat();
   const at = (id: string, x: number, y: number, z: number, reach?: number) => k.spot(id, x, y, z, { reach });
-  const snow: ReturnType<typeof snowyWindow>[] = [];
+  const outside: THREE.Object3D[] = [];
+  const fog: ReturnType<typeof fogBank>[] = [];
+  const fx: FxDef[] = [];
+  const flames: THREE.Vector3[] = [];
+  const tray = new THREE.Vector3();
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const flat = (map: THREE.Texture) => toon("#ffffff", { map });
 
   const mats = {
@@ -129,11 +137,40 @@ export const buildOffice: SetBuilder = (variant) => {
     const h = HEAD - SILL;
     casement(k, cx, OFFICE, T, w, SILL, HEAD);
     const center = new THREE.Vector3(cx, SILL + h / 2, OFFICE - T - 0.06);
-    if (koda) snow.push(snowyWindow(w + 0.6, h + 0.5, center, i + 1));
-    else
+    // everything out there lies behind the casement's bars and before the painted view
+    const air = { min: V(x0, SILL, OFFICE - T - 0.045), max: V(x1, HEAD, OFFICE - T + 0.05) };
+    if (koda) {
+      outside.push(snowyWindow(w + 0.6, h + 0.5, center, i + 1));
+      fx.push({
+        kind: "drift",
+        colors: [C.grey6, C.blue5, C.grey6, C.blue4],
+        box: air,
+        count: 26,
+        size: 0.075,
+        fall: 0.5,
+        sway: 0.16,
+        carry: 0.8,
+        seed: 500 + i,
+      });
+    } else {
       k.panel(w + 0.6, h + 0.5, center.x, center.y, center.z, new THREE.MeshBasicMaterial({ map: roofsDusk(i) }), {
         cast: false,
       });
+      fog.push(fogBank(w + 0.6, h + 0.5, center.clone().setZ(center.z + 0.01), i));
+      // the thaw: drops off the gutter, a few places only
+      fx.push({
+        kind: "drift",
+        colors: [C.blue5],
+        box: air,
+        count: 3,
+        size: 0.07,
+        fall: 4.2,
+        sway: 0,
+        carry: 0,
+        boost: 1.2,
+        seed: 520 + i,
+      });
+    }
     // blinds run up under the head, and the heavy curtains the last tenant left
     k.box(w - 0.1, 0.24, 0.14, cx, HEAD - 0.28, OFFICE + 0.1, toon(C.grey3));
     for (let j = 0; j < 4; j++)
@@ -183,7 +220,7 @@ export const buildOffice: SetBuilder = (variant) => {
     intensity: 7,
     distance: 5.5,
     decay: 1.5,
-    flicker: "bulb",
+    level: (t) => flame(t, 2) * (0.94 + 0.1 * Math.sin(t * 0.6)),
   });
 
   // the pier between the windows: the pinboard behind his chair
@@ -219,10 +256,11 @@ export const buildOffice: SetBuilder = (variant) => {
   at("lamp", dx - 1.7, 2.5, dz - 0.5);
   // everything desktopThings places is authored round a desk centred on (11, -6)
   k.push(dx - 11, 0, dz + 6);
-  smoke.copy(desktopThings(k, top, koda));
+  const steam = desktopThings(k, top, koda);
   if (koda) {
     parcel(k, 11.0, top, -5.35);
     christmas(k, top);
+    flames.push(k.here(9.8, top + 0.5, -5.3));
   }
   k.pop();
   at("typewriter", dx + 0.3, 2.5, dz - 0.4);
@@ -267,7 +305,7 @@ export const buildOffice: SetBuilder = (variant) => {
   k.spot("caller", 4.75, 0, -0.85, { face: 0.7 });
   if (koda) {
     k.push(dx, tt, -1.35);
-    adventWreath(k);
+    flames.push(...adventWreath(k));
     k.pop();
     k.push(dx, tt, -2.75, Math.PI / 2);
     festiveTray(k);
@@ -275,7 +313,7 @@ export const buildOffice: SetBuilder = (variant) => {
     k.light({
       kind: "point",
       pos: [dx, 2.7, -1.3],
-      color: "#ffb45a",
+      color: CANDLE,
       intensity: 8,
       distance: 7,
       decay: 1.5,
@@ -465,6 +503,10 @@ export const buildOffice: SetBuilder = (variant) => {
     k.push(vx - 0.7, vt, vz + 0.3, 0.1);
     P.inbox(k);
     k.pop();
+    // her tea, in the mug with the stripe
+    k.cyl(0.11, 0.1, 0.24, -1.15, vt, vz + 0.55, toon(C.grey6), 8);
+    k.cyl(0.115, 0.115, 0.05, -1.15, vt + 0.1, vz + 0.55, toon(C.red3), 8);
+    k.cyl(0.09, 0.09, 0.01, -1.15, vt + 0.24, vz + 0.55, toon(C.wood5), 8);
     k.push(vx + 1.35, vt, vz + 0.4);
     P.vase(k);
     k.pop();
@@ -511,12 +553,12 @@ export const buildOffice: SetBuilder = (variant) => {
     k.pop();
     if (koda) {
       k.push(-4.9, 0.86, 1.3, 0, 0.8);
-      adventWreath(k);
+      flames.push(...adventWreath(k));
       k.pop();
       k.light({
         kind: "point",
         pos: [-4.9, 2.1, 1.3],
-        color: "#ffb45a",
+        color: CANDLE,
         intensity: 6,
         distance: 6,
         decay: 1.5,
@@ -563,6 +605,7 @@ export const buildOffice: SetBuilder = (variant) => {
     k.push(WEST + 0.55, ct, zf + 0.45);
     P.chemBottles(k);
     k.pop();
+    tray.set(mid - 0.35, ct + 0.13, zf + 0.72);
     k.push(mid - 0.35, ct, zf + 0.72, 0, 0.85);
     P.trays(k);
     k.pop();
@@ -580,7 +623,8 @@ export const buildOffice: SetBuilder = (variant) => {
       intensity: 14,
       distance: 12,
       decay: 1.5,
-      flicker: "safelight",
+      // in and out like something asleep
+      level: (t) => 0.88 + 0.14 * Math.sin(t * 0.8) ** 3,
     });
     k.pop();
     at("safelight", WEST + 0.55, 3.6, zf + 0.4);
@@ -616,13 +660,100 @@ export const buildOffice: SetBuilder = (variant) => {
   }
 
   const group = k.build();
-  group.add(cat.group, ...snow.flatMap((s) => s.meshes));
+  // old casements: when the snow swings, the candles bend
+  const draught = (t: number) => 1 - 0.3 * wind.gust * (0.6 + 0.4 * Math.sin(t * 7.3));
+  for (const [i, l] of lights.filter((l) => l.color === CANDLE).entries()) {
+    l.flicker = undefined;
+    l.level = (t) => flame(t, i) * draught(t);
+  }
+  // the gas behind the stove's bars
+  const tongues = new THREE.Group();
+  for (const [i, x] of [-0.17, -0.06, 0.07, 0.18].entries()) {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.26, 4), glow(i % 2 ? C.brass3 : C.red5, 2));
+    m.position.set(4.35 + x, 0.58, OFFICE + 0.75 + 0.652);
+    tongues.add(m);
+  }
+  unlined(tongues);
+  if (koda)
+    fx.push({
+      kind: "halo",
+      at: flames,
+      radius: 0.55,
+      color: C.brass3,
+      strength: 0.17,
+      waver: 0.25,
+      level: (t) => flame(t, 5) * draught(t),
+    });
+  group.add(cat.group, tongues, ...outside, ...fog.map((f) => f.mesh));
+
+  fx.push(
+    // his coffee, her tea
+    {
+      kind: "plume",
+      at: [steam, V(-1.15, 1.86, -2.15)],
+      count: 9,
+      height: 0.8,
+      width: 0.22,
+      size: 0.14,
+      pace: 0.24,
+      color: C.grey6,
+      opacity: 0.24,
+      lean: 0,
+    },
+    // dust under the banker's lamp and in what comes through the blinds
+    {
+      kind: "drift",
+      colors: [C.brass3, C.skin0, C.brass2, C.grey5],
+      box: { min: V(dx - 2.3, 1.6, dz - 0.9), max: V(dx - 0.6, 2.9, dz + 1.0) },
+      count: 12,
+      size: 0.03,
+      fall: 0.05,
+      sway: 0.18,
+      seed: 531,
+    },
+    {
+      kind: "drift",
+      colors: [C.blue4, C.blue3, C.blue5, C.blue3],
+      box: { min: V(6.6, 0.3, -7.2), max: V(11.4, 3.4, -1.6) },
+      count: 22,
+      size: 0.03,
+      fall: 0.06,
+      sway: 0.3,
+      seed: 541,
+    },
+    // and over the stove it goes up
+    {
+      kind: "drift",
+      colors: [C.red5, C.brass2, C.skin0, C.brass1],
+      box: { min: V(3.6, 2.4, OFFICE + 0.5), max: V(5.1, 5.2, OFFICE + 1.9) },
+      count: 9,
+      size: 0.03,
+      fall: -0.32,
+      sway: 0.2,
+      seed: 551,
+    },
+    { kind: "halo", at: [V(dx - 1.7, 2.12, dz - 0.44)], radius: 0.95, color: C.brass2, strength: 0.06, waver: 0.05 },
+    { kind: "halo", at: [V(-2.6, 3.85, -0.9)], radius: 0.95, color: C.skin1, strength: 0.05, waver: 0.03 },
+    // a tap that drips into the wash
+    {
+      kind: "ripples",
+      on: [-0.85, 0, 0.85].map((d) => ({ x: tray.x + d, z: tray.z, rx: 0.2, rz: 0.12, y: tray.y })),
+      count: 3,
+      rate: 0.22,
+      size: 0.42,
+      color: C.red5,
+      opacity: 0.8,
+      seed: 7,
+    },
+  );
 
   return {
     group,
     animate: (t) => {
       cat.animate(t);
-      for (const s of snow) s.animate(t);
+      for (const f of fog) f.animate(t);
+      const beat = Math.floor(t * 7);
+      for (const [i, m] of tongues.children.entries()) m.scale.y = 0.6 + 0.6 * Math.abs(Math.sin(beat * 2.1 + i * 2.3));
     },
     colliders: k.colliders,
     spots: k.spots,
@@ -634,10 +765,9 @@ export const buildOffice: SetBuilder = (variant) => {
       ? { sky: "#7a719c", ground: "#4e2c26", intensity: 4.0 }
       : { sky: "#6b76a8", ground: "#3a2730", intensity: 3.7 },
     occluders: [{ pos: new THREE.Vector3(9, 10, OFFICE - 0.35), size: new THREE.Vector3(13.5, 10.8, 0.7) }],
-    dust: [
-      { min: new THREE.Vector3(6.5, 0.4, -7.6), max: new THREE.Vector3(11.6, 3.6, -2), count: 36, color: C.blue3 },
-    ],
-    smoke: [smoke],
+    fx,
+    // out of doors only: it is what the snow leans with, and what finds the candle
+    wind: { x: 0.22, z: 0, gusty: 1 },
     cameraBounds: { minX: -4.6, maxX: 6.6, minZ: -4.6, maxZ: -3.0 },
   };
 };

@@ -54,6 +54,7 @@ export const ch10: Chapter = {
     { sfx: "lock" },
     "A kulcs ugyanúgy fordul, mint régen.",
     "Porszag, könyvszag — és a harmadik szag már a múlté.",
+    { cue: "shop_door" },
     "A védő behúzza maga mögött az ajtót, a csengő még egyet csendül. A Jókai téren egyetlen lámpa ég, a sárgás kőlapok nedvesek.",
     "A védő leteszi a földre az aktát, a helyszíni fotókat, egy mérőszalagot és egy zseblámpát.",
     "A zseblámpa fénye végigfut a könyvgerinceken. Azóta itt senki nem nyúlt semmihez, csak a por dolgozott.",

@@ -105,16 +105,17 @@ function SceneLight({ def, index }: { def: LightDef; index: number }) {
 
   useFrame(({ clock }) => {
     const l = ref.current;
-    if (!l || !def.flicker) return;
+    if (!l || !(def.flicker || def.level)) return;
     const t = clock.elapsedTime;
     const seed = def.seed ?? index;
-    const f =
-      def.flicker === "neon"
+    const f = !def.flicker
+      ? 1
+      : def.flicker === "neon"
         ? neonFlicker(t, seed)
         : def.flicker === "safelight"
           ? 0.97 + 0.03 * Math.sin(t * 2.1)
           : bulbFlicker(t, seed);
-    l.intensity = def.intensity * f;
+    l.intensity = def.intensity * f * (def.level?.(t) ?? 1);
   });
 
   if (def.kind === "spot") {

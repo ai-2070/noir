@@ -22,6 +22,7 @@ import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
 import { paperTexture, WALL_H } from "../engine/textures";
+import { flame, unlined } from "./court-air";
 import { flat } from "./court-parts";
 import * as X from "./court-textures";
 import * as P from "./props";
@@ -300,15 +301,22 @@ export function buildKitchen(_variant: string): SetDef {
   k.cyl(0.14, 0.52, 0.36, tx - 0.1, 3.6, tz - 0.1, toon(C.red2, { side: THREE.DoubleSide }), 12, { cast: false });
   k.cyl(0.53, 0.53, 0.04, tx - 0.1, 3.58, tz - 0.1, toon(C.grey5), 12, { cast: false });
   k.sphere(0.12, tx - 0.1, 3.56, tz - 0.1, glow(C.light, 2.8), { cast: false });
+  const life = nightLife({
+    pot: new THREE.Vector3(L + px, 1.6, BACK + pz),
+    panes: [
+      { x: wx, y: (win.y0 + win.y1) / 2, z: BACK - 0.41, w: ww, h: win.y1 - win.y0 },
+      { x: -11.35, y: 1.95, z: BACK + 0.03, w: 1.7, h: 3.5 },
+    ],
+  });
   k.light({
     kind: "point",
     pos: [tx - 0.15, 3.35, tz],
+    level: life.mains,
     color: "#ffd08a",
     intensity: 11,
     distance: 9,
     decay: 1.6,
     shadow: true,
-    flicker: "bulb",
   });
 
   // the clock at a quarter past two and the calendar, either side of the corner
@@ -382,8 +390,12 @@ export function buildKitchen(_variant: string): SetDef {
   k.light({ kind: "point", pos: [-2.6, 3.4, -1.2], color: "#c9a878", intensity: 9, distance: 6.5, decay: 1.5 });
   k.light({ kind: "point", pos: [5.2, 3.9, -0.4], color: "#c9783f", intensity: 9, distance: 8, decay: 1.5 });
 
+  const group = k.build();
+  group.add(life.group);
+
   return {
-    group: k.build(),
+    group,
+    animate: life.animate,
     colliders: k.colliders,
     spots: k.spots,
     lights: k.lights,
@@ -392,8 +404,61 @@ export function buildKitchen(_variant: string): SetDef {
     cameraBounds: { minX: -3.4, maxX: -1.4, minZ: -2.4, maxZ: -1.8 },
     ambience: "office",
     fill: { sky: "#5c6a9a", ground: "#33222a", intensity: 3.8 },
-    smoke: [smoke],
-    dust: [{ min: new THREE.Vector3(0.2, 1.6, -4), max: new THREE.Vector3(2.3, 3.6, -1), count: 22, color: C.brass2 }],
+    fx: [
+      // the coffee, on for the third time; the cigarette beside the file
+      {
+        kind: "plume",
+        at: [new THREE.Vector3(L + px, 2.2, BACK + pz)],
+        count: 12,
+        height: 1.15,
+        width: 0.34,
+        size: 0.2,
+        pace: 0.3,
+        color: C.grey6,
+        opacity: 0.26,
+        lean: 0,
+      },
+      {
+        kind: "plume",
+        at: [smoke],
+        count: 16,
+        height: 1.7,
+        width: 0.2,
+        size: 0.11,
+        pace: 0.14,
+        opacity: 0.34,
+        lean: 0,
+      },
+      // one moth, late in the year
+      {
+        kind: "swarm",
+        at: [new THREE.Vector3(tx - 0.1, 3.5, tz + 0.05)],
+        count: 1,
+        radius: 0.72,
+        pace: 1.1,
+        color: C.grey6,
+        seed: 5,
+      },
+      {
+        kind: "halo",
+        at: [new THREE.Vector3(tx - 0.1, 3.5, tz - 0.1)],
+        radius: 1.0,
+        color: C.brass2,
+        strength: 0.07,
+        waver: 0.06,
+      },
+      {
+        kind: "drift",
+        colors: [C.brass3, C.skin0, C.grey5, C.brass2],
+        box: { min: new THREE.Vector3(tx - 1.1, 1.6, tz - 1.4), max: new THREE.Vector3(tx + 0.9, 3.4, tz + 1.4) },
+        count: 14,
+        size: 0.03,
+        fall: 0.05,
+        sway: 0.2,
+        opacity: 0.8,
+        seed: 443,
+      },
+    ],
   };
 }
 
@@ -486,4 +551,63 @@ function livingRoom(k: Kit) {
     decay: 1.4,
   });
   k.light({ kind: "point", pos: [-8.6, 4.0, 0.8], color: "#5f74b0", intensity: 8, distance: 8, decay: 1.4 });
+}
+
+interface Pane {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * What still moves at a quarter past two: the gas under the pot; the fridge, whose
+ * motor pulls the lamp down for a moment and then hums in it; a car in the street
+ * below, whose lights cross the dark room; and one of the two lit kitchens opposite,
+ * which goes dark. The other, where somebody sits up with a child, stays lit.
+ */
+function nightLife(o: { pot: THREE.Vector3; panes: Pane[] }) {
+  const group = new THREE.Group();
+  const ring = new THREE.Group();
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    const m = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.13, 4), glow(i % 2 ? "#95b3cf" : "#6585ad", 2.4));
+    m.position.set(o.pot.x + Math.cos(a) * 0.19, o.pot.y + 0.02, o.pot.z + Math.sin(a) * 0.19);
+    ring.add(m);
+  }
+  unlined(ring);
+  // the neighbour's window is two texels of X.blocksNight(), at (25, 23) of 48 by 34
+  const dark = o.panes.map((p) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry((p.w * 2) / 48, (p.h * 2) / 34),
+      new THREE.MeshBasicMaterial({ color: C.ink3 }),
+    );
+    m.position.set(p.x + p.w * (26 / 48 - 0.5), p.y + p.h * (0.5 - 24 / 34), p.z + 0.012);
+    m.visible = false;
+    return unlined(m);
+  });
+  const car = new THREE.PointLight("#ffe2b8", 0, 5.5, 1.3);
+  group.add(ring, car, ...dark);
+
+  let here = 0;
+  const animate = (t: number, dt: number) => {
+    here += dt;
+    // eight steps a second is as fast as a drawn flame should move
+    const beat = Math.floor(t * 8);
+    for (const [i, m] of ring.children.entries()) m.scale.y = 0.75 + 0.5 * Math.abs(Math.sin(beat * 2.4 + i * 1.9));
+    for (const m of dark) m.visible = here > 26 && here % 260 > 26;
+    // up the wall unit from the balcony door, over the ceiling that is not there, gone
+    const pass = ((here + 24) % 38) / 3.6;
+    car.intensity = pass < 1 ? 7 * Math.sin(Math.PI * pass) ** 0.7 : 0;
+    car.position.set(-11.2 + pass * 6.2, 2.6 + pass * 1.3, -1.9);
+  };
+  /** The kitchen lamp, with the fridge on the same wire. */
+  const mains = (t: number) => {
+    const fridge = here % 41;
+    const running = fridge > 9 && fridge < 24;
+    const pull = running && fridge < 9.35 ? 0.8 : 1;
+    return pull * (running ? 0.985 + 0.02 * Math.sin(t * 38) : 1) * (0.98 + 0.02 * flame(t));
+  };
+  return { group, animate, mains };
 }

@@ -9,8 +9,10 @@ import * as THREE from "three";
 import type { SetBuilder, SetDef } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
+import { NO_OUTLINE } from "../engine/layers";
 import { C } from "../engine/palette";
 import { booksTexture, paperTexture, rng, TPU } from "../engine/textures";
+import { sinceCue, wind } from "../engine/weather";
 import * as P from "./props";
 import { shell, T } from "./shell";
 import { plateTexture, signPlate } from "./signs";
@@ -18,6 +20,7 @@ import * as X from "./tokyo-textures";
 import * as V from "./villa-kit";
 
 const FRONT = 3;
+const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const tex = (map: THREE.Texture) => toon("#ffffff", { map });
 
 // ---------------------------------------------------------------------------
@@ -77,7 +80,16 @@ function lift(k: Kit, x: number, z: number, h: number) {
   k.box(0.12, 0.12, 0.04, x + w / 2 + 0.5, 1.62, z + 0.07, glow(C.brass3, 1.7), { cast: false });
   // its light on the stone
   k.decal(1.1, 1.6, x, 0.016, z + 0.8, toon(C.skin0, { emissive: C.wood3 }));
-  k.light({ kind: "point", pos: [x, 2.0, z + 0.5], color: "#ffd59a", intensity: 9, distance: 5.5, decay: 1.5 });
+  k.light({
+    kind: "point",
+    pos: [x, 2.0, z + 0.5],
+    color: "#ffd59a",
+    intensity: 9,
+    distance: 5.5,
+    decay: 1.5,
+    flicker: "bulb",
+    seed: 8,
+  });
 }
 
 /** A clerk's chair, pushed in or left turned. Front toward +Z. */
@@ -615,8 +627,110 @@ function officeSet(): SetDef {
   k.light({ kind: "point", pos: [0.4, 4.3, -2.2], color: "#ffd9a0", intensity: 8, distance: 8, decay: 1.4 });
   k.light({ kind: "point", pos: [8.0, 4.3, -2.6], color: "#ffd9a0", intensity: 9, distance: 7, decay: 1.4 });
 
+  const group = k.build();
+  const loose = <M extends THREE.Object3D>(o: M) => {
+    o.layers.set(NO_OUTLINE);
+    group.add(o);
+    return o;
+  };
+  // the square below never keeps still: the floodlit brick trembles on the ceiling line and on
+  // the panels round the window, and now and then a car turning before the station sends its
+  // lamps through the blind and across the carpet
+  const brick = new THREE.PointLight("#ff9a4a", 7, 7, 1.4);
+  brick.position.set(4.1, 4.5, zb + 0.9);
+  group.add(brick);
+  const beam = loose(
+    new THREE.Mesh(
+      new THREE.PlaneGeometry(2.6, 5.4),
+      new THREE.MeshBasicMaterial({
+        map: X.slatLight(),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    ),
+  );
+  beam.rotation.x = -Math.PI / 2;
+  // one of the staff has left a screen on: a small box wanders over it and lights the files
+  const desk = { x: isle.x - isle.w / 2 - 0.28, y: 1.73, z: isle.z + 0.402 };
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.4), glow(C.blue1, 1.1));
+  glass.position.set(desk.x, desk.y, desk.z);
+  const saver = loose(new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.09), glow(C.blue5, 1.5)));
+  group.add(glass);
+  const cold = new THREE.PointLight(C.blue4, 3, 3.4, 1.5);
+  cold.position.set(desk.x, desk.y + 0.35, desk.z + 0.7);
+  group.add(cold);
+  /** To and fro between -1 and 1 at an even pace, as such boxes go. */
+  const bounce = (n: number) => 1 - 2 * Math.abs((((n % 2) + 2) % 2) - 1);
+
   return {
-    group: k.build(),
+    group,
+    animate: (t) => {
+      brick.intensity = 6.4 + 0.7 * Math.sin(t * 1.3) * Math.sin(t * 0.47) + 0.35 * Math.sin(t * 5.1);
+      // four seconds of every nineteen
+      const u = (t % 19) / 4;
+      beam.visible = u < 1;
+      if (beam.visible) {
+        const ease = u * u * (3 - 2 * u);
+        beam.position.set(-1.6 + 8.8 * ease, 0.03, -3.6 + 0.9 * Math.sin(u * 3.14));
+        beam.rotation.z = 0.5 - 1.0 * ease;
+        beam.material.color.set(C.brass3).multiplyScalar(0.13 * Math.sin(Math.PI * u));
+      }
+      const step = Math.floor(t * 6) / 6;
+      saver.position.set(desk.x + 0.23 * bounce(step * 0.21), desk.y + 0.14 * bounce(step * 0.33), desk.z + 0.01);
+      cold.intensity = 2.6 + 0.5 * bounce(step * 0.21);
+    },
+    fx: [
+      // tea poured for the guest, still hot
+      {
+        kind: "plume",
+        at: [v3(SET.x + 0.5, 1.08, SET.z - 1)],
+        count: 10,
+        height: 0.95,
+        width: 0.16,
+        size: 0.11,
+        pace: 0.2,
+        opacity: 0.3,
+      },
+      // the lamp over the empty case, and what hangs in its light
+      {
+        kind: "shaft",
+        from: [v3(4.15, 4.2, -5.4), v3(4.95, 4.2, -5.4), v3(4.95, 4.2, -4.6), v3(4.15, 4.2, -4.6)],
+        along: v3(0, -2.6, 0),
+        color: C.skin1,
+        strength: 0.05,
+      },
+      {
+        kind: "drift",
+        box: { min: v3(3.4, 1.6, -6), max: v3(5.8, 4, -4) },
+        colors: [C.skin1, C.grey5],
+        count: 12,
+        size: 0.05,
+        fall: 0.07,
+        sway: 0.25,
+        opacity: 0.7,
+      },
+      // the last of the evening's rain, creeping down the glass a drop at a time
+      {
+        kind: "drift",
+        box: { min: v3(1.1, 1.2, zb + 0.02), max: v3(7.1, 3.7, zb + 0.03) },
+        colors: [C.blue4, C.blue3],
+        count: 13,
+        size: 0.05,
+        fall: 0.11,
+        sway: 0,
+        seed: 23,
+      },
+      { kind: "halo", at: [v3(LIFT.x, LIFT.h + 0.65, zb + 0.6)], radius: 0.8, color: C.neonTeal, strength: 0.16 },
+      {
+        kind: "halo",
+        at: [v3(LIFT.x + 1.7, 1.68, zb + 0.2)],
+        radius: 0.35,
+        color: C.brass3,
+        strength: 0.3,
+        waver: 0.5,
+      },
+    ],
     colliders: k.colliders,
     spots: k.spots,
     lights: k.lights,
@@ -626,7 +740,6 @@ function officeSet(): SetDef {
     ambience: "tokyo",
     fill: { sky: "#5a6a90", ground: "#2a2240", intensity: 2.9 },
     occluders: [{ pos: new THREE.Vector3(0, 10, zb - 0.35), size: new THREE.Vector3(25.4, 10.8, 0.7) }],
-    dust: [{ min: new THREE.Vector3(1, 0.4, -7), max: new THREE.Vector3(7, 3.2, -2), count: 18, color: C.blue3 }],
   };
 }
 
@@ -711,8 +824,8 @@ function steppingStone(k: Kit, x: number, z: number, size: number, r: () => numb
     );
 }
 
-/** An old garden pine trained over the gate: a trunk that bends twice, needles in flat clouds. */
-function gatePine(k: Kit) {
+/** An old garden pine trained over the gate: a trunk that bends twice, needles in flat clouds. These go into `crown`, which stirs. */
+function gatePine(k: Kit, crown: Kit) {
   const bark = toon(C.wood3);
   const limb = (a: [number, number, number], b: [number, number, number], r0: number, r1: number) => {
     const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
@@ -731,13 +844,13 @@ function gatePine(k: Kit) {
     [-2.0, 3.45, 0.55, 0.7],
     [0.15, 4.0, -0.15, 0.68],
   ] as const) {
-    k.sphere(w, x, y, z, toon(C.green2), { squash: [1.15, 0.36, 0.85] });
-    k.sphere(w * 0.86, x - 0.04, y + 0.12, z - 0.04, toon(C.green3), { squash: [1.1, 0.34, 0.8] });
+    crown.sphere(w, x, y, z, toon(C.green2), { squash: [1.15, 0.36, 0.85] });
+    crown.sphere(w * 0.86, x - 0.04, y + 0.12, z - 0.04, toon(C.green3), { squash: [1.1, 0.34, 0.8] });
     // needles in tufts, a little paler on the upper side
     for (let i = 0; i < 34; i++) {
       const a = r() * Math.PI * 2;
       const d = Math.sqrt(r()) * w;
-      k.box(
+      crown.box(
         0.075,
         0.3,
         0.075,
@@ -950,7 +1063,13 @@ function teaSet(): SetDef {
   k.collide(LANE + 0.75, -1.3, 1.4, 0.2);
   // the pine that leans over the gate
   k.push(-6.75, 0, -2.15);
-  gatePine(k);
+  const needles = new Kit();
+  gatePine(k, needles);
+  /** What stirs when the air does: turned a little about its foot. */
+  const stirring: { g: THREE.Group; give: number; pace: number }[] = [];
+  const crown = needles.build();
+  crown.position.copy(k.here());
+  stirring.push({ g: crown, give: 0.012, pace: 0.9 });
   k.pop();
 
   {
@@ -1127,14 +1246,30 @@ function teaSet(): SetDef {
   k.box(TOKO.x0 - MAT.x0, 0.1, 0.1, (MAT.x0 + TOKO.x0) / 2, 3.62, MAT.z0 + 0.05, lath, { cast: false });
   k.panel(1.0, 0.85, 1.4, y + 0.43, MAT.z0 + 0.012, toon(C.blue1));
 
-  // the host's door: paper screens lit from the pantry, her shadow on them
+  // the host's door: paper screens lit from the pantry, her shadow on them. It moves, and
+  // then it keeps still for a long time: she is listening for the kettle, not to them
+  const paper = toon("#ffffff", { map: X.shoji(), emissive: C.brass0, emissiveIntensity: 0.9 });
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.1, 1.65),
+    new THREE.MeshBasicMaterial({ map: X.hostess(), transparent: true, opacity: 0.72, depthWrite: false }),
+  );
+  shadow.layers.set(NO_OUTLINE);
   {
-    const paper = toon("#ffffff", { map: X.shoji(), emissive: C.brass0, emissiveIntensity: 0.9 });
     const cx = 0.02;
+    shadow.position.copy(k.here(cx, y + 1.5, MAT.z0 + 0.075));
     k.panel(1.84, 3.1, cx, y + 1.6, MAT.z0 + 0.04, paper);
     for (const s of [-1, 1]) k.box(0.12, 3.2, 0.12, cx + s * 0.95, y, MAT.z0 + 0.06, post);
     k.spot("shoji", cx, 2.4, MAT.z0 + 0.6, { reach: 2.5 });
-    k.light({ kind: "point", pos: [cx, 2.6, MAT.z0 + 1.0], color: "#ffd9a0", intensity: 5, distance: 5, decay: 1.6 });
+    k.light({
+      kind: "point",
+      pos: [cx, 2.6, MAT.z0 + 1.0],
+      color: "#ffd9a0",
+      intensity: 5,
+      distance: 5,
+      decay: 1.6,
+      flicker: "bulb",
+      seed: 4,
+    });
   }
 
   // the alcove: a black sill, one crooked post left in its bark, scroll, one branch
@@ -1338,16 +1473,23 @@ function teaSet(): SetDef {
       });
   }
   // bamboo against the fence, ferns and evergreen low down
+  const canes = [new Kit(), new Kit()];
   for (let i = 0; i < 9; i++) {
-    const x = 5.6 + (i % 5) * 0.4 + (i > 4 ? 0.2 : 0);
-    const z = zb + 0.35 + Math.floor(i / 5) * 0.45;
+    const grove = canes[i % 2]!;
+    const x = -0.9 + (i % 5) * 0.4 + (i > 4 ? 0.2 : 0);
+    const z = -0.25 + Math.floor(i / 5) * 0.45;
     const h = 3.3 + ((i * 7) % 5) * 0.26;
-    k.cyl(0.07, 0.08, h, x, 0, z, toon(i % 3 ? C.green3 : C.green4), 6);
-    for (let ny = 0.7; ny < h; ny += 0.75) k.cyl(0.095, 0.095, 0.05, x, ny, z, toon(C.green2), 6);
+    grove.cyl(0.07, 0.08, h, x, 0, z, toon(i % 3 ? C.green3 : C.green4), 6);
+    for (let ny = 0.7; ny < h; ny += 0.75) grove.cyl(0.095, 0.095, 0.05, x, ny, z, toon(C.green2), 6);
     for (let j = 0; j < 4; j++)
-      k.box(0.5, 0.04, 0.12, x + (j % 2 ? 0.24 : -0.24), h - 0.2 - j * 0.34, z + 0.05, toon(C.green4), {
+      grove.box(0.5, 0.04, 0.12, x + (j % 2 ? 0.24 : -0.24), h - 0.2 - j * 0.34, z + 0.05, toon(C.green4), {
         rot: [0, j * 0.7, (j % 2 ? -1 : 1) * 0.35],
       });
+  }
+  for (const [i, c] of canes.entries()) {
+    const g = c.build();
+    g.position.copy(k.here(6.5, 0, zb + 0.6));
+    stirring.push({ g, give: 0.02 + i * 0.008, pace: 0.7 + i * 0.35 });
   }
   k.collide(6.4, zb + 0.6, 2.2, 1.0);
   // a sleeve of woven bamboo between the lantern and the grove
@@ -1410,6 +1552,8 @@ function teaSet(): SetDef {
     distance: 8,
     decay: 1.2,
     angle: 0.42,
+    flicker: "bulb",
+    seed: 4,
   });
   // and what the sky over the city gives
   k.light({ kind: "point", pos: [3.4, 4.0, 1.2], color: "#a4acc4", intensity: 9, distance: 8, decay: 1.3 });
@@ -1417,11 +1561,106 @@ function teaSet(): SetDef {
   k.light({ kind: "point", pos: [-4.6, 3.8, 0.8], color: "#97a4cc", intensity: 9, distance: 7, decay: 1.3 });
 
   const group = k.build();
-  group.add(...lanterns);
+  group.add(...lanterns, shadow, ...stirring.map((q) => q.g));
+  /** Points of the garden where moss breathes out its damp, and the lamps that draw insects. */
+  const moss = [
+    [-5.9, 1.1],
+    [-2.4, -2.5],
+    [6.2, -4.3],
+    [6.6, 0.9],
+    [9.6, 0.4],
+  ].map(([x, z]) => k.here(x, 0.08, z));
+  const lamp = k.here(6.5, 1.3, -3.3);
+  const home = shadow.position.x;
+  const flat = (p: THREE.Vector3) => ({ x: p.x, z: p.z });
 
   return {
     group,
-    animate: (t) => lanterns.forEach((g, i) => (g.rotation.z = Math.sin(t * 1.1 + i * 1.7) * 0.07)),
+    animate: (t) => {
+      lanterns.forEach((g, i) => (g.rotation.z = (0.03 + 0.12 * wind.gust) * Math.sin(t * 1.1 + i * 1.7)));
+      for (const { g, give, pace } of stirring) {
+        g.rotation.z = -give * (0.35 + 2.2 * wind.gust) * (0.6 + 0.4 * Math.sin(t * pace * 2.1 + g.position.x));
+        g.rotation.x = give * 0.6 * Math.sin(t * pace * 1.3 + 2);
+      }
+      // the flame behind the paper, breathing
+      paper.emissiveIntensity = 0.86 + 0.07 * Math.sin(t * 0.9) + 0.03 * Math.sin(t * 7.3 + 20);
+      // she reaches, settles, and is still
+      // the story may call for it ("hostess") when the text speaks of the shadow
+      const called = sinceCue("hostess");
+      const u = called < 12 ? called + 1.8 : t % 23;
+      const reach = Math.min(1, Math.max(0, u - 2)) * Math.min(1, Math.max(0, 6.5 - u));
+      shadow.position.x = home + Math.round((0.17 - 0.26 * reach) * 16) / 16;
+      shadow.rotation.z = Math.round(reach * 3) * 0.035;
+    },
+    wind: { x: 0.45, z: 0.12, gusty: 0.55 },
+    tread: (wx, wz) => {
+      const x = wx - SHIFT.x;
+      const z = wz - SHIFT.z;
+      return x > MAT.x0 - 0.3 && x < MAT.x1 + 0.3 && z < MAT.z1 + 0.3 ? null : "wet";
+    },
+    fx: [
+      // the kettle: a thread that thickens and is gone
+      {
+        kind: "plume",
+        at: [steam],
+        count: 16,
+        height: 2.1,
+        width: 0.3,
+        size: 0.2,
+        pace: 0.13,
+        lean: 0.25,
+        color: C.skin1,
+        opacity: 0.26,
+      },
+      // mist lying on the moss, no higher than a hand
+      {
+        kind: "plume",
+        at: moss,
+        count: 7,
+        height: 0.45,
+        width: 2.6,
+        size: 1.1,
+        pace: 0.05,
+        lean: 0.5,
+        color: C.green5,
+        boost: 0.6,
+        opacity: 0.13,
+      },
+      // one drop at a time from the ladle into the basin
+      {
+        kind: "ripples",
+        on: [{ ...flat(k.here(7.6, 0, -2.5)), rx: 0.2, rz: 0.17, y: 0.58 }],
+        count: 2,
+        rate: 0.32,
+        size: 0.55,
+        opacity: 0.8,
+      },
+      { kind: "swarm", at: [lamp], count: 6, radius: 0.75, pace: 0.9, color: C.skin1, seed: 82 },
+      { kind: "swarm", at: [k.here(-3.1, 1.2, -3.3)], count: 3, radius: 0.5, pace: 0.8, color: C.skin0, seed: 85 },
+      { kind: "halo", at: [lamp], radius: 1.5, color: C.brass3, strength: 0.13, waver: 0.25 },
+      { kind: "halo", at: [k.here(-3.1, 0.6, -3.1)], radius: 1.0, color: C.skin0, strength: 0.12, waver: 0.2 },
+      // a bamboo leaf now and then, taking its time
+      {
+        kind: "drift",
+        box: { min: k.here(5.4, 0.05, -6.4), max: k.here(10, 4.4, 1.2) },
+        colors: [C.green5, C.brass2, C.green4],
+        count: 5,
+        size: 0.13,
+        fall: 0.4,
+        sway: 0.6,
+        tumble: true,
+      },
+      // the wet on the stones, winking
+      {
+        kind: "glints",
+        box: { min: k.here(-7, 0.23, -1.2), max: k.here(9.2, 0.23, 0.9) },
+        count: 26,
+        pace: 0.8,
+        color: C.skin1,
+        boost: 1,
+        seed: 63,
+      },
+    ],
     colliders: k.colliders,
     spots: k.spots,
     lights: k.lights,
@@ -1430,8 +1669,6 @@ function teaSet(): SetDef {
     cameraBounds: { minX: -2.2, maxX: 2.2, minZ: -4.2, maxZ: -3 },
     ambience: "tokyo",
     fill: { sky: "#52659a", ground: "#2a1e36", intensity: 3.3 },
-    smoke: [steam],
-    dust: [{ min: new THREE.Vector3(0.4, 0.8, -5.2), max: new THREE.Vector3(5.4, 3, -0.7), count: 10, color: C.wood6 }],
     heightAt: (wx, wz) => {
       const x = wx - SHIFT.x;
       const z = wz - SHIFT.z;

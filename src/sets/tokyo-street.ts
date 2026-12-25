@@ -9,15 +9,16 @@
  * docs/reference/tokyo.md. OWNER: the Tokyo lane.
  */
 import * as THREE from "three";
-import type { SetBuilder } from "../core/types";
+import type { DryBox, SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
-import { NO_OUTLINE } from "../engine/layers";
 import { C } from "../engine/palette";
 import { rig } from "../engine/rig";
 import { rng } from "../engine/textures";
+import { wind } from "../engine/weather";
 import { OUTDOORS } from "./outdoors";
-import { makeCrowd } from "./tokyo-street-crowd";
+import * as A from "./tokyo-street-air";
+import { makeCrowd, umbrellaGeometry } from "./tokyo-street-crowd";
 import * as P from "./tokyo-street-parts";
 import * as T from "./tokyo-street-textures";
 
@@ -32,6 +33,7 @@ const KERB = T.CROSSING.z1;
 const FOOT = 27;
 /** The middle of the drum the sky is painted on. */
 const SKY_Z = 6;
+const WHITER = new THREE.Color("#ffffff");
 const WHITE = "#ffffff";
 
 /** The road that leaves at the front left, the lane of signs, the road going north. */
@@ -61,6 +63,8 @@ interface Vehicle {
   /** How far along its way it is, and how fast. */
   s: number;
   speed: number;
+  /** Water still to be thrown up. */
+  splash: number;
 }
 
 /** A way through the junction: corners, where to wait, and when it is let go. */
@@ -159,6 +163,9 @@ export const buildTokyoStreet: SetBuilder = () => {
   for (let x = NORTH.x1 + 0.6; x < 53; x += 0.62) k.decal(0.54, 0.54, x, 0.016, -41, tactile);
   // water lying about, holding the neon
   const pool = rng(71);
+  /** Where rings spread, and where steam comes up. */
+  const pools: { x: number; z: number; rx: number; rz: number }[] = [];
+  const drains: THREE.Vector3[] = [];
   for (let i = 0; i < 34; i++) {
     const near = i < 16;
     const x = near ? -20 + pool() * 72 : -52 + pool() * 104;
@@ -166,6 +173,7 @@ export const buildTokyoStreet: SetBuilder = () => {
     if (!near && x > NORTH.x0 - 2 && x < NORTH.x1 + 2) continue;
     const w = 1.6 + pool() * 3;
     const d = 0.6 + pool() * 0.8;
+    pools.push({ x, z, rx: w * 0.42, rz: d * 0.4 });
     for (const [dx, dz, sw, sd] of [
       [0, 0, 0.8, 0.6],
       [0.3, 0.14, 0.55, 0.45],
@@ -190,6 +198,7 @@ export const buildTokyoStreet: SetBuilder = () => {
     [22, 14.6],
     [38, 7.8],
   ] as const) {
+    drains.push(v(x, 0.05, z));
     k.decal(1.5, 1.5, x, 0.014, z, toon(C.grey0));
     for (let i = 0; i < 5; i++) k.decal(1.2, 0.12, x, 0.018, z - 0.5 + i * 0.25, toon(C.ink2));
   }
@@ -204,7 +213,8 @@ export const buildTokyoStreet: SetBuilder = () => {
     [13, 19.4, 10, 2.2],
     [-19, 1.8, 5, 1.2],
     [14, 6.6, 5, 1.1],
-  ] as const)
+  ] as const) {
+    pools.push({ x, z, rx: w * 0.4, rz: d * 0.4 });
     for (let i = 0; i < 6; i++) {
       const round = new THREE.CircleGeometry(0.5, 11);
       round.scale(w * (0.4 + sheet() * 0.32), d * (0.5 + sheet() * 0.35), 1);
@@ -213,6 +223,16 @@ export const buildTokyoStreet: SetBuilder = () => {
         cast: false,
       });
     }
+  }
+  // two covers in the roadway, where the warm air of the drains comes up through the rain
+  for (const [x, z] of [
+    [-16, -25],
+    [25, -21],
+  ] as const) {
+    k.cyl(0.95, 0.95, 0.05, x, 0, z, toon(C.grey1), 16, { cast: false });
+    k.cyl(0.7, 0.7, 0.06, x, 0, z, toon(C.ink2), 14, { cast: false });
+    drains.push(v(x, 0.1, z));
+  }
 
   // -------------------------------------------------------- the edges he can reach
   // the front of the square: beds of azalea, low enough to look over
@@ -396,12 +416,26 @@ export const buildTokyoStreet: SetBuilder = () => {
     );
   k.collide(-32, ROW + 0.4, 1.1, 0.9);
   // the cloth over the door, cut in five, and two paper lanterns as big as a child
+  /** Things on a string, moved by the wind: hung from the top, `heavy` ones less. */
+  const hung: { g: THREE.Group; heavy: number }[] = [];
+  const hang = (x: number, y: number, z: number, heavy: number, make: (one: Kit) => void) => {
+    const one = new Kit();
+    make(one);
+    const g = one.build();
+    g.position.set(x, y, z);
+    // the kit freezes its meshes; the group that carries them may still turn
+    hung.push({ g, heavy });
+  };
   for (let i = 0; i < 5; i++)
-    k.box(1.5, 1.35, 0.07, -30 + i * 1.6, 4.5, ROW + 0.25, toon(C.red3, { emissive: C.red1 }), { cast: false });
+    hang(-30 + i * 1.6, 5.86, ROW + 0.25, 1, (one) =>
+      one.box(1.5, 1.35, 0.07, 0, -1.36, 0, toon(C.red3, { emissive: C.red1 }), { cast: false }),
+    );
   k.box(8.6, 0.1, 0.1, -26.8, 5.86, ROW + 0.25, toon(C.wood6), { cast: false });
   for (const x of [-32, -22.9]) {
-    k.cyl(0.7, 0.7, 1.7, x, 3.9, ROW + 0.95, glow(C.red5, 1.15), 12);
-    for (const y of [3.8, 5.5]) k.cyl(0.5, 0.5, 0.2, x, y, ROW + 0.95, toon(C.ink2), 12);
+    hang(x, 5.9, ROW + 0.95, 2.4, (one) => {
+      one.cyl(0.7, 0.7, 1.7, 0, -2, 0, glow(C.red5, 1.15), 12);
+      for (const y of [-2.1, -0.4]) one.cyl(0.5, 0.5, 0.2, 0, y, 0, toon(C.ink2), 12);
+    });
   }
   P.house(k, [-33, -22, -76, ROW], 7.4, 44, "dark", 27);
   P.sign(k, T.board("ラーメン", C.grey6, C.red3), -27.5, 7.0, ROW + 0.5, 0.19);
@@ -588,8 +622,10 @@ export const buildTokyoStreet: SetBuilder = () => {
       },
     );
   // a paper lantern, the shop's own wares
-  k.cyl(0.75, 0.75, 1.9, 41.4, 3.6, ROW + 0.9, glow("#e9b46a", 1.2), 14);
-  for (const y of [3.5, 5.4]) k.cyl(0.55, 0.55, 0.2, 41.4, y, ROW + 0.9, toon(C.ink2), 14);
+  hang(41.4, 5.9, ROW + 0.9, 2.2, (one) => {
+    one.cyl(0.75, 0.75, 1.9, 0, -2.3, 0, glow("#e9b46a", 1.2), 14);
+    for (const y of [-2.4, -0.5]) one.cyl(0.55, 0.55, 0.2, 0, y, 0, toon(C.ink2), 14);
+  });
   P.sign(k, T.board("和紙", C.ink1, C.grey6, C.wood2), 37.2, 6.9, ROW + 0.5, 0.25);
   {
     const top = 42;
@@ -758,7 +794,6 @@ export const buildTokyoStreet: SetBuilder = () => {
     flicker?: "neon" | "bulb",
     seed?: number,
   ) => k.lights.push({ kind: "point", pos: v(x, y, z), color, intensity, distance, decay: 1.15, flicker, seed });
-  point(9.5, 9, -35, "#8fe8ff", 46, 36);
   point(-27.5, 5, -42.5, "#ffab5a", 20, 20, "bulb", 3);
   point(-16, 4.6, -43.5, "#ffd59a", 15, 17);
   point(-6, 5.5, -51, "#ff8a8a", 18, 22, "neon", 4);
@@ -782,6 +817,8 @@ export const buildTokyoStreet: SetBuilder = () => {
   // ----------------------------------------------------------- moving things
   const group = k.build();
 
+  for (const { g } of hung) group.add(g);
+
   // the screen over the crossing, and the same broadcast on the smaller one over the paper shop
   const screen = T.screenCanvas();
   const picture = shining(screen.tex, 1.35);
@@ -790,6 +827,13 @@ export const buildTokyoStreet: SetBuilder = () => {
   const small = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 5.6), picture);
   small.position.set(47.6, 15.9, ROW + 0.55);
   group.add(face, small);
+  // its light on the crowd and in the wet air changes with the picture
+  const glare = new THREE.PointLight("#ffffff", 46, 36, 1.15);
+  glare.position.set(GLASS.x, 9, -35);
+  const aura = A.screenAir(GLASS.x, 13.3, ROW + GLASS.bow + 0.6, 18.6, 12.4);
+  const auraSmall = A.screenAir(47.6, 15.9, ROW + 1, 9, 6.6);
+  group.add(glare, aura, auraSmall);
+  const tint = new THREE.Color();
   // what the screen and the signs leave on the road: the screen's own picture, moving
   const mirrors = [P.reflection(screen.tex, GLASS.x, FAR_KERB + 0.3, 20, 25, 1.6, 401)];
   for (const [text, fg, bg, x, w, d, seed] of [
@@ -828,6 +872,14 @@ export const buildTokyoStreet: SetBuilder = () => {
   }
   const train = P.baked(cars);
   train.rotation.y = turn;
+  // its windows run over the road below, and its light comes and goes on the faces there
+  const patches = A.windowsOnRoad(208, 8, 36);
+  patches.position.x = 89;
+  patches.position.y = -12.2;
+  train.add(patches);
+  const passing = new THREE.PointLight(C.skin1, 0, 30, 1.15);
+  passing.position.set(53, 11, -24);
+  group.add(passing);
   group.add(train);
   const roll = (s: number) => train.position.set(RAIL.x + RAIL.ux * s, 12.3, RAIL.z + RAIL.uz * s);
   roll(400);
@@ -855,8 +907,9 @@ export const buildTokyoStreet: SetBuilder = () => {
     ] as const) {
       const bulb = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), glow(color, 1.8));
       bulb.position.set(x, y, z + 0.22);
-      group.add(bulb);
-      list.push(bulb);
+      const ring = A.bloom(x, y, z + 0.3, 1.15, color, 0.24);
+      group.add(bulb, ring);
+      list.push(bulb, ring);
     }
     k.collide(x, z, 0.4, 0.4);
   }
@@ -928,6 +981,7 @@ export const buildTokyoStreet: SetBuilder = () => {
       narrow,
     ),
   };
+  const lamps = A.litRain();
   const vehicle = (route: Route, s: number, length: number, build: (kit: Kit) => void): Vehicle => {
     const kit = new Kit();
     build(kit);
@@ -937,10 +991,10 @@ export const buildTokyoStreet: SetBuilder = () => {
     const rear = P.beamAt(C.red5, 6, 4.2, 0.8);
     rear.position.set(-length / 2, 0.03, 0);
     rear.rotation.y = Math.PI;
-    g.add(front, rear);
+    g.add(front, rear, lamps.at(length / 2));
     group.add(g);
     k.collide(0, 80, 1, 1);
-    return { g, box: k.colliders[k.colliders.length - 1]!, length, route, s, speed: 0 };
+    return { g, box: k.colliders[k.colliders.length - 1]!, length, route, s, speed: 0, splash: 0 };
   };
   const taxi =
     (body: string, roof = body) =>
@@ -948,14 +1002,15 @@ export const buildTokyoStreet: SetBuilder = () => {
       P.car(kit, body, roof, true);
   const saloon = (body: string) => (kit: Kit) => P.car(kit, body, body);
   const vehicles: Vehicle[] = [
-    vehicle(routes.east, 85, 19, P.bus),
-    vehicle(routes.east, 66, 7.4, taxi(C.green4)),
+    vehicle(routes.east, 91, 7.4, taxi(C.grey6)),
+    vehicle(routes.east, 80, 7.4, taxi(C.green4)),
     vehicle(routes.east, 40, 7.4, saloon(C.grey5)),
     vehicle(routes.east2, 91, 7.4, taxi(C.red4, C.grey6)),
     vehicle(routes.east2, 80, 7.4, saloon(C.ink4)),
     vehicle(routes.east2, 30, 7.4, taxi(C.brass2)),
-    vehicle(routes.west, 102, 7.4, taxi(C.brass2)),
-    vehicle(routes.west, 91, 7.4, saloon(C.grey4)),
+    // the bus keeps to the lane nearest the square: over there it would pass in front of him
+    vehicle(routes.west, 96, 19, P.bus),
+    vehicle(routes.west, 77, 7.4, saloon(C.grey4)),
     vehicle(routes.west, 40, 7.4, taxi(C.grey6)),
     vehicle(routes.west2, 102, 7.4, saloon(C.blue2)),
     vehicle(routes.west2, 91, 7.4, taxi(C.red4, C.grey6)),
@@ -1006,6 +1061,13 @@ export const buildTokyoStreet: SetBuilder = () => {
       if (a.s > route.length) a.s -= route.length;
       const q = route.at(a.s);
       a.g.position.set(q.x, 0, q.z);
+      if (a.speed > 6 && Math.abs(dx) < 38 && Math.abs(dz) < 34) {
+        a.splash += a.speed * 0.7 * dt;
+        while (a.splash > 1) {
+          a.splash--;
+          A.spray(q.x, q.z, q.ux, q.uz, a.length / 2 - 1.2);
+        }
+      }
       const yaw = Math.atan2(-q.uz, q.ux);
       const off = Math.atan2(Math.sin(yaw - a.g.rotation.y), Math.cos(yaw - a.g.rotation.y));
       a.g.rotation.y += Math.abs(off) > 2 ? off : off * (1 - Math.exp(-6 * dt));
@@ -1064,48 +1126,39 @@ export const buildTokyoStreet: SetBuilder = () => {
   });
   group.add(crowd.group);
 
-  // rain: streaks falling round wherever one is looking
-  const DROPS = 1300;
-  const r = rng(808);
-  const box = { x: 100, y: 30, z: 96 };
-  const drops = Array.from({ length: DROPS }, () => [r() * box.x, r() * box.y, r() * box.z, 24 + r() * 10] as const);
-  const rainGeo = new THREE.BufferGeometry();
-  const rainPos = new Float32Array(DROPS * 6);
-  rainGeo.setAttribute("position", new THREE.BufferAttribute(rainPos, 3));
-  const rain = new THREE.LineSegments(
-    rainGeo,
-    new THREE.LineBasicMaterial({ color: C.blue4, transparent: true, opacity: 0.3, depthWrite: false }),
-  );
-  rain.frustumCulled = false;
-  rain.layers.set(NO_OUTLINE);
-  group.add(rain);
-  const wrap = (n: number, m: number) => ((n % m) + m) % m;
-  const fall = (t: number) => {
-    const eye = rig.view ? rig.view.pos : rig.target;
-    const x0 = eye.x - box.x / 2;
-    const z0 = eye.z - (rig.view ? box.z : 74);
-    for (let i = 0; i < DROPS; i++) {
-      const [dx, dy, dz, speed] = drops[i]!;
-      const x = x0 + wrap(dx - x0, box.x);
-      const z = z0 + wrap(dz - z0, box.z);
-      const y = box.y - wrap(dy + t * speed, box.y);
-      const o = i * 6;
-      rainPos[o] = x;
-      rainPos[o + 1] = y;
-      rainPos[o + 2] = z;
-      rainPos[o + 3] = x + 0.12;
-      rainPos[o + 4] = y + 1.1;
-      rainPos[o + 5] = z;
-    }
-    rainGeo.attributes.position!.needsUpdate = true;
-  };
+  // an umbrella that a gust takes from somebody
+  const stray = A.strayUmbrella(umbrellaGeometry());
+  group.add(stray.mesh);
+
+  // where it does not rain: under the bridge, the canopies, the roofs
+  const dry: DryBox[] = [
+    { minX: 54, maxX: 71, minZ: -46, maxZ: -6, top: 9.4 },
+    { minX: 55, maxX: 67, minZ: -8, maxZ: 24, top: 14 },
+    { minX: 40.4, maxX: 50.6, minZ: -6, maxZ: 2.6, top: 10.4 },
+    { minX: -33, maxX: -22, minZ: -76, maxZ: ROW + 0.2, top: 46 },
+    { minX: -22, maxX: -11, minZ: -76, maxZ: ROW + 2.2, top: 5.6 },
+    { minX: -22, maxX: -11, minZ: -76, maxZ: ROW + 0.2, top: 40 },
+    { minX: -1, maxX: NORTH.x0, minZ: -76, maxZ: ROW + 1.6, top: 49 },
+    { minX: NORTH.x1, maxX: 56, minZ: -76, maxZ: ROW + 0.4, top: 42 },
+  ];
 
   let frame = -1;
   const animate = (t: number, dt: number) => {
     const at = (t + 100) % CYCLE;
     crowd.update(t, dt);
     drive(at, dt);
-    fall(t);
+    stray.update(dt);
+    lamps.update(t);
+    for (const [i, { g, heavy }] of hung.entries()) {
+      const push = (0.05 + 0.75 * wind.gust) / heavy;
+      g.rotation.x = -push * (0.7 + 0.3 * Math.sin(t * (4.2 / heavy) + i * 0.8));
+      g.rotation.z = push * 0.35 * Math.sin(t * (3.1 / heavy) + i * 1.7);
+    }
+    // the screen's colour in the air and on everybody under it
+    T.screenTint(t, tint);
+    glare.color.copy(tint).lerp(WHITER, 0.45);
+    aura.material.color.copy(tint).multiplyScalar(0.42);
+    auraSmall.material.color.copy(tint).multiplyScalar(0.34);
     for (const m of mirrors) m.lean(rig.camera.position);
     const green = at < WALK_END - 5 || (at < WALK_END && Math.floor(at * 3) % 2 === 0);
     for (const b of greens) b.visible = green;
@@ -1118,12 +1171,16 @@ export const buildTokyoStreet: SetBuilder = () => {
       screen.tex.needsUpdate = true;
     }
     // a train every twenty-six seconds
-    roll(230 - ((t % 26) / 26) * 560);
+    const head = 230 - ((t % 26) / 26) * 560;
+    roll(head);
+    // the bridge stands between 16 units before the point the rails are measured from and
+    // 32 beyond: while cars are over it, each window sends its flash down
+    const over = head < 32 && head > -200;
+    passing.intensity = over ? 15 * (Math.sin(head * 1.675) > -0.2 ? 1 : 0.45) : 0;
     for (const [i, b] of beacons.entries()) b.visible = (t + i * 0.37) % 2 < 1.2;
   };
   // a first frame for anything that looks before the clock runs
   drive(0, 0.05);
-  fall(0);
 
   return {
     group,
@@ -1143,7 +1200,83 @@ export const buildTokyoStreet: SetBuilder = () => {
     fill: { sky: "#6a74bc", ground: "#40305a", intensity: 3.1 },
     // seen once, on arriving: from an upper floor of the station, over the square to the towers
     views: { arrival: { pos: v(16, 24, 31), target: v(-2.5, 9.4, -42), fov: 50 } },
-    smoke: [v(-24, 3.2, ROW - 2.4), v(-29, 3.2, ROW - 2.4)],
+    wind: { x: 2.1, z: 0.5, gusty: 1 },
+    // the wet air of an August evening, taking the colour of the signs
+    haze: { color: "#6a3f86", near: 40, far: 140, amount: 0.42 },
+    tread: (x) => (x > 55 ? null : "wet"),
+    fx: [
+      // near him the drops are streaks; over the far side they are a veil
+      { kind: "rain", count: 640, height: 20, length: 1.35, fall: 27, opacity: 0.42, boost: 0.8, dry },
+      {
+        kind: "rain",
+        box: { min: v(-75, 0, -78), max: v(75, 34, -26) },
+        count: 900,
+        length: 0.9,
+        fall: 24,
+        color: C.blue4,
+        boost: 0.75,
+        opacity: 0.24,
+        dry,
+      },
+      { kind: "spatter", count: 620, opacity: 0.6, dry },
+      { kind: "ripples", on: pools, count: 110, rate: 1.1, size: 0.75, opacity: 0.55 },
+      {
+        kind: "plume",
+        at: drains,
+        count: 16,
+        height: 4.2,
+        width: 1.1,
+        size: 0.75,
+        pace: 0.13,
+        lean: 0.55,
+        opacity: 0.27,
+      },
+      // the noodle kitchen breathing out under its curtain
+      {
+        kind: "plume",
+        at: [v(-29.4, 3.7, ROW + 0.5), v(-24.2, 3.7, ROW + 0.5)],
+        count: 20,
+        height: 2.9,
+        width: 1.6,
+        size: 0.8,
+        pace: 0.17,
+        lean: 0.8,
+        color: C.skin1,
+        opacity: 0.36,
+      },
+      {
+        kind: "halo",
+        at: [-15.6, 21.4]
+          .map((x) => v(x, 10.2, -5.9))
+          .concat([v(-41, 10.2, 8.9), v(-33.4, 10.2, -40.5), v(21.8, 10.2, -40.5), v(44.4, 10.2, -40.5)]),
+        radius: 1.7,
+        color: C.brass3,
+        strength: 0.08,
+      },
+      {
+        kind: "halo",
+        at: [v(-32, 4.8, ROW + 1.8), v(-22.9, 4.8, ROW + 1.8)],
+        radius: 2.1,
+        color: C.red5,
+        strength: 0.2,
+      },
+      { kind: "halo", at: [v(45.5, 6.6, 2.8)], radius: 2.2, color: C.red5, strength: 0.2 },
+      { kind: "halo", at: [v(41.4, 4.5, ROW + 1.8)], radius: 2.1, color: C.skin0, strength: 0.18 },
+      {
+        kind: "halo",
+        at: [v(-32, 16.5, ROW + 2.2), v(-9.4, 12, ROW - 2.6)],
+        radius: 6.5,
+        color: C.neonPink,
+        strength: 0.1,
+      },
+      {
+        kind: "halo",
+        at: [v(-6, 11.4, ROW + 2.6), v(47.9, 8.4, ROW + 1.4)],
+        radius: 5.5,
+        color: C.red5,
+        strength: 0.09,
+      },
+    ],
     animate,
   };
 };
