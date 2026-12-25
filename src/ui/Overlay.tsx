@@ -5,6 +5,7 @@
 import { useEffect } from "react";
 import { CasePanel, Journal } from "./CaseFile";
 import { Exhibit } from "./Exhibit";
+import { Explore } from "./Explore";
 import { Help } from "./Help";
 import { Corner, Hotspots, Notices } from "./Hud";
 import { Choices, Dialogue } from "./Narration";
@@ -53,6 +54,7 @@ export function Overlay() {
       <Journal />
       <Recap />
       <Help />
+      <Explore />
     </>
   );
 }

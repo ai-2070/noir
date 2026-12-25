@@ -16,6 +16,12 @@ export const T = {
   start: "kezdés",
   endCard: "A zárólap megtekintése",
 
+  // the author's menu of places (#explore)
+  places: "helyszínek",
+  lookFrom: "Nézet",
+  youAreHere: "itt áll",
+  backDown: "vissza",
+
   // chapter and title cards
   cardNext: "Kattintson a folytatáshoz, vagy nyomjon Entert",
 

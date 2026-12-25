@@ -5,7 +5,8 @@ import { cue } from "../engine/weather";
 import { decodeCode, encodeCode, fingerprint, readSave } from "./save";
 import { createGameStore, type Slot } from "./store";
 
-const KEY = "az-utolso-peldany:save";
+// looking round with #explore or #dev has a save of its own: it never touches a real game
+const KEY = `az-utolso-peldany:${/^#(explore|dev)\b/.test(globalThis.location?.hash ?? "") ? "explore" : "save"}`;
 
 /** Whether the browser will keep anything at all: private windows and some file:// setups will not. */
 let writable = (() => {

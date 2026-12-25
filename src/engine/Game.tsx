@@ -98,7 +98,7 @@ function useAudio() {
 /** Console and test handle, on when the page is opened with #dev. */
 function useDevHandle() {
   useEffect(() => {
-    if (!location.hash.startsWith("#dev")) return;
+    if (!/^#(explore|dev)\b/.test(location.hash)) return;
     const jump = (id: ChapterId) => useGame.getState().jump(id);
     (window as unknown as { __noir: unknown }).__noir = { rig, game: useGame, jump, getSet, chapters: CHAPTERS };
     // #dev=ch05 starts that chapter straight away

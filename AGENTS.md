@@ -23,6 +23,7 @@ bun tools/shot.ts --ch ch03 --out x.png [--at x,z] [--keys "d:800,e"]   # screen
 bun tools/tour.ts --as ch05 --out dir "villa" "villa@-3,1" "shop:2014-bare#ladder_top"   # many at once
 ```
 
+Open the build with `#explore` for the author's menu of all places (L); it has its own save.
 Open the build with `#dev` for `window.__noir` (`#dev=ch05` starts a chapter).
 
 ## Layout
