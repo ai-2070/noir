@@ -40,7 +40,8 @@ these where these look better; do not run both.
 
 ## Checking motion
 
-One picture does not show movement. Take a burst (for example eight frames, 150 ms apart)
-of the same view, look at them side by side, and look for popping, straight rows, things
+One picture does not show movement. Take a burst (eight frames, 150 ms apart,
+of the same view:
+`bun tools/tour.ts --as ch02 --burst 8 --out <dir> "pecs_centre"`), look at them side by side, and look for popping, straight rows, things
 floating over roofs or falling indoors, and particles that all move alike. Watch one full
 gust.

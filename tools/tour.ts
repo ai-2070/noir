@@ -5,6 +5,7 @@
  *
  * A stop is set[:variant][@x,z][#view]. --as ch10 picks the chapter whose people
  * are present, --measure streetDoor,courtyardDoor prints the ladder visibility.
+ * --burst 8 takes eight frames of each stop, 150 ms apart, to look at movement.
  * At most three tours run at once on a machine; the others wait their turn.
  */
 import { mkdir, mkdtemp, rm, rmdir, stat, utimes } from "node:fs/promises";
@@ -24,6 +25,7 @@ const { values: a, positionals: stops } = parseArgs({
     out: { type: "string", default: "shots" },
     as: { type: "string", default: "ch01" },
     measure: { type: "string" },
+    burst: { type: "string", default: "1" },
     w: { type: "string", default: "1920" },
     h: { type: "string", default: "1080" },
   },
@@ -106,8 +108,14 @@ try {
         { at, view },
       );
       await sleep(1100);
-      const path = join(resolve(a.out!), `${stop.replace(/[^\w.-]+/g, "_")}.png`);
-      await page.screenshot({ path: path as `${string}.png` });
+      const name = stop.replace(/[^\w.-]+/g, "_");
+      const frames = Number(a.burst);
+      let path = "";
+      for (let i = 0; i < frames; i++) {
+        path = join(resolve(a.out!), `${name}${frames > 1 ? `_${i}` : ""}.png`);
+        await page.screenshot({ path: path as `${string}.png` });
+        if (frames > 1) await sleep(150);
+      }
       const seen = a.measure
         ? await page.evaluate((m) => JSON.stringify(__noir.rig.measure(m.split(","))), a.measure)
         : "";
