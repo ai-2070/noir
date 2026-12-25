@@ -8,6 +8,7 @@
  * the real one; the distances are not, and the shops are invented. See
  * docs/reference/tokyo.md. OWNER: the Tokyo lane.
  */
+import { OUTDOORS } from "./outdoors";
 import * as THREE from "three";
 import type { SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
@@ -1160,6 +1161,7 @@ export const buildTokyoStreet: SetBuilder = () => {
       tea: { x: -2.8, z: -11.4, yaw: 0 },
     },
     // far enough up for the screen and the shop floors to be in the picture from the square
+    camera: OUTDOORS,
     cameraBounds: { minX: -6.5, maxX: 8.5, minZ: -13.4, maxZ: -6.8 },
     ambience: "tokyo_street",
     fill: { sky: "#6a74bc", ground: "#40305a", intensity: 3.1 },

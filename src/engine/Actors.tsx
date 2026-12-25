@@ -29,6 +29,8 @@ const WALK = 5.2;
 const RUN = 9;
 /** A click a long way off is walked briskly. */
 const BRISK = 6.8;
+/** A way across a whole square is taken at a run. */
+const LONG = 26;
 /** Rungs climbed: enough to put a man's eye level with the top shelf. */
 const RUNGS = 5;
 const RUNG = 0.41;
@@ -115,7 +117,12 @@ function plan(def: SetDef, chapter: Chapter, g: GameState, from: Point): Walk | 
     prev = p;
   }
   if (!("hotspot" in order)) mouse.heading = path.points.at(-1) ?? null;
-  return { points: path.points, speed: order.run ? RUN : length > 11 ? BRISK : WALK, hotspot, stuck: 0 };
+  return {
+    points: path.points,
+    speed: order.run || length > LONG ? RUN : length > 11 ? BRISK : WALK,
+    hotspot,
+    stuck: 0,
+  };
 }
 
 /** Where the ladder stands, which way up it faces and where its foot is. */

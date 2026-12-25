@@ -19,20 +19,59 @@ generic one.
   source links, licences, and the details you took from each. Say what is
   invented.
 
+## Scale (this overrules anything older below)
+
+The author's verdict on the first version: the rooms are right, the places out of
+doors feel very small. They were: whole storeys were 2 units high beside people
+of 3.1, a square was 13 units across, and black void showed on every side.
+
+- **One metre is 1.77 units** (`METRE` in `src/sets/outdoors.ts`). A door is 3.7
+  high, a car 7 to 7.5 long and 2.6 high, a bus 21 long and 5.3 high, a lane 5.5
+  wide, a street lamp 9 to 12 high, a mature tree 18 or more.
+- **Houses near the walkable ground are at true scale or at least 85 % of it**:
+  ground floors 6 to 8 units, storeys 5 to 6 (never under 4.8), windows a person
+  could stand in. A five-storey block is about 28 high. The player should look
+  small beside a doorway.
+- **Landmarks may be reduced, but never below 60 %**, and the reduction is spent on
+  the far ones. What is far off gets small by perspective or on the painted
+  backdrop, not as a miniature standing nearby.
+- **Ground.** Walkable area at least 75 wide and 30 deep (90 × 40 where the real
+  place is a great square), inside |x| <= 60, -60 <= z <= 9. Leave open paving:
+  the space between things is what makes a square a square. Do not refill it with
+  props at the old density; group them, and let people and traffic cross it.
+- **Depth.** At least two streets or vistas run on 40 units or more beyond where one
+  can walk, with houses, traffic and people growing smaller. Layers: near things
+  passing in front, the place, the houses, the roofs behind, the skyline, the sky.
+- **No void.** Seen from anywhere the player can stand, no black shows left, right
+  or behind, and the ground goes on in front of the player to the bottom of the
+  frame (about 10 units nearer than the player; only low things there). The
+  diorama's cut edge is for rooms. `cameraBounds` keeps the ends out of sight.
+- **The camera** (`camera: OUTDOORS`) looks down at 26 degrees with a 38 degree
+  lens, about 40 units wide at the player. What stands between him and it hides
+  him, so keep tall things off the near side of where he walks; he shows through as
+  a ghost, but that is a last resort. Signs that must be read from 20 units away
+  need strokes of two texels or more.
+- **Walking.** He walks 5 units a second, jogs 9. What the story needs lies within
+  about 45 units of the spawn along a natural line; the rest rewards wandering.
+  Nothing needed is more than 12 seconds from the thing before it. Give the eye
+  something to walk towards.
+- **Arrival views** should show the whole new extent, from a believable height.
+- **Cost.** 60 fps at 1080p. Merge; use one textured panel for a far facade; share
+  textures; no modelled detail beyond 40 units. A sun over a large place sets
+  `shadowMap: 2048` and `shadowFar`, and covers the walkable area.
+
 ## The set
 
 - Under open sky, or half open (arcade, courtyard, covered street with daylight):
   clearly outdoors, bigger than a room, and unmistakably that city. One real
   landmark should be recognisable at a glance.
-- Still the pixel diorama of `AGENTS.md`: cut open at the front edge (z = 3),
-  void beyond. `src/sets/square.ts` is the worked example (sun, long shadows,
-  facades, passers-by, signs tipped toward the camera).
+- Still the pixel art of `AGENTS.md`, but not a cut-open box: see Scale.
 - Add `views.arrival`: a lower, wider camera looking across the place to a
   painted sky with the city's skyline. The story shows it once on arrival over a
   few lines, then sets `{ view: null }`.
 - Alive: people, traffic, birds, steam, washing, awnings that move.
-- Walkable edges closed (the test refuses a set you can walk out of; keep within
-  |x| ≤ 34, z ≥ -26). Set `cameraBounds` so the whole place can be seen.
+- Walkable edges closed (the test refuses a set you can walk out of) by things
+  that belong there: kerbs with traffic, railings, water, chains, parked cars.
 - At most two shadow lights, merged static geometry, 60 fps at 1920×1080.
 - Geometry comes from `Kit` in your own set files. Do not edit `props.ts`,
   `shell.ts`, the Blender scripts or `palette.ts`; if an ink is missing, report

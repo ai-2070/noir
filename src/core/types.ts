@@ -401,6 +401,9 @@ export interface LightDef {
   seed?: number;
   target?: THREE.Vector3;
   angle?: number;
+  /** A sun over a large place: how far its shadows reach (60) and the size of its shadow map (1024). */
+  shadowFar?: number;
+  shadowMap?: number;
   cookie?: "blinds";
 }
 
@@ -417,6 +420,21 @@ export interface ViewDef {
   fov: number;
 }
 
+/**
+ * The play camera of a place out of doors: further off and lower, so that the
+ * place is bigger than the frame and its houses stand up in it.
+ */
+export interface PlayCamera {
+  /** How much more of the world the frame takes in than in a room (1). The art pixels get smaller to match. */
+  wide: number;
+  /** Degrees above the horizon it looks down from; 56 in a room. */
+  pitch: number;
+  /** Vertical field of view in degrees; 20 in a room. More makes near and far differ more. */
+  fov: number;
+  /** How far beyond the player it looks, in world units; 4.5 in a room. The player is drawn at 16 art pixels per unit, what lies beyond smaller. */
+  ahead: number;
+}
+
 export interface SetDef {
   /** Everything static (from Kit.build()) plus any animated objects. */
   group: THREE.Group;
@@ -428,6 +446,8 @@ export interface SetDef {
   windows: WindowDef[];
   /** Camera focus is clamped to this XZ box so the frame never drifts into void. */
   cameraBounds: { minX: number; maxX: number; minZ: number; maxZ: number };
+  /** How the play camera stands. Left out, it is the close, steep one of the rooms. */
+  camera?: PlayCamera;
   ambience: AmbienceId;
   /** Hemisphere fill. Defaults to the cool night fill of the prototype. */
   fill?: { sky: string; ground: string; intensity: number };

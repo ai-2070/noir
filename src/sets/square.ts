@@ -14,6 +14,7 @@
  *
  * Variant: any name containing "night" is the night dressing for ch10.
  */
+import { OUTDOORS } from "./outdoors";
 import * as THREE from "three";
 import type { SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
@@ -932,6 +933,7 @@ export const buildSquare: SetBuilder = (variant) => {
       gate: { x: -8.5, z: 0.7, yaw: Math.PI },
       car: { x: -12.4, z: 1.4, yaw: Math.PI / 2 },
     },
+    camera: OUTDOORS,
     cameraBounds: { minX: -12.5, maxX: 5.4, minZ: -7, maxZ: -4.4 },
     views: { arrival: { pos: v(7.8, 4.5, -8.7), target: v(9.7, 2.3, 9), fov: 49 } },
     ambience: night ? "night" : "square",

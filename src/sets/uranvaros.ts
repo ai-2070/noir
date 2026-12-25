@@ -15,6 +15,7 @@
  *                         road, crossing
  *   parked cars, a lit poster, shelter, stop to town, his car, parked cars
  */
+import { OUTDOORS } from "./outdoors";
 import * as THREE from "three";
 import type { SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
@@ -737,6 +738,7 @@ export const buildUranvaros: SetBuilder = () => {
       pub: { x: -7.0, z: -5.1, yaw: 0 },
       stop: { x: -1.4, z: 1.6, yaw: -Math.PI / 2 },
     },
+    camera: OUTDOORS,
     cameraBounds: { minX: -6.5, maxX: 6.5, minZ: -9, maxZ: -6.4 },
     views: { arrival: { pos: v(3, 12, 30), target: v(-0.1, 9.2, -13), fov: 40 } },
     ambience: "uranvaros",

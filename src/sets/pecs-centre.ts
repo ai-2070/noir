@@ -12,6 +12,7 @@
  * roadway, parked cars. "advent" is December 2014: paved from wall to wall,
  * snow, the tree and the wreath.
  */
+import { OUTDOORS } from "./outdoors";
 import * as THREE from "three";
 import type { SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
@@ -827,6 +828,7 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       home: { x: -1.4, z: 1.4, yaw: Math.PI },
     },
     heightAt: (_, z) => T.climb(z),
+    camera: OUTDOORS,
     cameraBounds: { minX: -6.5, maxX: 6.5, minZ: -22, maxZ: -4.9 },
     views: { arrival: { pos: v(1.6, 8.6, 20), target: v(0.2, 5.4, -18), fov: 41 } },
     ambience: advent ? "pecs_advent" : "pecs_centre",

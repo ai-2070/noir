@@ -2,8 +2,10 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useGame } from "../core/game";
+import type { PlayCamera } from "../core/types";
 import { buildPaletteLUT, C } from "./palette";
-import { stage, type Free } from "./staging";
+import { getSet } from "../sets/registry";
+import { fromPitch, stage, type Free } from "./staging";
 import { rig } from "./rig";
 import { NO_OUTLINE } from "./layers";
 import { TPU } from "./textures";
@@ -276,7 +278,8 @@ function createPipeline() {
   };
 }
 
-const PLAY_FOV = 20;
+/** The camera of the rooms. */
+const INDOORS: PlayCamera = { wide: 1, pitch: 56, fov: 20, ahead: 4.5 };
 
 /** The part of the picture the interface leaves free, in art pixels from its middle. */
 function freeOfText(): Free {
@@ -364,6 +367,9 @@ export function PixelRenderer() {
   const dpr = useThree((s) => s.viewport.dpr);
   const fx = useGame((s) => s.fx);
   const pixelScale = useGame((s) => s.pixelScale);
+  const setId = useGame((s) => s.set);
+  const variant = useGame((s) => s.variant);
+  const lens = getSet(setId, variant).camera ?? INDOORS;
   const pipe = useMemo(createPipeline, []);
 
   useEffect(() => () => pipe.dispose(), [pipe]);
@@ -371,7 +377,9 @@ export function PixelRenderer() {
   useLayoutEffect(() => {
     const buf = gl.getDrawingBufferSize(new THREE.Vector2());
     const auto = Math.max(2, Math.round(buf.y / TARGET_LINES));
-    const framing = pixelScale ?? auto;
+    const chosen = pixelScale ?? auto;
+    // out of doors the art pixels are smaller; the interface keeps its own size
+    const framing = Math.max(2, Math.round(chosen / lens.wide));
     const rtScale = fx.pixel ? framing : 1;
     const m = rig.margin;
     const lw = Math.ceil(buf.x / rtScale) + m * 2;
@@ -384,7 +392,10 @@ export function PixelRenderer() {
     const cam = rig.camera;
     cam.aspect = lw / lh;
     const worldPerTexel = rtScale / (TPU * framing);
-    rig.distance = (lh * worldPerTexel) / (2 * Math.tan(THREE.MathUtils.degToRad(PLAY_FOV) / 2));
+    rig.distance = (lh * worldPerTexel) / (2 * Math.tan(THREE.MathUtils.degToRad(lens.fov) / 2));
+    rig.pitch = THREE.MathUtils.degToRad(lens.pitch);
+    rig.beyond = lens === INDOORS ? 0 : lens.ahead * Math.cos(rig.pitch);
+    rig.snap = true;
     cam.updateProjectionMatrix();
 
     rig.rtScale = rtScale;
@@ -396,9 +407,9 @@ export function PixelRenderer() {
     u.uLow.value.set(lw, lh);
     u.uScreen.value.copy(buf);
     u.uScale.value = rtScale;
-    useGame.getState().setActiveScale(framing);
-    document.documentElement.style.setProperty("--px", `${framing / dpr}px`);
-  }, [gl, scene, size, dpr, fx.pixel, pixelScale, pipe]);
+    useGame.getState().setActiveScale(chosen);
+    document.documentElement.style.setProperty("--px", `${chosen / dpr}px`);
+  }, [gl, scene, size, dpr, fx.pixel, pixelScale, lens, pipe]);
 
   useEffect(() => {
     const u = pipe.uniforms;
@@ -432,14 +443,15 @@ export function PixelRenderer() {
       cam.updateMatrixWorld();
       rig.sub.set(0, 0);
     } else {
-      setLens(cam, PLAY_FOV, 5);
+      setLens(cam, lens.fov, 5);
       // --- follow -------------------------------------------------------
       // look a little past the player, toward the back wall
       const b = rig.set?.cameraBounds ?? { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
       const tx = THREE.MathUtils.clamp(rig.target.x, b.minX, b.maxX);
       const ty = rig.target.y * 0.6;
-      const tz = THREE.MathUtils.clamp(rig.target.z - 4.5, b.minZ, b.maxZ);
-      const at = rig.cast.length ? stage({ x: tx, z: tz }, rig.cast, freeOfText()) : { x: tx, z: tz };
+      const tz = THREE.MathUtils.clamp(rig.target.z - lens.ahead, b.minZ, b.maxZ);
+      const { down, taller } = fromPitch(rig.pitch);
+      const at = rig.cast.length ? stage({ x: tx, z: tz }, rig.cast, freeOfText(), down, taller) : { x: tx, z: tz };
       // never past the sides or the back of the set; past its front there is only the dark
       at.x = THREE.MathUtils.clamp(at.x, b.minX, b.maxX);
       at.z = THREE.MathUtils.clamp(at.z, b.minZ, b.maxZ + 3);
@@ -453,7 +465,7 @@ export function PixelRenderer() {
 
       const up = new THREE.Vector3(0, Math.cos(rig.pitch), -Math.sin(rig.pitch));
       const back = new THREE.Vector3(0, Math.sin(rig.pitch), Math.cos(rig.pitch));
-      cam.position.copy(rig.focus).addScaledVector(back, rig.distance);
+      cam.position.copy(rig.focus).addScaledVector(back, rig.distance + rig.beyond);
       cam.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), up, back));
 
       // --- snap to the texel grid -----------------------------------------

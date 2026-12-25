@@ -15,7 +15,10 @@ export const rig = {
   target: new THREE.Vector3(10, 0, -2),
   /** Camera elevation in radians. */
   pitch: THREE.MathUtils.degToRad(56),
+  /** From the eye to the plane where one world unit is 16 art pixels. */
   distance: 40,
+  /** From that plane on to the point looked at (out of doors the plane is the player, not the point). */
+  beyond: 0,
   /** Screen pixels (device) per render-target pixel. */
   rtScale: 3,
   margin: 2,

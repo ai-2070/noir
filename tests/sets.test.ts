@@ -21,14 +21,14 @@ function reachable(def: SetDef, spawn: { x: number; z: number }, extra: SetDef["
   const seen = new Set<string>();
   const points: [number, number][] = [];
   const todo: [number, number][] = [[0, 0]];
-  while (todo.length && points.length < 60_000) {
+  while (todo.length && points.length < 200_000) {
     const [i, j] = todo.pop()!;
     const key = `${i},${j}`;
     if (seen.has(key)) continue;
     seen.add(key);
     const x = spawn.x + i * STEP;
     const z = spawn.z + j * STEP;
-    if (Math.abs(x) > 40 || Math.abs(z) > 40 || !free(x, z)) continue;
+    if (Math.abs(x) > 70 || Math.abs(z) > 70 || !free(x, z)) continue;
     points.push([x, z]);
     todo.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]);
   }
@@ -134,7 +134,7 @@ for (const id of tested) {
           const floor = reachable(def, def.spawns.default, actors);
           expect(floor.length, `${set}: the player spawns inside a wall`).toBeGreaterThan(40);
           // nobody can walk off the map: the flood fill stays inside the diorama
-          const off = floor.find(([x, z]) => Math.abs(x) > 34 || z < -26 || z > 9);
+          const off = floor.find(([x, z]) => Math.abs(x) > 60 || z < -60 || z > 9);
           expect(off, `${set}: the player can walk out of the set`).toBeUndefined();
           for (const h of ch.hotspots.filter((h) => h.set === set)) {
             const spot = def.spots[h.at];
@@ -178,7 +178,7 @@ test("no set leaks at the edges", () => {
       const [i, j] = todo[h]!;
       const x = start.x + i * STEP;
       const z = start.z + j * STEP;
-      if (Math.abs(x) > 34 || z < -26 || z > 9)
+      if (Math.abs(x) > 60 || z < -60 || z > 9)
         throw new Error(`${id}: the player can walk out at ${x.toFixed(1)}, ${z.toFixed(1)}`);
       for (const [a, b] of [
         [i + 1, j],

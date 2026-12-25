@@ -10,6 +10,7 @@
  *
  * Variant: any name containing "evening" has the lamps lit and the paving wet.
  */
+import { OUTDOORS } from "./outdoors";
 import * as THREE from "three";
 import type { SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
@@ -629,6 +630,7 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
       gate: { x: -19, z: -4.6, yaw: 0 },
     },
     // (far enough back that the church's cupola is whole from the atrium rail)
+    camera: OUTDOORS,
     cameraBounds: { minX: -13, maxX: 16.4, minZ: -13, maxZ: -4.6 },
     ambience: "buenos_street",
     fill: evening

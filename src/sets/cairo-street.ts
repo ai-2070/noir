@@ -9,6 +9,7 @@
  *
  * Accent: dusty gold, green iron.
  */
+import { OUTDOORS } from "./outdoors";
 import * as THREE from "three";
 import type { SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
@@ -894,6 +895,7 @@ export const buildCairoStreet: SetBuilder = () => {
       default: { x: 9.6, z: -0.8, yaw: -Math.PI / 2 },
       door: { x: DOOR, z: -5.9, yaw: 0 },
     },
+    camera: OUTDOORS,
     cameraBounds: { minX: -9.5, maxX: 5, minZ: -5.6, maxZ: -3.6 },
     ambience: "cairo_street",
     fill: { sky: "#948cb4", ground: "#80583e", intensity: 2.7 },

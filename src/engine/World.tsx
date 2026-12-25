@@ -90,9 +90,9 @@ function SceneLight({ def, index }: { def: LightDef; index: number }) {
       target.updateMatrixWorld();
       l.target = target;
       l.map = cookie;
-      l.shadow.mapSize.set(1024, 1024);
+      l.shadow.mapSize.setScalar(def.shadowMap ?? 1024);
       l.shadow.camera.near = 10;
-      l.shadow.camera.far = 60;
+      l.shadow.camera.far = def.shadowFar ?? 60;
       l.shadow.bias = -0.0004;
     } else {
       l.shadow.mapSize.set(512, 512);

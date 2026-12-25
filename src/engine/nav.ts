@@ -13,7 +13,7 @@ const CELL = 0.25;
 /** Tried when the coarse grid finds no way: some rooms have very narrow gaps. */
 const FINE = CELL / 2;
 /** No set is larger than this; it also bounds a set with a gap in its walls. */
-const LIMIT = 32;
+const LIMIT = 72;
 
 export interface Point {
   x: number;

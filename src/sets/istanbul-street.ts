@@ -5,6 +5,7 @@
  * ferry at its pier, and beyond the water, on arrival, Süleymaniye and the
  * Galata Tower. Sources: docs/reference/istanbul.md.
  */
+import { OUTDOORS } from "./outdoors";
 import * as THREE from "three";
 import type { SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
@@ -688,6 +689,7 @@ export const buildIstanbulStreet: SetBuilder = () => {
     spots: k.spots,
     lights: k.lights,
     windows: k.windows,
+    camera: OUTDOORS,
     cameraBounds: { minX: -9.5, maxX: 8.5, minZ: -10.5, maxZ: -3.8 },
     spawns: {
       default: { x: -0.8, z: -1.2, yaw: Math.PI },
