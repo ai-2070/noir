@@ -177,7 +177,7 @@ two colours laid as a chessboard (Stuart Freedman, Cairo café).
 - **Room 21**: 10 × 9.5 units (about 5.7 × 5.4 m) instead of 14 × 11, with the
   hotel's own furniture. Kept from the story: green shutters, white cover (the
   damask one is pulled down over the foot), washbasin and spotted mirror.
-- **Street**: the hotel is six storeys on its true corner with an end wall on the
+- **Street** (first version, since replaced, see below): the hotel is six storeys on its true corner with an end wall on the
   cross street; coffee house and juice shop to the east; ribbed pavement tiles,
   kerb, old patched road; plastic chairs and yellow tables, drinks fridges.
 - **Light**: the front faces north, so the sun can only touch it early or late in
@@ -187,6 +187,30 @@ two colours laid as a chessboard (Stuart Freedman, Cairo café).
   it would be about seven art pixels wide). The slab at the far left is the
   telephone exchange behind the hotel. A real eye at street level would see
   neither: houses are in the way. The view is from a height that nobody has.
+
+### The street at true scale
+
+The second version (25 December 2026) replaces the miniature. 1 m = 1.77 units.
+
+- **Taken from the map and the press**: 22 m between the fronts (39.5 units); the
+  hotel free-standing on the south side at the corner, about 17 m deep, six
+  storeys and 37 units high; the cross street on its west side. Its front is 42
+  units long, about half of the real 45 m.
+- **Taken from the corner photograph of the 1930s and the one of about 2019**: seven bays
+  of pointed arches over a walled-up ground floor, slit windows in threes, forward
+  bays on dark corbels, frieze, flat top. The view `corner` stands where that
+  photographer stood.
+- **Reduced**: the hotel's length; the blocks beside it (26 units a house); the
+  cross street is wider and far busier than the real Abd al-Qader al-Mazny Street,
+  and has the traffic of Emad ad-Din Street, 110 m to the west.
+- **The north side** is one-sided panels, seen only by the two views. In the play
+  view it is present as the shade its roofs throw across the near pavement.
+- **Panorama**: painted on a cylinder 209 units out. The Citadel stands 28° east
+  of south from the `arrival` camera, the mosque at twice its true angular size. The
+  neighbour to the east has two storeys so that this gap stays open; whether a
+  house so low stood there is not known.
+- **People and traffic**: about 70 walkers, sitters and traders, and some 40 vehicles, three
+  lanes that stop together so that a crowd can cross.
 
 ### Arabic in the street, for a human check
 

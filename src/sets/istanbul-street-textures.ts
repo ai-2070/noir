@@ -30,12 +30,12 @@ export function quayTexture() {
     for (let ty = 0; ty < 8; ty++)
       for (let tx = 0; tx < 8; tx++) {
         const band = tx === 1 || ty === 5;
-        const tone = band ? pick(r, [C.grey1, C.grey2, C.grey1]) : pick(r, [C.grey3, C.grey3, C.grey2]);
+        const tone = band ? pick(r, [C.grey2, C.grey2, C.grey1]) : pick(r, [C.grey3, C.grey3, C.grey3, C.grey2]);
         const [x, y] = [tx * 16, ty * 16];
         rect(ctx, x, y, 16, 16, tone);
         rect(ctx, x, y + 15, 16, 1, band ? C.grey0 : C.grey2);
         rect(ctx, x + 15, y, 1, 16, band ? C.grey0 : C.grey2);
-        for (let i = 0; i < 3; i++)
+        for (let i = 0; i < 1; i++)
           rect(
             ctx,
             x + 2 + Math.floor(r() * 9),
@@ -47,23 +47,6 @@ export function quayTexture() {
       }
     // old chewing gum, husks and a few darker stains
     for (let i = 0; i < 40; i++) rect(ctx, Math.floor(r() * 126), Math.floor(r() * 126), 1 + (i % 2), 1, C.grey1);
-  });
-}
-
-/** Tram ballast: broken stone, dark with brake dust. 4u. */
-export function ballastTexture() {
-  return paint("ballast", 64, 64, true, (ctx) => {
-    const r = rng(1930);
-    rect(ctx, 0, 0, 64, 64, C.grey0);
-    for (let i = 0; i < 900; i++)
-      rect(
-        ctx,
-        Math.floor(r() * 63),
-        Math.floor(r() * 64),
-        1 + Math.floor(r() * 2),
-        1,
-        pick(r, [C.grey1, C.grey2, C.wood3, C.ink4, C.grey1]),
-      );
   });
 }
 
@@ -132,19 +115,30 @@ export function matTexture(seed: number, cloth: string) {
   });
 }
 
-/** The inlet: short horizontal ripples on deep blue. 8u. */
-export function waterTexture() {
-  return paint("water", 128, 128, true, (ctx) => {
-    const r = rng(29);
-    rect(ctx, 0, 0, 128, 128, C.blue1);
-    for (let i = 0; i < 520; i++) {
-      const x = Math.floor(r() * 128);
-      const y = Math.floor(r() * 128);
-      const w = 2 + Math.floor(r() * 7);
-      const c = pick(r, [C.blue0, C.blue0, C.blue2, C.blue2, C.blue2, C.blue3]);
-      rect(ctx, x, y, Math.min(w, 128 - x), 1, c);
-      if (x + w > 128) rect(ctx, 0, y, x + w - 128, 1, c);
+/**
+ * The Golden Horn, unlit so that it keeps its light out to the far bank: short
+ * ripples, `calm` 0 close by to 2 far off, where the sky lies on the water.
+ */
+export function waterTexture(calm: 0 | 1 | 2) {
+  return paint(`water-${calm}`, 160, 160, true, (ctx) => {
+    const r = rng(29 + calm);
+    const base = [C.blue2, C.blue2, C.blue3][calm]!;
+    const flecks = [
+      [C.blue1, C.blue1, C.blue1, C.blue1, C.blue3],
+      [C.blue1, C.blue1, C.blue3, C.blue3, C.blue3],
+      [C.blue2, C.blue2, C.blue2, C.blue4, C.blue4],
+    ][calm]!;
+    rect(ctx, 0, 0, 160, 160, base);
+    for (let i = 0; i < 560; i++) {
+      const x = Math.floor(r() * 160);
+      const y = Math.floor(r() * 160);
+      const w = 4 + Math.floor(r() * 14);
+      const c = pick(r, flecks);
+      const h = r() < 0.3 ? 2 : 1;
+      rect(ctx, x, y, Math.min(w, 160 - x), h, c);
+      if (x + w > 160) rect(ctx, 0, y, x + w - 160, h, c);
     }
+    unTonemap(ctx);
   });
 }
 
@@ -201,102 +195,317 @@ function arch(ctx: Ctx, x: number, y: number, w: number, h: number, frame: strin
   }
 }
 
-/** The forecourt wall of the New Mosque: two rows of windows and the tall portal. */
-export function mosqueWallTexture(w: number, h: number) {
+// ---------------------------------------------------------------------------
+// The New Mosque
+// ---------------------------------------------------------------------------
+
+/** Ashlar over the whole of a canvas. */
+function stoneField(ctx: Ctx, W: number, H: number) {
+  const tile = ashlarTexture().image as HTMLCanvasElement;
+  for (let y = 0; y < H; y += 64) for (let x = 0; x < W; x += 64) ctx.drawImage(tile, x, y);
+}
+
+/**
+ * The forecourt wall, `w` by `h` units: a lower row of tall grated windows in
+ * marble frames, pointed windows above, and a moulded cornice. `taps` puts the
+ * washing places along the foot, as they are on the flanks.
+ */
+export function courtWallTexture(w: number, h: number, taps = false) {
   const W = Math.round(w * 16);
   const H = Math.round(h * 16);
-  return paint(`mosque-${W}x${H}`, W, H, false, (ctx) => {
-    ctx.drawImage(ashlarTexture().image as HTMLCanvasElement, 0, 0);
-    for (let x = 64; x < W; x += 64) ctx.drawImage(ashlarTexture().image as HTMLCanvasElement, x, 0);
-    rect(ctx, 0, 0, W, 2, C.grey5);
-    rect(ctx, 0, 2, W, 1, C.grey2);
-    rect(ctx, 0, H - 5, W, 5, C.grey3);
-    const mid = Math.floor(W / 2);
-    for (let x = 6; x < W - 12; x += 17) {
-      if (Math.abs(x + 4 - mid) < 20) continue;
-      arch(ctx, x, 6, 9, 14, C.grey3, C.blue0, C.grey2);
-      rect(ctx, x, H - 25, 9, 17, C.grey5);
-      rect(ctx, x + 1, H - 23, 7, 14, C.blue0);
-      for (let i = 2; i < 7; i += 2) rect(ctx, x + i, H - 23, 1, 14, C.grey1);
-      for (let j = 3; j < 14; j += 4) rect(ctx, x + 1, H - 23 + j, 7, 1, C.grey1);
+  return paint(`court-${W}x${H}-${taps}`, W, H, false, (ctx) => {
+    stoneField(ctx, W, H);
+    rect(ctx, 0, 0, W, 4, C.grey5);
+    rect(ctx, 0, 4, W, 2, C.grey2);
+    rect(ctx, 0, 7, W, 2, C.grey5);
+    rect(ctx, 0, H - 10, W, 10, C.grey3);
+    rect(ctx, 0, H - 10, W, 2, C.grey5);
+    const step = 58;
+    const n = Math.floor((W - 20) / step);
+    const x0 = Math.floor((W - n * step) / 2) + 16;
+    for (let i = 0; i < n; i++) {
+      const x = x0 + i * step;
+      arch(ctx, x + 2, 18, 22, 34, C.grey5, C.blue0, C.grey2);
+      arch(ctx, x + 5, 22, 16, 30, C.grey3, C.blue0, C.grey1);
+      if (taps) {
+        // a marble slab with its brass tap, a stone block to sit on
+        rect(ctx, x - 6, H - 58, 38, 50, C.grey5);
+        arch(ctx, x - 2, H - 54, 30, 46, C.grey3, C.grey6);
+        rect(ctx, x + 12, H - 30, 3, 3, C.brass3);
+        rect(ctx, x + 13, H - 27, 1, 12, C.blue4);
+        rect(ctx, x + 6, H - 14, 16, 6, C.grey2);
+        continue;
+      }
+      rect(ctx, x - 3, H - 82, 32, 58, C.grey5);
+      rect(ctx, x - 3, H - 84, 32, 2, C.grey3);
+      rect(ctx, x + 1, H - 78, 24, 50, C.blue0);
+      for (let g = 4; g < 24; g += 5) rect(ctx, x + 1 + g, H - 78, 2, 50, C.grey1);
+      for (let g = 6; g < 50; g += 8) rect(ctx, x + 1, H - 78 + g, 24, 2, C.grey1);
+      rect(ctx, x - 5, H - 24, 36, 4, C.grey5);
     }
-    // the portal: a marble frame, a gilt tablet and the deep doorway
-    rect(ctx, mid - 17, 3, 34, H - 3, C.grey5);
-    rect(ctx, mid - 17, 3, 1, H - 3, C.grey3);
-    rect(ctx, mid + 16, 3, 1, H - 3, C.grey3);
-    arch(ctx, mid - 12, 7, 24, H - 7, C.grey3, C.grey4);
-    rect(ctx, mid - 8, H - 33, 16, 6, C.green1);
+  });
+}
+
+/** The prayer hall seen beyond the court: three rows of windows between flat buttresses. 8 texels a unit. */
+export function hallTexture(w: number, h: number) {
+  const W = Math.round(w * 8);
+  const H = Math.round(h * 8);
+  return paint(`hall-${W}x${H}`, W, H, false, (ctx) => {
+    stoneField(ctx, W, H);
+    rect(ctx, 0, 0, W, 3, C.grey5);
+    rect(ctx, 0, 3, W, 1, C.grey2);
+    for (let x = 0; x < W; x += 42) {
+      rect(ctx, x, 4, 7, H, C.grey5);
+      rect(ctx, x + 7, 4, 1, H, C.grey2);
+      for (const [i, y] of [12, 50, 88].entries()) {
+        if (y > H - 24) continue;
+        for (const dx of [12, 28]) arch(ctx, x + dx, y, 9, i === 0 ? 22 : 26, C.grey3, C.blue0, C.grey2);
+      }
+    }
+  });
+}
+
+/** The inside of the great door: a deep arch, a gilt tablet, a carved leaf ajar. */
+export function portalTexture() {
+  return paint("portal", 96, 168, false, (ctx) => {
+    rect(ctx, 0, 0, 96, 168, C.grey5);
+    rect(ctx, 4, 4, 88, 164, C.grey4);
+    arch(ctx, 8, 14, 80, 154, C.grey6, C.grey3);
+    // stalactites: rows of little niches closing in on the crown
+    for (let row = 0; row < 6; row++) {
+      const half = 10 + row * 5;
+      for (let x = 48 - half; x < 48 + half; x += 6) {
+        rect(ctx, x, 26 + row * 8, 5, 6, row % 2 ? C.grey5 : C.grey6);
+        rect(ctx, x + 1, 29 + row * 8, 3, 4, C.grey2);
+      }
+    }
+    rect(ctx, 20, 78, 56, 14, C.green1);
+    rect(ctx, 20, 78, 56, 1, C.brass2);
+    rect(ctx, 20, 91, 56, 1, C.brass2);
     const r = rng(7);
-    for (let i = 0; i < 22; i++)
-      rect(ctx, mid - 7 + Math.floor(r() * 14), H - 32 + Math.floor(r() * 4), 1, 1, C.brass2);
-    arch(ctx, mid - 8, H - 25, 16, 25, C.wood1, C.ink2);
-    rect(ctx, mid, H - 18, 1, 18, C.wood2);
+    for (let i = 0; i < 90; i++)
+      rect(ctx, 23 + Math.floor(r() * 49), 81 + Math.floor(r() * 8), 1 + (i % 2), 1, C.brass3);
+    arch(ctx, 22, 96, 52, 72, C.red2, C.ink2);
+    rect(ctx, 26, 112, 16, 56, C.wood2);
+    for (let y = 114; y < 166; y += 13) {
+      rect(ctx, 28, y, 12, 10, C.wood4);
+      rect(ctx, 31, y + 3, 6, 4, C.wood2);
+    }
+    // the leather curtain, one corner lifted
+    rect(ctx, 44, 112, 26, 44, C.green1);
+    rect(ctx, 44, 112, 26, 2, C.brass1);
   });
 }
 
-/** A shop house at the foot of the Mahmutpaşa climb. */
-export function hanTexture(night = false) {
-  return paint(`han-${night}`, 64, 88, false, (ctx) => {
-    const r = rng(88);
-    rect(ctx, 0, 0, 64, 88, C.wood6);
-    speckle(ctx, 64, 88, r, [C.wood5, C.wood7], 0.06);
-    rect(ctx, 0, 0, 64, 2, C.grey5);
-    for (const y of [8, 34]) {
-      for (let x = 6; x < 60; x += 20) {
-        rect(ctx, x - 1, y - 1, 13, 18, C.grey5);
-        rect(ctx, x, y, 11, 16, C.blue0);
-        rect(ctx, x + 5, y, 1, 16, C.grey4);
-        rect(ctx, x, y + 7, 11, 1, C.grey4);
-        rect(ctx, x - 1, y + 17, 13, 2, C.grey3);
+// ---------------------------------------------------------------------------
+// Houses, road, piers
+// ---------------------------------------------------------------------------
+
+export interface Facade {
+  wall: string;
+  trim?: string;
+  pane?: string;
+  /** Ground floor open as shops, with awnings in these colours. */
+  shops?: string[];
+  balconies?: boolean;
+}
+
+/** A street front, `w` by `h` units, at true scale: storeys of 5.6 over a ground floor of 7. */
+export function facadeTexture(w: number, h: number, seed: number, f: Facade, tpu = 16) {
+  const u = (v: number) => Math.max(1, Math.round(v * tpu));
+  const W = u(w);
+  const H = u(h);
+  return paint(`front-${W}x${H}-${seed}-${tpu}`, W, H, false, (ctx) => {
+    const r = rng(seed);
+    const trim = f.trim ?? C.grey5;
+    const pane = f.pane ?? C.blue0;
+    rect(ctx, 0, 0, W, H, f.wall);
+    for (let i = 0; i < (W * H) / 260; i++)
+      rect(ctx, Math.floor(r() * W), Math.floor(r() * H), 1, 2 + Math.floor(r() * 5), r() < 0.5 ? C.grey3 : trim);
+    rect(ctx, 0, 0, W, u(0.5), trim);
+    rect(ctx, 0, u(0.5), W, 1, C.grey1);
+    const ground = u(7);
+    const storey = u(5.6);
+    const bays = Math.max(1, Math.round(w / 4.6));
+    const bay = W / bays;
+    for (let top = H - ground - storey, n = 0; top > -storey * 0.4; top -= storey, n++) {
+      rect(ctx, 0, top + storey - 1, W, u(0.12), trim);
+      for (let b = 0; b < bays; b++) {
+        const x = Math.round(b * bay + bay / 2 - u(1.1));
+        const y = Math.max(u(0.9), top + u(1.2));
+        const ww = u(2.2);
+        const wh = Math.min(u(3.3), top + u(4.5) - y);
+        if (wh < u(1)) continue;
+        rect(ctx, x - u(0.2), y - u(0.3), ww + u(0.4), wh + u(0.5), trim);
+        rect(ctx, x, y, ww, wh, pane);
+        if (r() < 0.6) rect(ctx, x, y, ww, Math.round(wh * (0.2 + r() * 0.5)), pick(r, [C.grey4, C.grey5, C.blue3]));
+        rect(ctx, x + Math.floor(ww / 2), y, Math.max(1, u(0.1)), wh, trim);
+        rect(ctx, x, y + Math.floor(wh * 0.3), ww, Math.max(1, u(0.08)), trim);
+        if (f.balconies && (b + n) % 3 === 0) {
+          rect(ctx, x - u(0.6), y + wh - u(1.2), ww + u(1.2), u(0.12), C.ink4);
+          for (let g = 0; g < ww + u(1.2); g += Math.max(2, u(0.2)))
+            rect(ctx, x - u(0.6) + g, y + wh - u(1.2), 1, u(1.4), C.ink4);
+          rect(ctx, x - u(0.6), y + wh + u(0.2), ww + u(1.2), u(0.2), C.grey3);
+        } else if (r() < 0.18) rect(ctx, x + ww - u(0.2), y + wh + u(0.3), u(1), u(0.7), C.grey6);
       }
     }
-    rect(ctx, 0, 58, 64, 30, C.wood2);
-    for (let x = 4; x < 60; x += 6) {
-      rect(ctx, x, 66, 4, 20, pick(r, [C.red3, C.blue2, C.green3, C.grey5, C.brass2, C.dusk0]));
-      rect(ctx, x, 66, 4, 1, C.grey4);
+    if (!f.shops) return;
+    const y = H - ground;
+    rect(ctx, 0, y, W, ground, C.wood1);
+    for (let b = 0; b < bays; b++) {
+      const x = Math.round(b * bay);
+      const hue = f.shops[b % f.shops.length]!;
+      const bw = Math.round(bay);
+      rect(ctx, x, y, bw, u(1.1), hue);
+      // a shopkeeper's lettering, as strokes
+      for (let g = u(0.5); g < bw - u(0.8); g += u(0.42)) rect(ctx, x + g, y + u(0.35), u(0.25), u(0.45), C.grey6);
+      rect(ctx, x + u(0.2), y + u(2.4), bw - u(0.4), u(4.6), C.wood3);
+      rect(ctx, x + u(0.35), y + u(2.6), bw - u(0.7), u(1.1), C.brass2);
+      for (let g = u(0.4); g < bw - u(0.8); g += u(0.55))
+        rect(
+          ctx,
+          x + g,
+          y + u(3.2),
+          u(0.42),
+          u(2.4 + r()),
+          pick(r, [C.red3, C.blue2, C.green3, C.grey5, C.brass2, C.dusk0]),
+        );
+      rect(ctx, x, y + u(1.1), u(0.25), ground, trim);
     }
   });
 }
 
-// ---------------------------------------------------------------------------
-// The Galata Bridge
-// ---------------------------------------------------------------------------
-
-/** The upper deck's side: blue-grey plates with a band of pierced octagons. 4u. */
-export function fasciaTexture() {
-  return paint("fascia", 64, 8, true, (ctx) => {
-    rect(ctx, 0, 0, 64, 8, C.blue2);
-    rect(ctx, 0, 0, 64, 1, C.grey5);
-    rect(ctx, 0, 7, 64, 1, C.blue0);
-    for (let x = 2; x < 64; x += 8) {
-      rect(ctx, x, 2, 4, 4, C.blue1);
-      rect(ctx, x + 1, 3, 2, 2, C.blue3);
-      rect(ctx, x + 6, 1, 1, 6, C.blue1);
-    }
+/** Asphalt with old tyre polish and patches. 16u. */
+export function asphaltTexture() {
+  return paint("asphalt", 256, 256, true, (ctx) => {
+    const r = rng(77);
+    rect(ctx, 0, 0, 256, 256, C.grey0);
+    speckle(ctx, 256, 256, r, [C.grey1, C.ink4], 0.07);
+    for (let i = 0; i < 5; i++)
+      rect(
+        ctx,
+        Math.floor(r() * 200),
+        Math.floor(r() * 220),
+        30 + Math.floor(r() * 26),
+        14 + Math.floor(r() * 18),
+        i % 2 ? C.grey1 : C.ink4,
+      );
   });
 }
 
-/** The fish restaurants slung under the deck: lit panes, awnings, tables. 8u. */
+/** The pier's front: glazed doors between cream piers, a red fascia, people inside. 8u by 8u. */
+export function pierTexture() {
+  return paint("pier", 128, 128, true, (ctx) => {
+    rect(ctx, 0, 0, 128, 128, C.grey5);
+    rect(ctx, 0, 0, 128, 22, C.red4);
+    rect(ctx, 0, 20, 128, 2, C.red2);
+    rect(ctx, 0, 22, 128, 3, C.grey3);
+    for (const x of [8, 70]) {
+      rect(ctx, x, 30, 50, 90, C.blue1);
+      rect(ctx, x + 2, 32, 46, 24, C.blue3);
+      rect(ctx, x + 2, 60, 46, 56, C.blue0);
+      rect(ctx, x + 6, 66, 38, 20, C.brass1);
+      rect(ctx, x + 24, 30, 2, 90, C.grey5);
+      rect(ctx, x, 57, 50, 3, C.grey5);
+      for (const p of [6, 17, 32, 40]) {
+        rect(ctx, x + p, 78, 5, 6, C.wood3);
+        rect(ctx, x + p - 2, 84, 9, 32, p % 2 ? C.ink3 : C.blue1);
+      }
+    }
+    rect(ctx, 0, 120, 128, 8, C.grey3);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The Galata Bridge and the ferries
+// ---------------------------------------------------------------------------
+
+/** One bay of the lower deck: a restaurant's awning, lit panes, set tables, a rail. 10u by 5.4u. */
 export function diningTexture() {
-  return paint("dining", 128, 24, true, (ctx) => {
+  return paint("dining", 320, 87, true, (ctx) => {
     const r = rng(2003);
-    rect(ctx, 0, 0, 128, 24, C.wood1);
-    for (let x = 0; x < 128; x += 32) {
-      const hue = [C.red3, C.green3, C.red4, C.blue2][x / 32]!;
-      for (let i = 0; i < 30; i++) rect(ctx, x + 1 + i, 0, 1, 5 + (i % 5 < 3 ? 1 : 0), i % 5 < 3 ? hue : C.grey5);
-      rect(ctx, x + 3, 8, 26, 10, C.brass1);
-      for (let i = 0; i < 4; i++) rect(ctx, x + 3 + i * 7, 8, 1, 10, C.wood1);
-      for (let i = 0; i < 18; i++)
-        rect(ctx, x + 4 + Math.floor(r() * 24), 9 + Math.floor(r() * 5), 1, 1, pick(r, [C.brass3, C.skin1, C.brass2]));
-      // diners, dark against the glass
-      for (let i = 0; i < 3; i++) {
-        const dx = x + 6 + i * 8 + Math.floor(r() * 3);
-        rect(ctx, dx, 13, 2, 2, C.wood0);
-        rect(ctx, dx - 1, 15, 4, 3, C.wood0);
+    rect(ctx, 0, 0, 320, 87, C.wood1);
+    for (let i = 0; i < 2; i++) {
+      const x = i * 160;
+      const hue = [C.red4, C.blue2][i]!;
+      for (let a = 0; a < 156; a++) rect(ctx, x + 2 + a, 0, 1, 15 + (a % 24 < 12 ? 2 : 0), a % 24 < 12 ? hue : C.grey6);
+      rect(ctx, x + 6, 20, 148, 42, C.wood6);
+      rect(ctx, x + 6, 20, 148, 12, C.brass3);
+      for (let a = 0; a < 5; a++) rect(ctx, x + 6 + a * 36, 18, 4, 46, C.wood2);
+      for (let a = 0; a < 26; a++) rect(ctx, x + 10 + Math.floor(r() * 138), 22 + Math.floor(r() * 10), 2, 2, C.light);
+      for (let a = 0; a < 8; a++) {
+        const px = x + 14 + a * 18 + Math.floor(r() * 5);
+        rect(ctx, px, 42, 6, 6, a % 3 ? C.wood3 : C.wood1);
+        rect(ctx, px - 2, 48, 10, 14, pick(r, [C.ink3, C.blue1, C.red2, C.grey4, C.green2]));
       }
-      rect(ctx, x + 2, 18, 28, 1, C.grey5);
-      rect(ctx, x, 19, 1, 5, C.grey4);
+      for (let a = 0; a < 4; a++) rect(ctx, x + 18 + a * 36, 56, 20, 3, C.grey6);
+      rect(ctx, x, 0, 3, 87, C.grey4);
     }
+    rect(ctx, 0, 62, 320, 3, C.grey5);
+    for (let a = 0; a < 320; a += 10) rect(ctx, a, 62, 3, 18, C.grey5);
+    rect(ctx, 0, 78, 320, 9, C.grey3);
+  });
+}
+
+/** The upper deck's side: blue-grey plates with a band of pierced octagons. 10u by 1.6u. */
+export function fasciaTexture() {
+  return paint("fascia", 160, 26, true, (ctx) => {
+    rect(ctx, 0, 0, 160, 26, C.blue2);
+    rect(ctx, 0, 0, 160, 3, C.grey5);
+    rect(ctx, 0, 22, 160, 4, C.blue0);
+    for (let x = 4; x < 160; x += 20) {
+      rect(ctx, x, 7, 12, 12, C.blue1);
+      rect(ctx, x + 3, 5, 6, 16, C.blue1);
+      rect(ctx, x + 3, 10, 6, 6, C.blue3);
+    }
+  });
+}
+
+/** The front of the bridge's landing: ashlar, and three arches lit from within. */
+export function abutmentTexture(w: number, h: number) {
+  const W = Math.round(w * 16);
+  const H = Math.round(h * 16);
+  return paint(`abutment-${W}`, W, H, false, (ctx) => {
+    const r = rng(1994);
+    stoneField(ctx, W, H);
+    rect(ctx, 0, 0, W, 10, C.blue2);
+    rect(ctx, 0, 9, W, 2, C.grey5);
+    const n = 3;
+    for (let i = 0; i < n; i++) {
+      const aw = 92;
+      const x = Math.round((W / n) * (i + 0.5) - aw / 2);
+      arch(ctx, x - 5, 20, aw + 10, H - 20, C.grey6, C.grey5);
+      arch(ctx, x, 26, aw, H - 26, C.grey2, C.wood1);
+      rect(ctx, x + 6, 62, aw - 12, 6, C.brass3);
+      rect(ctx, x + 6, 68, aw - 12, H - 68, C.wood3);
+      for (let a = 0; a < 10; a++) {
+        const c = pick(r, [C.red4, C.blue2, C.brass2, C.green4, C.grey5, C.dusk1]);
+        rect(ctx, x + 9 + a * 8, 72 + Math.floor(r() * 6), 6, 14 + Math.floor(r() * 14), c);
+      }
+      for (const p of [16, 40, 66]) {
+        rect(ctx, x + p, H - 48, 8, 8, C.wood5);
+        rect(ctx, x + p - 3, H - 40, 14, 40, pick(r, [C.ink3, C.blue1, C.red2, C.grey3]));
+      }
+    }
+  });
+}
+
+/** A run of ferry saloon windows between white frames. 12u by 4.2u, bold enough to read across the water. */
+export function ferryTexture() {
+  return paint("ferry", 192, 67, true, (ctx) => {
+    rect(ctx, 0, 0, 192, 67, C.grey6);
+    rect(ctx, 0, 0, 192, 4, C.grey4);
+    for (let x = 6; x < 192; x += 32) {
+      rect(ctx, x, 14, 22, 26, C.grey4);
+      rect(ctx, x + 2, 16, 18, 22, C.blue0);
+      rect(ctx, x + 2, 16, 18, 6, C.blue3);
+      if (x % 64 < 32) {
+        rect(ctx, x + 6, 28, 7, 10, C.wood3);
+        rect(ctx, x + 7, 24, 5, 5, C.wood6);
+      }
+    }
+    rect(ctx, 0, 48, 192, 3, C.wood5);
+    rect(ctx, 0, 62, 192, 5, C.grey4);
   });
 }
 
@@ -381,11 +590,15 @@ export function timetableTexture() {
 }
 
 // ---------------------------------------------------------------------------
-// The far shore, seen only on arrival
+// The far shores and the sky. Painted, and seen from 160 to 190 units off,
+// where the walking camera gives a unit about two and a quarter art pixels.
 // ---------------------------------------------------------------------------
 
-/** How hard the painted sky is driven, so that the tonemap hands back the ink. */
-export const SKY_BOOST = 1.6;
+/** Texels to the unit on the far shores. */
+export const FAR = 2.25;
+
+/** How hard the painted distance is driven, so that the tonemap hands back the ink. */
+const BOOST = 1.6;
 
 const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const srgb = (v: number) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
@@ -395,7 +608,7 @@ function unTonemap(ctx: Ctx) {
   const { width, height } = ctx.canvas;
   const img = ctx.getImageData(0, 0, width, height);
   const table = Array.from({ length: 256 }, (_, i) => {
-    const x = -Math.log(1 - Math.min(0.97, lin(i / 255))) / (1.25 * SKY_BOOST);
+    const x = -Math.log(1 - Math.min(0.97, lin(i / 255))) / (1.25 * BOOST);
     return Math.round(255 * srgb(Math.min(1, x)));
   });
   for (let i = 0; i < img.data.length; i += 4) {
@@ -406,154 +619,179 @@ function unTonemap(ctx: Ctx) {
   ctx.putImageData(img, 0, 0);
 }
 
-const disc = (ctx: Ctx, cx: number, cy: number, rad: number, c: string) => {
-  for (let y = -rad; y <= 0; y++) {
-    const half = Math.floor(Math.sqrt(rad * rad - y * y));
-    rect(ctx, cx - half, cy + y, half * 2 + 1, 1, c);
+const half = (ctx: Ctx, cx: number, base: number, rad: number, c: string, lit?: string) => {
+  for (let y = 0; y <= rad; y++) {
+    const w = Math.floor(Math.sqrt(rad * rad - y * y));
+    rect(ctx, cx - w, base - y, w * 2 + 1, 1, c);
+    // morning comes over the right shoulder
+    if (lit) rect(ctx, cx + Math.floor(w * 0.25), base - y, Math.ceil(w * 0.5), 1, lit);
   }
 };
 
-function minaret(ctx: Ctx, x: number, foot: number, h: number, balconies: number, c: string) {
-  rect(ctx, x, foot - h, 2, h, c);
-  for (let i = 0; i < balconies; i++) rect(ctx, x - 1, foot - Math.round(h * (0.5 + i * 0.14)), 4, 1, c);
-  rect(ctx, x, foot - h - 6, 1, 6, c);
-  rect(ctx, x, foot - h - 3, 2, 3, c);
+function farMinaret(ctx: Ctx, x: number, foot: number, h: number, c: string, lit: string) {
+  rect(ctx, x, foot - h, 1, h, c);
+  rect(ctx, x + 1, foot - h, 1, h, lit);
+  for (const f of [0.55, 0.72, 0.88]) rect(ctx, x - 1, foot - Math.round(h * f), 4, 1, c);
+  rect(ctx, x, foot - h - 5, 1, 5, C.blue2);
 }
 
-/** Süleymaniye on its hill: the great dome, its half domes and four minarets. */
-function suleymaniye(ctx: Ctx, cx: number, foot: number, c: string, lit: string) {
-  rect(ctx, cx - 34, foot - 14, 68, 14, c);
-  for (let x = -32; x < 34; x += 7) disc(ctx, cx + x, foot - 14, 3, c);
-  disc(ctx, cx - 19, foot - 17, 11, c);
-  disc(ctx, cx + 19, foot - 17, 11, c);
-  rect(ctx, cx - 17, foot - 26, 34, 12, c);
-  disc(ctx, cx, foot - 26, 17, c);
-  rect(ctx, cx, foot - 49, 1, 6, c);
-  for (let x = -14; x <= 14; x += 5) rect(ctx, cx + x, foot - 25, 1, 3, lit);
-  for (let x = -30; x <= 30; x += 6) rect(ctx, cx + x, foot - 9, 2, 4, lit);
-  // the morning side of the domes
-  for (let y = 2; y < 15; y++) {
-    const half = Math.floor(Math.sqrt(17 * 17 - y * y));
-    rect(ctx, cx - half, foot - 26 - y, 3, 1, lit);
-  }
-  // the two near minarets are the taller pair
-  minaret(ctx, cx - 40, foot, 52, 2, c);
-  minaret(ctx, cx + 39, foot, 52, 2, c);
-  minaret(ctx, cx - 26, foot - 6, 58, 3, c);
-  minaret(ctx, cx + 25, foot - 6, 58, 3, c);
-}
-
-/** Old stacked houses climbing a slope between `top(x)` and `foot`. */
-function town(ctx: Ctx, x0: number, x1: number, foot: number, top: (t: number) => number, seed: number) {
+/** Houses stacked up a slope: `crest(x)` is how many texels the ground has risen at x. */
+function hillside(ctx: Ctx, W: number, H: number, seed: number, crest: (x: number) => number, haze: number, rows = 9) {
   const r = rng(seed);
-  for (let row = 0; row < 14; row++) {
-    for (let x = x0 - 6; x < x1;) {
-      const w = 7 + Math.floor(r() * 9);
-      const t = (x + w / 2 - x0) / (x1 - x0);
-      const crest = top(Math.min(1, Math.max(0, t)));
-      const y = crest + row * 7 + Math.floor(r() * 4);
-      if (y < foot - 4 && t > 0 && t < 1) {
-        const body = pick(r, [C.grey4, C.grey5, C.grey3, C.skin0, C.wood6, C.grey4, C.wood7, C.blue4]);
-        rect(ctx, x, y, w, foot - y, body);
-        rect(ctx, x - 1, y - 2, w + 2, 2, pick(r, [C.red3, C.wood4, C.grey2, C.grey3, C.wood5]));
-        for (let wx = x + 1; wx < x + w - 2; wx += 3)
-          for (let wy = y + 2; wy < y + 7; wy += 3) rect(ctx, wx, wy, 1, 2, C.blue1);
+  const near = [C.grey5, C.grey4, C.skin0, C.grey6, C.grey4, C.grey3, C.wood7, C.grey4, C.grey5];
+  const far = [C.grey4, C.grey4, C.blue4, C.grey4, C.grey5, C.grey3];
+  for (let row = rows; row >= 0; row--) {
+    const f = row / rows;
+    for (let x = -4; x < W;) {
+      const w = 5 + Math.floor(r() * 7);
+      const rise = crest(Math.min(W - 1, Math.max(0, x + w / 2)));
+      if (rise > 2) {
+        const h = 7 + Math.floor(r() * 7) - Math.round(f * 3);
+        const foot = H - Math.round(rise * f);
+        const pale = f > haze;
+        const body = pick(r, pale ? far : near);
+        rect(ctx, x, foot - h, w, H - foot + h, body);
+        rect(ctx, x, foot - h, 1, h, C.grey3);
+        const tiled = r() < 0.34;
+        rect(ctx, x - 1, foot - h - 1, w + 1, tiled ? 2 : 1, tiled ? pick(r, [C.red3, C.wood5, C.wood4]) : C.grey2);
+        for (let wx = x + 2; wx < x + w - 1; wx += 2)
+          for (let wy = foot - h + 2; wy < foot - 1; wy += 3) rect(ctx, wx, wy, 1, 1, pale ? C.blue3 : C.blue1);
+        if (r() < 0.22) {
+          rect(ctx, x + w - 1, foot - 4, 4, 4, pale ? C.green5 : C.green4);
+          rect(ctx, x + w, foot - 5, 2, 1, C.green5);
+        }
       }
-      x += w + Math.floor(r() * 2);
+      x += w + (r() < 0.2 ? 1 : 0);
     }
   }
 }
 
-/** Sky, the two shores and the water's far edge, at eight texels a unit. */
-export function skylineTexture() {
-  return cached("ist-skyline", () => {
-    const W = 768;
-    const H = 208;
-    const { canvas, ctx } = makeCanvas(W, H);
-    const r = rng(1453);
-    // morning: deep above, warm haze on the horizon
-    const bands: [number, string][] = [
-      [0, C.blue2],
-      [52, C.blue3],
-      [96, C.blue4],
-      [128, C.blue5],
-      [146, C.grey6],
-      [156, C.skin1],
-    ];
-    for (const [i, [y, c]] of bands.entries()) {
-      const end = bands[i + 1]?.[0] ?? H;
-      rect(ctx, 0, y, W, end - y, c);
-      for (let k = 1; k <= 3; k++)
-        for (let x = k % 2; x < W; x += 1 + k) rect(ctx, x, end - k * 2 + 1, 1, 1, bands[i + 1]?.[1] ?? c);
+/** Beyoğlu from Karaköy up to the Galata Tower, `w` by `h` units; the tower stands `at` units from the left. */
+export function beyogluTexture(w: number, h: number, at: number) {
+  const W = Math.round(w * FAR);
+  const H = Math.round(h * FAR);
+  return paint(`beyoglu-${W}`, W, H, false, (ctx) => {
+    const tx = Math.round(at * FAR);
+    const crest = (x: number) => {
+      const d = (x - tx) / (x < tx ? 82 : 150);
+      return 36 * Math.exp(-d * d * 1.5) * Math.min(1, x / 40) + (x > tx ? 9 : 2);
+    };
+    // the tower first, its foot among the roofs
+    const foot = H - 42;
+    rect(ctx, tx - 4, foot - 21, 9, 25, C.grey4);
+    rect(ctx, tx + 1, foot - 21, 3, 25, C.grey5);
+    rect(ctx, tx - 4, foot - 21, 1, 25, C.grey3);
+    for (const y of [4, 9, 14]) for (const x of [-2, 0, 2]) rect(ctx, tx + x, foot - y, 1, 2, C.blue1);
+    rect(ctx, tx - 5, foot - 22, 11, 1, C.grey2);
+    rect(ctx, tx - 5, foot - 24, 11, 1, C.ink4);
+    rect(ctx, tx - 3, foot - 27, 7, 5, C.grey4);
+    for (const x of [-2, 0, 2]) rect(ctx, tx + x, foot - 26, 1, 3, C.blue0);
+    for (let y = 0; y < 11; y++) {
+      const hw = Math.round((1 - y / 11) * 4.4);
+      rect(ctx, tx - hw, foot - 28 - y, hw * 2 + 1, 1, C.blue0);
+      rect(ctx, tx + Math.floor(hw / 3), foot - 28 - y, Math.ceil(hw / 2), 1, C.blue1);
     }
-    // long thin clouds
-    for (let i = 0; i < 26; i++) {
-      const x = Math.floor(r() * W);
-      const y = 40 + Math.floor(r() * 80);
-      const w = 20 + Math.floor(r() * 70);
-      rect(ctx, x, y, w, 2, y > 92 ? C.grey6 : C.blue4);
-      rect(ctx, x + 8, y - 2, Math.floor(w / 2), 2, y > 92 ? C.grey6 : C.blue4);
+    rect(ctx, tx, foot - 41, 1, 3, C.brass2);
+    hillside(ctx, W, H, 1348, crest, 0.5);
+    // the landing: ferries' sheds, planes, a line of quay
+    const r = rng(12);
+    for (let x = 0; x < W; x += 5 + Math.floor(r() * 9)) {
+      rect(ctx, x, H - 6, 4, 3, C.green3);
+      rect(ctx, x + 1, H - 7, 3, 2, C.green4);
     }
-    // far Asian hills between the two shores
-    for (let x = 0; x < W; x++) {
-      const y = 158 + Math.round(Math.sin(x * 0.021) * 4 + Math.sin(x * 0.057) * 2);
-      rect(ctx, x, y, 1, H - y, C.blue3);
-    }
-    // the strait between the two shores, seen between the headlands
-    rect(ctx, 0, 189, W, H - 189, C.blue2);
-    for (let i = 0; i < 260; i++)
-      rect(
-        ctx,
-        Math.floor(r() * W),
-        190 + Math.floor(r() * 18),
-        3 + Math.floor(r() * 9),
-        1,
-        pick(r, [C.blue3, C.blue1, C.blue4]),
-      );
-    // left: our own side of the Golden Horn, climbing from the quay to the third
-    // hill and Süleymaniye. No water lies between: it is the same shore.
-    const hill = (x: number) => Math.round(158 + ((x - 298) / 120) ** 2 * 10);
-    const shore = (x: number) => (x < 350 ? H : Math.round(H - ((x - 350) / 46) * (H - 187)));
-    for (let x = 0; x < 396; x++) rect(ctx, x, Math.min(187, hill(x)), 1, shore(x) - Math.min(187, hill(x)), C.blue1);
-    town(ctx, 0, 372, H, (t) => hill(t * 372) + 3, 11);
-    suleymaniye(ctx, 298, 162, C.blue3, C.blue5);
-    // Rüstem Paşa on its terrace below: one dome, one minaret
-    rect(ctx, 356, 160, 22, 12, C.grey4);
-    disc(ctx, 367, 160, 8, C.grey3);
-    minaret(ctx, 380, 172, 34, 1, C.grey4);
-    // right: Beyoğlu across the water, stacked up the hill (the tower is built in the set)
-    for (let x = 430; x < W; x++) {
-      const t = (x - 430) / (W - 430);
-      const y = Math.round(184 - Math.sin(Math.min(1, t * 2.2) * 1.55) * 44);
-      rect(ctx, x, y, 1, H - y, C.green2);
-    }
-    town(ctx, 432, W, 188, (t) => 182 - Math.sin(Math.min(1, t * 2.2) * 1.55) * 40, 23);
-    // judas trees in bloom on the slopes, as they are in May
-    for (let i = 0; i < 90; i++) {
-      const x = 440 + Math.floor(r() * 300);
-      const y = 168 + Math.floor(r() * 18);
-      rect(ctx, x, y, 2, 2, r() < 0.5 ? C.dusk1 : C.green3);
-    }
-    rect(ctx, 430, 186, W - 430, 3, C.grey3);
-    // small craft out on the water
-    for (const [x, y] of [
-      [330, 192],
-      [412, 196],
-      [640, 194],
-    ]) {
-      rect(ctx, x!, y!, 22, 3, C.grey6);
-      rect(ctx, x! + 4, y! - 3, 12, 3, C.grey5);
-      rect(ctx, x! + 9, y! - 7, 3, 4, C.brass2);
-      rect(ctx, x! - 14, y! + 3, 14, 1, C.blue5);
-    }
+    rect(ctx, 0, H - 3, W, 1, C.grey5);
+    rect(ctx, 0, H - 2, W, 2, C.grey2);
     unTonemap(ctx);
-    return toTexture(canvas, false);
   });
 }
 
-export function skylineMaterial() {
-  sky ??= new THREE.MeshBasicMaterial({ map: skylineTexture() });
-  sky.color.setScalar(SKY_BOOST);
-  return sky;
+/** The old city's own shore up the inlet: Süleymaniye on the third hill, Rüstem Paşa below it. */
+export function oldCityTexture(w: number, h: number, at: number) {
+  const W = Math.round(w * FAR);
+  const H = Math.round(h * FAR);
+  return paint(`oldcity-${W}`, W, H, false, (ctx) => {
+    const sx = Math.round(at * FAR);
+    const crest = (x: number) => {
+      const d = (x - sx) / (x < sx ? 170 : 62);
+      return 31 * Math.exp(-d * d * 1.4);
+    };
+    const foot = H - 30;
+    const [stone, lit] = [C.blue3, C.blue4];
+    farMinaret(ctx, sx - 27, foot, 32, stone, lit);
+    farMinaret(ctx, sx + 27, foot, 32, stone, lit);
+    farMinaret(ctx, sx - 18, foot, 39, stone, lit);
+    farMinaret(ctx, sx + 18, foot, 39, stone, lit);
+    rect(ctx, sx - 24, foot - 9, 49, 14, stone);
+    for (let x = -22; x < 24; x += 5) half(ctx, sx + x, foot - 9, 2, stone, lit);
+    half(ctx, sx - 13, foot - 11, 8, stone, lit);
+    half(ctx, sx + 13, foot - 11, 8, stone, lit);
+    rect(ctx, sx - 11, foot - 17, 23, 10, stone);
+    half(ctx, sx, foot - 17, 11, stone, lit);
+    rect(ctx, sx, foot - 32, 1, 4, C.brass2);
+    for (let x = -9; x <= 9; x += 3) rect(ctx, sx + x, foot - 16, 1, 2, C.blue5);
+    for (let x = -21; x <= 21; x += 4) rect(ctx, sx + x, foot - 6, 1, 3, C.blue1);
+    hillside(ctx, W, H, 1557, crest, 0.45, 7);
+    // Rüstem Paşa on its terrace over the shops
+    const rx = sx + 34;
+    rect(ctx, rx - 8, H - 24, 17, 10, C.grey4);
+    half(ctx, rx, H - 24, 7, C.grey3, C.grey5);
+    farMinaret(ctx, rx + 11, H - 14, 28, C.grey4, C.grey5);
+    rect(ctx, 0, H - 2, W, 2, C.grey2);
+    unTonemap(ctx);
+  });
 }
-let sky: THREE.MeshBasicMaterial | undefined;
+
+/** The morning sky, deep overhead and warm on the water, two texels a unit; hills far up the Horn. */
+export function skyTexture(w: number, h: number) {
+  const W = Math.round(w * 2);
+  const H = Math.round(h * 2);
+  return paint(`sky-${W}`, W, H, false, (ctx) => {
+    const r = rng(1453);
+    // heights above the water, in units
+    const bands: [number, string][] = [
+      [999, C.blue2],
+      [74, C.blue3],
+      [44, C.blue4],
+      [29, C.blue5],
+      [20, C.grey6],
+      [14, C.skin1],
+    ];
+    const at = (units: number) => H - Math.round(units * 2);
+    for (const [i, [, c]] of bands.entries()) {
+      const top = i ? at(bands[i]![0]) : 0;
+      const end = i + 1 < bands.length ? at(bands[i + 1]![0]) : H;
+      rect(ctx, 0, top, W, end - top, c);
+      const next = bands[i + 1]?.[1];
+      if (!next) continue;
+      // each ink frays into the one below it
+      for (let k = 0; k < 4; k++)
+        for (let x = (k * 3) % (k + 2); x < W; x += k + 2) rect(ctx, x, end - 1 - k * 2, 1, 1, next);
+    }
+    for (let i = 0; i < 46; i++) {
+      const y = 14 + r() * 80;
+      const cw = Math.round(14 + r() * 46 + y * 0.5);
+      const x = Math.floor(r() * W);
+      const c = y > 46 ? C.blue4 : y > 30 ? C.blue5 : C.grey6;
+      rect(ctx, x, at(y), cw, 2, c);
+      rect(ctx, x + Math.round(cw * 0.2), at(y) - 2, Math.round(cw * 0.5), 2, c);
+    }
+    for (let x = 0; x < W; x++) {
+      const y = 10 + Math.sin(x * 0.013) * 3 + Math.sin(x * 0.041) * 1.4;
+      rect(ctx, x, at(y), 1, H - at(y), C.blue4);
+      rect(ctx, x, at(y * 0.62), 1, H - at(y * 0.62), C.blue3);
+    }
+    unTonemap(ctx);
+  });
+}
+
+const farMaterials = new Map<THREE.Texture, THREE.MeshBasicMaterial>();
+/** Unlit, and with holes where the painting is empty. */
+export function farMaterial(map: THREE.Texture, cutout = true) {
+  let m = farMaterials.get(map);
+  if (!m) {
+    m = new THREE.MeshBasicMaterial({ map, alphaTest: cutout ? 0.5 : 0 });
+    m.color.setScalar(BOOST);
+    farMaterials.set(map, m);
+  }
+  return m;
+}

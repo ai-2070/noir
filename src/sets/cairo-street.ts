@@ -1,289 +1,543 @@
 /**
  * ch04 out of doors — Alfi Bey Street, downtown Cairo, late on a June afternoon
- * in 2006, looking south from the middle of the road. The Hotel Windsor stands
- * where it really does: on the corner of a cross street, which is on the right
- * (west); a coffee house and a juice shop are its neighbours to the left (east).
- * The sun comes down the street from the west-north-west, the only hours it ever
- * touches this front, and the Citadel is small and far off to the left. Closing
- * this stretch to cars is the story's licence. See docs/reference/cairo.md.
+ * in 2006, at true scale (1 m = 1.77 units), looking south. The Hotel Windsor
+ * stands where it really does: a free-standing block of six storeys on the
+ * corner of a cross street, which is on the right (west); a low coffee house is
+ * its neighbour to the left (east), across an alley. The street is 22 m wide and
+ * runs off both ways between houses of six floors. The north side is there too,
+ * but its fronts are one-sided: the play camera stands behind them and looks
+ * through. The sun comes down the street from the west; the Citadel is small and
+ * far off to the left. Closing this stretch to cars is the story's licence. See
+ * docs/reference/cairo.md.
  *
- * Accent: dusty gold, green iron.
+ * x grows to the west, z toward the north side. Accent: dusty gold, green iron.
  */
-import { OUTDOORS } from "./outdoors";
 import * as THREE from "three";
 import type { SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
+import { NO_OUTLINE } from "../engine/layers";
 import { toon } from "../engine/materials";
 import { C } from "../engine/palette";
-import { NO_OUTLINE } from "../engine/layers";
 import { rng } from "../engine/textures";
 import { teaGlass } from "./bazaar-parts";
 import * as S from "./cairo-street-parts";
 import * as T from "./cairo-street-textures";
 import { extra, type Extra } from "./court-people";
+import { OUTDOORS } from "./outdoors";
 import * as P from "./props";
-import { shell } from "./shell";
 
-const FRONT = 3;
-/** The house fronts. */
-const FACE = -7.5;
-/** Where the pavement ends. */
-const KERB = -4.6;
 const WHITE = "#ffffff";
-/** The glass canopy over the hotel door: its height, and the panes of its fan. */
-const MARQUISE = 7.3;
-/** The hotel's front: the axis of its door, and its left and right edges. */
-const DOOR = 4;
-const WEST = 11;
-const EAST_EDGE = WEST - T.HOTEL.w;
-const PANES = 10;
-/** A point on the outer edge of the fan: x from the door's axis, y, z. */
+const HALF = Math.PI / 2;
+
+// ---------------------------------------------------------------- the plan
+/** House fronts of the south side and of the north side: 22 m between them. */
+const FACE = -24;
+const NORTH = 15.5;
+/** Kerbs of the walking street. */
+const KERB = -14;
+const FAR_KERB = 8;
+/** The hotel on the corner, its door in the middle of the front. */
+const HOTEL = { x0: -4, x1: 38, z1: -54, door: 17 };
+/** The alley beside it, then the coffee house, then the tall houses. */
+const ALLEY = { x0: -11, x1: -4, end: -36 };
+const CAFE = { x0: -37, x1: -11 };
+const TALL = { x0: -62, x1: -37 };
+/** The cross street with the traffic, and the smaller one at the east end. */
+const CROSS = { x0: 42, x1: 62, wall: 66 };
+const SIDE = { x0: -76, x1: -62 };
+/** How far one can walk. */
+const REACH = { east: -57.4, west: 41.4, north: 8.7 };
+
+/** The hotel's canopy: hub height, rim, and the panes of its fan. */
+const MARQUISE = { y: 10.35, w: 4.7, out: 3.3, panes: 12 };
 const rim = (i: number): [number, number, number] => {
-  const a = (i / PANES - 0.5) * Math.PI * 0.96;
-  return [2.95 * Math.sin(a), MARQUISE - 0.28, FACE + 0.12 + 0.95 * Math.cos(a)];
+  const a = (i / MARQUISE.panes - 0.5) * Math.PI * 0.97;
+  return [MARQUISE.w * Math.sin(a), MARQUISE.y - 0.62, FACE + 0.3 + MARQUISE.out * Math.cos(a)];
 };
+
+const VIEW = { x: 10, y: 19, z: 14 };
+
+/** The sun's lamp and what it is aimed at. */
+const AIM = new THREE.Vector3(-6, 4, -14);
+const SUN = AIM.clone().addScaledVector(new THREE.Vector3(0.71, 0.66, 0.25).normalize(), 150);
+/**
+ * The edge of the shade that the houses behind the camera lay over the street:
+ * stretches of x and how far (z) their roofs reach. The steps are stair heads and
+ * tanks, the shallow ones lower houses and a gap.
+ */
+const SHADE: [x0: number, x1: number, reach: number][] = [
+  [-72, -50, 5.2],
+  [-50, -45, 3.4],
+  [-45, -27, 7.4],
+  [-27, -20, 11.5],
+  [-20, -3, 4.6],
+  [-3, 2, 2.8],
+  [2, 15, 6.4],
+  [15, 20, 10.8],
+  [20, 37, 5.4],
+];
 
 export const buildCairoStreet: SetBuilder = () => {
   const k = new Kit();
-  const { floor, frontRail } = shell(k);
+  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const painted = (map: THREE.Texture, emissive?: string) => toon(WHITE, { map, emissive });
-  const block = (tone: "cream" | "tan" | "rose") => painted(T.blockTexture(tone));
+  /** Far fronts keep their own light: they stand in dust, beyond the sun's lamp. */
+  const hazed = (map: THREE.Texture, tint = 0.82) =>
+    new THREE.MeshBasicMaterial({ map, color: new THREE.Color(tint, tint, tint) });
 
-  /**
-   * A lettered board, leant back so the camera reads it square on. Out at the
-   * house fronts a unit is fewer than 16 art pixels, and a row of texels lost can
-   * be the dot that makes the word: hence the scale.
-   */
+  /** A lettered board, leant back a little toward the camera. */
   const board = (
     map: THREE.Texture,
     x: number,
     y: number,
     z: number,
-    scale = 1.16,
-    tilt = 0.85,
+    scale = 1,
+    tilt = 0.2,
     lift: string = C.wood2,
   ) => {
     const img = map.image as { width: number; height: number };
     const w = (img.width / 16) * scale;
-    const h = (img.height / 16) * 1.12 * scale;
+    const h = (img.height / 16) * scale;
+    k.box(w + 0.16, h + 0.16, 0.12, x, y - h / 2 - 0.08, z - 0.08, toon(C.ink4), { rot: [-tilt, 0, 0] });
     k.panel(w, h, x, y, z, painted(map, lift), { rot: [-tilt, 0, 0] });
   };
-
   const still = (who: Extra["who"], x: number, z: number, yaw: number, opts: Partial<Extra> = {}) => {
     extra(k, { who, x, z, yaw, pose: "stand", ...opts });
     k.collide(x, z, 0.75, 0.75);
   };
+  /** A flat front, by the side it looks to. Fronts that look away from the camera are not drawn. */
+  const front = (
+    mat: THREE.Material,
+    w: number,
+    h: number,
+    x: number,
+    z: number,
+    looks: "n" | "s" | "e" | "w",
+    y = 0,
+  ) =>
+    k.panel(w, h, x, y + h / 2, z, mat, {
+      rot: [0, { n: 0, s: Math.PI, w: HALF, e: -HALF }[looks], 0],
+    });
+
+  const r = rng(404);
 
   // ======================================================================
   // Ground
   // ======================================================================
-  floor(-21, 11, -11, KERB, painted(T.paverTexture()), 4);
-  floor(-21, 11, KERB, FRONT, painted(T.oldRoadTexture()), 8);
-  floor(11, 18, -30, FRONT, painted(T.asphaltTexture()), 4);
-  floor(18, 23, -30, FRONT, painted(T.paverTexture()), 4);
-  floor(-26, 11, -30, -11, toon(C.grey1), 2);
-  floor(-25, -21, -11, FRONT, toon(C.grey1), 2);
-  frontRail(-21, 11, FRONT);
-  // kerbstones: along the pavement, and at the cross street
-  for (let x = -20.5; x < 11; x += 1.02)
-    k.box(0.98, 0.09, 0.34, x, 0, KERB, toon(Math.round(x) % 5 ? C.grey4 : C.grey5));
-  for (const x of [11.05, 18]) k.box(0.3, 0.1, 40, x, 0, -17, toon(C.grey4));
-  // manholes, and a wet track where the juice man empties his bucket
-  for (const [x, z] of [
-    [-1.2, 0.4],
-    [-13.5, -1.4],
-  ]) {
-    k.cyl(0.55, 0.55, 0.02, x!, 0, z!, toon(C.grey1), 14, { cast: false });
-    k.cyl(0.42, 0.42, 0.025, x!, 0, z!, toon(C.grey2), 14, { cast: false });
+  {
+    const paver = painted(T.paverTexture());
+    const old = painted(T.oldRoadTexture());
+    const road = painted(T.asphaltTexture());
+    const lay = (x0: number, x1: number, z0: number, z1: number, mat: THREE.Material, tile: number, y = 0) =>
+      k.decal(x1 - x0, z1 - z0, (x0 + x1) / 2, y, (z0 + z1) / 2, mat, { worldUV: [tile, tile] });
+    // under everything, so that no gap between houses is a hole
+    k.cyl(208, 208, 0.1, 0, -0.16, 0, toon(C.grey3), 64, { cast: false });
+    lay(-204, CROSS.x0, FACE, KERB, paver, 4);
+    lay(-204, CROSS.x0, KERB, FAR_KERB, old, 8);
+    lay(-204, CROSS.x0, FAR_KERB, 34, paver, 4);
+    lay(CROSS.x1, 200, FACE, KERB, paver, 4);
+    lay(CROSS.x1, 200, KERB, FAR_KERB, old, 8);
+    lay(CROSS.x1, 200, FAR_KERB, 34, paver, 4);
+    lay(CROSS.x0, CROSS.x1, -170, 44, road, 4);
+    lay(HOTEL.x1, CROSS.x0, -170, FACE, paver, 4);
+    lay(CROSS.x1, CROSS.wall, -170, FACE, paver, 4);
+    lay(SIDE.x0, SIDE.x1, -170, FACE, road, 4);
+    lay(ALLEY.x0, ALLEY.x1, -90, FACE, old, 8);
+    // the little square behind the hotel
+    lay(ALLEY.x1, HOTEL.x1, -170, HOTEL.z1, old, 8);
+    // kerbstones, black and white where a car could stop
+    const stone = (x: number, z: number, along: "x" | "z", i: number, striped = false) =>
+      k.box(
+        along === "x" ? 1.94 : 0.42,
+        0.26,
+        along === "x" ? 0.42 : 1.94,
+        x,
+        0,
+        z,
+        toon(striped ? (i % 2 ? C.ink5 : C.grey6) : i % 5 ? C.grey4 : C.grey5),
+      );
+    for (let i = 0, x = -100; x < CROSS.x0; x += 2, i++) {
+      stone(x, KERB, "x", i);
+      stone(x, FAR_KERB, "x", i);
+    }
+    for (let i = 0, z = -100; z < 34; z += 2, i++) {
+      if (z < KERB || z > FAR_KERB) {
+        stone(CROSS.x0, z, "z", i, true);
+        stone(CROSS.x1, z, "z", i, true);
+      }
+    }
+    // lane marks nobody has kept to, and what is left of a zebra
+    for (let z = -120; z < 30; z += 6)
+      if (z < -12 || z > 0) for (const x of [51.2, 56.4]) k.decal(0.24, 2.6, x, 0.02, z, toon(C.grey4));
+    for (let x = CROSS.x0 + 1; x < CROSS.x1; x += 1.9)
+      for (let i = 0; i < 3; i++)
+        if (r() < 0.8) k.decal(0.95, 1.2 + r() * 0.5, x, 0.02, -8.2 + i * 1.9, toon(i % 2 ? C.grey4 : C.grey5));
+    for (const [x, z] of [
+      [6, -3],
+      [-24, -5],
+      [-49, 1],
+      [52, -30],
+    ]) {
+      k.cyl(0.9, 0.9, 0.03, x!, 0, z!, toon(C.grey1), 16, { cast: false });
+      k.cyl(0.72, 0.72, 0.04, x!, 0, z!, toon(C.grey2), 16, { cast: false });
+    }
+    // the wet the juice man and the waiter leave, litter, drifted sand
+    for (const [x, z, w, d] of [
+      [-32, -13, 3.2, 1.2],
+      [-30.5, -11.8, 2.4, 1.3],
+      [-29, -10.6, 1.4, 0.9],
+      [-20, -12.6, 2.2, 0.8],
+    ])
+      k.decal(w!, d!, x!, 0.015, z!, toon(C.grey1));
+    for (let i = 0; i < 230; i++) {
+      const x = -58 + r() * 99;
+      const z = -23 + r() * 31;
+      const ink = r() < 0.55 ? C.skin0 : r() < 0.5 ? C.grey6 : r() < 0.5 ? C.grey1 : C.blue3;
+      k.decal(0.1 + r() * 0.3, 0.08 + r() * 0.12, x, 0.03, z, toon(ink), { rot: [0, 0, r() * 3] });
+    }
+    for (let i = 0; i < 34; i++)
+      k.decal(
+        1.4 + r() * 3,
+        0.3 + r() * 0.4,
+        -57 + r() * 97,
+        0.02,
+        KERB + 0.5 + r() * 0.5,
+        toon(r() < 0.5 ? C.wood7 : C.grey4),
+      );
   }
-  for (const [x, z, w, d] of [
-    [-15.4, -4.4, 1.5, 0.6],
-    [-14.9, -3.9, 1.1, 0.7],
-    [-14.4, -3.4, 0.7, 0.5],
-  ])
-    k.decal(w!, d!, x!, 0.012, z!, toon(C.grey1));
-  for (let z = -24; z < 2; z += 3.4) k.decal(0.14, 1.5, 15.4, 0.012, z, toon(C.grey4));
-  // litter and drifted sand
-  const r = rng(404);
-  for (let i = 0; i < 90; i++) {
-    const x = -20 + r() * 30;
-    const z = -6.8 + r() * 9.4;
-    k.decal(
-      0.07 + r() * 0.16,
-      0.06 + r() * 0.08,
-      x,
-      0.02,
-      z,
-      toon(r() < 0.6 ? C.skin0 : r() < 0.5 ? C.grey6 : C.grey2),
-      {
-        rot: [0, 0, r() * 3],
-      },
-    );
+
+  // ======================================================================
+  // The edges of where one can walk: things that would stop anybody
+  // ======================================================================
+  {
+    const iron = toon(C.ink4);
+    const bollards = (x: number, z0: number, z1: number) => {
+      for (let z = z0; z <= z1 + 0.01; z += 2) {
+        k.cyl(0.2, 0.24, 1.5, x, 0, z, iron, 8);
+        k.sphere(0.25, x, 1.6, z, toon(C.ink5));
+        k.cyl(0.25, 0.25, 0.16, x, 1.1, z, toon(C.grey6), 8);
+        if (z + 2 <= z1 + 0.01)
+          for (const [dz, y] of [
+            [0.35, 1.05],
+            [1, 0.88],
+            [1.65, 1.05],
+          ])
+            k.box(0.09, 0.09, 0.72, x, y!, z + dz!, toon(C.ink3), { cast: false });
+      }
+    };
+    bollards(REACH.west, -39, 8);
+    bollards(REACH.east, -23, 8);
+    k.collide(REACH.west + 0.25, -15, 0.6, 50);
+    k.collide(REACH.east - 0.25, -8, 0.6, 34);
+    // the north kerb: a low iron rail with oil tins of basil and geranium
+    for (let x = REACH.east; x < REACH.west; x += 2.2) {
+      k.box(0.12, 1.25, 0.12, x, 0, REACH.north, iron);
+      for (const y of [0.4, 1.15]) k.box(2.2, 0.09, 0.09, x + 1.1, y, REACH.north, iron, { cast: false });
+      if (r() < 0.62) {
+        k.box(
+          1.5,
+          0.5,
+          0.6,
+          x + 1.1,
+          1.05,
+          REACH.north + 0.1,
+          toon([C.red2, C.blue2, C.brass1, C.wood4][Math.floor(r() * 4)]!),
+        );
+        for (let i = 0; i < 5; i++)
+          k.sphere(
+            0.3,
+            x + 0.55 + i * 0.28,
+            1.7 + r() * 0.2,
+            REACH.north + 0.1,
+            toon(r() < 0.25 ? C.red4 : r() < 0.5 ? C.green4 : C.green3),
+            {
+              squash: [1, 0.8, 0.9],
+            },
+          );
+      }
+    }
+    k.collide(-8, REACH.north + 0.2, 101, 0.7);
+    // house walls, the alley between them
+    k.collide(-34.5, FACE - 2, 47, 4.6);
+    k.collide((HOTEL.x0 + HOTEL.x1) / 2, FACE - 8, HOTEL.x1 - HOTEL.x0, 16.6);
+    k.collide(ALLEY.x0 - 0.5, -30, 1, 13);
+    k.collide((ALLEY.x0 + ALLEY.x1) / 2, ALLEY.end, 8, 1);
+    k.collide(40, -39.6, 5, 1);
   }
-  // bollards and chain where the cars stop
-  for (let z = -6.6; z <= 2.4; z += 1.5) {
-    k.cyl(0.12, 0.15, 0.85, 10.75, 0, z, toon(C.ink4), 7);
-    k.sphere(0.14, 10.75, 0.92, z, toon(C.ink5));
-    if (z < 2) k.box(0.05, 0.05, 1.5, 10.75, 0.66, z + 0.75, toon(C.ink3), { cast: false });
+
+  // ======================================================================
+  // Houses
+  // ======================================================================
+  const { GROUND, STOREY } = T;
+  const top = (floors: number) => GROUND + floors * STOREY + 1.6;
+  /** Mouldings, balconies and coolers on a front of the south side, where a man can see them. */
+  const dress = (
+    x0: number,
+    x1: number,
+    bays: number,
+    floors: number,
+    seed: number,
+    stone: string,
+    skip: number[] = [],
+  ) => {
+    const q = rng(seed);
+    const w = x1 - x0;
+    const mid = (x0 + x1) / 2;
+    k.box(w + 0.5, 0.7, 1.1, mid, top(floors) - 1.1, FACE + 0.35, toon(stone));
+    k.box(w + 0.1, 0.4, 0.6, mid, GROUND - 0.1, FACE + 0.2, toon(stone));
+    for (let b = 0; b < bays; b++) {
+      const cx = x0 + (w * (b + 0.5)) / bays;
+      for (let f = 0; f < floors; f++) {
+        const y = GROUND + f * STOREY + 0.45;
+        if (!skip.includes(b) && (f % 2 === b % 2 || f === 0)) {
+          k.push(cx, y, FACE);
+          S.balcony(k, 3.6, stone);
+          if (q() < 0.55) {
+            k.push(0, 1.7, 1.62);
+            S.washing(k, 3.2, seed + b * 7 + f);
+            k.pop();
+          }
+          if (q() < 0.4) {
+            k.push(1.1, 0, 0.7, -0.4 + q(), 2);
+            S.dish(k, 0);
+            k.pop();
+          }
+          k.pop();
+        }
+        if (q() < 0.5) {
+          k.push(cx + 2.35, y + 2.2 + q() * 1.2, FACE, 0, 1.9);
+          S.airConditioner(k);
+          k.pop();
+        }
+      }
+    }
+    // rain pipes and a tangle of cables
+    for (const x of [x0 + 0.4, x1 - 0.4]) k.box(0.2, top(floors) - 2, 0.2, x, 0.4, FACE + 0.12, toon(C.grey2));
+    k.box(w, 0.07, 0.07, mid, GROUND - 0.55, FACE + 0.42, toon(C.ink3), { cast: false });
+    k.box(w * 0.7, 0.06, 0.06, mid - 2, GROUND - 0.85, FACE + 0.42, toon(C.ink3), { cast: false, rot: [0, 0, 0.012] });
+  };
+  const solid = (x0: number, x1: number, z0: number, z1: number, h: number) => {
+    k.box(x1 - x0 - 0.04, h, z1 - z0, (x0 + x1) / 2, 0, (z0 + z1) / 2 - 0.02, toon(C.grey3));
+    k.box(x1 - x0, 0.1, z1 - z0, (x0 + x1) / 2, h, (z0 + z1) / 2, painted(T.roofTexture()), { worldUV: [8, 8] });
+  };
+  {
+    const tall = T.houseTexture("ochre", ["cloth", "door", "goods", "shutter"], 5, 6.25, 71);
+    const cream = T.houseTexture("cream", ["shutter", "goods", "door", "cloth"], 5, 6.5, 72);
+    const stone = T.houseTexture("stone", ["goods", "shutter", "cloth", "door"], 5, 6.5, 73);
+    const H = top(5);
+
+    // the tall house at the east end, and what stands on across the side street
+    solid(TALL.x0, TALL.x1, -52, FACE, H);
+    front(painted(tall), 25, H, -49.5, FACE, "n");
+    front(painted(T.partyWallTexture()), 28, H, TALL.x1, FACE - 14, "w");
+    dress(TALL.x0, TALL.x1, 4, 5, 31, C.skin0);
+    solid(-102, SIDE.x0, -76, FACE, H);
+    front(painted(cream), 26, H, -89, FACE, "n");
+    dress(-102, -76, 4, 2, 32, C.grey6);
+    front(painted(stone), 26, H, SIDE.x0, -37, "w");
+    front(painted(tall), 26, H, SIDE.x0, -63, "w");
+    for (const [i, z] of [-90, -118, -146].entries())
+      front(hazed(T.farHouseTexture(i % 2 ? "sand" : "cream", 80 + i)), 28, 11 - i, SIDE.x0, z, "w");
+    for (const [i, x] of [-116, -144, -172].entries())
+      front(hazed(T.farHouseTexture((["sand", "stone", "ochre"] as const)[i]!, 90 + i)), 28, 38, x, FACE, "n");
+
+    // west of the cross street: the corner house, its long side in the shade
+    solid(CROSS.wall, 118, -110, FACE, H);
+    front(painted(stone), 26, H, 79, FACE, "n");
+    dress(66, 92, 4, 5, 33, C.grey5);
+    front(painted(tall), 26, H, 105, FACE, "n");
+    dress(92, 118, 4, 3, 34, C.skin0);
+    front(painted(cream), 26, H, CROSS.wall, -37, "e");
+    front(painted(stone), 26, H, CROSS.wall, -63, "e");
+    front(painted(tall), 26, H, CROSS.wall, -89, "e");
+    for (const [i, z] of [-116, -144].entries())
+      front(hazed(T.farHouseTexture(i ? "cream" : "ochre", 60 + i)), 28, 38, CROSS.wall, z, "e");
+    // balconies down that side, seen end on
+    for (let z = -28; z > -100; z -= 6.5)
+      for (const f of [0, 1, 2, 3]) {
+        if ((Math.round(z) + f) % 3 === 0) continue;
+        k.push(CROSS.wall, GROUND + f * STOREY + 0.45, z, -HALF);
+        S.balcony(k, 3.6, C.grey5);
+        if ((Math.round(z) + f) % 2) {
+          k.push(0, 1.7, 1.62);
+          S.washing(k, 3.2, 50 + f - Math.round(z));
+          k.pop();
+        }
+        k.pop();
+      }
+    // the other side of the cross street, past the little square behind the hotel
+    for (const [i, z] of [-77, -103].entries()) front(painted(i ? stone : cream), 26, H, HOTEL.x1, z, "w");
+    front(hazed(T.farHouseTexture("sand", 66)), 28, 38, HOTEL.x1, -130, "w");
+    front(hazed(T.farHouseTexture("ochre", 65)), 28, 30, 14, -68, "w");
+    // what closes the two long vistas
+    front(hazed(T.farHouseTexture("ochre", 67)), 40, 17, 52, -160, "n");
+    front(hazed(T.farHouseTexture("ochre", 68)), 28, 9, -69, -160, "n");
+
+    // the north side: one-sided fronts, for the views that stand in the street
+    for (const [i, x] of [-103, -77, -51, -25, 1, 25].entries())
+      front(painted([cream, stone, tall, cream, stone, tall][i]!), 26, H, x, NORTH, "s");
+    for (const x of [79, 105]) front(painted(x < 90 ? tall : cream), 26, H, x, NORTH, "s");
+    for (const [i, x] of [-130, -158].entries())
+      front(hazed(T.farHouseTexture(i ? "stone" : "sand", 97 + i)), 28, 38, x, NORTH, "s");
   }
-  k.collide(10.95, -2.5, 0.7, 11);
-  k.collide(-21.3, -3, 0.6, 12);
-  k.collide(-5, FACE - 0.55, 33, 1.1);
 
   // ======================================================================
   // Hotel Windsor
   // ======================================================================
   {
-    const cx = DOOR;
-    const mid = (EAST_EDGE + WEST) / 2;
-    const { w, h, bay } = T.HOTEL;
-    /** The end wall on the cross street: three bays deep. */
-    const deep = bay * 3;
-    k.box(w - 0.02, h, deep - 0.02, mid, 0, FACE - deep / 2 - 0.01, toon(C.grey3));
-    k.panel(w, h, mid, h / 2, FACE, painted(T.hotelFacadeTexture("front")));
-    k.panel(deep, h, WEST, h / 2, FACE - deep / 2, painted(T.hotelFacadeTexture("side")), {
-      rot: [0, Math.PI / 2, 0],
-    });
-    // the flat roof, its parapet, tanks and dishes
-    k.box(w + 0.3, 0.3, deep + 0.3, mid, h, FACE - deep / 2, toon(C.grey5));
-    k.box(w - 0.4, 0.06, deep - 0.4, mid, h + 0.3, FACE - deep / 2, toon(C.grey2));
-    for (const [x, z] of [
-      [EAST_EDGE + 2.2, FACE - 3],
-      [WEST - 3, FACE - 4.5],
-    ])
-      k.cyl(0.55, 0.55, 1.0, x!, h + 0.5, z!, toon(C.grey4), 10);
-    k.push(WEST - 5.4, h + 0.3, FACE - 2.2);
-    S.dish(k, 0.7);
-    k.pop();
+    const cx = HOTEL.door;
+    const mid = (HOTEL.x0 + HOTEL.x1) / 2;
+    const { w, h, bay, base, slits, upper, floor } = T.HOTEL;
+    const deep = FACE - HOTEL.z1;
+    solid(HOTEL.x0, HOTEL.x1, HOTEL.z1, FACE, h);
+    front(painted(T.hotelFacadeTexture("front")), w, h, mid, FACE, "n");
+    front(painted(T.hotelFacadeTexture("side")), deep, h, HOTEL.x1, FACE - deep / 2, "w");
+    front(painted(T.alleyTexture()), 16, 32, HOTEL.x0, FACE - 8, "e");
+    front(painted(T.alleyTexture()), 14, 32, HOTEL.x0, FACE - 23, "e");
+    k.box(w + 0.8, 0.8, deep + 0.8, mid, h - 0.5, FACE - deep / 2, toon(C.grey5));
+    k.box(w - 1, 0.2, deep - 1, mid, h + 0.24, FACE - deep / 2, painted(T.roofTexture()), { worldUV: [8, 8] });
     // mouldings that catch the low sun
-    k.box(w + 0.12, 0.14, 0.24, mid, 9.38, FACE + 0.08, toon(C.grey5));
-    k.box(w + 0.06, 0.1, 0.16, mid, 4.96, FACE + 0.06, toon(C.grey5));
+    for (const [y, out] of [
+      [base - 0.2, 0.5],
+      [slits - 0.1, 0.4],
+      [upper - 0.2, 0.5],
+    ]) {
+      k.box(w + 0.1, 0.34, out!, mid, y!, FACE + out! / 2 - 0.05, toon(C.grey5));
+      k.box(out!, 0.34, deep, HOTEL.x1 + out! / 2 - 0.05, y!, FACE - deep / 2, toon(C.grey5));
+    }
 
-    /** Three floors of rooms standing forward on dark corbels, as wide as a bay. */
+    /** Three floors of rooms standing forward on dark timber corbels. */
     const oriel = (x: number, z: number, yaw: number) => {
       k.push(x, 0, z, yaw);
-      const bw = bay - 0.1;
-      const D = 0.62;
-      const top = 15.0;
-      k.box(bw, top - 9.7, D, 0, 9.7, D / 2, painted(T.orielTexture()));
-      k.box(bw + 0.14, 0.2, D + 0.1, 0, top, D / 2, toon(C.grey5));
-      k.box(bw + 0.1, 0.16, D + 0.08, 0, 9.56, D / 2, toon(C.wood1));
-      for (let i = 0; i < 5; i++) {
-        const bx = (i - 2) * (bw / 4.6);
-        k.box(0.18, 0.3, D, bx, 9.28, D / 2, toon(C.wood2));
-        k.box(0.18, 0.34, D * 0.5, bx, 8.98, D / 4, toon(C.wood1));
+      const D = 1.7;
+      const bw = 5.4;
+      const y0 = upper + 0.4;
+      k.box(bw, 16.2, D - 0.03, 0, y0, D / 2 - 0.02, toon(C.grey3));
+      k.panel(bw, 16.2, 0, y0 + 8.1, D, painted(T.orielTexture()));
+      k.box(bw + 0.4, 0.5, D + 0.3, 0, y0 + 16.2, D / 2, toon(C.grey5));
+      k.box(bw + 0.24, 0.36, D + 0.2, 0, y0 - 0.36, D / 2, toon(C.wood1));
+      for (let i = 0; i < 6; i++) {
+        const bx = (i - 2.5) * 0.98;
+        k.box(0.4, 0.7, D, bx, y0 - 1.0, D / 2, toon(C.wood2));
+        k.box(0.4, 0.8, D * 0.5, bx, y0 - 1.75, D / 4, toon(C.wood1));
       }
-      // an iron rail before each tall window
-      for (const y of [9.95, 11.75, 13.55]) {
-        k.box(2.1, 0.05, 0.05, 0, y + 0.55, D + 0.1, toon(C.ink3), { cast: false });
-        k.box(2.1, 0.05, 0.05, 0, y, D + 0.1, toon(C.ink3), { cast: false });
-        for (let i = 0; i < 9; i++) k.box(0.035, 0.55, 0.035, -1 + i * 0.25, y, D + 0.1, toon(C.ink3), { cast: false });
+      for (let f = 0; f < 3; f++) {
+        const y = y0 + f * floor + 0.9;
+        for (const dy of [0, 1.4]) k.box(4.4, 0.1, 0.1, 0, y + dy, D + 0.2, toon(C.ink3), { cast: false });
+        for (let i = 0; i <= 12; i++)
+          k.box(0.07, 1.4, 0.07, -2.2 + i * 0.366, y, D + 0.2, toon(C.ink3), { cast: false });
       }
       k.pop();
     };
-    oriel(cx - bay, FACE, 0);
-    oriel(cx + bay, FACE, 0);
-    oriel(WEST, FACE - deep / 2, Math.PI / 2);
-    // between them iron balconies over the door
-    for (const y of [9.75, 11.55, 13.35]) {
-      k.push(cx, y, FACE);
-      S.balcony(k, 2.3);
-      k.pop();
-    }
+    for (const b of [1, 5]) oriel(HOTEL.x0 + bay * (b + 0.5), FACE, 0);
+    for (const b of [1, 3]) oriel(HOTEL.x1, FACE - bay * (b + 0.5), HALF);
+    for (let f = 0; f < 3; f++)
+      for (const b of [3]) {
+        k.push(HOTEL.x0 + bay * (b + 0.5), upper + f * floor + 0.8, FACE);
+        S.balcony(k, 5);
+        if (f === 1) {
+          k.push(0.4, 1.7, 1.62);
+          S.washing(k, 3.4, 77);
+          k.pop();
+        }
+        k.pop();
+      }
     // what forty summers have hung on the wall
     for (const [x, y] of [
-      [EAST_EDGE + 0.8, 11.0],
-      [EAST_EDGE + 2.1, 12.8],
-      [WEST - 0.8, 11.0],
-      [EAST_EDGE + 1.4, 6.0],
+      [-1.6, 10.2],
+      [22.2, 10.6],
+      [11.6, 15.0],
+      [34.4, 10.4],
+      [28.4, 15.2],
+      [0.4, 20.6],
+      [22.4, 26.0],
+      [35.4, 31.0],
     ]) {
-      k.push(x!, y!, FACE);
+      k.push(x!, y!, FACE, 0, 1.9);
       S.airConditioner(k);
       k.pop();
     }
-    k.box(0.07, 14, 0.07, EAST_EDGE + 2.75, 0.4, FACE + 0.06, toon(C.grey2), { cast: false });
-    k.box(0.07, 14, 0.07, WEST - 0.12, 0.4, FACE + 0.06, toon(C.grey2), { cast: false });
-    // the faded letters at the corner, and the street's blue plate under them
-    k.panel(5.2, 0.98, WEST - 2.85, 7.9, FACE + 0.03, painted(T.latinSign("HOTEL WINDSOR", C.wood2, C.grey4, C.grey4)));
-    board(
-      T.arabicSign("شارع\nالألفي", 41, 32, C.grey6, C.blue2, C.grey5),
-      WEST - 1.6,
-      5.1,
-      FACE + 0.95,
-      1.06,
-      0.85,
-      C.blue0,
-    );
+    for (const x of [2.1, 37.6]) k.box(0.22, h - 2, 0.22, x, 0.5, FACE + 0.14, toon(C.grey2));
+    k.box(29, 0.08, 0.08, 17, base - 0.7, FACE + 0.3, toon(C.ink3), { cast: false });
 
-    // the door
-    k.panel(3.2, 3.1, cx, 1.55, FACE + 0.05, painted(T.hotelDoorTexture(), C.ink3));
+    // the door, its boards, its bronze plates
+    k.panel(4.8, 5.4, cx, 2.9, FACE + 0.12, painted(T.hotelDoorTexture(), C.ink3));
     for (const s of [-1, 1]) {
-      k.box(0.2, 3.2, 0.22, cx + s * 1.7, 0, FACE + 0.08, toon(C.green2));
-      // caps and brass plaques on the striped piers
-      k.box(1.1, 0.18, 0.3, cx + s * 2.1, 4.9, FACE + 0.12, toon(C.grey5));
-      k.box(0.82, 0.94, 0.08, cx + s * 2.1, 1.55, FACE + 0.06, toon(C.brass0));
-      for (let i = 0; i < 5; i++)
-        k.box(0.62 - (i % 2) * 0.16, 0.05, 0.03, cx + s * 2.1, 1.68 + i * 0.16, FACE + 0.12, toon(C.brass2), {
+      k.box(0.3, 5.6, 0.34, cx + s * 2.52, 0, FACE + 0.16, toon(C.green2));
+      k.box(1.7, 0.34, 0.5, cx + s * 3.25, 7.95, FACE + 0.2, toon(C.grey5));
+      k.box(1.24, 1.9, 0.14, cx + s * 3.25, 2.3, FACE + 0.08, toon(C.brass0));
+      for (let i = 0; i < 9; i++)
+        k.box(0.96 - (i % 2) * 0.2, 0.08, 0.05, cx + s * 3.25, 2.5 + i * 0.18, FACE + 0.18, toon(C.brass2), {
           cast: false,
         });
+      for (let i = 0; i < 3; i++)
+        k.box(0.07, 1.6, 0.05, cx + s * 3.25 - 0.3 + i * 0.3, 2.45, FACE + 0.18, toon(C.brass1), { cast: false });
     }
-    k.box(3.6, 0.14, 0.3, cx, 3.1, FACE + 0.12, toon(C.green3));
-    k.box(3.6, 0.1, 0.62, cx, 0, FACE + 0.3, toon(C.grey4));
-    k.decal(2.6, 0.9, cx, 0.11, FACE + 0.3, toon(C.grey5));
-    // large and leaning less than the rest: the name must read from the arrival view
-    board(T.latinSign("WINDSOR HOTEL", C.brass3, C.green2, C.green1), cx, 3.3, FACE + 0.5, 1.5, 0.6);
-    board(T.arabicSign("فندق وندسور", 82, 17, C.ink3, C.grey6, C.grey3), cx, 5.2, FACE + 0.46, 1.14, 0.6);
+    k.box(6.2, 0.16, 1.7, cx, 0, FACE + 0.85, toon(C.grey4));
+    k.box(5.2, 0.16, 0.9, cx, 0.16, FACE + 0.45, toon(C.grey5));
+    board(T.latinSign("WINDSOR HOTEL", C.brass3, C.green2, C.green1), cx, 6.3, FACE + 0.8, 1.9);
+    board(T.arabicSign("فندق وندسور", 82, 18, C.ink3, C.grey6, C.grey3), cx, 7.95, FACE + 1.0, 1.62);
     // the lantern on its bracket
-    k.box(0.06, 0.06, 0.5, cx + 2.95, 3.66, FACE + 0.25, toon(C.ink2));
-    k.cyl(0.18, 0.12, 0.42, cx + 2.95, 3.14, FACE + 0.48, toon(C.brass3, { emissive: C.brass0 }), 6);
-    k.cyl(0.03, 0.24, 0.16, cx + 2.95, 3.55, FACE + 0.48, toon(C.ink2), 6);
-    k.cyl(0.1, 0.03, 0.12, cx + 2.95, 3.02, FACE + 0.48, toon(C.ink2), 6);
+    k.box(0.1, 0.1, 0.9, cx + 4.35, 5.4, FACE + 0.45, toon(C.ink2));
+    k.cyl(0.32, 0.2, 0.8, cx + 4.35, 4.4, FACE + 0.85, toon(C.brass3, { emissive: C.brass0 }), 6);
+    k.cyl(0.05, 0.42, 0.3, cx + 4.35, 5.2, FACE + 0.85, toon(C.ink2), 6);
+    k.cyl(0.16, 0.04, 0.24, cx + 4.35, 4.16, FACE + 0.85, toon(C.ink2), 6);
 
-    // the marquise: iron ribs fanning from one hub over the door; its glass is added below
+    // the canopy: iron ribs fanning from one hub, finials along the rim
     const iron = toon(C.ink3);
-    k.box(5.9, 0.14, 0.12, cx, MARQUISE - 0.05, FACE + 0.08, iron);
-    for (let i = 0; i <= PANES; i++) {
+    k.box(MARQUISE.w * 2 + 0.2, 0.24, 0.24, cx, MARQUISE.y - 0.1, FACE + 0.16, iron);
+    for (let i = 0; i <= MARQUISE.panes; i++) {
       const [x, y, z] = rim(i);
       const run = Math.hypot(x, z - FACE);
-      const drop = MARQUISE - y;
+      const fall = MARQUISE.y - y;
       k.push(cx, 0, FACE, Math.atan2(x, z - FACE));
-      k.box(0.06, 0.07, Math.hypot(run, drop), 0, (MARQUISE + y) / 2, run / 2, iron, {
-        rot: [Math.atan2(drop, run), 0, 0],
+      k.box(0.11, 0.13, Math.hypot(run, fall), 0, (MARQUISE.y + y) / 2, run / 2, iron, {
+        rot: [Math.atan2(fall, run), 0, 0],
+        cast: false,
       });
       k.pop();
-      k.cyl(0, 0.07, 0.22, cx + x, y + 0.02, z, toon(C.brass1), 4);
-      if (i === PANES) continue;
-      // the scalloped iron fringe along the rim
+      k.cyl(0, 0.1, 0.5, cx + x, y + 0.05, z, toon(C.ink2), 5);
+      k.sphere(0.09, cx + x, y + 0.34, z, toon(C.ink2));
+      if (i === MARQUISE.panes) continue;
       const [nx, ny, nz] = rim(i + 1);
-      k.push(cx + (x + nx) / 2, (y + ny) / 2 - 0.08, (z + nz) / 2, Math.atan2(z - nz, nx - x));
-      k.box(Math.hypot(nx - x, nz - z) + 0.03, 0.14, 0.05, 0, 0, 0, iron);
+      k.push(cx + (x + nx) / 2, (y + ny) / 2 - 0.14, (z + nz) / 2, Math.atan2(z - nz, nx - x));
+      k.box(Math.hypot(nx - x, nz - z) + 0.05, 0.24, 0.08, 0, 0, 0, iron);
       k.pop();
     }
     for (const s of [-1, 1]) {
-      k.box(0.07, 0.07, 1.1, cx + s * 2.85, MARQUISE - 0.7, FACE + 0.34, iron, { rot: [-0.95, 0, 0] });
-      k.box(0.07, 1.2, 0.07, cx + s * 2.85, MARQUISE - 1.2, FACE + 0.08, iron);
+      k.box(0.13, 0.13, 3.3, cx + s * 4.5, MARQUISE.y - 1.9, FACE + 1.3, iron, { rot: [-0.86, 0, 0] });
+      k.box(0.13, 3.0, 0.13, cx + s * 4.5, MARQUISE.y - 3.1, FACE + 0.14, iron);
+      for (let i = 0; i < 3; i++)
+        k.cyl(
+          0.3 - i * 0.07,
+          0.3 - i * 0.07,
+          0.07,
+          cx + s * 4.5,
+          MARQUISE.y - 2.2 + i * 0.55,
+          FACE + 0.5 + i * 0.5,
+          iron,
+          10,
+          {
+            rot: [0, 0, HALF],
+          },
+        );
     }
-    k.spot("hotel_door", cx, 1.6, FACE + 0.5, { reach: 2.8 });
-    k.spot("plate", cx + 2.2, 2.4, FACE + 0.6, { reach: 2.2 });
+    k.spot("hotel_door", cx, 1.6, FACE + 0.9, { reach: 2.9 });
+    k.spot("plate", cx + 3.3, 3.2, FACE + 0.8, { reach: 2.3 });
 
-    // the electrical cabinet, and the street's cat on it
-    k.box(1.15, 1.25, 0.4, -1.9, 0, FACE + 0.2, toon(C.grey4));
-    k.box(1.2, 0.08, 0.46, -1.9, 1.25, FACE + 0.2, toon(C.grey5));
-    k.box(0.04, 1.1, 0.02, -1.9, 0.08, FACE + 0.41, toon(C.grey2), { cast: false });
-    k.box(0.3, 0.08, 0.02, -1.62, 0.9, FACE + 0.41, toon(C.red4), { cast: false });
-    S.cat(k, -2.1, 1.33, FACE + 0.22, C.wood5);
-    // a tourist policeman in summer white, on a brown plastic chair
-    const plastic = toon(C.wood3);
-    k.box(0.72, 0.1, 0.62, 7.7, 0.9, -6.95, plastic);
-    k.box(0.72, 0.8, 0.08, 7.7, 1.0, -7.26, plastic);
-    for (const [dx, dz] of [
-      [-0.3, -0.25],
-      [0.3, -0.25],
-      [-0.3, 0.25],
-      [0.3, 0.25],
-    ])
-      k.box(0.08, 0.92, 0.08, 7.7 + dx, 0, -6.95 + dz, plastic);
-    still("officer", 7.7, -6.9, -0.25, {
+    // faded letters by the corner, the street's blue plate
+    k.panel(8.8, 1.42, 32.6, 7.0, FACE + 0.06, painted(T.latinSign("HOTEL WINDSOR", C.wood2, C.grey3, C.grey3)));
+    board(T.arabicSign("شارع\nالألفي", 42, 40, C.grey6, C.blue2, C.grey5), 35.75, 5.1, FACE + 0.5, 1.42, 0.1, C.blue0);
+
+    // the electrical cabinet and the street's cat; the tourist policeman on his plastic chair
+    k.box(2.2, 2.5, 0.8, 6.4, 0, FACE + 0.55, toon(C.grey4));
+    k.box(2.3, 0.14, 0.9, 6.4, 2.5, FACE + 0.55, toon(C.grey5));
+    k.box(0.06, 2.3, 0.03, 6.4, 0.12, FACE + 0.96, toon(C.grey2), { cast: false });
+    k.box(0.6, 0.16, 0.03, 6.95, 1.9, FACE + 0.96, toon(C.red4), { cast: false });
+    S.cat(k, 5.9, 2.64, FACE + 0.6, C.wood5);
+    k.collide(6.4, FACE + 0.6, 2.2, 1);
+    S.plasticChair(k, 23.6, -22.2, -0.25, C.wood3);
+    still("officer", 23.6, -22.1, -0.25, {
       pose: "sit",
       head: 0.35,
       recolor: [
@@ -294,121 +548,190 @@ export const buildCairoStreet: SetBuilder = () => {
       ],
     });
 
-    for (const [x, z, seed, lush] of [
-      [-0.5, -5.4, 8, 1.1],
-      [9.7, -5.5, 12, 1.0],
-    ]) {
-      k.push(x, 0, z);
-      S.streetTree(k, seed, lush);
-      k.pop();
-    }
-
-    const SX = 1.05;
-    // the shoe shiner: stool, box with brass studs, footrest, brushes, tins
-    k.box(0.7, 0.98, 0.6, SX, 0, -6.65, toon(C.wood2));
-    k.box(0.9, 0.5, 0.56, SX, 0, -5.75, toon(C.wood4));
-    k.box(0.96, 0.07, 0.62, SX, 0.5, -5.75, toon(C.brass1));
-    for (let i = 0; i < 5; i++) k.sphere(0.045, SX - 0.36 + i * 0.18, 0.3, -5.46, toon(C.brass3));
-    k.box(0.2, 0.22, 0.4, SX, 0.57, -5.72, toon(C.brass2), { rot: [-0.25, 0, 0] });
+    // the shoe shiner by the door: stool, box with brass studs, footrest, brushes, tins
+    k.push(11.0, 0, -22);
+    k.box(0.7, 0.98, 0.6, 0, 0, 0, toon(C.wood2));
+    k.box(0.9, 0.5, 0.56, 0, 0, 0.9, toon(C.wood4));
+    k.box(0.96, 0.07, 0.62, 0, 0.5, 0.9, toon(C.brass1));
+    for (let i = 0; i < 5; i++) k.sphere(0.05, -0.36 + i * 0.18, 0.3, 1.19, toon(C.brass3));
+    k.box(0.2, 0.22, 0.4, 0, 0.57, 0.93, toon(C.brass2), { rot: [-0.25, 0, 0] });
     for (const [x, c] of [
-      [SX - 0.35, C.ink2],
-      [SX + 0.35, C.wood3],
+      [-0.35, C.ink2],
+      [0.35, C.wood3],
     ] as const) {
-      k.box(0.26, 0.12, 0.12, x, 0.57, -5.8, toon(c));
-      k.cyl(0.09, 0.09, 0.07, x, 0.57, -5.55, toon(C.grey5), 8);
+      k.box(0.26, 0.12, 0.12, x, 0.57, 0.85, toon(c));
+      k.cyl(0.09, 0.09, 0.07, x, 0.57, 1.1, toon(C.grey5), 8);
     }
-    k.collide(SX, -5.75, 0.95, 0.6);
-    k.spot("shine", SX, 0, -6.55, { face: 0.2, reach: 2.8 });
-  }
-
-  // ======================================================================
-  // The coffee house, next door
-  // ======================================================================
-  {
-    k.push(7, 0, 0);
-    const cx = -14.5;
-    k.box(9, 8.4, 3.5, cx, 0, FACE - 1.76, block("tan"), { worldUV: [4, 4] });
-    k.panel(9, 8.4, cx, 4.2, FACE, painted(T.cafeFacadeTexture()));
-    k.box(9.2, 0.2, 0.5, cx, 8.26, FACE + 0.1, toon(C.grey5));
-    k.box(9, 0.14, 0.3, cx, 5.5, FACE + 0.08, toon(C.wood6));
-    for (const [i, x] of [-17.4, -14.56, -11.7].entries()) {
-      k.push(x, 5.75, FACE);
-      S.balcony(k, 2.0);
-      k.pop();
-      if (i === 1) {
-        k.push(x + 0.6, 6.0, FACE + 0.1);
-        S.dish(k, -0.4);
-        k.pop();
-      }
-    }
-    for (const [x, y] of [
-      [-16.0, 7.0],
-      [-12.9, 3.9],
-    ]) {
-      k.push(x, y, FACE);
-      S.airConditioner(k);
-      k.pop();
-    }
-    board(T.arabicSign("قهوة", 48, 21, C.grey6, C.green2, C.brass2, 18), cx, 4.35, FACE + 0.5, 1.16, 0.85, C.green1);
-    board(T.arabicSign("خياط", 38, 18, C.grey6, C.red3, C.grey4), -11.45, 4.4, FACE + 0.55);
-    k.spot("cafe", -12.3, 1.5, -2.5, { reach: 2.7 });
-    S.tinTable(k, -12.3, -2.8);
-    S.backgammon(k, -12.3, 1.18, -2.8);
-    teaGlass(k, -12.62, 1.18, -2.6);
-    S.plasticChair(k, -13.35, -2.8, Math.PI / 2, C.green4);
-    S.plasticChair(k, -11.2, -2.8, -Math.PI / 2 - 0.4, C.blue3);
-    S.tinTable(k, -15.8, -3.9, C.brass3);
-    teaGlass(k, -15.6, 1.18, -3.8);
-    teaGlass(k, -16.05, 1.18, -4.05);
-    S.plasticChair(k, -16.85, -3.9, Math.PI / 2, C.green4);
-    S.plasticChair(k, -14.75, -3.9, -Math.PI / 2, C.green4);
-    S.tinTable(k, -15.0, -0.6, C.brass3);
-    teaGlass(k, -15.2, 1.18, -0.5);
-    S.plasticChair(k, -16.05, -0.6, Math.PI / 2 + 0.3, C.blue3);
-    S.plasticChair(k, -13.95, -0.6, -Math.PI / 2 + 0.2, C.grey6);
-    S.waterPipe(k, -17.3, -3.0);
-    still("oldman", -16.85, -3.9, Math.PI / 2, { pose: "sit" });
-    still("cabbie", -14.75, -3.9, -Math.PI / 2, { pose: "sit", recolor: [[C.wood3, C.blue2]] });
-    still("teaboy", -13.6, -5.9, 0.35);
-    // two drinks fridges, humming in the sun
-    S.fridge(k, -18.2, FACE + 0.5, C.red4, C.grey6);
-    S.fridge(k, -11.1, FACE + 0.5, C.blue2, C.grey6);
-    k.collide(-18.2, FACE + 0.6, 1, 0.8);
-    k.collide(-11.1, FACE + 0.6, 1, 0.8);
+    // the chair his customers get
+    S.plasticChair(k, 1.5, 0.9, -1.2, C.grey6);
+    k.collide(0, 0.9, 0.95, 0.6);
+    k.spot("shine", 0, 0, 0.1, { face: 0.2, reach: 2.8 });
     k.pop();
   }
 
   // ======================================================================
-  // The juice shop, one house further
+  // The alley
   // ======================================================================
   {
-    k.push(-23, 0, 0);
-    const cx = 6.5;
-    k.box(9, 7.4, 3.5, cx, 0, FACE - 1.76, block("cream"), { worldUV: [4, 4] });
-    k.panel(9, 7.4, cx, 3.7, FACE, painted(T.juiceFacadeTexture()));
-    k.box(9.2, 0.2, 0.5, cx, 7.26, FACE + 0.1, toon(C.grey6));
-    for (const x of [3.5, 6.5, 9.5]) {
-      k.push(x, 5.1, FACE);
-      S.balcony(k, 1.9);
-      k.pop();
-    }
-    for (const [x, y] of [
-      [4.9, 6.0],
-      [8.1, 4.0],
+    const mid = (ALLEY.x0 + ALLEY.x1) / 2;
+    front(painted(T.alleyTexture()), 16, 32, ALLEY.x0, FACE - 8, "w", -16);
+    // past the two houses the alley runs on between lower walls
+    for (const [x, looks] of [
+      [ALLEY.x0, "w"],
+      [ALLEY.x1, "e"],
+    ] as const)
+      for (const z of [-48, -64]) front(painted(T.alleyTexture()), 16, 32, x, z, looks, -19);
+    k.box(26, 15.1, 0.1, CAFE.x0 + 13, 0, -70, toon(C.grey3));
+    for (const [z, y, seed] of [
+      [-28, 8.6, 1],
+      [-34, 11.2, 2],
+      [-41, 9.0, 3],
+      [-49, 12.4, 4],
+      [-57, 10.0, 5],
     ]) {
-      k.push(x, y, FACE);
-      S.airConditioner(k);
+      k.push(mid, y!, z!);
+      S.washing(k, 6.9, seed! * 13);
       k.pop();
     }
-    board(T.arabicSign("عصير قصب", 76, 18, C.grey6, C.red3, C.brass2), 4.95, 3.95, FACE + 0.45);
-    // counter, press, glasses
-    k.box(4.6, 1.35, 0.6, 5.8, 0, FACE + 0.65, toon(C.blue2));
-    for (let x = 3.7; x < 8.1; x += 0.42) k.box(0.28, 0.28, 0.03, x, 0.7, FACE + 0.96, toon(C.grey6), { cast: false });
-    k.box(4.8, 0.1, 0.74, 5.8, 1.35, FACE + 0.65, toon(C.grey5));
-    k.box(0.8, 0.7, 0.45, 4.2, 1.45, FACE + 0.65, toon(C.grey3));
-    k.cyl(0.3, 0.3, 0.12, 4.2, 1.7, FACE + 0.92, toon(C.grey5), 10, { rot: [Math.PI / 2, 0, 0] });
-    for (let i = 0; i < 6; i++) teaGlass(k, 5.4 + i * 0.3, 1.45, FACE + 0.75);
-    k.cyl(0.2, 0.16, 0.5, 7.6, 1.45, FACE + 0.65, toon(C.green5, { emissive: C.green1 }), 10);
+    // a hand cart and crates bar the way; past them the alley goes on without him
+    for (const [x, z, n] of [
+      [-9.8, -36, 3],
+      [-8.4, -36.3, 2],
+      [-5.0, -36.1, 3],
+      [-10, -30, 1],
+    ])
+      for (let i = 0; i < n!; i++) {
+        k.box(1.3, 0.8, 0.9, x!, i * 0.84, z!, toon(i % 2 ? C.wood5 : C.wood4), { rot: [0, i * 0.12, 0] });
+        k.box(1.2, 0.06, 0.8, x!, i * 0.84 + 0.8, z!, toon(C.wood2));
+      }
+    k.box(2.2, 0.14, 1.3, -6.8, 1.1, -36, toon(C.blue2));
+    for (const s of [-1, 1])
+      k.cyl(0.55, 0.55, 0.12, -6.8 + s * 1.15, 0.49, -36, toon(C.ink2), 12, { rot: [0, 0, HALF] });
+    for (const [z, x] of [
+      [-32, ALLEY.x1 - 0.1],
+      [-46, ALLEY.x0 + 0.1],
+      [-55, ALLEY.x1 - 0.1],
+    ])
+      k.box(0.3, 0.7, 0.4, x!, 6.2, z!, toon(C.brass3, { emissive: C.brass1 }));
+    front(painted(T.houseTexture("stone", ["shutter", "door", "goods"], 1, 6.5, 75)), 19.5, top(1), mid + 1, -72, "n");
+    k.collide(-10, -30, 1.3, 1);
+  }
+
+  // ======================================================================
+  // The coffee house, and the juice shop at its end
+  // ======================================================================
+  {
+    const H = top(1);
+    const mid = (CAFE.x0 + CAFE.x1) / 2;
+    solid(CAFE.x0, CAFE.x1, -40, FACE, H);
+    front(painted(T.houseTexture("sand", ["juice", "cafe", "cafe", "cafe"], 1, 6.5, 74)), 26, H, mid, FACE, "n");
+    dress(CAFE.x0, CAFE.x1, 4, 1, 35, C.skin1);
+    board(
+      T.arabicSign("قهوة", 48, 22, C.grey6, C.green2, C.brass2, 18, "normal"),
+      -20.7,
+      6.9,
+      FACE + 1.5,
+      1.6,
+      0.2,
+      C.green1,
+    );
+    board(T.arabicSign("عصير قصب", 72, 18, C.grey6, C.red3, C.brass2), -33.7, 6.9, FACE + 1.5, 1.45, 0.2);
+    board(T.arabicSign("خياط", 36, 18, C.grey6, C.red3, C.grey4), -13.4, 9.7, FACE + 1.7, 1.6, 0.15);
+    board(T.latinSign("CAFE", C.brass3, C.green2, C.green1), -26.4, 6.9, FACE + 1.5, 2.1);
+    // roofs: tanks, dishes, a pigeon loft, somebody's washing
+    k.push(-30, H + 0.1, -31);
+    for (const [x, z] of [
+      [0, 0],
+      [1.6, 0.6],
+      [13, -3],
+    ])
+      k.cyl(0.9, 0.9, 1.7, x!, 0.5, z!, toon(C.grey5), 10);
+    k.box(3, 4.2, 2.6, 6, 0, -4, toon(C.wood5));
+    k.box(3.6, 0.3, 3.2, 6, 4.2, -4, toon(C.blue2));
+    for (let i = 0; i < 6; i++)
+      k.box(0.4, 0.4, 0.05, 4.9 + (i % 3) * 1.1, 1.6 + Math.floor(i / 3) * 1.2, -2.68, toon(C.ink3), { cast: false });
+    for (const [x, z, turn] of [
+      [3, 4, 0.5],
+      [10, 5, 0.7],
+      [16, 3, 0.4],
+    ]) {
+      k.push(x!, 0, z!, turn!, 2.4);
+      S.dish(k, 0);
+      k.pop();
+    }
+    k.push(12, 3.4, 1);
+    S.washing(k, 7, 91);
+    k.pop();
+    k.pop();
+
+    // the terrace
+    const greens = [C.green4, C.blue3, C.green4, C.grey6, C.blue3, C.red4];
+    const seat = (x: number, z: number, turn: number, i: number) => S.plasticChair(k, x, z, turn, greens[i % 6]!);
+    const tables: [number, number, string, number][] = [
+      [-13.6, -15.6, C.grey5, 2],
+      [-17.4, -19.4, C.brass3, 2],
+      [-18.8, -14.8, C.brass3, 3],
+      [-22.6, -18.2, C.grey5, 2],
+      [-24.4, -12.6, C.brass3, 3],
+      [-28.4, -17.4, C.brass3, 2],
+      [-17.6, -10.8, C.grey5, 2],
+    ];
+    for (const [i, [x, z, hue, n]] of tables.entries()) {
+      S.tinTable(k, x, z, hue);
+      seat(x - 1.15, z, HALF, i);
+      seat(x + 1.15, z, -HALF, i + 2);
+      if (n > 2) seat(x + 0.1, z - 1.2, 0, i + 1);
+      teaGlass(k, x - 0.25, 1.18, z + 0.1);
+      if (i % 2) teaGlass(k, x + 0.28, 1.18, z - 0.12);
+    }
+    S.backgammon(k, -13.6, 1.18, -15.6);
+    k.spot("cafe", -13.6, 1.5, -15.2, { reach: 2.7 });
+    for (const [x, z] of [
+      [-19.2, -18.3],
+      [-26.2, -11.6],
+      [-30.0, -16.4],
+    ])
+      S.waterPipe(k, x!, z!);
+    const sitters: [Extra["who"], number, number, number, [string, string][]][] = [
+      ["oldman", -18.55, -19.4, HALF, []],
+      ["cabbie", -16.25, -19.4, -HALF, [[C.wood3, C.blue2]]],
+      ["townman", -19.95, -14.8, HALF, [[C.blue1, C.grey3]]],
+      ["oldclerk", -17.65, -14.8, -HALF, []],
+      [
+        "townman",
+        -25.55,
+        -12.6,
+        HALF,
+        [
+          [C.blue1, C.wood4],
+          [C.blue0, C.wood3],
+        ],
+      ],
+      ["oldman", -24.3, -13.8, 0, [[C.grey5, C.blue4]]],
+      ["youth", -27.25, -17.4, -HALF, []],
+    ];
+    for (const [who, x, z, yaw, recolor] of sitters) still(who, x, z, yaw, { pose: "sit", recolor });
+    still("teaboy", -21, -21.6, 0.35);
+    for (const [x, body] of [
+      [-29.6, C.red4],
+      [-11.9, C.blue2],
+    ] as const) {
+      k.push(x, 0, FACE + 0.9, 0, 1.3);
+      S.fridge(k, 0, 0, body, C.grey6);
+      k.pop();
+      k.collide(x, FACE + 0.9, 1.4, 1.2);
+    }
+
+    // juice: counter, press, glasses, fruit in nets, cane at the corner
+    k.push(-39.5, 0, -16.4);
+    k.box(4.6, 1.7, 0.8, 5.8, 0, -6.4, toon(C.blue2));
+    for (let x = 3.7; x < 8.1; x += 0.42) k.box(0.28, 0.28, 0.03, x, 0.9, -5.98, toon(C.grey6), { cast: false });
+    k.box(4.9, 0.12, 1.0, 5.8, 1.7, -6.4, toon(C.grey5));
+    k.box(1.0, 1.1, 0.6, 4.2, 1.82, -6.4, toon(C.grey3));
+    k.cyl(0.42, 0.42, 0.14, 4.2, 2.3, -6.05, toon(C.grey5), 12, { rot: [HALF, 0, 0] });
+    for (let i = 0; i < 6; i++) teaGlass(k, 5.4 + i * 0.3, 1.82, -6.2);
+    k.cyl(0.24, 0.2, 0.6, 7.6, 1.82, -6.4, toon(C.green5, { emissive: C.green1 }), 10);
+    k.push(0, 1.7, 0.9);
     // oranges and mangoes in nets, cane leaning at the corner
     for (const [x, n, c] of [
       [2.7, 9, C.wood7],
@@ -417,13 +740,13 @@ export const buildCairoStreet: SetBuilder = () => {
       [8.6, 7, C.wood7],
       [9.3, 6, C.green4],
     ] as const) {
-      k.box(0.03, 0.6, 0.03, x, 2.75, FACE + 0.55, toon(C.ink4), { cast: false });
+      k.box(0.03, 0.6, 0.03, x, 2.75, -7.5 + 0.55, toon(C.ink4), { cast: false });
       for (let i = 0; i < n; i++)
         k.sphere(
           0.15,
           x + ((i % 3) - 1) * 0.17 * (i > 5 ? 0.5 : 1),
           2.72 - Math.floor(i / 3) * 0.24,
-          FACE + 0.55 + (i % 2) * 0.1,
+          -7.5 + 0.55 + (i % 2) * 0.1,
           toon(c),
         );
     }
@@ -434,34 +757,99 @@ export const buildCairoStreet: SetBuilder = () => {
         3.1 + r() * 0.5,
         9.9 + r() * 0.6,
         0,
-        FACE + 0.4 + r() * 0.3,
+        -7.5 + 0.4 + r() * 0.3,
         toon(i % 3 ? C.green5 : C.brass1),
         5,
         {
           rot: [-0.08, 0, (r() - 0.5) * 0.18],
         },
       );
-    k.collide(5.8, FACE + 0.6, 4.8, 0.8);
-    k.collide(10.2, FACE + 0.55, 1.0, 0.7);
-    k.spot("juice", 5.8, 2.0, FACE + 1.1, { reach: 2.5 });
-    still("townwoman", 7.6, -6.0, Math.PI - 0.3, {
+    k.pop();
+    k.collide(5.8, -6.4, 4.9, 1.1);
+    k.collide(10.2, -6.9, 1.0, 0.9);
+    k.spot("juice", 5.8, 2.2, -5.7, { reach: 2.6 });
+    k.pop();
+    still("townwoman", -32.4, -20.4, Math.PI - 0.3, {
       recolor: [
         [C.red2, C.ink3],
         [C.red1, C.ink2],
         [C.grey5, C.ink3],
       ],
     });
-    // whoever rents a room upstairs hangs his trade on the wall
-    board(T.arabicSign("تصوير", 44, 18, C.brass3, C.blue1, C.grey4), 9.4, 3.95, FACE + 0.55, 1.16, 0.85, C.blue0);
-    k.pop();
+    still("townman", -34.6, -23.6, 0.1, { recolor: [[C.blue1, C.grey6]] });
+
+    // the flat roofs behind it, low enough to let the sky and the far city through
+    const blocks: [number, number, number, number, number][] = [
+      [-36, -24, -56, -43, 10.5],
+      [-23, -12, -62, -44, 12.0],
+      [-58, -38, -84, -60, 11.0],
+      [-36, -20, -86, -66, 13.4],
+      [-58, -30, -118, -92, 14.6],
+      [-28, -8, -120, -92, 12.8],
+    ];
+    const wall = hazed(T.farHouseTexture("sand", 55), 0.78);
+    for (const [i, [x0, x1, z0, z1, h]] of blocks.entries()) {
+      solid(x0, x1, z0, z1, h);
+      front(i % 2 ? hazed(T.farHouseTexture("cream", 56), 0.78) : wall, x1 - x0, h, (x0 + x1) / 2, z1 + 0.05, "n");
+      const q = rng(i + 5);
+      for (let j = 0; j < 7; j++) {
+        const x = x0 + 1.5 + q() * (x1 - x0 - 3);
+        const z = z0 + 1.5 + q() * (z1 - z0 - 3);
+        if (q() < 0.5) {
+          k.push(x, h + 0.1, z, 0.3 + q() * 0.6, 2.2);
+          S.dish(k, 0);
+          k.pop();
+        } else if (q() < 0.6) k.cyl(0.9, 0.9, 1.8, x, h + 0.5, z, toon(q() < 0.5 ? C.grey5 : C.grey4), 9);
+        else k.box(3 + q() * 2, 2.4, 2.6, x, h, z, toon(q() < 0.5 ? C.wood6 : C.grey4));
+      }
+      if (i % 2) {
+        k.push((x0 + x1) / 2, h + 2.6, z1 - 3);
+        S.washing(k, 8, i * 17);
+        k.pop();
+      }
+    }
   }
 
   // ======================================================================
-  // The kiosk with the telephone
+  // Boards up the tall fronts, awnings over the shops
   // ======================================================================
   {
-    const x = 8.1;
-    const z = -3.0;
+    const photo = T.arabicSign("تصوير", 42, 18, C.brass3, C.blue1, C.grey4);
+    const tailor = T.arabicSign("خياط", 36, 18, C.grey6, C.red3, C.grey4);
+    const smoke = T.arabicSign("سجائر", 46, 18, C.grey6, C.red3, C.grey4);
+    board(tailor, -58.9, 6.9, FACE + 1.5, 1.6);
+    board(photo, -46.4, 6.9, FACE + 1.5, 1.6, 0.2, C.blue0);
+    board(photo, -40.2, 12.4, FACE + 1.8, 1.6, 0.1, C.blue0);
+    board(T.latinSign("TAILOR", C.grey6, C.red3, C.red2), -52.6, 9.0, FACE + 1.8, 1.9, 0.1);
+    board(smoke, 70, 6.9, FACE + 1.5, 1.6);
+    board(photo, 83, 6.9, FACE + 1.5, 1.6, 0.2, C.blue0);
+    board(tailor, 76, 12.4, FACE + 1.8, 1.6);
+    board(photo, -83, 6.9, FACE + 1.5, 1.6, 0.2, C.blue0);
+    // boards end on, stacked down the shaded side of the cross street
+    for (const [i, [z, y, map]] of (
+      [
+        [-31, 9.5, tailor],
+        [-37, 14, photo],
+        [-44, 9.2, smoke],
+        [-52, 12.5, tailor],
+        [-60, 9.0, photo],
+        [-72, 11, smoke],
+      ] as const
+    ).entries()) {
+      const img = map.image as { width: number; height: number };
+      const w = (img.width / 16) * 1.6;
+      const h = (img.height / 16) * 1.6;
+      k.box(w + 0.2, h + 0.2, 0.2, CROSS.wall - w / 2 - 0.5, y - h / 2 - 0.1, z - 0.12, toon(i % 2 ? C.grey4 : C.ink4));
+      k.panel(w, h, CROSS.wall - w / 2 - 0.5, y, z, painted(map, C.wood5));
+    }
+  }
+
+  // ======================================================================
+  // The kiosk with the telephone, against the hotel's blind wall
+  // ======================================================================
+  {
+    const x = 31.6;
+    const z = -21.9;
     k.push(x, 0, z);
     const green = toon(C.green3);
     const dark = toon(C.green2);
@@ -518,34 +906,32 @@ export const buildCairoStreet: SetBuilder = () => {
         });
       }
     k.pop();
-    board(T.arabicSign("سجائر", 46, 18, C.grey6, C.red3, C.grey4), x, 3.98, z - 0.5, 1.04);
-    board(T.arabicSign("تليفون", 44, 18, C.ink3, C.grey6, C.brass2), x, 0.72, z + 1.42, 1.04);
-    // its front leaves room to stand and talk from the pavement side
+    board(T.arabicSign("سجائر", 46, 18, C.grey6, C.red3, C.grey4), x, 4.7, z - 0.4, 1.42);
+    board(T.arabicSign("تليفون", 42, 18, C.ink3, C.grey6, C.brass2), x, 0.84, z + 1.34, 1.2, 0.12);
     k.collide(x, z + 0.15, 3.1, 2.0);
     for (const s of [-1.82, 1.82]) k.collide(x + s, z + 0.95, 0.66, 0.4);
-    // his stock stacked behind, where a man standing would be lost to view
+    // crates of empties beside it
     for (const [dx, dz, n] of [
-      [-0.9, -1.35, 3],
-      [0.05, -1.45, 2],
-      [0.95, -1.3, 3],
-      [-0.35, -2.2, 2],
-      [0.7, -2.15, 1],
+      [2.7, 0.1, 4],
+      [3.6, 0.3, 2],
+      [2.8, 0.95, 2],
     ])
       for (let i = 0; i < n!; i++) {
-        k.box(0.82, 0.38, 0.7, x + dx!, i * 0.42, z + dz!, toon(i % 2 ? C.red3 : C.blue2), { rot: [0, dz! * 0.1, 0] });
+        k.box(0.86, 0.4, 0.74, x + dx!, i * 0.43, z + dz!, toon(i % 2 ? C.red3 : C.blue2), { rot: [0, i * 0.08, 0] });
         for (let b = 0; b < 6; b++)
           k.cyl(
             0.07,
             0.07,
             0.1,
             x + dx! - 0.22 + (b % 3) * 0.22,
-            i * 0.42 + 0.36,
+            i * 0.43 + 0.38,
             z + dz! - 0.14 + (b > 2 ? 0.28 : 0),
             toon(C.green4),
             6,
           );
       }
-    k.collide(x, z - 1.9, 3.2, 2.2);
+    k.collide(x + 3.1, z + 0.4, 1.9, 1.5);
+    k.collide(x, z - 1.4, 3.4, 1.4);
     k.spot("kiosk", x, 0, z + 0.05, { reach: 3.3 });
   }
 
@@ -553,8 +939,8 @@ export const buildCairoStreet: SetBuilder = () => {
   // The bookseller's trestle
   // ======================================================================
   {
-    const x = -1.4;
-    const z = -2.5;
+    const x = 0.6;
+    const z = -20.4;
     const wood = toon(C.wood4);
     k.push(x, 0, z);
     k.box(3.3, 0.1, 1.4, 0, 1.05, 0, wood);
@@ -622,78 +1008,236 @@ export const buildCairoStreet: SetBuilder = () => {
   }
 
   // ======================================================================
-  // The rest of the walking street
+  // The open street
   // ======================================================================
   {
-    // the melon cart, stopped at the kerb end
-    k.push(6.3, 0, 1.15);
+    // the melon cart, stopped at the kerb near the corner
+    k.push(33.2, 0, -11.4, 0, 1.15);
     S.donkeyCart(k, true);
+    k.collide(1.05, 0, 5.6, 1.8);
+    k.spot("cart", 0.6, 1.7, -0.3, { reach: 2.9 });
     k.pop();
-    k.collide(7.35, 1.15, 5.5, 1.75);
-    still("townman", 4.0, 1.5, 0.6, {
+    still("townman", 30.4, -11.2, 0.6, {
       recolor: [
         [C.blue1, C.green2],
         [C.blue0, C.green1],
       ],
     });
-    k.spot("cart", 6.9, 1.7, 0.7, { reach: 2.8 });
-    k.spot("taxi", 11.3, 1.6, -2.6, { reach: 3.0 });
 
-    for (const [x, z] of [
-      [-3.3, -5.4],
-      [-12.4, -5.6],
-      [-20.2, 1.8],
-    ]) {
-      k.push(x, 0, z);
+    for (const x of [1.6, 27.4, -30.4, -44, -56.4]) {
+      k.push(x, 0, KERB + 0.9);
       S.lampPost(k);
       k.pop();
     }
-    for (const [x, z, seed, lush] of [
-      [-9.4, 1.5, 21, 1],
-      [-16.2, 1.5, 33, 1],
+    for (const [x, seed, h] of [
+      [8.6, 8, 9.8],
+      [25.4, 12, 9.2],
+      [-3.0, 21, 10.2],
+      [-36.6, 33, 9.6],
+      [-50.4, 41, 10.4],
     ]) {
-      k.push(x, 0, z);
-      S.streetTree(k, seed, lush);
+      k.push(x!, 0, -16.2);
+      S.streetTree(k, seed!, h);
       k.pop();
     }
-    for (const x of [-12.7, -6.2]) {
-      k.push(x, 0, 1.7);
-      P.bench(k, 2.3);
+    for (const [x, seed] of [
+      [70, 51],
+      [84, 53],
+      [-82, 55],
+      [-94, 57],
+    ]) {
+      k.push(x!, 0, -16.2);
+      S.streetTree(k, seed!, 10);
       k.pop();
     }
+    for (const x of [-34, -16, 4, 20]) {
+      k.push(x, 0, 7.2, Math.PI);
+      P.bench(k, 3.2);
+      k.pop();
+    }
+
+    // traders with their stock on a sheet
+    for (const [x, z, seed, cloth] of [
+      [12.6, 4.4, 3, C.blue1],
+      [-8.4, 4.8, 5, C.red2],
+      [-40.4, 4.2, 9, C.green2],
+      [-47.5, -10.6, 11, C.wood4],
+    ] as const) {
+      const q = rng(seed);
+      k.decal(4.4, 2.4, x, 0.04, z, toon(cloth), { rot: [0, 0, (q() - 0.5) * 0.16] });
+      for (let i = 0; i < 16; i++) {
+        const bx = x - 1.8 + (i % 8) * 0.51;
+        const bz = z - 0.55 + Math.floor(i / 8) * 1.05;
+        const c = [C.grey6, C.red4, C.blue4, C.brass2, C.green5, C.wood6, C.blue2][Math.floor(q() * 7)]!;
+        if (seed % 2 === 1 && seed < 6)
+          k.box(0.4, 0.14 + q() * 0.3, 0.7, bx, 0.05, bz, toon(c), { rot: [0, (q() - 0.5) * 0.3, 0] });
+        else k.sphere(0.24, bx, 0.24, bz, toon([C.wood7, C.red5, C.brass3][i % 3]!));
+      }
+      k.collide(x, z, 4.2, 2.2);
+      still(q() < 0.5 ? "youth" : "townwoman", x + 2.9, z + 0.3, -1.1, {
+        recolor: [
+          [C.red2, C.blue1],
+          [C.red1, C.blue0],
+        ],
+      });
+    }
+    // a barrow of oranges, and people who have stopped
+    k.push(-45.6, 0, -4.6, 0.2);
+    k.box(3.4, 0.2, 1.9, 0, 1.3, 0, toon(C.wood5));
+    for (const s of [-1, 1]) {
+      k.box(3.4, 0.5, 0.12, 0, 1.4, s * 0.95, toon(C.green3));
+      k.cyl(0.65, 0.65, 0.14, -0.8, 0.58, s * 1.02, toon(C.ink2), 14, { rot: [HALF, 0, 0] });
+      k.box(1.2, 0.12, 0.12, 2.1, 1.3, s * 0.7, toon(C.wood3));
+      k.box(0.14, 1.3, 0.14, 1.4, 0, s * 0.8, toon(C.wood3));
+    }
+    for (let i = 0; i < 46; i++)
+      k.sphere(
+        0.2,
+        -1.5 + (i % 12) * 0.27,
+        1.62 + Math.floor(i / 24) * 0.24,
+        -0.6 + (Math.floor(i / 12) % 2) * 0.55 + (i % 3) * 0.14,
+        toon(i % 4 ? C.wood7 : C.red5),
+      );
+    k.collide(0.3, 0, 4.4, 2.2);
+    k.pop();
+    const idle: [Extra["who"], number, number, number, [string, string][]][] = [
+      [
+        "townman",
+        21.6,
+        -1.8,
+        0.9,
+        [
+          [C.blue1, C.wood5],
+          [C.blue0, C.wood4],
+        ],
+      ],
+      ["oldclerk", 23.1, -1.2, -1.5, []],
+      ["oldman", -47.9, -6.6, 0.9, [[C.grey5, C.blue3]]],
+      [
+        "townwoman",
+        -43.2,
+        -7.4,
+        -0.4,
+        [
+          [C.red2, C.dusk0],
+          [C.red1, C.ink5],
+        ],
+      ],
+      [
+        "youth",
+        -26.6,
+        -3.4,
+        1.4,
+        [
+          [C.green3, C.red3],
+          [C.green2, C.red2],
+        ],
+      ],
+      [
+        "youth",
+        -25.0,
+        -3.1,
+        -1.7,
+        [
+          [C.green3, C.grey6],
+          [C.green2, C.grey5],
+        ],
+      ],
+      ["cabbie", 38.8, -19.6, 1.2, [[C.wood3, C.grey5]]],
+      [
+        "townwoman",
+        8.6,
+        1.2,
+        2.2,
+        [
+          [C.red2, C.blue2],
+          [C.red1, C.blue1],
+        ],
+      ],
+      ["child", 9.6, 1.5, 2.0, []],
+    ];
+    for (const [who, x, z, yaw, recolor] of idle) still(who, x, z, yaw, { recolor });
     for (const [x, z, turn] of [
-      [3.2, -1.4, 0.5],
-      [3.9, -0.9, 2.4],
-      [2.6, -0.5, 4.2],
-      [4.4, -1.8, 5.6],
-      [-3.2, 0.6, 1.3],
-      [-3.9, 1.2, 3.4],
-    ]) {
+      [16.4, -7.4, 0.5],
+      [17.3, -6.6, 2.4],
+      [15.2, -5.9, 4.2],
+      [18.4, -8.2, 5.6],
+      [14.2, -7.9, 1.3],
+      [-3.4, -2.6, 3.4],
+      [-4.4, -1.8, 0.9],
+    ])
       S.pigeon(k, x!, z!, turn!);
+  }
+
+  // ======================================================================
+  // The near pavement: only low things, so that nobody is hidden
+  // ======================================================================
+  {
+    for (const [x, turn, hue] of [
+      [-49, 0.3, C.blue3],
+      [-46.6, 0.2, C.red3],
+      [-22, -0.25, C.grey5],
+      [-3.4, 0.35, C.green3],
+      [24.6, -0.3, C.brass2],
+      [27, -0.2, C.blue2],
+    ] as const) {
+      k.push(x, 0, 10.6, turn, 1.1);
+      S.scooter(k, hue);
+      k.pop();
+    }
+    for (const [x, n] of [
+      [-34, 2],
+      [-32.8, 1],
+      [9.6, 2],
+      [11, 1],
+      [36.4, 2],
+    ])
+      for (let i = 0; i < n!; i++) {
+        k.box(1.1, 0.5, 0.9, x!, i * 0.54, 10.2, toon(i ? C.red3 : C.blue2), { rot: [0, i * 0.2 + x! * 0.1, 0] });
+      }
+    // a yellow dog asleep in the last of the sun
+    k.sphere(0.42, -12.2, 0.3, 11.4, toon(C.wood7), { squash: [1.7, 0.7, 0.9] });
+    k.sphere(0.22, -12.95, 0.26, 11.7, toon(C.wood7));
+    k.box(0.7, 0.08, 0.1, -11.3, 0.05, 11.7, toon(C.wood6), { rot: [0, 0.5, 0] });
+    for (let i = 0; i < 120; i++)
+      k.decal(
+        0.12 + r() * 0.34,
+        0.1 + r() * 0.14,
+        -70 + r() * 112,
+        0.03,
+        8.9 + r() * 10,
+        toon(r() < 0.5 ? C.skin0 : r() < 0.5 ? C.grey6 : C.grey1),
+        { rot: [0, 0, r() * 3] },
+      );
+    for (const x of [-28, 14]) {
+      k.cyl(0.8, 0.8, 0.03, x, 0, 13.6, toon(C.grey1), 16, { cast: false });
+      k.cyl(0.64, 0.64, 0.04, x, 0, 13.6, toon(C.grey3), 16, { cast: false });
     }
   }
 
   // ======================================================================
-  // The cross street, and the town behind the front row
+  // The taxi rank
   // ======================================================================
   {
-    for (const [x, z, turn] of [
-      [13.2, -2.6, 1.42],
-      [12.8, -8.2, 1.6],
+    for (const [z, load] of [
+      [-3.6, 2],
+      [-16.5, 0],
+      [-25, 1],
     ]) {
-      k.push(x!, 0, z!, turn!);
+      k.push(44.3, 0, z!, -HALF, 1.62);
       S.taxi(k);
+      S.roofLoad(k, load!);
       k.pop();
     }
     // the first driver: his door wide open, he dozes on a stool beside it
-    k.box(0.9, 0.9, 0.1, 11.85, 0.55, -2.9, toon(C.ink4), { rot: [0, 0.35, 0] });
-    k.box(0.8, 0.34, 0.12, 11.85, 1.05, -2.9, toon(C.blue4), { rot: [0, 0.35, 0] });
-    k.box(0.6, 0.62, 0.6, 11.75, 0, -1.75, toon(C.wood3));
+    k.box(1.4, 1.5, 0.14, 42.5, 0.8, -4.2, toon(C.ink4), { rot: [0, 0.35, 0] });
+    k.box(1.3, 0.6, 0.16, 42.5, 1.7, -4.2, toon(C.blue4), { rot: [0, 0.35, 0] });
+    k.box(0.6, 0.62, 0.6, 42.6, 0, -1.7, toon(C.wood3));
     extra(k, {
       who: "cabbie",
-      x: 11.75,
-      z: -1.75,
-      yaw: -Math.PI / 2 + 0.5,
+      x: 42.6,
+      z: -1.7,
+      yaw: -HALF + 0.5,
       pose: "sit",
       y: -0.38,
       head: 0.3,
@@ -702,144 +1246,323 @@ export const buildCairoStreet: SetBuilder = () => {
         [C.wood2, C.blue1],
       ],
     });
-    /** A block of flats seen mostly from above: front, roof, water tanks, dishes. */
-    const house = (
-      x0: number,
-      x1: number,
-      z0: number,
-      z1: number,
-      h: number,
-      tone: "cream" | "tan" | "rose",
-      seed: number,
-    ) => {
-      const w = x1 - x0;
-      const d = z1 - z0;
-      const cx = (x0 + x1) / 2;
-      const cz = (z0 + z1) / 2;
-      k.box(w, h, d, cx, 0, cz, block(tone), { worldUV: [4, 4] });
-      k.box(w + 0.2, 0.3, d + 0.2, cx, h, cz, toon(C.grey3));
-      k.box(w - 0.4, 0.06, d - 0.4, cx, h + 0.3, cz, toon(C.grey2));
-      const roof = rng(seed);
-      for (let x = x0 + 1; x < x1 - 1; x += 2.2 + roof() * 1.6) {
-        const zz = cz + (roof() - 0.5) * (d - 2);
-        if (roof() < 0.45) {
-          k.push(x, h + 0.36, zz);
-          S.dish(k, (roof() - 0.5) * 2);
-          k.pop();
-        } else {
-          for (const s of [-0.3, 0.3]) k.box(0.08, 0.5, 0.08, x + s, h + 0.36, zz, toon(C.ink4));
-          k.cyl(0.45, 0.45, 0.9, x, h + 0.86, zz, toon(roof() < 0.5 ? C.grey5 : C.grey4), 9);
-        }
-      }
-    };
-    house(-23, -12.5, -18, -12.5, 6.8, "cream", 1);
-    house(-12, -3.4, -20, -12.2, 7.2, "rose", 2);
-    house(-20, -9, -28, -22, 6.0, "tan", 5);
-    house(1, 10.4, -29, -19, 9.5, "tan", 3);
-    house(19, 25, -13, -8, 6.2, "tan", 7);
-    house(19.4, 26, -24, -15, 11, "cream", 8);
-    house(19, 24, -30, -26, 8, "rose", 9);
-    // the low cut corner across the road
-    k.box(3.4, 1.25, 8, 21.4, 0, -2.0, block("tan"), { worldUV: [4, 4] });
-    k.box(3.5, 0.09, 8.1, 21.4, 1.25, -2.0, toon(C.ink3));
-    for (const z of [-4.6, -2.0, 0.6]) {
-      k.box(0.06, 0.9, 1.3, 19.68, 0, z, toon(C.green2), { cast: false });
+    k.spot("taxi", 42.5, 1.6, -3.0, { reach: 3.2 });
+    // cars left on the other kerb, down the street
+    for (const [i, z] of [-28, -36.5, -45, -58, -67, -80, -92].entries()) {
+      k.push(63.4, 0, z, HALF);
+      S.saloon(k, [C.grey5, C.red2, C.blue1, C.grey3, C.wood5, C.grey6, C.green2][i]!, C.ink4);
+      k.pop();
     }
   }
 
   // ======================================================================
-  // Light: a low western sun, raking along the front from the right
+  // Light: a low western sun, raking down the street from the right
   // ======================================================================
-  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  const aim = v(-3, 0, -4);
-  k.lights.push({
-    kind: "spot",
-    pos: aim.clone().addScaledVector(v(0.64, 0.6, 0.48).normalize(), 44),
-    target: aim,
-    color: "#ffdcb0",
-    intensity: 2.7,
-    distance: 0,
-    decay: 0,
-    angle: 0.58,
-    shadow: true,
-  });
-  k.lights.push({ kind: "point", pos: v(DOOR, 2.6, -6.6), color: "#ffc27a", intensity: 4, distance: 5, decay: 1.5 });
-  k.lights.push({ kind: "point", pos: v(-7.5, 2.2, -6.6), color: "#ffcf8a", intensity: 5, distance: 6, decay: 1.5 });
-  k.lights.push({ kind: "point", pos: v(-17.2, 3.0, -6.2), color: "#ffd59a", intensity: 3.5, distance: 5, decay: 1.5 });
-  k.lights.push({ kind: "point", pos: v(8.1, 2.9, -2.8), color: "#ffdca0", intensity: 2.5, distance: 4, decay: 1.5 });
+  {
+    k.lights.push({
+      kind: "spot",
+      // high enough that the whole street stays on one step of the toon light, low enough for long shadows
+      pos: SUN,
+      target: AIM,
+      color: "#ffdaa8",
+      intensity: 2.8,
+      distance: 0,
+      decay: 0,
+      angle: 0.44,
+      shadow: true,
+      shadowMap: 2048,
+      shadowFar: 270,
+    });
+    k.lights.push({
+      kind: "point",
+      pos: v(HOTEL.door, 4, FACE + 2.4),
+      color: "#ffc27a",
+      intensity: 7,
+      distance: 9,
+      decay: 1.5,
+    });
+    k.lights.push({
+      kind: "point",
+      pos: v(-21, 4.6, FACE + 2.2),
+      color: "#ffcf8a",
+      intensity: 9,
+      distance: 12,
+      decay: 1.5,
+    });
+    k.lights.push({
+      kind: "point",
+      pos: v(-33.6, 4.4, FACE + 2),
+      color: "#ffd59a",
+      intensity: 6,
+      distance: 8,
+      decay: 1.5,
+    });
+  }
 
-  const group = k.build();
+  const group = S.bake(k.build());
+  // ======================================================================
+  // The city all round, and the dust in the vistas
+  // ======================================================================
+  {
+    const { radius, from, to, low, high } = T.PANORAMA;
+    const deg = Math.PI / 180;
+    const arc = (a0: number, a1: number, mat: THREE.Material) => {
+      const g = new THREE.CylinderGeometry(
+        radius,
+        radius,
+        high - low,
+        Math.ceil(((a1 - a0) / 360) * 128),
+        1,
+        true,
+        Math.PI - a1 * deg,
+        (a1 - a0) * deg,
+      );
+      // turned inside out: the depth pass draws front faces only
+      g.scale(-1, 1, 1);
+      const mesh = new THREE.Mesh(g, mat);
+      mesh.position.y = (high + low) / 2;
+      group.add(mesh);
+    };
+    const painting = new THREE.MeshBasicMaterial({ map: T.panoramaTexture(VIEW) });
+    arc(from, to, painting);
+    // behind everybody's back the same city again
+    arc(to, to + 104, painting);
+    arc(to + 104, from + 360, painting);
+
+    /** A sheet of lit dust across a vista, thinning upward. */
+    const dust = (x: number, w: number, z: number, opacity: number, h = 48) => {
+      const mat = new THREE.MeshBasicMaterial({
+        map: T.dustTexture(),
+        color: new THREE.Color(1.3, 1.3, 1.3),
+        transparent: true,
+        opacity,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      mesh.position.set(x, h / 2, z);
+      mesh.layers.set(NO_OUTLINE);
+      group.add(mesh);
+    };
+    for (const [z, o] of [
+      [-46, 0.1],
+      [-66, 0.16],
+      [-90, 0.24],
+      [-120, 0.36],
+    ]) {
+      dust(47, 38, z!, o!);
+      dust(-69, 14, z!, o!, 16);
+    }
+    dust(-7.5, 7, -50, 0.16, 26);
+  }
+
+  // the canopy's dirty glass, paler and yellower pane by pane
+  {
+    const panes = [C.blue4, C.grey6].map(
+      (color) =>
+        new THREE.MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity: 0.5,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        }),
+    );
+    for (let i = 0; i < MARQUISE.panes; i++) {
+      const [ax, ay, az] = rim(i);
+      const [bx, by, bz] = rim(i + 1);
+      const shape = new THREE.BufferGeometry().setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute([0, MARQUISE.y, FACE + 0.15, ax, ay, az, bx, by, bz], 3),
+      );
+      const pane = new THREE.Mesh(shape, panes[i % 2]!);
+      pane.position.x = HOTEL.door;
+      pane.layers.set(NO_OUTLINE);
+      group.add(pane);
+    }
+  }
 
   // ======================================================================
   // What is not nailed down
   // ======================================================================
-  // the painted sky, far behind everything
-  const sky = new THREE.Mesh(
-    new THREE.PlaneGeometry(T.SKY_W / 9, 22),
-    new THREE.MeshBasicMaterial({ map: T.skylineTexture(), color: new THREE.Color(1.12, 1.12, 1.12) }),
-  );
-  sky.position.set(-9.9, 7.7, -31);
-  group.add(sky);
-  const zenith = new THREE.Mesh(
-    new THREE.PlaneGeometry(T.SKY_W / 9, 8),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(C.blue3).multiplyScalar(1.12) }),
-  );
-  zenith.position.set(-9.9, 22.6, -31.02);
-  group.add(zenith);
-
-  // the marquise's dirty glass, paler and yellower pane by pane
-  const panes = [C.blue4, C.grey6].map(
-    (color) =>
-      new THREE.MeshBasicMaterial({
-        color,
-        transparent: true,
-        opacity: 0.55,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      }),
-  );
-  for (let i = 0; i < PANES; i++) {
-    const [ax, ay, az] = rim(i);
-    const [bx, by, bz] = rim(i + 1);
-    const shape = new THREE.BufferGeometry().setAttribute(
-      "position",
-      new THREE.Float32BufferAttribute([0, MARQUISE, FACE + 0.08, ax, ay, az, bx, by, bz], 3),
-    );
-    const pane = new THREE.Mesh(shape, panes[i % 2]!);
-    pane.position.x = DOOR;
-    pane.layers.set(NO_OUTLINE);
-    group.add(pane);
-  }
-
   /** A part with its own pivot, so it can sway. */
   const hung = (x: number, y: number, z: number, build: (kit: Kit) => void) => {
     const own = new Kit();
     build(own);
-    const part = own.build();
+    const part = S.bake(own.build());
     part.position.set(x, y, z);
     group.add(part);
     return part;
   };
   const awnings = [
-    hung(-7.5, 3.2, FACE, (a) => S.awning(a, 8.4, 0.85, C.green3, C.grey5)),
-    hung(-17.2, 3.0, FACE, (a) => S.awning(a, 5.2, 0.45, C.red3, C.grey6)),
+    hung(-20.8, 6.0, FACE, (a) => S.awning(a, 18.6, 3.4, C.green3, C.grey5)),
+    hung(-33.7, 6.0, FACE, (a) => S.awning(a, 6, 2.4, C.red3, C.grey6)),
+    hung(-58.8, 6.0, FACE, (a) => S.awning(a, 5.4, 2.4, C.blue2, C.grey5)),
+    hung(-46.4, 6.0, FACE, (a) => S.awning(a, 5.6, 2.4, C.wood5, C.grey5)),
+    hung(69.4, 6.0, FACE, (a) => S.awning(a, 5.6, 2.4, C.red3, C.grey5)),
+    hung(82.2, 6.0, FACE, (a) => S.awning(a, 5.6, 2.4, C.green3, C.grey5)),
   ];
-  const washing = (
-    [
-      [-19.8, 0.55, 0.75, C.grey6],
-      [-19.15, 0.5, 0.6, C.blue4],
-      [-16.8, 0.75, 0.9, C.grey5],
-      [-16.0, 0.45, 0.55, C.red4],
-      [-13.7, 0.6, 0.8, C.green5],
-    ] as const
-  ).map(([x, w, h, hue]) => hung(x, 5.82, FACE + 0.68, (a) => a.box(w, h * 0.7, 0.04, 0, -h * 0.7, 0, toon(hue))));
 
-  // the donkey cart and a taxi working along the cross street
-  const cart = hung(14.6, 0, -12, (a) => {
-    a.push(0, 0, 0, -Math.PI / 2);
+  // --- traffic: three lanes that run and stop together, as if by one light
+  const make = {
+    taxi: [0, 1, 2].map((load) =>
+      S.stamp((a) => {
+        a.push(0, 0, 0, 0, 1.62);
+        S.taxi(a);
+        S.roofLoad(a, load);
+        a.pop();
+      }),
+    ),
+    saloon: [
+      [C.grey6, C.grey2],
+      [C.red3, C.red1],
+      [C.blue2, C.blue0],
+      [C.wood6, C.wood3],
+    ].map(([a, b]) => S.stamp((kit) => S.saloon(kit, a!, b!))),
+    microbus: S.stamp(S.microbus),
+    bus: S.stamp(S.bus),
+  };
+  const [SLOT, LANE, ADVANCE] = [14, 168, 84];
+  const [CYCLE, GREEN] = [24, 14];
+  type Car = { object: THREE.Object3D; at: number; dir: 1 | -1 };
+  const traffic: Car[] = [];
+  // t taxi, s saloon, m microbus, B bus (two slots, the second one a dot), - a gap
+  for (const [x, dir, row] of [
+    [48.7, 1, "tst-tmtts-tt"],
+    [53.8, -1, "tt-stB.ttmst"],
+    [59.2, -1, "mt-ts-ttsB.t"],
+  ] as const) {
+    let n = 0;
+    for (const [i, c] of [...row].entries()) {
+      if (c === "-" || c === ".") continue;
+      const maker =
+        c === "t" ? make.taxi[n % 3]! : c === "s" ? make.saloon[(n + i) % 4]! : c === "m" ? make.microbus : make.bus;
+      n++;
+      const object = maker();
+      object.position.x = x;
+      object.rotation.y = -dir * HALF;
+      group.add(object);
+      traffic.push({ object, dir, at: 1 - i * SLOT + (c === "B" ? -SLOT / 2 : 0) });
+    }
+  }
+  /** Ground covered by the traffic at time t, and how far into its stop it is. */
+  const flow = (t: number) => {
+    const n = Math.floor(t / CYCLE);
+    const f = t - n * CYCLE;
+    const u = Math.min(1, f / GREEN);
+    return { gone: (n + u * u * (3 - 2 * u)) * ADVANCE, n, stopped: f - GREEN };
+  };
+
+  // --- people
+  const looks: S.Look[] = [
+    { who: "townman" },
+    {
+      who: "townman",
+      recolor: [
+        [C.blue1, C.grey5],
+        [C.blue0, C.grey4],
+      ],
+    },
+    {
+      who: "townwoman",
+      recolor: [
+        [C.red2, C.ink3],
+        [C.red1, C.ink2],
+        [C.grey5, C.ink3],
+      ],
+    },
+    {
+      who: "townwoman",
+      recolor: [
+        [C.red2, C.blue2],
+        [C.red1, C.blue1],
+      ],
+    },
+    { who: "youth" },
+    {
+      who: "youth",
+      recolor: [
+        [C.green3, C.blue4],
+        [C.green2, C.blue3],
+      ],
+    },
+    { who: "oldman", recolor: [[C.grey5, C.grey6]] },
+    {
+      who: "cabbie",
+      recolor: [
+        [C.wood3, C.blue2],
+        [C.wood2, C.blue1],
+      ],
+    },
+    {
+      who: "teaboy",
+      recolor: [
+        [C.grey6, C.blue3],
+        [C.grey5, C.blue2],
+        [C.red2, C.blue3],
+      ],
+      load: S.breadTray,
+    },
+  ];
+  const casts = looks.map(S.figure);
+  const movers: S.Mover[] = [];
+  const add = (look: number, from: [number, number], to: [number, number], speed: number, offset: number) => {
+    const m = S.stroll(casts[look]!(), from, to, speed, offset);
+    group.add(m.object);
+    movers.push(m);
+  };
+  // along the street, in the lanes the stalls leave open
+  add(0, [-88, -8.6], [40, -8.8], 2.6, 14);
+  add(2, [40, -7.4], [-90, -6.4], 2.3, 30);
+  add(3, [39, -6.2], [-90, -5.2], 2.3, 30.4);
+  add(1, [-90, -1.2], [40, -2.0], 2.7, 22);
+  add(5, [40, 0.4], [-88, 0.2], 3.0, 60);
+  add(8, [-90, -3.4], [39, -4.0], 2.9, 34);
+  add(6, [40, 2.4], [-86, 2.2], 1.7, 95);
+  add(4, [-88, 1.6], [38, 1.5], 3.1, 70);
+  add(7, [39.6, -17.6], [-1.6, -18.0], 2.2, 7);
+  add(2, [-1, -18.8], [39.4, -18.6], 2.1, 30);
+  add(0, [-60, -18.6], [-39, -19.0], 2.2, 4);
+  add(1, [-20, -9.8], [40, -9.6], 2.8, 3);
+  add(2, [-88, 4.0], [12, 3.0], 2.2, 52);
+  add(3, [38.6, 5.6], [-56, 6.0], 2.4, 12);
+  add(5, [40, -10.2], [-86, -9.6], 3.2, 44);
+  add(7, [-90, 0.8], [40, -0.6], 2.5, 77);
+  add(0, [39, -3.0], [-88, -2.4], 2.8, 88);
+  add(4, [-56, -7.4], [39, -5.0], 3.3, 8);
+  add(6, [36, -20.2], [22, -18.9], 1.4, 2);
+  // the north pavement, just at one's back
+  add(3, [-60, 11.6], [41, 11.8], 2.3, 18);
+  add(1, [41, 13.4], [-60, 13.2], 2.7, 40);
+  // the alley, and the far pavements
+  add(6, [-8.8, -62], [-8.6, -40], 1.7, 5);
+  add(3, [-6.2, -42], [-6.6, -66], 2.0, 12);
+  add(1, [64.4, -100], [64.6, -20], 2.4, 11);
+  add(2, [65, -24], [64.8, -90], 2.0, 25);
+  add(5, [40, -96], [40, -46], 2.6, 3);
+  add(4, [64.8, -60], [64.4, -14], 2.6, 9);
+  add(0, [-63.6, -90], [-63.6, -20], 2.4, 20);
+  add(3, [66, -10], [120, -8], 2.2, 8);
+  add(1, [118, -4], [64, -3], 2.5, 18);
+  // and the crowd that crosses when the horns stop
+  const crossing = [0, 2, 4, 1, 3, 5, 7, 6, 0, 2].map((look, i) => {
+    const f = casts[look]!();
+    group.add(f.object);
+    return {
+      f,
+      z: -8.4 + ((i * 7) % 11) * 0.5,
+      lag: (i * 0.37) % 1.6,
+      side: i % 3 === 0 ? 1 : 0,
+      wait: (i * 0.83) % 2.2,
+    };
+  });
+  const LEFT = CROSS.x0 + 0.6;
+  const SPAN = CROSS.x1 - CROSS.x0 - 0.4;
+
+  // a donkey with clover, and a car now and then, on the little street at the east end
+  const clover = hung(-66, 0, -60, (a) => {
+    a.push(0, 0, 0, -HALF, 1.15);
     S.donkeyCart(a, false);
-    extra(a, { who: "oldman", x: 0.45, z: 0.2, y: 0.02, yaw: Math.PI / 2, pose: "sit" });
-    // a load of clover for the animals, tied down
+    extra(a, { who: "oldman", x: 0.45, z: 0.2, y: 0.02, yaw: HALF, pose: "sit" });
     for (const [x, z, y] of [
       [-1.15, -0.35, 1.06],
       [-1.1, 0.35, 1.06],
@@ -847,40 +1570,22 @@ export const buildCairoStreet: SetBuilder = () => {
       [-0.85, 0, 1.4],
     ])
       a.sphere(0.45, x!, y! + 0.16, z!, toon(y! > 1.2 ? C.green4 : C.green3), { squash: [1.1, 0.6, 0.9] });
-    a.box(0.06, 0.04, 1.3, -0.85, 1.82, 0, toon(C.brass1));
     a.pop();
   });
-  const cab = hung(16.6, 0, -20, (a) => {
-    a.push(0, 0, 0, Math.PI / 2);
-    S.taxi(a);
-    a.pop();
-  });
-
-  const movers = [
-    S.walker("teaboy", [19.0, -19], [19.0, 1.5], {
-      speed: 1.6,
-      load: S.breadTray,
-      recolor: [
-        [C.grey6, C.blue3],
-        [C.grey5, C.blue2],
-        [C.red2, C.blue3],
-      ],
-    }),
-    S.walker("townman", [20.0, -2], [20.0, -16], {
-      speed: 1.1,
-      offset: 9,
-      recolor: [[C.blue1, C.grey5]],
-    }),
-    S.walker("youth", [17.6, -24], [17.6, -6], { speed: 1.3, offset: 17 }),
-  ];
-  group.add(...movers.map((m) => m.object));
+  const passing = [make.taxi[1]!(), make.saloon[0]!(), make.microbus()];
+  for (const car of passing) {
+    car.rotation.y = HALF;
+    group.add(car);
+  }
 
   const kites = [
-    [-6, 12.6, -22, 4.5, 0.32, 0],
-    [8, 13.8, -24, 5.5, -0.25, 2],
-    [15, 11.8, -19, 3.2, 0.4, 4],
+    [-30, 24, -80, 9, 0.3, 0],
+    [-46, 29, -96, 12, -0.22, 2],
+    [54, 27, -88, 7, 0.34, 4],
+    [-12, 34, -70, 10, 0.26, 5],
   ].map(([x, y, z, radius, speed, phase]) => {
     const bird = S.kite();
+    bird.scale.setScalar(1.8);
     group.add(bird);
     return { bird, x: x!, y: y!, z: z!, radius: radius!, speed: speed!, phase: phase! };
   });
@@ -891,30 +1596,59 @@ export const buildCairoStreet: SetBuilder = () => {
     spots: k.spots,
     lights: k.lights,
     windows: [],
+    occluders: SHADE.map(([x0, x1, reach]) => {
+      // where the ray from the sun to that edge passes the plane of the north fronts
+      const t = (SUN.z - NORTH - 0.6) / (SUN.z - reach);
+      const at = (x: number) => SUN.x + (x - SUN.x) * t;
+      const h = SUN.y * (1 - t);
+      return { pos: v((at(x0) + at(x1)) / 2, h / 2 + 10, NORTH + 0.6), size: v(at(x1) - at(x0) + 0.4, h - 20, 0.3) };
+    }),
     spawns: {
-      default: { x: 9.6, z: -0.8, yaw: -Math.PI / 2 },
-      door: { x: DOOR, z: -5.9, yaw: 0 },
+      default: { x: 34.5, z: -5.4, yaw: -HALF },
+      door: { x: HOTEL.door, z: FACE + 3.4, yaw: 0 },
     },
     camera: OUTDOORS,
-    cameraBounds: { minX: -9.5, maxX: 5, minZ: -5.6, maxZ: -3.6 },
+    cameraBounds: { minX: -44, maxX: 31, minZ: -42, maxZ: -2.5 },
     ambience: "cairo_street",
     fill: { sky: "#948cb4", ground: "#80583e", intensity: 2.7 },
     views: {
-      arrival: { pos: v(6, 9, 27), target: v(-0.95, 5.85, -12.4), fov: 33 },
+      // from a second-floor window across the street: the roofs, the far city, the hotel
+      arrival: { pos: v(VIEW.x, VIEW.y, VIEW.z), target: v(-3.5, 12.7, -23.1), fov: 48 },
+      // from the pavement across the crossing: the corner, and the street between its houses
+      corner: { pos: v(65, 11.5, 11), target: v(32.2, 11.5, -11.9), fov: 50 },
     },
-    dust: [{ min: v(-18, 0.3, -6.5), max: v(10, 3.6, 1.5), count: 70, color: C.skin1 }],
-    smoke: [v(-10.3, 1.65, -3.0), v(-5.62, 1.4, -2.6)],
+    dust: [
+      { min: v(-50, 0.4, -22), max: v(40, 9, 6), count: 150, color: C.skin1 },
+      { min: v(42, 1, -90), max: v(62, 16, -20), count: 60, color: C.skin0 },
+    ],
+    smoke: [v(-19.2, 1.65, -18.3), v(-26.2, 1.65, -11.6), v(-13.85, 1.4, -15.5)],
     animate: (t) => {
-      awnings.forEach((a, i) => (a.rotation.x = Math.sin(t * 1.3 + i * 2) * 0.025 + Math.sin(t * 3.1 + i) * 0.008));
-      washing.forEach((w, i) => (w.rotation.x = Math.sin(t * 1.1 + i * 1.7) * 0.12));
-      // the donkey plods down the road toward us; the taxi hurries away
-      cart.position.z = -30 + ((t * 0.75 + 16) % 37);
-      cart.position.y = Math.abs(Math.sin(t * 4.2)) * 0.03;
-      cab.position.z = 7 - ((t * 5.5 + 9) % 52);
-      movers.forEach((m) => m.update(t));
+      awnings.forEach((a, i) => (a.rotation.x = Math.sin(t * 1.3 + i * 2) * 0.012 + Math.sin(t * 3.1 + i) * 0.004));
+      const { gone, n, stopped } = flow(t + 8);
+      for (const c of traffic) {
+        const z = c.at + c.dir * gone;
+        c.object.position.z = 29 - ((((29 - z) % LANE) + LANE) % LANE);
+      }
+      for (const p of crossing) {
+        const went = THREE.MathUtils.clamp((stopped - 0.4 - p.lag) * 2.9, 0, SPAN);
+        const over = went >= SPAN;
+        const goingWest = (n + p.side) % 2 === 0;
+        p.f.show(went, went === 0 || over);
+        const along = goingWest ? went : SPAN - went;
+        // while they wait they stand back from the kerb, not in one line
+        const back = went === 0 || over ? p.wait : 0;
+        p.f.object.position.x = LEFT + along + ((goingWest ? went === 0 : over) ? -back * 0.3 : back * 0.6);
+        p.f.object.position.z = p.z;
+        p.f.object.rotation.y = goingWest ? HALF : -HALF;
+      }
+      movers.forEach((m) => m.update(t + 40));
+      // the donkey plods down the side street toward us; the cars hurry away
+      clover.position.z = -112 + ((t * 1.3 + 60) % 146);
+      clover.position.y = Math.abs(Math.sin(t * 4.2)) * 0.03;
+      passing.forEach((car, i) => car.position.set(-71.6, 0, 34 - ((t * 9 + i * 95) % 285)));
       for (const q of kites) {
         const a = t * q.speed + q.phase;
-        q.bird.position.set(q.x + Math.cos(a) * q.radius, q.y + Math.sin(a * 0.7) * 0.4, q.z + Math.sin(a) * q.radius);
+        q.bird.position.set(q.x + Math.cos(a) * q.radius, q.y + Math.sin(a * 0.7) * 0.8, q.z + Math.sin(a) * q.radius);
         q.bird.rotation.set(0, -a + (q.speed > 0 ? 0 : Math.PI), q.speed > 0 ? 0.22 : -0.22);
       }
     },

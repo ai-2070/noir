@@ -174,7 +174,14 @@ export function walker(
   who: CharacterId,
   from: [number, number],
   to: [number, number],
-  opts: { speed?: number; offset?: number; recolor?: [string, string][]; rest?: number } = {},
+  opts: {
+    speed?: number;
+    offset?: number;
+    recolor?: [string, string][];
+    rest?: number;
+    /** How high the ground lies, where it is not flat. */
+    ground?: (x: number, z: number) => number;
+  } = {},
 ): Mover {
   const rig = makeCharacter(who);
   const ink = (c: string) => toon(c, { side: THREE.FrontSide });
@@ -198,7 +205,9 @@ export function walker(
       const s = back ? u - leg - rest : u;
       const gone = Math.min(length, s * speed);
       const along = back ? length - gone : gone;
-      rig.root.position.set(from[0] + (dx * along) / length, 0, from[1] + (dz * along) / length);
+      const x = from[0] + (dx * along) / length;
+      const z = from[1] + (dz * along) / length;
+      rig.root.position.set(x, opts.ground?.(x, z) ?? 0, z);
       rig.root.rotation.y = Math.atan2(dx, dz) + (back ? Math.PI : 0);
       basePose(frame, "stand");
       if (s < leg) walk(frame, (gone / STRIDE) * Math.PI * 2, 1, 0);
@@ -265,7 +274,7 @@ export function movingCar(paint: string, opts: Parameters<typeof car>[2] = {}) {
 }
 
 /** A feral pigeon about town. */
-export function pigeonMover(x: number, z: number, seed: number): Mover {
+export function pigeonMover(x: number, z: number, seed: number, y = 0): Mover {
   const k = new Kit();
   const r = rng(seed);
   const body = toon(r() < 0.5 ? C.grey2 : C.grey3);
@@ -289,7 +298,7 @@ export function pigeonMover(x: number, z: number, seed: number): Mover {
       const b = [home[0] + (next() - 0.5) * 2.2, home[1] + (next() - 0.5) * 1.6];
       object.position.set(
         a[0]! + (b[0]! - a[0]!) * f,
-        f < 1 ? Math.sin(f * Math.PI) * 0.18 : 0,
+        y + (f < 1 ? Math.sin(f * Math.PI) * 0.18 : 0),
         a[1]! + (b[1]! - a[1]!) * f,
       );
       object.rotation.y = Math.atan2(-(b[1]! - a[1]!), b[0]! - a[0]!);
@@ -536,7 +545,7 @@ export function oxFountain(k: Kit, x: number, z: number, winter: boolean) {
   k.cyl(2.15, 2.2, 0.3, x, 0, z, stone, 22);
   k.cyl(1.98, 1.98, 0.06, x, 0.27, z, winter ? snow : toon(C.wood1), 22);
   if (!winter)
-    for (let i = 0; i < 230; i++) {
+    for (let i = 0; i < 420; i++) {
       const a = r() * Math.PI * 2;
       const d = 1.2 + r() * 0.72;
       const px = x + Math.cos(a) * d;
@@ -544,7 +553,7 @@ export function oxFountain(k: Kit, x: number, z: number, winter: boolean) {
       // a gravel gap at the front, where the gardener gets in
       if (Math.abs(px - x) < 0.24 && pz > z) continue;
       const hue = i % 5 < 2 ? C.green3 : i % 5 === 2 ? C.dusk1 : i % 5 === 3 ? C.brass3 : C.red4;
-      k.box(0.13, 0.16 + r() * 0.1, 0.13, px, 0.32, pz, toon(hue), { cast: false });
+      k.box(0.08, 0.14 + r() * 0.12, 0.08, px, 0.32, pz, toon(hue), { cast: false });
     }
   k.cyl(1.1, 1.16, 0.2, x, 0.3, z, stone, 18);
   k.cyl(0.92, 0.96, 0.16, x, 0.5, z, toon(C.grey5), 18);

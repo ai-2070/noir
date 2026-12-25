@@ -1,501 +1,784 @@
 /**
- * ch09 / ch10 — Jókai tér in February 2014 and the block behind the shop. The
- * play camera looks west from the foot of the Elephant House: the shop's front
- * at Ferencesek utcája 1 in the middle, the mouth of Ferencesek utcája beside
- * it, the white house of No. 2 with its coffered gate slanting forward along
- * the north side; the millennium fountain, its channel and basin across the
- * middle; Jókai utca going off to the south at the left, and in it the gate to
- * the courtyard, the shop's back door and the Három Galamb pension. The
- * courtyard, gate, pension and café are invented; the square follows
- * docs/reference/pecs.md, "Reference pass: the squares".
+ * ch09 / ch10 — Jókai tér in February 2014 and the yard behind the shop, at
+ * true scale (1 m = 1.77 units). The three fronts of the square are opened out
+ * like the pages of a book so that all of them can be seen from one side, in
+ * their real order from the south-west round to the east:
  *
- * `views.arrival` turns round and looks east from the shop at the Elephant
- * House, which is built for that view alone and is not there in play.
+ *   Jókai utca | the yard behind its wall | Ferencesek utcája 1 with the shop |
+ *   the mouth of Ferencesek utcája | No. 2 with the coffered gate | the way to
+ *   Széchenyi tér, the town hall's tower over it | the Elephant House, turned
+ *   half toward us, its terrace, the broad steps and the basin at their foot.
+ *
+ * The fountain lies before No. 2, its channel running to the basin. The yard,
+ * gate, pension and café are invented; the rest follows docs/reference/pecs.md,
+ * "Reference pass: the squares" and "Jókai tér at true scale".
  *
  * Variant: any name containing "night" is the night dressing for ch10.
  */
-import { OUTDOORS } from "./outdoors";
 import * as THREE from "three";
 import type { SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
-import { rig } from "../engine/rig";
 import { rng } from "../engine/textures";
 import { extra } from "./court-people";
-import { house } from "./pecs-centre-buildings";
-import { plume, unlit, unseen, type Mover } from "./pecs-centre-parts";
+import { OUTDOORS } from "./outdoors";
+import { pigeonMover, plume, unseen, walker, type Mover } from "./pecs-centre-parts";
 import * as P from "./props";
-import * as PC from "./pecs-centre-textures";
-import { shell } from "./shell";
+import { flankTexture, frontTexture, house, tilesTexture, type Front } from "./square-fronts";
 import * as S from "./square-parts";
 import * as T from "./square-textures";
 
-const FRONT = 3;
 const WHITE = "#ffffff";
-/** The north kerb of Ferencesek utcája. */
-const STREET = 10.6;
 
-/** Where the sun stands as the windows of the east side give it back. */
-const GLANCE = new THREE.Vector3(9, 21, 31);
+/** The line of the house fronts on the shop's side, and the shop's house along it. */
+const LINE = -22;
+const SHOP = { x0: -32, x1: 14, h: 14.6, depth: 22 } as const;
+const DOOR_X = 7.5;
+const WINDOW_X = 10.5;
+/** The yard behind the wall: its back line. */
+const YARD = { x0: -56, x1: -32, back: -40 } as const;
+const GATE_X = -40;
+const BACK_DOOR_X = -37;
+const PENSION_X = -45;
+/** Ferencesek utcája between its two rows. */
+const STREET = { x0: 14, x1: 26 } as const;
+/** The Elephant House: its near-street corner, and which way its front looks. */
+const ELEPHANT = { x: 62, z: -16, yaw: -0.877, w: 42, h: 14.8 } as const;
+/** Up to here one can walk; steps, chains and parked cars close the rest. */
+const NEAR = 9.5;
+const WEST = -58;
 
-/**
- * The reflections those windows throw: a wall in front of the light, never
- * drawn, pierced so that a paned patch falls on each place worth walking to.
- */
-function glances() {
-  const Z = 9;
-  const wall = new THREE.Shape();
-  wall.moveTo(-60, -10).lineTo(60, -10).lineTo(60, 60).lineTo(-60, 60).closePath();
-  /** Where the ray to a point passes the wall. */
-  const through = (p: THREE.Vector3) => {
-    const t = (GLANCE.z - Z) / (GLANCE.z - p.z);
-    return new THREE.Vector2(GLANCE.x + (p.x - GLANCE.x) * t, GLANCE.y + (p.y - GLANCE.y) * t);
-  };
-  /** A window of `cols` by `rows` panes, spread from a corner along two edges. */
-  const window = (o: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3, cols: number, rows: number) => {
-    for (let i = 0; i < cols; i++)
-      for (let j = 0; j < rows; j++) {
-        const at = (u: number, w: number) =>
-          through(
-            o
-              .clone()
-              .addScaledVector(a, u / cols)
-              .addScaledVector(b, w / rows),
-          );
-        const g = 0.07;
-        wall.holes.push(
-          new THREE.Path([at(i + g, j + g), at(i + 1 - g, j + g), at(i + 1 - g, j + 1 - g), at(i + g, j + 1 - g)]),
-        );
-      }
-  };
-  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  // the shop's door and window with the name above them
-  window(v(0.9, 0.3, -6), v(5, 0, 0), v(0.5, 3.8, 0), 3, 2);
-  // the paving about the bench, and the old linden's ring
-  window(v(1.4, 0, 0.6), v(2.4, 0, 0), v(-0.5, 0, -2.5), 2, 3);
-  // the gate of No. 2 and the hydrant
-  window(v(13.4, 0.2, -4.9), v(2.4, 0, 1.6), v(0.3, 3.2, 0), 2, 2);
-  // the gate, and the man with the keys
-  window(v(-11.9, 0, 1.5), v(4.6, 0, 0), v(-0.4, 0, -2.4), 3, 2);
-  // across the yard: the old woman's chair and the door of the pension
-  window(v(-17.4, 0, -6.6), v(4.4, 0, 0), v(-0.4, 0, -2.6), 3, 2);
-  window(v(-17.6, 0.2, -11), v(3.2, 0, 0), v(0.3, 3, 0), 2, 2);
-  // the back door of the shop
-  window(v(-10.3, 0.2, -11), v(2.2, 0, 0), v(0.3, 2.7, 0), 2, 2);
-  return unseen((u) => u.add(new THREE.ShapeGeometry(wall), 0, 0, Z, toon(C.ink1)));
-}
+const SUN = new THREE.Vector3(-0.55, 0.55, 0.62).normalize();
+
+const NO1: Front = {
+  w: SHOP.x1 - SHOP.x0,
+  h: SHOP.h,
+  tone: "cream",
+  bays: 9,
+  dress: "hood",
+  aprons: true,
+  rustic: true,
+  joinery: C.grey5,
+  dark: true,
+  seed: 5,
+  openings: [
+    { x: 4.4, w: 3, h: 4.6, kind: "roller" },
+    { x: 8.9, w: 2.3, h: 4.8, kind: "door", frame: C.wood3 },
+    { x: 31.2, w: 2.4, h: 4.6, kind: "roller" },
+    { x: 35.2, w: 2.2, h: 5, kind: "window" },
+  ],
+};
 
 export const buildSquare: SetBuilder = (variant) => {
   const night = variant.includes("night");
   const k = new Kit();
-  const { floor, frontRail, mats } = shell(k);
   const flat = (map: THREE.Texture, lit = false) => toon(WHITE, { map, emissive: lit ? C.wood2 : undefined });
-  const plaster = (tone: T.Plaster, seed: number) => toon(WHITE, { map: T.plasterTexture(tone, 4, 4.6, seed) });
-  const roofs = {
-    red: toon(WHITE, { map: T.roofTexture("red") }),
-    brown: toon(WHITE, { map: T.roofTexture("brown") }),
-    slate: toon(WHITE, { map: T.roofTexture("slate") }),
+  const cutout = (map: THREE.Texture) => {
+    const m = flat(map);
+    m.alphaTest = 0.5;
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = -1;
+    m.polygonOffsetUnits = -8;
+    return m;
   };
-
-  /** A lettered board, leant back so the camera reads it square on. */
-  const sign = (
-    text: string,
-    fg: string,
-    bg: string,
-    x: number,
-    y: number,
-    z: number,
-    face: typeof T.signTexture = T.signTexture,
-  ) => {
-    const map = face(text, fg, bg);
+  /** A lettered board flat on a wall; `s` scales its texels, so that it reads from across the square. */
+  const board = (map: THREE.Texture, x: number, y: number, z: number, s = 1, lit = true) => {
     const img = map.image as HTMLCanvasElement;
-    // a touch taller than true, so no row of a letter is dropped at this angle
-    k.panel(img.width / 16, (img.height / 16) * 1.15, x, y, z, flat(map, true), { rot: [-0.85, 0, 0] });
+    k.panel((img.width / 16) * s, (img.height / 16) * s, x, y, z, flat(map, lit));
   };
-
-  /** An enamel street plate, leant back like the signs. */
-  const plate = (text: string, x: number, y: number, z: number) => {
-    const map = T.plateTexture(text);
-    const img = map.image as HTMLCanvasElement;
-    k.panel(img.width / 16, (img.height / 16) * 1.15, x, y, z, flat(map, true), { rot: [-0.85, 0, 0] });
-  };
-
-  /** A pitched roof whose eave is at the front (z0, height y) and rises `rise` to z1. */
-  const roof = (x0: number, x1: number, z0: number, z1: number, y: number, rise: number, m: THREE.Material) => {
-    const run = z0 - z1;
-    const len = Math.hypot(run, rise);
-    k.box(x1 - x0, 0.22, len + 0.3, (x0 + x1) / 2, y + rise / 2 - 0.11, (z0 + z1) / 2, m, {
-      worldUV: [2, 2],
-      rot: [Math.atan2(rise, run), 0, 0],
-    });
-    k.box(x1 - x0, 0.14, 0.3, (x0 + x1) / 2, y + rise - 0.02, z1, toon(C.red1));
-    k.box(x1 - x0 + 0.1, 0.16, 0.22, (x0 + x1) / 2, y - 0.14, z0 + 0.12, toon(C.grey2));
-  };
-
-  // ======================================================================
-  // Ground
-  // ======================================================================
-  floor(-5, 20, -6, FRONT, toon(C.grey3), 4);
-  floor(-22.4, -5, -1.5, FRONT, toon(C.grey2), 4);
-  for (const area of [T.PAVED, T.LANE]) {
-    const { x0, x1, z0, z1 } = area;
-    k.decal(x1 - x0, z1 - z0, (x0 + x1) / 2, 0.006, (z0 + z1) / 2, flat(T.limestonePaving(area)));
-  }
-  floor(6, STREET, -30, -6, toon(WHITE, { map: T.settsTexture(true) }), 2);
-  floor(-22.4, -5, -11, -1.5, toon(WHITE, { map: T.yardTexture() }), 4);
-  // Ferencesek utcája runs west: pale pavements either side, a drain down the middle
-  const kerb = toon(C.grey4);
-  k.box(0.55, 0.05, 24, 6.3, 0, -18, kerb);
-  k.box(0.55, 0.05, 24, STREET - 0.3, 0, -18, kerb);
-  k.decal(0.3, 24, 8.3, 0.015, -18, toon(C.grey3));
-  k.decal(0.08, 24, 8.3, 0.022, -18, toon(C.ink5));
-  for (const [x, z, seed] of [
-    [6.5, -8.4, 61],
-    [6.5, -12.2, 62],
-  ]) {
-    k.push(x, 0, z);
-    S.pot(k, seed, 1.15, true);
+  const pot = (x: number, z: number, seed: number, scale = 1.6, y = 0) => {
+    k.push(x, y, z);
+    S.pot(k, seed, scale, true);
     k.pop();
+    if (y === 0) k.collide(x, z, scale * 0.7, scale * 0.7);
+  };
+  const stone = toon(C.grey5);
+  const pale = toon(C.grey6);
+  const iron = toon(C.ink3);
+
+  // ======================================================================
+  // Ground: it runs on to the skyline on every side
+  // ======================================================================
+  const street = flat(T.streetTexture());
+  const limestone = flat(T.limestoneTexture());
+  // pieces that meet, never two sheets one over the other: from the arrival view they would flicker
+  const [x0, x1, z0, z1] = [-68, 96, LINE - 3, 45];
+  k.decal(x1 - x0, z1 - z0, (x0 + x1) / 2, 0, (z0 + z1) / 2, limestone, { worldUV: [20, 20] });
+  k.decal(400, 175, 0, 0, z0 - 87.5, street, { worldUV: [16, 16] });
+  k.decal(400, 155, 0, 0, z1 + 77.5, street, { worldUV: [16, 16] });
+  k.decal(132, z1 - z0, x0 - 66, 0, (z0 + z1) / 2, street, { worldUV: [16, 16] });
+  k.decal(104, z1 - z0, x1 + 52, 0, (z0 + z1) / 2, street, { worldUV: [16, 16] });
+  k.decal(
+    YARD.x1 - YARD.x0,
+    LINE - YARD.back,
+    (YARD.x0 + YARD.x1) / 2,
+    0.01,
+    (LINE + YARD.back) / 2,
+    flat(T.yardTexture()),
+    {
+      worldUV: [4, 4],
+    },
+  );
+  // pale pavements either side of the streets, a drain down the middle
+  for (const [a, b, z0, z1] of [
+    [STREET.x0, STREET.x1, LINE - 3, -112],
+    [-68, YARD.x0, LINE, -104],
+    [55.5, 68, LINE, -64],
+  ] as const) {
+    for (const x of [a + 0.9, b - 0.9]) {
+      k.decal(1.8, z0 - z1, x, 0.012, (z0 + z1) / 2, S.laid(C.grey4, 1));
+      k.box(0.25, 0.1, z0 - z1, x + (x < (a + b) / 2 ? 0.95 : -0.95), 0, (z0 + z1) / 2, stone);
+    }
+    k.decal(0.6, z0 - z1, (a + b) / 2, 0.012, (z0 + z1) / 2, S.laid(C.grey4, 1));
+    k.decal(0.16, z0 - z1, (a + b) / 2, 0.02, (z0 + z1) / 2, S.laid(C.grey1, 2));
   }
-  // ground under the far houses, so no gap shows between the roofs
-  floor(-24, 6, -30, -11, toon(C.ink3), 2);
-  floor(STREET, 20, -30, -6, toon(C.ink3), 2);
-  floor(20, 21, -6, FRONT, toon(C.ink4), 2);
-  floor(-24, -22.4, -11, FRONT, toon(C.ink4), 2);
-  frontRail(-24, 20, FRONT);
-  // the cut edges at the far end and behind the north row, where no wall stands
-  k.collide(-24.3, -5, 0.6, 18);
-  k.collide(20.5, -5, 0.8, 18);
-  k.collide(-2, -11.9, 46, 0.8);
-  // kerb between the side street and the courtyard wall, a drain, a manhole
-  k.box(17.4, 0.06, 0.22, -13.7, 0, -0.75, toon(C.grey4));
+  // the ten metres of tram rail left lying at the street's mouth
+  for (const x of [18.4, 21])
+    for (const [w, dx, c] of [
+      [0.2, 0, C.blue3],
+      [0.1, 0.16, C.ink4],
+    ] as const)
+      k.decal(w, 17, x + dx, 0.03, -24, S.laid(c, 3));
+  // manholes, dark in the paving, as in every photograph
   for (const [x, z] of [
-    [-12.4, 2.2],
-    [-13.5, -5.2],
-    [10.0, -4.6],
+    [-24, -6],
+    [12, 2],
+    [27, -15],
+    [46, -13],
+    [-48, -14],
   ]) {
-    k.decal(0.8, 0.8, x, 0.02, z, toon(C.ink4));
-    for (let i = 0; i < 4; i++) k.decal(0.62, 0.07, x, 0.028, z - 0.24 + i * 0.16, toon(C.grey1));
+    k.add(new THREE.CircleGeometry(0.75, 12), x!, 0.02, z!, S.laid(C.ink5, 2), {
+      rot: [-Math.PI / 2, 0, 0],
+      cast: false,
+    });
+    for (let i = 0; i < 3; i++) k.decal(0.9, 0.12, x!, 0.03, z! - 0.3 + i * 0.3, S.laid(C.grey2, 3));
   }
 
   // ======================================================================
-  // The shop corner
+  // Ferencesek utcája 1: the shop at the corner, the café, two shut fronts
   // ======================================================================
+  house(
+    k,
+    NO1,
+    {
+      x: (SHOP.x0 + SHOP.x1) / 2,
+      z: LINE,
+      depth: SHOP.depth,
+      rise: 7,
+      hip: 7,
+      chimneys: 4,
+      relief: true,
+      flank: "chalk",
+    },
+    night,
+  );
   {
-    const { x0, x1, h } = T.SHOP;
-    const w = x1 - x0;
-    const cx = (x0 + x1) / 2;
-    k.box(w, h, 5.7, cx, 0, -8.86, plaster("pale", 3), { worldUV: [4, 4.6] });
-    k.panel(w, h, cx, h / 2, -6, flat(T.shopFacadeTexture(night)));
-    k.collide(cx, -8.86, w, 5.72);
-    k.box(w + 0.4, 0.2, 0.55, cx, h - 0.16, -5.85, toon(C.grey5));
-    k.box(w + 0.2, 0.12, 0.3, cx, 3.45, -5.9, toon(C.grey5));
-    // sills and hoods of the five upper windows
-    for (let i = 0; i < 5; i++) {
-      const x = x0 + (12 + i * 34 + 9) / 16;
-      k.box(1.5, 0.12, 0.3, x, 4.34, -5.88, toon(C.grey6));
-      k.box(1.5, 0.12, 0.24, x, 6.6, -5.9, toon(C.grey5));
+    // its other front, on the street
+    k.push(SHOP.x1, 0, LINE - SHOP.depth / 2, Math.PI / 2);
+    k.panel(
+      SHOP.depth,
+      SHOP.h,
+      0,
+      SHOP.h / 2,
+      0.04,
+      flat(
+        frontTexture(
+          {
+            ...NO1,
+            w: SHOP.depth,
+            bays: 4,
+            seed: 6,
+            openings: [
+              { x: 4, w: 2, h: 5, kind: "window" },
+              { x: 9.6, w: 3.4, h: 5, kind: "shop", frame: C.green2 },
+              { x: 15.6, w: 3.4, h: 5, kind: "shop", frame: C.red2 },
+            ],
+          },
+          night,
+        ),
+      ),
+    );
+    k.pop();
+    const z = LINE + 0.05;
+    const wood = toon(C.wood2);
+    // the shop's door and window are the ones of the room inside, shutters run up into their boxes
+    k.box(3, 4.6, 0.12, DOOR_X, 0, z, toon(C.grey4));
+    k.box(3.3, 3.5, 0.12, WINDOW_X, 0.9, z, toon(C.grey4));
+    k.panel(2.3, 3.7, DOOR_X, 1.95, z + 0.12, flat(T.shopDoorTexture(), true));
+    k.panel(2.6, 2.7, WINDOW_X, 2.35, z + 0.12, flat(T.shopWindowTexture(night), true));
+    for (const s of [-1, 1]) {
+      k.box(0.24, 3.85, 0.3, DOOR_X + s * 1.27, 0, z + 0.1, wood);
+      k.box(0.2, 2.9, 0.3, WINDOW_X + s * 1.4, 0.95, z + 0.1, wood);
     }
-    sign("KÁVÉZÓ", C.grey6, C.green2, -2.1, 3.15, -5.3, T.fasciaTexture);
-    // the shop's name in dark letters straight on the wall, no board under it
-    sign("ANTIKVÁRIUM", C.wood1, C.grey6, 2.15, 3.15, -5.3, (t, a, b) => T.fasciaTexture(t, a, b, b));
-    // a street plate at the corner, white in a dark line
-    plate("FERENCESEK U.", 4.9, 4.08, -5.75);
-    // pilasters at the two corners
-    for (const x of [x0 + 0.14, x1 - 0.14]) k.box(0.28, h - 0.2, 0.18, x, 0, -5.93, toon(C.grey4));
-    // doorsteps, a boot scraper, flower pots either side
-    k.box(1.8, 0.14, 0.5, 2.5, 0, -5.75, toon(C.grey3));
-    k.box(1.5, 0.1, 0.4, -3.95, 0, -5.8, toon(C.grey3));
-    for (const [x, s] of [
-      [1.2, 31],
-      [3.55, 32],
-    ]) {
-      k.push(x, 0, -5.55);
-      S.pot(k, s, 0.85, true);
-      k.pop();
+    k.box(3, 0.42, 0.4, DOOR_X, 3.82, z + 0.12, toon(C.grey1));
+    k.box(3.2, 0.42, 0.4, WINDOW_X, 3.7, z + 0.12, toon(C.grey1));
+    k.box(3.2, 0.18, 0.55, WINDOW_X, 0.84, z + 0.15, stone);
+    k.box(3, 0.16, 0.9, DOOR_X, 0, z + 0.4, stone);
+    // the name in dark letters straight on the wall
+    board(T.fasciaTexture("ANTIKVÁRIUM", C.wood1, C.grey6, C.grey6), 7.6, 5, z + 0.03, 1.8, false);
+    board(T.plateTexture("FERENCESEK U."), 10.9, 6.4, z + 0.1, 1.55, !night);
+    pot(5.3, LINE + 1, 31, 1.5);
+
+    // the café: a door, two wide windows, a green board, the awning rolled in for the winter
+    const green = toon(C.green2);
+    k.box(15.4, 5.3, 0.14, -12.5, 0, z, toon(C.green1));
+    k.box(2.1, 4.3, 0.1, -18.6, 0.1, z + 0.08, green);
+    k.box(1.5, 2.6, 0.05, -18.6, 1.4, z + 0.15, toon(night ? C.ink2 : C.wood4));
+    k.box(0.1, 0.5, 0.1, -17.85, 1.7, z + 0.2, toon(C.brass3));
+    for (const x of [-14.2, -8.4]) {
+      k.panel(4.4, 3.6, x, 2.9, z + 0.12, flat(T.cafeWindowTexture(night), !night));
+      k.box(4.8, 0.14, 0.3, x, 1.0, z + 0.15, green);
     }
-    for (const x of [-1.2, 5.75]) {
-      k.push(x, 2.5, -5.98);
+    k.box(15.6, 0.5, 0.7, -12.5, 5.1, z + 0.3, toon(C.green3));
+    board(T.fasciaTexture("KÁVÉZÓ", C.grey6, C.green2), -12.5, 6.35, z + 0.1, 1.5);
+    for (const x of [-21.4, 2.4]) {
+      k.push(x, 5.2, z, 0, 2.2);
       S.wallLantern(k, false);
       k.pop();
     }
-
-    roof(x0, x1, -5.75, -11.6, h, 2.2, roofs.red);
-    for (const x of [-2.6, 2.8]) {
-      // dormers
-      k.box(1.1, 0.8, 1.0, x, 8.05, -7.6, plaster("pale", 3));
-      k.panel(0.7, 0.5, x, 8.47, -7.09, toon(night ? C.ink3 : C.blue1));
-      k.box(1.3, 0.14, 1.2, x, 8.85, -7.65, roofs.brown, { rot: [0.12, 0, 0] });
-    }
-    for (const [x, z] of [
-      [-4, -9.8],
-      [0.6, -10.4],
-      [4.6, -9.2],
-    ]) {
-      k.push(x, 8.4, z);
-      S.chimney(k, 1.6);
-      k.pop();
-    }
-    k.push(1.8, 9.2, -10.4);
-    S.aerial(k);
-    k.pop();
+    // a downpipe at each end
+    for (const x of [SHOP.x0 + 0.5, SHOP.x1 - 0.4]) k.box(0.22, SHOP.h - 1, 0.22, x, 0, z + 0.1, toon(C.grey2));
   }
 
   // ======================================================================
-  // The north side: No. 2 across the street's mouth, the low green house beyond
+  // Ferencesek utcája 2, white, slanting across the head of the square, and the
+  // white house after it
   // ======================================================================
-  {
-    const o = T.NO2;
-    house(k, { ...o, depth: 5.6, rise: 2.2 }, C.grey5, T.no2FacadeTexture(night), roofs.brown, false, () => {
-      for (let i = 0; i < 5; i++) k.box(1.3, 0.1, 0.24, -5.5 + (19.5 + i * 36) / 16, 4.2, 0.1, toon(C.grey6));
+  house(
+    k,
+    {
+      w: 27,
+      h: 13.6,
+      tone: "white",
+      bays: 5,
+      dress: "plain",
+      joinery: C.wood3,
+      pane: [2, 3],
+      dark: true,
+      seed: 9,
+      openings: [
+        { x: 3.4, w: 3.6, kind: "shop", frame: C.wood2 },
+        { x: 8.8, w: 3, kind: "shop", frame: C.wood3 },
+        { x: 15.4, w: 5.6, h: 6.2, kind: "gate" },
+        { x: 20.2, w: 2, kind: "door", frame: C.wood2 },
+        { x: 24.2, w: 4, kind: "shop", frame: C.ink4 },
+      ],
+    },
+    { x: 39.4, z: -23.1, yaw: -0.14, depth: 14, rise: 7.5, roof: "old", chimneys: 2, relief: true },
+    night,
+    () => {
       // canvas over the two western shops: striped, and plum
       for (const [x, w, a, b] of [
-        [-4.06, 1.9, C.grey5, C.grey3],
-        [-1.6, 1.5, C.dusk0, C.dusk0],
+        [-10.1, 4.2, C.grey6, C.red3],
+        [-4.7, 3.4, C.dusk0, C.dusk0],
       ] as const) {
-        const n = Math.round(w / 0.24);
+        const n = Math.round(w / 0.5);
         for (let i = 0; i < n; i++)
-          k.box(0.24, 0.07, 0.8, x - w / 2 + (i + 0.5) * (w / n), 2.5, 0.36, toon(i % 2 ? a : b), { rot: [0.5, 0, 0] });
+          k.box(0.5, 0.1, 2, x - w / 2 + (i + 0.5) * (w / n), 5.3, 0.95, toon(i % 2 ? a : b), { rot: [0.42, 0, 0] });
+        k.box(w, 0.4, 0.06, x, 4.55, 1.85, toon(b));
       }
-      // lanterns on scrolled brackets, one by the shops and one by the gate
-      for (const x of [-2.75, 2.35]) {
-        k.push(x, 3.1, 0.02);
+      // lanterns on scrolled brackets
+      for (const x of [-7.4, 5.2]) {
+        k.push(x, 5.9, 0.1, 0, 2.2);
         // at night a single one burns on the whole square
         S.wallLantern(k, night && x < 0);
         k.pop();
       }
       // the red hydrant everybody's photograph has in it
-      k.cyl(0.17, 0.2, 0.62, 2.7, 0, 0.6, toon(C.red4), 8);
-      k.sphere(0.18, 2.7, 0.68, 0.6, toon(C.red4));
-      k.box(0.5, 0.13, 0.13, 2.7, 0.36, 0.6, toon(C.red3));
-      // a blackboard propped by the last shop, and pots
-      k.box(0.7, 1.0, 0.06, 4.7, 0, 0.7, toon(C.ink2), { rot: [-0.2, 0, 0] });
-      for (const [x, s] of [
-        [-5.0, 44],
-        [3.2, 45],
-        [5.2, 46],
-      ] as const) {
-        k.push(x, 0, 0.5);
-        S.pot(k, s, 1.0, true);
-        k.pop();
-      }
-      for (const x of [-3, 2.6]) {
-        k.push(x, o.h + 1.2, -2.2);
-        S.chimney(k, 1.6);
-        k.pop();
-      }
-    });
-    house(k, { ...T.NO4, depth: 5, rise: 1.8 }, C.green5, T.no4FacadeTexture(night), roofs.red, false);
+      k.cyl(0.28, 0.32, 1.35, 4.9, 0, 1.2, toon(C.red4), 8);
+      k.sphere(0.3, 4.9, 1.45, 1.2, toon(C.red4));
+      k.box(0.85, 0.22, 0.22, 4.9, 0.9, 1.2, toon(C.red3));
+      k.collide(4.9, 1.2, 0.7, 0.7);
+      // a blackboard propped by the last shop
+      k.box(1.3, 2, 0.1, 8.6, 0, 1.4, toon(C.wood5), { rot: [-0.2, 0, 0] });
+      k.box(1.05, 1.6, 0.1, 8.6, 0.2, 1.42, toon(C.ink2), { rot: [-0.2, 0, 0] });
+      k.collide(8.6, 1.3, 1.3, 0.6);
+    },
+  );
+  house(
+    k,
+    {
+      w: 24,
+      h: 13,
+      tone: "chalk",
+      bays: 4,
+      dress: "hood",
+      seed: 12,
+      openings: [
+        { x: 5, w: 4, kind: "shop", frame: C.red2 },
+        { x: 13, w: 4.6, h: 6, kind: "arch" },
+        { x: 20, w: 3.6, kind: "shop", frame: C.wood2 },
+      ],
+    },
+    { x: 54.8, z: -48.4, yaw: Math.PI / 2, depth: 14, rise: 7, roof: "red", chimneys: 2 },
+    night,
+  );
+  k.collide(40.5, -31.5, 27.5, 13);
+
+  // ======================================================================
+  // Ferencesek utcája running off, the Franciscans' tower over the bend
+  // ======================================================================
+  {
+    const left = Math.PI / 2;
+    const right = -Math.PI / 2;
+    const row = (
+      f: Front,
+      x: number,
+      z0: number,
+      yaw: number,
+      rise: number,
+      roof: "red" | "brown" | "old",
+      far = false,
+    ) =>
+      house(k, f, { x, z: z0 - f.w / 2, yaw, depth: 14, rise, roof, chimneys: far ? 1 : 2, per: far ? 8 : 16 }, night);
+    const shops = (w: number, a: string, b: string): Front["openings"] => [
+      { x: w * 0.2, w: 3.6, kind: "shop", frame: a },
+      { x: w * 0.5, w: 2.2, kind: "door", frame: C.wood3 },
+      { x: w * 0.8, w: 3.6, kind: "shop", frame: b },
+    ];
+    // No. 3, a single storey, as it was in 1968 and is still
+    row(
+      {
+        w: 16,
+        h: 7.8,
+        tone: "ochre",
+        ground: 6.6,
+        floors: 0,
+        bays: 1,
+        seed: 21,
+        openings: shops(16, C.green2, C.wood2),
+      },
+      STREET.x0,
+      -44,
+      left,
+      6,
+      "brown",
+    );
+    row(
+      { w: 20, h: 14, tone: "yellow", bays: 4, dress: "hood", seed: 22, openings: shops(20, C.wood2, C.red2) },
+      STREET.x0,
+      -60,
+      left,
+      6.5,
+      "red",
+      true,
+    );
+    row(
+      { w: 30, h: 13, tone: "cream", bays: 6, dress: "plain", seed: 23, openings: shops(30, C.blue1, C.wood2) },
+      STREET.x0,
+      -80,
+      left,
+      6,
+      "old",
+      true,
+    );
+    // the low mint-green house, then rose, then white
+    row(
+      {
+        w: 17,
+        h: 11.6,
+        ground: 6,
+        tone: "mint",
+        bays: 4,
+        dress: "hood",
+        pane: [1.8, 2.8],
+        seed: 14,
+        openings: shops(17, C.grey4, C.red3),
+      },
+      STREET.x1,
+      -39.5,
+      right,
+      7,
+      "red",
+    );
+    row(
+      { w: 22, h: 14, tone: "rose", bays: 5, dress: "hood", seed: 25, openings: shops(22, C.wood2, C.green2) },
+      STREET.x1,
+      -56.5,
+      right,
+      6.5,
+      "brown",
+      true,
+    );
+    row(
+      {
+        w: 32,
+        h: 13.4,
+        tone: "white",
+        bays: 6,
+        dress: "plain",
+        joinery: C.wood3,
+        seed: 26,
+        openings: shops(32, C.red2, C.wood2),
+      },
+      STREET.x1,
+      -78.5,
+      right,
+      6,
+      "red",
+      true,
+    );
+    // where the street bends a house stands across it
+    house(
+      k,
+      { w: 26, h: 13, tone: "ochre", bays: 5, dress: "hood", seed: 27, openings: shops(26, C.wood2, C.wood3) },
+      { x: 25, z: -116, yaw: -0.4, depth: 12, rise: 6, roof: "red", chimneys: 1, per: 8, open: true },
+      night,
+    );
+    // the Franciscan church: one tower, its baroque cap of 1807 in green copper
+    const [x, z] = [16.5, -134];
+    k.box(7, 27, 7, x, 0, z, flat(flankTexture("yellow", 3)), { worldUV: [8, 8] });
+    for (const y of [17, 26.6]) k.box(7.8, 0.6, 7.8, x, y, z, pale);
+    k.box(2, 4.6, 0.2, x, 19.6, z + 3.5, toon(C.ink4));
+    k.cyl(2.6, 4.9, 2.4, x, 27.2, z, toon(C.green4), 8);
+    k.sphere(2.5, x, 30.4, z, toon(C.green4), { squash: [1, 0.9, 1] });
+    k.cyl(1, 1.2, 2, x, 32, z, toon(C.green3), 8);
+    k.cyl(0.05, 1.2, 3.4, x, 34, z, toon(C.green4), 8);
+
+    // hanging signs and planters, smaller and smaller down the street
+    for (const [px, pz, c] of [
+      [STREET.x0 + 1.2, -52, C.red3],
+      [STREET.x1 - 1.2, -47, C.blue1],
+      [STREET.x1 - 1.2, -66, C.green2],
+      [STREET.x0 + 1.2, -72, C.brass1],
+      [STREET.x1 - 1.2, -88, C.red3],
+    ] as const) {
+      k.box(2, 0.1, 0.1, px, 7, pz, iron, { cast: false });
+      k.box(1.3, 1.5, 0.16, px, 5.4, pz, toon(c));
+      k.box(0.9, 0.24, 0.02, px, 6.1, pz + 0.1, pale, { cast: false });
+    }
+    for (const [px, pz, s] of [
+      [STREET.x1 - 2.6, -29, 61],
+      [STREET.x1 - 2.4, -44, 62],
+      [STREET.x0 + 2.4, -50, 63],
+      [STREET.x1 - 2.4, -60, 64],
+      [STREET.x1 - 2.4, -76, 65],
+    ] as const)
+      pot(px, pz, s, 2);
+    // posts with a chain: further than this one need not go
+    for (let i = 0; i < 5; i++) k.cyl(0.22, 0.28, 1.5, STREET.x0 + 1.4 + i * 2.3, 0, -57, iron, 8);
+    k.box(STREET.x1 - STREET.x0, 0.09, 0.09, (STREET.x0 + STREET.x1) / 2, 1.05, -57, iron);
+    k.collide((STREET.x0 + STREET.x1) / 2, -57, STREET.x1 - STREET.x0, 0.8);
   }
 
   // ======================================================================
-  // Courtyard buildings: the shop's rear wing and the pension
+  // The way to Széchenyi tér: a yellow palace across it, the town hall's clock
   // ======================================================================
   {
-    const { x0, x1, h, door } = T.WING;
-    const cx = (x0 + x1) / 2;
-    k.box(x1 - x0, h, 2.4, cx, 0, -12.21, plaster("grey", 23), { worldUV: [4, 4.6] });
-    k.panel(x1 - x0, h, cx, h / 2, -11, flat(T.wingFacadeTexture(night)));
-    k.collide(cx, -12.2, x1 - x0, 2.42);
-    k.box(x1 - x0, 0.16, 0.4, cx, h - 0.12, -10.9, toon(C.grey3));
-    // the gallery and its thin black rail
-    k.box(x1 - x0, 0.14, 0.62, cx, 3.34, -10.7, toon(C.grey3));
-    k.box(x1 - x0, 0.06, 0.06, cx, 4.36, -10.42, toon(C.ink2), { cast: false });
-    for (let x = x0 + 0.15; x < x1; x += 0.36) k.box(0.04, 0.9, 0.04, x, 3.46, -10.42, toon(C.ink3), { cast: false });
-    for (const x of [-12.4, -8.0, -5.5]) k.box(0.14, 0.14, 0.62, x, 3.2, -10.7, toon(C.ink4), { rot: [0.3, 0, 0] });
-    // pots on the gallery, a cloth over the rail
-    for (const [x, s] of [
-      [-11.9, 5],
-      [-6.6, 6],
-    ]) {
-      k.push(x, 3.48, -10.7);
-      S.pot(k, s, 0.55, true);
-      k.pop();
-    }
-    k.box(0.8, 0.75, 0.05, -9.9, 3.65, -10.38, toon(C.red3));
-    k.box(0.8, 0.12, 0.05, -9.9, 4.0, -10.34, toon(C.grey5));
-    // step and lamp at the back door
-    k.box(2.1, 0.16, 0.55, door, 0, -10.72, toon(C.grey3));
-    k.push(door + 1.55, 2.0, -11);
-    S.wallLantern(k, night);
-    k.pop();
-    roof(x0, x1, -10.75, -13.4, h, 1.3, roofs.brown);
-  }
-  {
-    const { x0, x1, h, door } = T.PENSION;
-    const cx = (x0 + x1) / 2;
-    k.box(x1 - x0, h, 2.4, cx, 0, -12.21, plaster("white", 41), { worldUV: [4, 4.6] });
-    k.panel(x1 - x0, h, cx, h / 2, -11, flat(T.pensionFacadeTexture(night)));
-    k.collide(cx, -12.2, x1 - x0, 2.42);
-    k.box(x1 - x0, 0.18, 0.42, cx, h - 0.14, -10.9, toon(C.grey4));
-    // the sign with its three pigeons, leaning out so it reads from above
-    k.panel(78 / 16, 32 / 16, door - 0.3, 4.0, -10.25, flat(T.pigeonSignTexture(), true), { rot: [-0.85, 0, 0] });
-    // flower boxes under the upper windows
-    for (const px of [20, 36 + 26, 112]) {
-      const x = x0 + (px + 8) / 16;
-      k.box(1.2, 0.22, 0.3, x, 4.0, -10.82, toon(C.wood4));
-      for (let i = 0; i < 6; i++) k.sphere(0.1, x - 0.45 + i * 0.18, 4.28, -10.82, toon(i % 2 ? C.dusk0 : C.green3));
-    }
-    k.box(1.9, 0.16, 0.55, door, 0, -10.72, toon(C.grey3));
-    k.decal(1.3, 0.7, door, 0.18, -10.6, toon(C.red2));
-    roof(x0, x1, -10.75, -13.4, h, 1.4, roofs.red);
-    for (const x of [-20.2, -15]) {
-      k.push(x, 7.7, -12.4);
-      S.chimney(k, 1.4);
-      k.pop();
-    }
+    house(
+      k,
+      {
+        w: 34,
+        h: 22,
+        tone: "yellow",
+        ground: 8,
+        floors: 2,
+        bays: 8,
+        dress: "hood",
+        seed: 31,
+        openings: [3, 9, 15, 21, 27, 31.5].map((x) => ({ x, w: 3, h: 6, kind: "arch" as const })),
+      },
+      { x: 60, z: -76, yaw: -0.12, depth: 14, rise: 5, roof: "red", chimneys: 3, per: 8, open: true },
+      night,
+    );
+    house(
+      k,
+      { w: 30, h: 15, tone: "chalk", bays: 6, dress: "hood", seed: 33 },
+      { x: 96, z: -62, yaw: -0.5, depth: 14, rise: 6, roof: "brown", chimneys: 2, per: 8, open: true },
+      night,
+    );
+    const [x, z] = [53, -98];
+    const gold = toon(C.brass3);
+    k.box(6.4, 34, 6.4, x, 0, z, flat(flankTexture("yellow", 4)), { worldUV: [8, 8] });
+    for (const y of [25, 33.4]) k.box(7.4, 0.7, 7.4, x, y, z, pale);
+    for (const s of [-1, 1]) k.box(0.8, 9, 0.4, x + s * 2.8, 25, z + 3.2, pale);
+    k.cyl(2, 2, 0.3, x, 29.4, z + 3.3, gold, 16, { rot: [Math.PI / 2, 0, 0] });
+    k.cyl(1.65, 1.65, 0.34, x, 29.4, z + 3.4, night ? glow(C.skin1, 1.2) : pale, 16, { rot: [Math.PI / 2, 0, 0] });
+    k.box(0.28, 1.3, 0.1, x, 29.5, z + 3.7, toon(C.ink1));
+    k.box(1, 0.28, 0.1, x + 0.4, 29.4, z + 3.7, toon(C.ink1));
+    k.cyl(2.2, 3.9, 1.6, x, 34.1, z, toon(C.ink5), 8);
+    k.sphere(2.7, x, 37, z, toon(C.ink4), { squash: [1, 0.85, 1] });
+    k.cyl(1, 1.1, 2.2, x, 38.6, z, pale, 8);
+    k.cyl(0.05, 1.3, 3.8, x, 40.8, z, toon(C.ink4), 8);
+    // the memorial column stands in this passage
+    k.box(1.8, 1.1, 1.8, 63.5, 0, -40, stone);
+    k.cyl(0.55, 0.65, 5.4, 63.5, 1.1, -40, pale, 10);
+    k.box(1.5, 0.5, 1.5, 63.5, 6.5, -40, pale);
+
+    for (let i = 0; i < 6; i++) k.cyl(0.22, 0.28, 1.5, 56.6 + i * 2.4, 0, -50, iron, 8);
+    k.box(16, 0.09, 0.09, 63, 1.05, -50, iron);
+    k.collide(64, -50, 20, 0.8);
+    k.collide(61.4, -21, 2, 62);
   }
 
   // ======================================================================
-  // Courtyard walls and the gate
+  // The Elephant House
   // ======================================================================
   {
-    const wallMat = plaster("cream", 51);
-    const brick = toon(C.red2);
-    const run = (xa: number, xb: number, za: number, zb: number, h: number) => {
-      const w = xb - xa;
-      const d = zb - za;
-      const x = xa + w / 2;
-      const z = za + d / 2;
-      k.box(w, h, d, x, 0, z, wallMat, { worldUV: [4, 4.6] });
-      k.box(w + 0.02, 0.4, d + 0.02, x, 0, z, brick);
-      // a row of tiles along the top
-      k.box(w + 0.16, 0.14, d + 0.22, x, h, z, roofs.red, { worldUV: [2, 2] });
+    const e = ELEPHANT;
+    const along = new THREE.Vector3(Math.cos(e.yaw), 0, -Math.sin(e.yaw));
+    const mid = new THREE.Vector3(e.x, 0, e.z).addScaledVector(along, e.w / 2);
+    house(
+      k,
+      {
+        w: e.w,
+        h: e.h,
+        tone: "yellow",
+        bays: 6,
+        dress: "shutters",
+        pane: [2.3, 3.9],
+        seed: 62,
+        openings: [
+          { x: 5, w: 2.4, h: 5.2, kind: "door", frame: C.wood1 },
+          { x: 12, w: 2.4, h: 5.2, kind: "door", frame: C.wood1 },
+          { x: 19.5, w: 5, h: 5.8, kind: "arch" },
+          { x: 27, w: 2.4, h: 5.2, kind: "door", frame: C.wood1 },
+          { x: 33, w: 2.4, h: 5.2, kind: "door", frame: C.wood1 },
+        ],
+      },
+      { x: mid.x, z: mid.z, yaw: e.yaw, depth: 24, rise: 8, hip: 11, chimneys: 2, relief: true },
+      night,
+      () => {
+        const c = -e.w / 2;
+        // the elephant on its console, at the string course of the corner
+        k.box(1.5, 0.7, 1.5, c - 0.2, 6.6, 0.1, stone);
+        k.box(3, 0.6, 1.5, c - 0.9, 7.2, 0.4, pale);
+        k.push(c - 1, 7.8, 0.4, 0.2);
+        S.tinElephant(k, 1.9);
+        k.pop();
+        // a hanging board on the wall, long and black, as every tenant has had
+        k.box(1.5, 5, 0.4, 1.6, 8.2, 0.4, toon(C.ink2));
+        for (let i = 0; i < 4; i++) k.box(0.7, 0.6, 0.06, 1.6, 12 - i * 1.05, 0.62, pale);
+        // the terrace: a stone floor two steps up, everything on it put away for the winter
+        k.box(e.w - 6, 0.36, 9, 3, 0, 4.7, stone);
+        k.box(e.w - 6.6, 0.02, 8.6, 3, 0.36, 4.7, toon(C.grey4), { cast: false });
+        for (let x = -e.w / 2 + 7; x < e.w / 2; x += 1.8)
+          k.box(0.07, 0.02, 8.6, x, 0.37, 4.7, toon(C.grey3), { cast: false });
+        for (const x of [-12, -5.5, 6, 13]) {
+          k.push(x, 0.36, 5.4, 0, 1.6);
+          S.furledUmbrella(k, C.green2);
+          k.pop();
+        }
+        for (const [x, m] of [
+          [-14.5, 5],
+          [-9, 4],
+          [-2.5, 6],
+          [9.5, 5],
+        ] as const)
+          for (let i = 0; i < m; i++) {
+            k.box(1, 0.09, 1, x + i * 0.05, 1.3 + i * 0.3, 3, toon(i % 2 ? C.wood4 : C.wood5));
+            k.box(1, 0.85, 0.09, x + i * 0.05, 1.35 + i * 0.3, 2.5, toon(i % 2 ? C.wood4 : C.wood5));
+            if (i === 0)
+              for (const dx of [-0.42, 0.42])
+                for (const dz of [-0.42, 0.42]) k.box(0.08, 1, 0.08, x + dx, 0.36, 3 + dz, iron);
+          }
+        for (let i = 0; i < 7; i++) {
+          k.push(-15 + i * 3.6, 0, 9.9);
+          S.pot(k, 80 + i, 1.8, true);
+          k.pop();
+        }
+        // it blocks the way in small pieces, being aslant
+        for (let x = -e.w / 2 + 6; x < e.w / 2; x += 1.4) for (let z = 1; z < 11; z += 1.6) k.collide(x, z, 1.4, 1.6);
+        // the broad steps down to the basin
+        for (let i = 0; i < 4; i++)
+          k.box(20 - i * 0.6, 0.36 - i * 0.09, 1.1, 8.4, 0, 9.7 + i * 1.1, i % 2 ? toon(C.grey4) : stone);
+      },
+    );
+    // lower yellow and rose houses after it, along the south side: for the view across the square
+    for (const [x, z, yaw, w, tone, seed] of [
+      [96, 40, -1.35, 30, "ochre", 71],
+      [98, 72, -1.6, 34, "rose", 72],
+      [84, 100, -2.2, 34, "chalk", 73],
+    ] as const)
+      house(
+        k,
+        { w, h: 13.5, tone, bays: Math.round(w / 5), dress: "hood", seed },
+        { x, z, yaw, depth: 14, rise: 6.5, roof: seed % 2 ? "red" : "brown", chimneys: 2, per: 8, open: true },
+        night,
+      );
+  }
+
+  // ======================================================================
+  // The yard: wall and gate on the line of the street, the shop's rear wing
+  // with the back door, the pension
+  // ======================================================================
+  {
+    const plaster = flat(flankTexture("chalk", 51));
+    const tiles = flat(tilesTexture("old"));
+    const wall = (xa: number, xb: number, za: number, zb: number, h = 4) => {
+      const [w, d, x, z] = [xb - xa, zb - za, (xa + xb) / 2, (za + zb) / 2];
+      k.box(w, h, d, x, 0, z, plaster, { worldUV: [8, 8] });
+      k.box(w + 0.03, 0.8, d + 0.03, x, 0, z, toon(C.grey3));
+      k.box(w + 0.3, 0.3, d + 0.4, x, h, z, tiles, { worldUV: [4, 4] });
       k.collide(x, z, w, d);
     };
-    run(-22.4, -10.3, -1.75, -1.25, 2.3);
-    run(-6.7, -4.7, -1.75, -1.25, 2.3);
-    run(-5.3, -4.7, -6, -1.75, 2.3);
-    run(-22.4, -21.9, -11, -1.75, 3.2);
-    // gate posts with stone balls, and the iron arch with its lamp
-    for (const x of [-10.3, -6.7]) {
-      k.box(0.6, 3.1, 0.7, x, 0, -1.5, toon(C.grey4));
-      k.box(0.76, 0.14, 0.86, x, 3.1, -1.5, toon(C.grey5));
-      k.sphere(0.22, x, 3.44, -1.5, toon(C.grey3));
-      k.collide(x, -1.5, 0.6, 0.7);
+    wall(YARD.x0, GATE_X - 3.2, LINE - 0.8, LINE);
+    wall(GATE_X + 3.2, YARD.x1, LINE - 0.8, LINE);
+    wall(YARD.x0, YARD.x0 + 0.8, YARD.back, LINE - 0.8, 5);
+    // stone posts with balls, the iron arch and its lamp
+    for (const s of [-1, 1]) {
+      const x = GATE_X + s * 3.2;
+      k.box(1.1, 5.4, 1.2, x, 0, LINE - 0.4, stone);
+      k.box(1.4, 0.26, 1.5, x, 5.4, LINE - 0.4, pale);
+      k.sphere(0.46, x, 6.1, LINE - 0.4, toon(C.grey4));
+      k.collide(x, LINE - 0.4, 1.1, 1.2);
     }
-    for (let i = 0; i <= 12; i++) {
-      const t = i / 12;
-      const a = Math.PI * t;
-      k.box(0.34, 0.07, 0.07, -8.5 - Math.cos(a) * 1.55, 3.3 + Math.sin(a) * 0.7, -1.5, toon(C.ink3), {
-        rot: [0, 0, Math.atan(Math.cos(a) * 1.0)],
+    for (let i = 0; i <= 16; i++) {
+      const a = (Math.PI * i) / 16;
+      k.box(0.62, 0.13, 0.13, GATE_X - Math.cos(a) * 2.7, 5.5 + Math.sin(a) * 1.4, LINE - 0.4, iron, {
+        rot: [0, 0, Math.atan2(Math.cos(a) * 1.4, Math.sin(a) * 2.7)],
       });
     }
-    k.cyl(0.16, 0.1, 0.3, -8.5, 3.55, -1.5, night ? glow(C.skin1, 2.2) : toon(C.blue4), 4);
-    // the leaves: open into the yard by day, one drawn to at night
-    k.push(-10.0, 0, -1.55, night ? 0.12 : 1.72);
+    k.cyl(0.34, 0.22, 0.65, GATE_X, 6, LINE - 0.4, night ? glow(C.skin1, 2.2) : toon(C.blue4), 4);
+    k.cyl(0.06, 0.45, 0.3, GATE_X, 6.65, LINE - 0.4, iron, 4);
+    // the leaves: open into the yard by day; at night one is thrown wide, one stands to
+    k.push(GATE_X - 2.6, 0, LINE - 0.5, night ? 1.5 : 1.72, 1.75);
     S.gateLeaf(k, 1.45);
     k.pop();
-    k.push(-7.0, 0, -1.55, night ? Math.PI - 1.45 : Math.PI - 1.72);
+    k.push(GATE_X + 2.6, 0, LINE - 0.5, night ? Math.PI - 0.12 : Math.PI - 1.72, 1.75);
     S.gateLeaf(k, 1.45);
     k.pop();
-    // the house rules, framed beside the gate and leaning into the light
-    k.panel(38 / 16, (28 / 16) * 1.12, -5.7, 1.55, -0.45, flat(T.houseRulesTexture(), true), { rot: [-0.85, 0, 0] });
-    plate("JÓKAI U.", -13.6, 1.9, -0.8);
-    // post boxes and the bell board
-    k.box(0.9, 0.7, 0.14, -11.2, 1.3, -1.17, toon(C.wood2));
+    if (night) k.collide(GATE_X + 1.35, LINE - 0.5, 2.5, 0.3);
+    // the house rules in their frame, the post boxes, the bell board, the street's name
+    board(T.houseRulesTexture(), GATE_X + 5.95, 2.2, LINE + 0.08, 0.72);
+    k.box(2.2, 1.5, 0.3, GATE_X - 5.6, 1.5, LINE + 0.12, toon(C.wood2));
     for (let i = 0; i < 6; i++)
-      k.box(0.26, 0.26, 0.04, -11.48 + (i % 3) * 0.29, 1.36 + Math.floor(i / 3) * 0.32, -1.08, toon(C.brass1));
-  }
+      k.box(
+        0.58,
+        0.58,
+        0.06,
+        GATE_X - 6.3 + (i % 3) * 0.7,
+        1.63 + Math.floor(i / 3) * 0.68,
+        LINE + 0.3,
+        toon(C.brass2),
+      );
+    board(T.plateTexture("JÓKAI U."), GATE_X - 9.4, 2.9, LINE + 0.05, 1.3);
 
-  // ======================================================================
-  // Inside the courtyard
-  // ======================================================================
-  {
-    k.push(-20.2, 0, -4.4);
+    // the wing: two storeys, a gallery with a thin black rail, the green door
+    house(
+      k,
+      {
+        w: 9.5,
+        h: 12.6,
+        ground: 6.4,
+        tone: "grey",
+        bays: 2,
+        dress: "plain",
+        joinery: C.wood4,
+        pane: [2, 4],
+        seed: 23,
+        dark: true,
+        openings: [{ x: 8, w: 1.8, h: 4.8, kind: "window" }],
+      },
+      { x: -36.75, z: YARD.back, depth: 9, rise: 4, roof: "brown", chimneys: 1 },
+      night,
+    );
+    const z = YARD.back;
+    k.box(9.5, 0.28, 1.7, -36.75, 6.1, z + 0.85, toon(C.grey3));
+    k.box(9.5, 0.12, 0.12, -36.75, 8.1, z + 1.6, iron, { cast: false });
+    for (let x = -41.3; x < -32; x += 0.55) k.box(0.08, 1.8, 0.08, x, 6.38, z + 1.6, iron, { cast: false });
+    for (const x of [-41, -36.75, -32.6]) k.box(0.2, 0.2, 1.6, x, 5.8, z + 0.8, iron, { rot: [0.3, 0, 0] });
+    k.box(1.5, 1.4, 0.1, -39.6, 6.7, z + 1.7, toon(C.red3));
+    pot(-34, z + 0.9, 5, 1, 6.38);
+    k.box(2.8, 4.4, 0.14, BACK_DOOR_X, 0, z + 0.06, stone);
+    k.panel(2.2, 3.8, BACK_DOOR_X, 2.05, z + 0.16, flat(T.yardDoorTexture(night), true));
+    k.box(3, 0.18, 1, BACK_DOOR_X, 0, z + 0.5, toon(C.grey3));
+    k.push(BACK_DOOR_X, 3.9, z + 0.1, 0, 1.9);
+    S.wallLantern(k, night);
+    k.pop();
+
+    // the pension: shutters, window boxes, three white pigeons over the door
+    house(
+      k,
+      {
+        w: 14.5,
+        h: 13.4,
+        ground: 6.8,
+        tone: "white",
+        bays: 3,
+        dress: "shutters",
+        pane: [2, 3.3],
+        seed: 41,
+        openings: [
+          { x: 2.6, w: 2, h: 4.8, kind: "window" },
+          { x: 11, w: 2.3, h: 4.7, kind: "door", frame: C.wood4 },
+          { x: 6.6, w: 2, h: 4.8, kind: "window" },
+        ],
+      },
+      { x: -48.75, z, depth: 9, rise: 5, chimneys: 2, relief: true },
+      night,
+    );
+    k.box(9.95, 4.2, 0.16, PENSION_X - 2.9, 4.95, z + 0.7, toon(C.wood1));
+    board(T.pigeonSignTexture(), PENSION_X - 2.9, 7.05, z + 0.8, 2);
+    k.box(2.8, 0.2, 1, PENSION_X, 0, z + 0.5, toon(C.grey3));
+    k.decal(2.2, 1.1, PENSION_X, 0.22, z + 0.6, toon(C.red2));
+
+    // inside: the walnut, washing, bins, the pump, a bicycle
+    k.push(-52, 0, -30, 0, 2.1);
     S.yardTree(k, 17);
     k.pop();
-    // the pensioner's chair, a stool with a bowl of apples
-    k.prop("woodChair", -14.4, 0, -8.55);
-    k.cyl(0.42, 0.36, 0.08, -13.2, 0.72, -8.3, toon(C.wood4), 10);
-    k.cyl(0.08, 0.14, 0.72, -13.2, 0, -8.3, toon(C.wood2), 6);
-    k.cyl(0.3, 0.2, 0.16, -13.2, 0.8, -8.3, toon(C.blue3), 10);
-    for (const [x, z, c] of [
-      [-13.3, -8.34, C.red4],
-      [-13.08, -8.26, C.brass2],
-      [-13.2, -8.18, C.red3],
+    k.prop("woodChair", -49, 0, -36.6);
+    k.cyl(0.62, 0.54, 0.12, -47.4, 1.0, -36, toon(C.wood4), 10);
+    k.cyl(0.12, 0.2, 1, -47.4, 0, -36, toon(C.wood2), 6);
+    k.cyl(0.42, 0.28, 0.24, -47.4, 1.12, -36, toon(C.blue3), 10);
+    for (const [dx, dz, c] of [
+      [-0.14, -0.05, C.red4],
+      [0.16, 0.05, C.brass2],
+      [0, 0.16, C.red3],
     ] as const)
-      k.sphere(0.1, x, 1.0, z, toon(c));
-    k.collide(-13.2, -8.3, 0.7, 0.7);
-    // bins, crates, the old cast-iron pump
-    for (const [x, hue] of [
-      [-21.1, C.green2],
-      [-21.1, C.blue1],
+      k.sphere(0.14, -47.4 + dx, 1.4, -36 + dz, toon(c));
+    k.collide(-47.4, -36, 1.1, 1.1);
+    for (const [bz, hue] of [
+      [-37.6, C.green2],
+      [-35.8, C.blue1],
     ] as const) {
-      const z = hue === C.green2 ? -8.4 : -7.1;
-      k.box(0.9, 1.2, 0.9, x, 0, z, toon(hue));
-      k.box(1.0, 0.16, 1.0, x, 1.2, z, toon(C.ink4));
-      k.collide(x, z, 0.9, 0.9);
+      k.box(1.3, 1.8, 1.3, -54.4, 0, bz, toon(hue));
+      k.box(1.45, 0.2, 1.45, -54.4, 1.8, bz, toon(C.ink4));
+      k.collide(-54.4, bz, 1.3, 1.3);
     }
-    k.prop("crate", -20.9, 0, -9.8, 0.2, { collide: true });
-    k.cyl(0.18, 0.24, 1.3, -6.1, 0, -5.0, toon(C.green1), 8);
-    k.sphere(0.2, -6.1, 1.42, -5.0, toon(C.green1));
-    k.box(0.45, 0.1, 0.1, -6.4, 1.0, -5.0, toon(C.green2));
-    k.box(0.08, 0.6, 0.08, -5.8, 1.15, -5.0, toon(C.ink4), { rot: [0, 0, -0.6] });
-    k.box(1.0, 0.2, 0.7, -6.6, 0, -5.0, toon(C.grey3));
-    k.collide(-6.1, -5.0, 0.6, 0.6);
-    // a woman's bicycle against the party wall
-    k.prop("bicycle", -5.75, 0, -8.0, Math.PI / 2, { collide: true });
-    for (const [x, z, s] of [
-      [-12.7, -10.5, 1],
-      [-11.9, -10.4, 2],
-      [-21.2, -10.4, 3],
-      [-5.9, -10.4, 4],
-      [-18.6, -10.5, 7],
-      [-19.6, -2.4, 8],
-      [-18.6, -2.35, 9],
-    ]) {
-      k.push(x, 0, z);
-      S.pot(k, s, x < -18 && z > -3 ? 1.1 : 0.95, true);
-      k.pop();
-    }
-    // a washing line from the tree to the wall
-    k.box(5.4, 0.02, 0.02, -18.6, 2.62, -6.2, toon(C.grey3), { cast: false });
-    for (const [x, w, hue, h] of [
-      [-19.6, 0.8, C.grey6, 0.9],
-      [-18.5, 0.55, C.blue4, 0.7],
-      [-17.4, 0.9, C.grey5, 1.0],
-    ] as const)
-      k.box(w, h, 0.05, x, 2.62 - h, -6.2, toon(hue));
-    k.box(0.1, 2.7, 0.1, -15.9, 0, -6.2, toon(C.wood2));
-    k.collide(-15.9, -6.2, 0.25, 0.25);
-    // the courtyard cat, on the step
-    const fur = toon(C.ink4);
-    k.sphere(0.2, -10.5, 0.33, -10.65, fur, { squash: [1.3, 0.9, 1] });
-    k.sphere(0.13, -10.22, 0.52, -10.6, fur);
-    for (const dx of [-0.07, 0.07]) k.cyl(0, 0.05, 0.12, -10.22 + dx, 0.6, -10.6, fur, 3);
-    k.box(0.4, 0.07, 0.07, -10.85, 0.2, -10.55, fur, { rot: [0, 0.5, 0] });
-  }
-
-  // ======================================================================
-  // The side street
-  // ======================================================================
-  {
-    k.prop("car", -16.2, 0, 1.15, 0, { collide: true });
-    k.prop("bicycle", -12.6, 0, -0.75, 0, { collide: true });
-    for (const [x, s] of [
-      [-19.4, 21],
-      [-20.4, 22],
-    ]) {
-      k.push(x, 0, -0.75);
-      S.pot(k, s, 1.05, true);
-      k.pop();
-    }
-    k.push(-21.2, 0, 0.6);
-    S.lantern(k, night);
+    k.cyl(0.28, 0.36, 2.2, -34, 0, -30, toon(C.green1), 8);
+    k.sphere(0.32, -34, 2.4, -30, toon(C.green1));
+    k.box(0.8, 0.16, 0.16, -34.5, 1.7, -30, toon(C.green2));
+    k.box(0.12, 1, 0.12, -33.5, 1.9, -30, toon(C.ink4), { rot: [0, 0, -0.6] });
+    k.box(1.6, 0.4, 1.1, -34.9, 0, -30, toon(C.grey3));
+    k.collide(-34.4, -30, 1.7, 1.1);
+    k.push(-33.1, 0, -26.4, Math.PI / 2);
+    k.prop("bicycle", 0, 0, 0, 0, { scale: 1.35, collide: true });
     k.pop();
-    // ivy over the courtyard wall
+    for (const [x, pz, s] of [
+      [-41.6, z + 1, 1],
+      [-33, z + 1, 4],
+      [-51.6, z + 1, 7],
+      [-45, -24.2, 8],
+      [-54.6, -24.4, 9],
+    ] as const)
+      pot(x, pz, s, 1.5);
+    // a washing line from the walnut to a post
+    k.box(8.4, 0.03, 0.03, -48, 4.4, -32.6, toon(C.grey3), { cast: false });
+    for (const [x, w, hue, h] of [
+      [-50.2, 1.6, C.grey6, 1.8],
+      [-48.4, 1.1, C.blue4, 1.3],
+      [-46.6, 1.7, C.grey5, 2],
+    ] as const)
+      k.box(w, h, 0.06, x, 4.4 - h, -32.6, toon(hue));
+    k.box(0.18, 4.6, 0.18, -43.8, 0, -32.6, toon(C.wood2));
+    k.collide(-43.8, -32.6, 0.4, 0.4);
+    // the yard's cat, on the step
+    const fur = toon(C.ink4);
+    k.sphere(0.32, BACK_DOOR_X - 1.6, 0.36, z + 1, fur, { squash: [1.3, 0.9, 1] });
+    k.sphere(0.2, BACK_DOOR_X - 1.2, 0.66, z + 1.1, fur);
+    for (const dx of [-0.1, 0.1]) k.cyl(0, 0.07, 0.18, BACK_DOOR_X - 1.2 + dx, 0.8, z + 1.1, fur, 3);
+    // ivy over the wall
     const r = rng(9);
-    for (let i = 0; i < 150; i++) {
-      const x = -21.6 + r() * 5.4;
-      const y = 2.45 - r() * r() * 1.8;
+    for (let i = 0; i < 170; i++) {
+      const x = YARD.x0 + 0.4 + r() * r() * 4.4;
       k.sphere(
-        0.09 + r() * 0.09,
+        0.16 + r() * 0.2,
         x,
-        y,
-        -1.2 + r() * 0.06,
-        toon(r() < 0.5 ? C.green2 : r() < 0.5 ? C.green3 : C.green4),
+        4.2 - r() * r() * 3.2,
+        LINE + 0.1,
+        toon([C.green2, C.green3, C.green4][Math.floor(r() * 3)]!),
         {
           squash: [1, 0.8, 0.5],
         },
@@ -504,422 +787,369 @@ export const buildSquare: SetBuilder = (variant) => {
   }
 
   // ======================================================================
-  // The square
+  // Jókai utca, going down to the south, and the houses that face the yard's wall
   // ======================================================================
-  /** Cloth-thin things with clear texels round them. */
-  const cutout = (map: THREE.Texture) => {
-    const m = flat(map);
-    m.alphaTest = 0.5;
-    return m;
-  };
-  const ring = cutout(T.treeRingTexture());
   {
-    k.push(9.6, 0, -1.3);
-    S.rockFountain(k, cutout(T.crustTexture()));
-    k.pop();
-    S.channel(k, 9.2, -0.95, -0.9, 1.05);
-    k.push(-2.7, 0, 1.3);
-    S.basin(k, 3.9, 2.1);
-    k.pop();
-
-    // a bench of wood and iron beside the channel, the big clay pots next to it
-    k.push(2.2, 0, -1.9);
-    P.bench(k, 2.5);
-    k.pop();
-    for (const [x, z, s, seed] of [
-      [4.15, -1.35, 1.35, 71],
-      [4.75, -0.75, 1.1, 72],
-      [-5.4, 2.3, 1.2, 73],
-      [12.2, -1.9, 1.2, 74],
-    ] as const) {
-      k.push(x, 0, z);
-      S.pot(k, seed, s, true);
+    const openings: Front["openings"] = [
+      { x: 4, w: 3.4, kind: "shop", frame: C.wood2 },
+      { x: 10, w: 2.2, kind: "door" },
+      { x: 17, w: 3.4, kind: "shop", frame: C.green2 },
+    ];
+    for (const [w, z0, tone, h, seed, roof] of [
+      [24, -20, "ochre", 14, 81, "red"],
+      [22, -44, "chalk", 12.6, 82, "brown"],
+      [26, -66, "rose", 14, 83, "red"],
+    ] as const)
+      house(
+        k,
+        { w, h, tone, bays: Math.round(w / 5), dress: "hood", seed, openings },
+        { x: -68, z: z0 - w / 2, yaw: Math.PI / 2, depth: 14, rise: 6.5, roof, chimneys: 2, per: seed > 81 ? 8 : 16 },
+        night,
+      );
+    for (const [w, z0, tone, h, seed, roof] of [
+      [22, -49.5, "yellow", 13.4, 85, "old"],
+      [28, -71.5, "grey", 14, 86, "red"],
+    ] as const)
+      house(
+        k,
+        { w, h, tone, bays: Math.round(w / 5), dress: "plain", seed, openings },
+        { x: YARD.x0, z: z0 - w / 2, yaw: -Math.PI / 2, depth: 13, rise: 6, roof, chimneys: 1, per: 8 },
+        night,
+      );
+    house(
+      k,
+      { w: 28, h: 13, tone: "cream", bays: 5, dress: "hood", seed: 87, openings },
+      { x: -64, z: -112, yaw: 0.25, depth: 12, rise: 6, roof: "brown", chimneys: 1, per: 8, open: true },
+      night,
+    );
+    // the row that closes the south-west
+    house(
+      k,
+      { w: 36, h: 14.2, tone: "rose", bays: 7, dress: "hood", seed: 88, openings },
+      { x: -81, z: -6, yaw: 0.8, depth: 14, rise: 7, roof: "red", chimneys: 3, open: true },
+      night,
+    );
+    // cars along the end of the square, a chain between iron posts
+    for (const [x, z, turn] of [
+      [-63.5, -13, 1.5],
+      [-63.8, -4.2, 1.64],
+      [-63.4, 4.6, 1.55],
+    ]) {
+      k.push(x!, 0, z!, turn);
+      k.prop("car", 0, 0, 0, 0, { scale: 1.55 });
       k.pop();
-      k.collide(x, z, 0.75, 0.75);
     }
-    // the great linden, between the channel and the terrace
-    k.push(6.3, 0, 1.15);
-    S.linden(k, 88, ring);
+    for (let z = LINE + 1; z < NEAR + 12; z += 3.6) k.cyl(0.2, 0.26, 1.5, WEST - 0.6, 0, z, iron, 8);
+    k.box(0.09, 0.09, NEAR + 12 - LINE, WEST - 0.6, 1.05, (LINE + NEAR + 12) / 2, iron);
+    k.collide(WEST - 1.4, -7, 2, 36);
+    k.collide(WEST - 2, LINE - 0.5, 8, 1.4);
+  }
+
+  // ======================================================================
+  // On the square
+  // ======================================================================
+  const ring = cutout(T.treeRingTexture(6));
+  {
+    // the rock fountain: at its real size a man could lie down along either sheet
+    const at = { x: 37, z: -8.5 };
+    const s = 2.2;
+    k.decal(6 * s, 3.4 * s, at.x, 0.04, at.z, cutout(T.crustTexture(s)));
+    k.push(at.x, 0, at.z, 0, s);
+    S.rockFountain(k, cutout(T.crustTexture(1)), false);
     k.pop();
-    // the pierced wedge by the corner, and two of the clipped trees down Jókai utca
-    k.push(5.9, 0, -4.25, 0.12);
+    // its channel, aslant to the paving, down to the basin at the foot of the steps
+    k.push(0, 0, 0, 0, 1.6);
+    S.channel(k, (at.x + 1.5) / 1.6, (at.z + 1) / 1.6, 52.4 / 1.6, 2.2 / 1.6);
+    k.pop();
+    k.push(55, 0, 3.4, Math.PI, 1.6);
+    S.basin(k, 4.8, 4);
+    k.pop();
+    k.collide(62, 2, 5, 16);
+
+    // the linden, a tall narrow cone, between fountain and terrace
+    k.push(49, 0, -7, 0, 2.5);
+    S.linden(k, 88, cutout(T.treeRingTexture(2.6)));
+    k.pop();
+    k.decal(6, 6, 49, 0.045, -7, ring);
+    // clipped globe trees in their rings of white rays
+    for (const [x, z, seed] of [
+      [-27.5, -11, 5],
+      [16.5, -14.5, 6],
+      [-50, -15.5, 7],
+      [-29.5, 2, 8],
+    ] as const) {
+      k.decal(4.4, 4.4, x, 0.035, z, cutout(T.treeRingTexture(4.4)));
+      k.push(x, 0, z, 0, 1.8);
+      S.globeTree(k, seed, cutout(T.treeRingTexture(2.6)));
+      k.pop();
+    }
+    // the pierced wedge of stone by the corner
+    k.push(13, 0, -17.2, 0.12, 1.9);
     S.wedgeStone(k);
     k.pop();
-    for (const [x, z, seed] of [
-      [-6.9, 1.95, 5],
-      [-10.4, 1.95, 6],
+
+    // the bench everybody knows, and two more, with the big clay pots
+    for (const [x, z, turn] of [
+      [-1, -10, 0],
+      [27.5, -17.5, 0.1],
+      [-22, -11.4, 0],
     ] as const) {
-      k.push(x, 0, z);
-      S.globeTree(k, seed, ring);
+      k.push(x, 0, z, turn);
+      P.bench(k, 3.4);
       k.pop();
     }
+    for (const [x, z, seed, scale] of [
+      [2.2, -10.2, 71, 2.2],
+      [3.9, -9.2, 72, 1.7],
+      [-4.3, -10.4, 73, 1.9],
+      [44.4, -11.5, 74, 2],
+      [30.6, -17.4, 75, 2],
+    ] as const)
+      pot(x, z, seed, scale);
 
-    // café terrace
+    // café terrace: five tables, two of them braving it
     for (const [x, z, turn] of [
-      [-3.5, -3.9, 0.3],
-      [-0.7, -4.1, -0.4],
-      [-2.4, -1.9, 0.1],
-    ]) {
-      k.prop("cafeTable", x, 0, z, 0, { scale: 0.85, collide: true });
-      k.prop("cafeChair", x - 0.85, 0, z, Math.PI / 2 + turn, { scale: 0.85 });
-      k.prop("cafeChair", x + 0.85, 0, z, -Math.PI / 2 + turn, { scale: 0.85 });
-      k.cyl(0.07, 0.05, 0.14, x + 0.16, 1.19, z + 0.1, toon(C.grey6), 7);
-      k.cyl(0.11, 0.11, 0.02, x + 0.16, 1.18, z + 0.1, toon(C.grey5), 9);
+      [-15, -17, 0.3],
+      [-10.6, -17.6, -0.4],
+      [-6.2, -16.8, 0.2],
+      [-12.6, -13.6, 0.1],
+      [-8, -13.4, -0.2],
+    ] as const) {
+      k.prop("cafeTable", x, 0, z, 0, { collide: true });
+      for (const sx of [-1, 1]) k.prop("cafeChair", x + sx * 1.15, 0, z, -sx * (Math.PI / 2) + turn);
+      k.cyl(0.09, 0.07, 0.17, x + 0.2, 1.4, z + 0.1, toon(C.grey6), 7);
+      k.cyl(0.16, 0.16, 0.03, x + 0.2, 1.4, z + 0.1, stone, 9);
     }
-    k.box(0.22, 0.3, 0.16, -3.62, 1.18, -3.85, toon(C.red4));
-    k.panel(25 / 16, (30 / 16) * 1.12, -3.7, 1.4, -2.8, flat(T.chalkboardTexture()), { rot: [-0.85, 0, 0] });
-    for (const dx of [-0.6, 0.6]) k.box(0.08, 1.3, 0.08, -3.75 + dx, 0, -3.15, toon(C.wood3), { rot: [-0.2, 0, 0] });
-    k.collide(-3.75, -3.05, 1.5, 0.6);
+    k.box(0.1, 2.6, 0.1, -20.4, 0, -15.5, toon(C.wood5), { rot: [-0.18, 0, 0] });
+    k.box(0.1, 2.6, 0.1, -18.6, 0, -15.5, toon(C.wood5), { rot: [-0.18, 0, 0] });
+    k.push(-19.5, 1.75, -15.2);
+    k.panel(2.2, 2.6, 0, 0, 0, flat(T.chalkboardTexture(), true), { rot: [-0.18, 0, 0] });
+    k.pop();
+    k.collide(-19.5, -15.5, 2.2, 0.8);
 
-    // round stone bollards at the mouth of the street, and the length of tram rail left in the setts
-    for (const x of [7.7, 9.3]) {
-      k.cyl(0.24, 0.28, 0.34, x, 0, -6.5, toon(C.grey4), 9);
-      k.sphere(0.25, x, 0.36, -6.5, toon(C.grey5));
-      k.collide(x, -6.5, 0.5, 0.5);
+    // stone balls that keep the carts out of the street
+    for (const x of [15.4, 19.8, 24.4]) {
+      k.cyl(0.5, 0.56, 0.5, x, 0, LINE - 1, toon(C.grey4), 10);
+      k.sphere(0.58, x, 0.75, LINE - 1, stone);
+      k.collide(x, LINE - 1, 1.1, 1.1);
     }
-    for (const x of [7.9, 8.75]) {
-      k.decal(0.1, 8, x, 0.03, -10.6, toon(C.blue3));
-      k.decal(0.05, 8, x + 0.08, 0.031, -10.6, toon(C.ink4));
+    k.prop("bicycle", 23.4, 0, -19.4, 0.3, { scale: 1.35, collide: true });
+    k.prop("bicycle", GATE_X - 10.6, 0, LINE + 0.8, 0, { scale: 1.35, collide: true });
+    // his car, let in as far as the wall
+    k.prop("car", -48.5, 0, -8, 0, { scale: 1.55, collide: true });
+
+    // a drain of setts and iron all along the square, and what the thaw has left standing
+    k.decal(118, 1.1, 1, 0.02, 2.6, S.laid(C.grey4, 1));
+    k.decal(118, 0.34, 1, 0.024, 2.6, S.laid(C.grey1, 2));
+    for (let x = -57; x < 59; x += 4) {
+      k.decal(1.6, 0.5, x, 0.028, 2.6, S.laid(C.ink4, 3));
+      for (let i = 0; i < 5; i++) k.decal(0.1, 0.42, x - 0.6 + i * 0.3, 0.032, 2.6, S.laid(C.grey2, 4));
     }
-    k.prop("bicycle", 17.4, 0, 0.4, -0.75, { collide: true });
+    for (const [x, z, w, seed, turn] of [
+      [-2.5, 0.4, 6, 1, 0.2],
+      [13, 5.6, 7, 2, -0.3],
+      [29, 0.6, 5, 3, 0.4],
+      [44, 7, 7, 1, 0],
+      [-18, 5, 7, 3, -0.2],
+      [-34, 0.2, 6, 2, 0.3],
+      [-46, 7.4, 6, 1, -0.4],
+      [2, 10.4, 6, 3, 0.1],
+      [-29, 11.6, 7, 2, 0.2],
+      [30, 11.4, 6, 1, 0.5],
+    ] as const)
+      k.decal(w, w * 0.45, x, 0.036, z, cutout(T.puddleTexture(w, seed, night)), { rot: [0, 0, turn] });
+    // low slabs to sit on, and pots, past the line where one turns back
+    for (const [x, z] of [
+      [-40, 13],
+      [-8, 13.4],
+      [21, 13],
+      [50, 13.4],
+    ] as const) {
+      k.box(4.6, 0.8, 1.2, x, 0, z, stone);
+      k.box(4.7, 0.05, 1.3, x, 0.8, z, pale, { cast: false });
+      pot(x + 3.6, z, Math.round(x) + 200, 1.5);
+    }
+    S.leaves(k, -6, 12.4, 9, 1.4, 50, 404);
+    S.leaves(k, 23, 11.8, 8, 1.4, 44, 405);
+
+    // the near side: two shallow steps down, and the posts and chain along them
+    k.box(150, 0.03, 0.6, 0, 0, NEAR + 0.5, pale, { cast: false });
+    k.box(150, 0.02, 0.5, 0, 0, NEAR + 1.4, stone, { cast: false });
+    k.collide(0, NEAR + 0.6, 160, 2);
 
     for (const [x, z, turn] of [
-      [7.2, 0.3, 0.6],
-      [7.7, 0.7, 2.6],
-      [11.4, 0.3, 4.1],
-      [3.4, -3.4, 1.2],
-      [1.0, 0.0, 5.3],
-    ]) {
-      k.push(x, 0, z);
+      [30, -3.2, 0.6],
+      [31.4, -2.4, 2.6],
+      [29, -1.4, 4.1],
+      [6, -14.2, 1.2],
+      [-3.4, -4, 5.3],
+      [41, 1, 3.3],
+    ] as const) {
+      k.push(x, 0, z, 0, 1.15);
       S.pigeon(k, turn);
       k.pop();
     }
+    S.leaves(k, 10, LINE + 0.8, 8, 0.8, 40, 401);
+    S.leaves(k, -30, LINE + 0.7, 6, 0.8, 34, 402);
+    S.leaves(k, 49, -6.4, 7, 5, 60, 403);
   }
 
   // ======================================================================
-  // Passers-by: the square is never empty
+  // People: the square is never empty by day
   // ======================================================================
+  const movers: Mover[] = [];
   if (!night) {
-    const stroll = (who: Parameters<typeof extra>[1]["who"], x: number, z: number, yaw: number, head = 0) => {
-      extra(k, { who, x, z, yaw, head, pose: "stand" });
-      k.collide(x, z, 0.7, 0.7);
+    const stand = (
+      who: Parameters<typeof extra>[1]["who"],
+      x: number,
+      z: number,
+      yaw: number,
+      recolor?: [string, string][],
+    ) => {
+      extra(k, { who, x, z, yaw, pose: "stand", recolor });
+      if (z > -52) k.collide(x, z, 0.8, 0.8);
     };
-    stroll("cleaner", 13.4, -2.4, -1.2, 0.3);
-    stroll("juror", 8.9, -9.6, 0.2);
-    stroll("coroner", 7.4, -13.4, 3.0);
+    stand("juror", 29.6, -12.6, 1.4);
+    stand("coroner", 31.2, -12.4, -1.5);
+    stand("cleaner", 45.5, -17.8, -2.4);
+    stand("juror", 17.2, -39, 0.3);
+    stand("coroner", 22.8, -49, 3);
+    stand("cleaner", 18.8, -62, 0.2);
+    stand("juror", 21.6, -74, 3.1);
+    stand("coroner", 19, -86, 0);
+    stand("cleaner", 60, -34, 0.4);
+    stand("juror", 61.6, -35, -1);
+    stand("coroner", 58.4, -56, 0);
+    stand("juror", -61, -40, 0.2);
+    stand("cleaner", -63.4, -58, 3);
     // somebody over a coffee
-    extra(k, { who: "pensioner", x: -1.55, z: -4.1, yaw: Math.PI / 2 - 0.4, pose: "sit" });
-  }
-
-  // ======================================================================
-  // The near side, cut open: the steps of the terrace, and the foot of the
-  // Elephant House with its north corner left standing for the elephant
-  // ======================================================================
-  const near = new Kit();
-  {
-    const n = near;
-    const yellow = plaster("yellow", 61);
-    const cream = toon(C.grey5);
-    const pale = toon(C.grey6);
-    // three broad steps up from the basin to the terrace
-    for (let i = 0; i < 3; i++) {
-      n.box(6.0, 0.14 * (i + 1), 0.42, 2.6, 0, 2.02 + i * 0.4, i % 2 ? toon(C.grey4) : cream);
-      n.box(6.0, 0.02, 0.07, 2.6, 0.14 * (i + 1), 1.86 + i * 0.4, pale, { cast: false });
-    }
-    // the wall: plinth, the brown sill line, two openings with their shutters to the ground
-    for (const [a, b] of [
-      [7.6, 8.6],
-      [9.6, 11.2],
-      [12.2, 13.4],
-    ] as const) {
-      n.box(b - a, 1.0, 0.6, (a + b) / 2, 0, 2.72, yellow, { worldUV: [4, 4.6] });
-      n.box(b - a + 0.06, 0.09, 0.7, (a + b) / 2, 1.0, 2.72, mats.cap, { worldUV: [1, 1] });
-    }
-    for (const x of [9.1, 11.7]) {
-      n.box(1.0, 0.18, 0.7, x, 0, 2.7, cream);
-      n.box(1.0, 0.8, 0.08, x, 0.18, 2.8, toon(C.wood1));
-      for (const dx of [-0.24, 0.24]) n.box(0.4, 0.7, 0.05, x + dx, 0.22, 2.74, toon(C.wood3));
-    }
-    // the corner pier up to the string course, and the stone console the elephant stands on
-    n.box(0.62, 3.2, 0.62, 13.25, 0, 2.6, yellow, { worldUV: [4, 4.6] });
-    n.box(0.74, 0.2, 0.74, 13.25, 3.0, 2.6, pale);
-    n.box(0.5, 0.1, 0.5, 13.25, 3.2, 2.6, yellow);
-    n.box(0.5, 0.3, 0.44, 13.7, 2.72, 2.2, pale, { rot: [0, 0.7, 0] });
-    n.box(1.6, 0.18, 0.62, 14.05, 3.02, 1.95, pale, { rot: [0, 0.7, 0] });
-    n.push(14.1, 3.2, 1.9, Math.PI + 0.7);
-    S.tinElephant(n, 1.35);
-    n.pop();
-    // the terrace put away for the winter: chairs stacked and chained, umbrellas in their covers
-    for (const [x, m] of [
-      [8.1, 4],
-      [10.3, 5],
-    ] as const) {
-      for (let i = 0; i < m; i++) {
-        n.box(0.6, 0.06, 0.6, x + i * 0.03, 0.62 + i * 0.16, 2.12 - i * 0.02, toon(i % 2 ? C.wood3 : C.wood4));
-        n.box(0.6, 0.5, 0.06, x + i * 0.03, 0.66 + i * 0.16, 2.4 - i * 0.02, toon(i % 2 ? C.wood3 : C.wood4));
-      }
-      for (const dx of [-0.26, 0.26])
-        for (const dz of [-0.24, 0.24]) n.box(0.05, 0.62, 0.05, x + dx, 0, 2.12 + dz, toon(C.ink3));
-      n.box(0.72, 0.05, 0.05, x + 0.04, 0.9, 1.78, toon(C.grey4), { rot: [0, 0, 0.12] });
-    }
-    for (const x of [9.2, 11.6]) {
-      n.push(x, 0, 2.0);
-      S.furledUmbrella(n, C.green2);
-      n.pop();
-    }
-    for (const [x, s] of [
-      [7.2, 81],
-      [12.5, 82],
-    ] as const) {
-      n.push(x, 0, 2.1);
-      S.pot(n, s, 1.15, true);
-      n.pop();
-    }
-    k.collide(2.6, 2.5, 6.0, 1.3);
-    k.collide(9.6, 2.4, 7.4, 1.2);
-    k.collide(13.25, 2.55, 0.75, 0.9);
-    // where the passage leaves for Széchenyi tér
-    k.collide(19.2, 1.6, 0.8, 4);
-  }
-
-  // ======================================================================
-  // The town behind: roofs, chimneys and the tower up the street
-  // ======================================================================
-  {
-    const town = (x0: number, x1: number, z: number, h: number, tone: T.Plaster, m: THREE.Material, seed: number) => {
-      const w = x1 - x0;
-      const cx = (x0 + x1) / 2;
-      k.box(w, h, 2.5, cx, 0, z - 1.25, toon(WHITE, { map: T.farHouseTexture(tone, night, seed % 3) }), {
-        worldUV: [4, 6],
-      });
-      roof(x0, x1, z + 0.1, z - 3, h, 1.6, m);
-      const r = rng(seed);
-      for (let x = x0 + 1; x < x1 - 1; x += 3 + r() * 2.5) {
-        k.push(x, h + 0.6, z - 1.4 - r());
-        if (r() < 0.6) S.chimney(k, 0.9 + r() * 0.5);
-        else S.aerial(k);
-        k.pop();
-      }
-    };
-    town(-24, -17, -15.5, 6.8, "grey", roofs.slate, 1);
-    town(-17, -9.5, -16.5, 7.8, "ochre", roofs.brown, 2);
-    town(-9.5, -1, -15, 7.0, "cream", roofs.red, 3);
-    town(-1, 6, -17, 8.6, "grey", roofs.slate, 4);
-    town(13, 22, -16.5, 7.4, "ochre", roofs.red, 5);
-    town(-22, -12, -21, 9, "ochre", roofs.red, 6);
-    town(-12, 0, -22, 10, "ochre", roofs.brown, 7);
-    town(0, 6, -23, 9, "grey", roofs.red, 8);
-    town(10.6, 20, -22, 9.5, "grey", roofs.slate, 9);
-    town(5, 12, -28, 5.5, "ochre", roofs.brown, 10);
+    extra(k, { who: "pensioner", x: -11.75, z: -17.6, yaw: Math.PI / 2 - 0.4, pose: "sit" });
+    extra(k, { who: "youth", x: -5.05, z: -16.8, yaw: -Math.PI / 2 + 0.3, pose: "sit" });
+    movers.push(
+      walker("juror", [-26, -15.5], [20.5, -18.6], { speed: 2.4, offset: 4, rest: 4 }),
+      walker("cleaner", [52, -18], [8, -4.5], { speed: 2.1, offset: 30, rest: 3 }),
+      walker("coroner", [19.2, -54], [19.2, -26], { speed: 2.3, offset: 11, rest: 5 }),
+      walker("youth", [58, -44], [40, -15.5], { speed: 2.7, offset: 2, rest: 6 }),
+      walker("juror", [-52, -17.6], [-26, -18.4], { speed: 2.2, offset: 17, rest: 7 }),
+      pigeonMover(33, -1, 5),
+      pigeonMover(28, -5, 8),
+      pigeonMover(4, -6, 11),
+      plume(-6, 26, -31, { height: 9, lean: 2, seed: 2, ink: C.grey6, size: 3 }),
+      plume(36, 24, -28, { height: 9, lean: 2, seed: 7, ink: C.grey6, size: 3 }),
+    );
   }
 
   // ======================================================================
   // Spots and spawns
   // ======================================================================
-  k.spot("shop_door", 2.5, 2.2, -5.5, { reach: 3 });
-  k.spot("shop_window", 4.7, 2.2, -5.5, { reach: 2.8 });
-  k.spot("cafe", -2.1, 1.8, -3.0, { reach: 3 });
-  k.spot("barista", -4.4, 0, -5.0, { face: 0.5 });
-  k.spot("caretaker", -10.9, 0, 0.15, { face: 0.45, reach: 3 });
-  k.spot("gate", -8.5, 2.2, -1.2, { reach: 3 });
-  k.spot("courtyard_door", -9.2, 2.2, -10.6, { reach: 3 });
-  k.spot("pension_door", -16, 2.2, -10.6, { reach: 3 });
-  k.spot("pensioner", -14.4, 0, -8.45, { face: 0.25, reach: 3 });
-  k.spot("bench", 2.2, 1.7, -1.6, { reach: 2.8 });
-  k.spot("fountain", 9.4, 1.2, -1.0, { reach: 3.4 });
-  k.spot("car", -15, 2.2, 1.2, { reach: 3.6 });
-  k.spot("elephant", 14.0, 3.9, 1.9, { reach: 3 });
-  k.spot("exit", 17.8, 1.4, 1.6, { reach: 2.2 });
+  k.spot("shop_door", DOOR_X, 2.4, LINE + 0.8, { reach: 4 });
+  k.spot("shop_window", WINDOW_X + 0.4, 2.4, LINE + 0.8, { reach: 3.6 });
+  k.spot("cafe", -12.4, 2, -15.4, { reach: 4 });
+  k.spot("barista", -17.2, 0, -19.6, { face: 0.5 });
+  k.spot("caretaker", GATE_X - 4, 0, LINE + 2.6, { face: 0.45, reach: 3.6 });
+  k.spot("gate", GATE_X + 1.6, 2.4, LINE - 0.2, { reach: 4 });
+  k.spot("courtyard_door", BACK_DOOR_X, 2.4, YARD.back + 0.8, { reach: 3.6 });
+  k.spot("pension_door", PENSION_X, 2.4, YARD.back + 0.8, { reach: 3.6 });
+  k.spot("pensioner", -49, 0, -36.5, { face: 0.25, reach: 3.4 });
+  k.spot("bench", -1, 1.7, -9.7, { reach: 3 });
+  k.spot("fountain", 36, 1.2, -7.5, { reach: 6 });
+  k.spot("car", -47, 2.2, -7.4, { reach: 4.6 });
+  k.spot("elephant", 60.6, 8.6, -15.6, { reach: 6.5 });
+  k.spot("exit", 61, 1.4, -44, { reach: 5 });
 
   // ======================================================================
   // Light
   // ======================================================================
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  const aim = v(-2, 0, -5);
-  // by day the February sun stands low over the far end of Ferencesek utcája, where
-  // it will set: it comes down the street into the square, and the rest lies in shade
-  const from = night ? aim.clone().addScaledVector(v(-0.35, 0.72, 0.6).normalize(), 42) : v(8.4, 18.5, -42);
+  const aim = v(-2, 0, -16);
   k.lights.push({
     kind: "spot",
-    pos: from,
+    pos: aim.clone().addScaledVector(SUN, 190),
     target: aim,
-    color: night ? "#7f9fe0" : "#ffc98a",
-    intensity: night ? 0.65 : 6.4,
+    color: night ? "#7f9fe0" : "#ffd9a6",
+    intensity: night ? 0.95 : 5,
     distance: 0,
     decay: 0,
-    angle: night ? 0.56 : 0.62,
+    angle: 0.42,
     shadow: true,
+    shadowMap: 2048,
+    shadowFar: 300,
   });
+  const lamp = (x: number, y: number, z: number, intensity: number, distance: number, seed: number, shadow = false) =>
+    k.lights.push({
+      kind: "point",
+      pos: v(x, y, z),
+      color: "#ffc27a",
+      intensity,
+      distance,
+      decay: 1.3,
+      flicker: "bulb",
+      seed,
+      shadow,
+    });
   if (night) {
-    for (const [x, z, seed] of [
-      [12.6, -4.7, 1],
-      [-21.2, 0.9, 4],
-    ]) {
-      k.lights.push({
-        kind: "point",
-        pos: v(x, z > 0 ? 4 : 3.3, z),
-        color: "#ffc27a",
-        intensity: 19,
-        distance: 13,
-        decay: 1.5,
-        flicker: "bulb",
-        seed,
-      });
-    }
-    // the lamp left burning in the antiquarian's window, thrown out across the paving
-    k.lights.push({ kind: "point", pos: v(1.8, 2.2, -4.7), color: "#ffc27a", intensity: 8, distance: 7, decay: 1.5 });
-    // over the back door, the gate arch, and the pension's lit window
-    k.lights.push({
-      kind: "point",
-      pos: v(-7.65, 2.5, -10.3),
-      color: "#ffcf8a",
-      intensity: 7,
-      distance: 8,
-      decay: 1.6,
-      shadow: true,
-    });
-    k.lights.push({ kind: "point", pos: v(-8.5, 3.4, -1.1), color: "#ffcf8a", intensity: 5, distance: 7, decay: 1.6 });
-    k.lights.push({
-      kind: "point",
-      pos: v(-19.8, 2.0, -10.2),
-      color: "#ffd59a",
-      intensity: 5,
-      distance: 6,
-      decay: 1.6,
-    });
+    // the one lamp on the square, on the wall of No. 2; over the gate; over the back door
+    lamp(31.6, 6.4, -20.6, 60, 42, 1);
+    lamp(GATE_X, 5.4, LINE + 1.4, 22, 22, 4);
+    lamp(BACK_DOOR_X, 4, YARD.back + 2.2, 22, 20, 7, true);
   } else {
-    // warmth spilling from the café
-    k.lights.push({ kind: "point", pos: v(-2.4, 2.0, -5.0), color: "#ffb765", intensity: 9, distance: 7, decay: 1.5 });
-    // and the windows of the houses across the square, which throw the sun back
+    // warmth out of the café
     k.lights.push({
-      kind: "spot",
-      pos: GLANCE,
-      target: v(0, 0, -5),
-      color: "#ffd39a",
-      intensity: 4.4,
-      distance: 0,
-      decay: 0,
-      angle: 0.56,
-      shadow: true,
+      kind: "point",
+      pos: v(-11.5, 3.2, -19.6),
+      color: "#ffb765",
+      intensity: 14,
+      distance: 12,
+      decay: 1.4,
     });
   }
 
   // ======================================================================
-  // What the shop looks out on, for the arrival view: the Elephant House in the
-  // sun, its terrace, the street to Széchenyi tér and the town hall's tower
+  // The houses at our back, never seen: their roofs lay the near half of the
+  // square in shade, and let the sun through where a street comes in
   // ======================================================================
-  const far = new Kit();
-  {
-    const e = T.ELEPHANT;
-    const pale = toon(C.grey6);
-    far.decal(120, 40, 4, 0.004, 22.6, toon(WHITE, { map: T.settsTexture(true) }), { worldUV: [2, 2] });
-    far.decal(25, 9, 7.5, 0.008, 7.4, flat(T.limestonePaving({ x0: -5, x1: 20, z0: 2.9, z1: 11.9 })));
-    house(
-      far,
-      { x: e.x, z: e.z, yaw: Math.PI, w: e.w, h: e.h, depth: 9, rise: 3.6, hip: 4 },
-      C.brass2,
-      T.elephantHouseTexture(night),
-      roofs.red,
-      false,
-      () => {
-        // local x runs the other way here: the north corner, nearest Széchenyi tér, is at -w/2
-        const c = -e.w / 2;
-        far.box(e.w + 0.3, 0.16, 0.2, 0, 3.0, 0.08, pale);
-        far.box(0.6, 0.3, 0.5, c - 0.2, 2.9, 0.1, pale);
-        far.box(1.3, 0.16, 0.6, c - 0.35, 3.1, 0.25, pale);
-        far.push(c - 0.35, 3.26, 0.25, 0.25);
-        S.tinElephant(far, 1.15);
-        far.pop();
-        far.box(0.7, 2.2, 0.18, 1.4, 3.4, 0.2, toon(C.ink2));
-        for (let i = 0; i < 4; i++) far.box(0.24, 0.3, 0.03, 1.4, 5.1 - i * 0.44, 0.3, pale);
-        for (const x of [-7.6, -4.4, 4.6]) {
-          far.push(x, 0, 1.8);
-          S.furledUmbrella(far, C.green2);
-          far.pop();
-        }
-        for (let i = 0; i < 7; i++) {
-          far.push(-8 + i * 2.6, 0, 2.6);
-          S.pot(far, 90 + i, 1.0, true);
-          far.pop();
-        }
-        far.push(5.4, 7.6, -1.6);
-        S.chimney(far, 1.8);
-        far.pop();
-      },
-    );
-    // the terrace steps at its south end
-    for (let i = 0; i < 3; i++)
-      far.box(9, 0.14 * (3 - i), 0.45, 0.2, 0, 6.4 - i * 0.45, toon(i % 2 ? C.grey4 : C.grey5));
-    // north of it: more of the white row, a tall yellow front across the end, the clock tower over it
-    house(
-      far,
-      { x: 21.6, z: 5.2, yaw: -1.3, w: 9, h: 6, depth: 4 },
-      C.grey5,
-      PC.houseTexture(C.grey6, night, 12),
-      roofs.brown,
-      false,
-    );
-    house(
-      far,
-      { x: 18.2, z: 20, yaw: Math.PI - 0.35, w: 10, h: 8.4, depth: 4 },
-      C.brass2,
-      T.farHouseTexture("yellow", night, 2),
-      roofs.red,
-      false,
-    );
-    house(
-      far,
-      { x: 26.5, z: 16, yaw: -2.2, w: 11, h: 7, depth: 4 },
-      C.grey5,
-      PC.houseTexture(C.grey5, night, 13),
-      roofs.red,
-      false,
-    );
-    house(
-      far,
-      { x: -14.6, z: 11, yaw: 2.2, w: 12, h: 5.6, depth: 4 },
-      C.wood7,
-      T.farHouseTexture("rose", night, 1),
-      roofs.red,
-      false,
-    );
-    {
-      const [x, z] = [20.6, 27];
-      far.push(0, -3.4, 0);
-      const cream = toon(C.grey5);
-      const gold = toon(C.brass2);
-      const lead = toon(C.ink4);
-      far.box(3.2, 13.5, 3.2, x, 0, z, cream);
-      for (const y of [9.6, 13.4]) far.box(3.7, 0.3, 3.7, x, y, z, gold);
-      far.box(2.6, 2.2, 2.6, x, 13.6, z, cream);
-      far.cyl(1.16, 1.16, 0.18, x, 14.6, z - 1.28, gold, 14, { rot: [Math.PI / 2, 0, 0] });
-      far.cyl(0.96, 0.96, 0.2, x, 14.6, z - 1.34, toon(night ? C.light : C.grey6), 14, { rot: [Math.PI / 2, 0, 0] });
-      far.box(0.14, 0.7, 0.06, x, 14.6, z - 1.52, toon(C.ink1));
-      far.box(0.5, 0.12, 0.06, x + 0.2, 14.56, z - 1.52, toon(C.ink1));
-      far.add(new THREE.SphereGeometry(1.8, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), x, 15.8, z, lead);
-      far.cyl(0.55, 0.65, 1.1, x, 17.2, z, toon(C.ink3), 8);
-      far.add(new THREE.SphereGeometry(0.75, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), x, 18.3, z, lead);
-      far.cyl(0.02, 0.1, 1.5, x, 18.8, z, lead, 5);
-      far.pop();
+  const behind = unseen((u) => {
+    // height decides how far the shade reaches: 36 to about ten units short of the shop
+    let x = -170;
+    for (const [w, h, chimney] of [
+      [44, 38, 6],
+      [26, 41, -7],
+      [31, 36, 5],
+      [14, 8, 0],
+      [21, 39, -5],
+      [14, 9, 0],
+      [21, 37, 4],
+      [14, 8, 0],
+      [22, 39, 6],
+      [11, 9, 0],
+      [40, 38, 9],
+    ] as const) {
+      u.box(w, h, 1.5, x + w / 2, 0, 33, toon(C.ink1));
+      if (chimney) u.box(1.8, h + 4, 1.8, x + w / 2 + chimney, 0, 33, toon(C.ink1));
+      x += w;
     }
-    far.panel(130, 49, 10, 17, 44, unlit(T.eastSkyTexture(night), 1.1), { rot: [0, Math.PI, 0] });
-  }
+    // bare trees in the gaps, for their shadows on the paving
+    for (const [tx, seed] of [
+      [-52, 21],
+      [-17.5, 22],
+      [17.5, 23],
+      [51, 24],
+    ] as const) {
+      u.push(tx, 0, 17, 0, 4.6);
+      S.yardTree(u, seed);
+      u.pop();
+    }
+  });
+
+  // turned inside out, so that the depth pass sees it too: what has no depth the composite takes for the void
+  const dome = new THREE.CylinderGeometry(T.SKY.r, T.SKY.r, T.SKY.h, 64, 1, true).scale(-1, 1, 1);
+  const sky = new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ map: T.skyTexture(night) }));
+  sky.position.set(0, T.SKY.h / 2 - T.SKY.foot, -10);
+  sky.matrixAutoUpdate = false;
+  sky.updateMatrix();
 
   const group = k.build();
-  const nearSide = near.build();
-  const farSide = far.build();
-  farSide.visible = false;
-  group.add(nearSide, farSide);
-  const movers: Mover[] = [];
-  const back = night ? null : glances();
-  if (!night) {
-    group.add(back!);
-    movers.push(
-      plume(-4, 10.2, -9.8, { height: 5, lean: -0.7, seed: 2, ink: C.grey5 }),
-      plume(12.2, 9.6, -9.4, { height: 5, lean: -0.7, seed: 7, ink: C.grey5 }),
-    );
-    group.add(...movers.map((m) => m.object));
-  }
+  group.add(sky, behind, ...movers.map((m) => m.object));
 
   return {
     group,
@@ -928,23 +1158,20 @@ export const buildSquare: SetBuilder = (variant) => {
     lights: k.lights,
     windows: [],
     spawns: {
-      default: { x: 1.0, z: 0.0, yaw: Math.PI },
-      courtyard: { x: -9.0, z: -9.0, yaw: 0 },
-      gate: { x: -8.5, z: 0.7, yaw: Math.PI },
-      car: { x: -12.4, z: 1.4, yaw: Math.PI / 2 },
+      default: { x: 6, z: -8.5, yaw: Math.PI },
+      courtyard: { x: BACK_DOOR_X, z: YARD.back + 2.6, yaw: 0 },
+      gate: { x: GATE_X, z: LINE + 4, yaw: Math.PI },
+      car: { x: -44, z: -12, yaw: Math.PI / 2 },
     },
     camera: OUTDOORS,
-    cameraBounds: { minX: -12.5, maxX: 5.4, minZ: -7, maxZ: -4.4 },
-    views: { arrival: { pos: v(7.8, 4.5, -8.7), target: v(9.7, 2.3, 9), fov: 49 } },
+    cameraBounds: { minX: -45, maxX: 46, minZ: -53, maxZ: -2 },
+    views: { arrival: { pos: v(12, 17, 11), target: v(61, 4.5, -11), fov: 47 } },
     ambience: night ? "night" : "square",
     fill: night
-      ? { sky: "#33427a", ground: "#1e1630", intensity: 2.0 }
-      : { sky: "#9a9fc0", ground: "#66525a", intensity: 3.2 },
-    smoke: night ? [] : [v(-0.54, 1.4, -4.0)],
+      ? { sky: "#3a4c8c", ground: "#1e1630", intensity: 2.0 }
+      : { sky: "#a9b4d8", ground: "#6b5a60", intensity: 3.0 },
+    smoke: night ? [] : [v(-10.4, 1.7, -17.5)],
     animate: (t) => {
-      farSide.visible = rig.view !== null;
-      nearSide.visible = !farSide.visible;
-      if (back) back.visible = nearSide.visible;
       for (const m of movers) m.update(t);
     },
   };

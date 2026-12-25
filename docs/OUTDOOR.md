@@ -46,8 +46,9 @@ of 3.1, a square was 13 units across, and black void showed on every side.
   or behind, and the ground goes on in front of the player to the bottom of the
   frame (about 10 units nearer than the player; only low things there). The
   diorama's cut edge is for rooms. `cameraBounds` keeps the ends out of sight.
-- **The camera** (`camera: OUTDOORS`) looks down at 26 degrees with a 38 degree
-  lens, about 40 units wide at the player. What stands between him and it hides
+- **The camera** (`camera: OUTDOORS`) looks down at 17 degrees with a 46 degree
+  lens, about 40 units wide at the player, so the horizon and the sky are in the
+  frame. A set may tune it (`{ ...OUTDOORS, pitch }`): pitch 14 to 20, fov 42 to 50. What stands between him and it hides
   him, so keep tall things off the near side of where he walks; he shows through as
   a ghost, but that is a last resort. Signs that must be read from 20 units away
   need strokes of two texels or more.

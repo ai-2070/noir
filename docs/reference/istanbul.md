@@ -169,14 +169,20 @@ fountain, lamp seller, alley) runs the same way.
 - **Fish boats: not in May 2006.** The Istanbul Guide's article says the boats were
   banned in 2004 and only three licensed ones returned by tender in 2007; the VOA
   Turkish report also dates the municipal contract to 2007. The cart stays.
-- The walking view was mostly paving. It now has the tram bed along the front, the
-  stairs down to the underpass cut into the quay, pavement sellers' cloths, a
-  shoeshine man, the photographed railing and lamp posts, and a thicker crowd.
-- **Beyoğlu** climbs in six steps to the Galata Tower, small, high and pale on the
-  crown, in the proportions of the 30 May 2006 photograph. The hill cannot be seen
-  from the walking camera, so the set also has a view called `tower`.
-- **A T1 tram** runs in at the right-hand end of the front track, stands and leaves.
-  At its true height it would hide half the quay, so it never comes further.
+- **True scale (second rebuild).** One metre is 1.77 units. The quay one can walk is
+  about 116 by 36 units (66 by 20 metres); people, taxis, the lamps, the railing, the
+  pier building, the tram and the ferry (62 metres) are life size, the houses close
+  to it.
+- **Reduced:** the New Mosque to six tenths (its forecourt is about 40 metres wide, 42
+  units here). The bridge starts at about half its real width of 42 metres and
+  shrinks as it goes, so that 490 metres read in 125 units. The water is about 120
+  units wide for some 500 metres; the far banks are painted at the height they would
+  have by angle, Süleymaniye a little larger.
+- **Moved together:** the way up to the bazaar opens on the left of the mosque. The
+  bridge leaves the quay just right of the mosque and runs off to the right, with
+  Süleymaniye left of it and the tower over its far half, as from the piers.
+- In reality the tram's ramp climbs onto the bridge from the landward side; here the
+  landing is a wall of shop arches, and trams on the bridge turn back at it.
 - **Tulips**: posters read "İstanbul lalesiyle buluşuyor!" beside the bridge on
   30 May 2006. Ours has the tulips; its lettering is only bars.
 

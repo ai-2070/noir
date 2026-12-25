@@ -292,6 +292,15 @@ The story's label and line follow the real tower: "a tizenhét emeletes". The li
 
 This replaces "Uránváros, as drawn" above where the two differ. Still invented or free: the beer hall, the grocery, the tobacconist's place in the row, the transformer house and the place of the stencil, house No. 12 itself, all people. The early houses are really north and south-west of the square, not beside the tower. The glass flat did stand there in February 2014: Köztérkép gives 31 August 2011 as the day it was put up, with photographs added in September 2011 and April 2014.
 
+#### True scale (second rebuilding, 2026-12-25)
+
+The set was then rebuilt at life size: 1.77 units to the metre, storeys of 5, the shop floor 7, the tower 85 high. Bearings and house sizes follow the same OpenStreetMap extract; only the distances between houses are drawn in, to about six tenths.
+
+- From the map: Ybl Miklós utca leaves the boulevard west of the khaki block and runs off north between it and the store; the block has a wing up that street; "37 m²" stands on the paving by the mouth of the street; plane trees stand in rows before the store; a path runs north between the shop row and the tower. The real tower measures 23 by 32 m, ours 17 by 20.
+- From the 2007 design brief: the wide empty pavement, the plane trees in a grid, bins standing outside their pen.
+- Real but moved: house No. 12, an early pastel house, stands where a 1960s block does. Invented: the lángos kiosk's place (the map has one 40 m further west), the poster, the traffic, the smoke from the chimneys.
+- Seen while walking, the tower is cut by the top of the frame, as it is for a man at its foot. It shows whole in the arrival view, taken from the height of a fifth-floor window in the seven-storey houses.
+
 ### Police headquarters: what the sources show
 
 - No interior photograph of the Pécs building was found, by any route. The room is therefore put together from other Hungarian police and government offices, and stays invented.
@@ -339,7 +348,9 @@ What the set got wrong, worst first: the fountain stood by the county hall, on t
 
 Changed: the plan is the map's, in order and bearing, at about a third of the length (walkable depth 20 units instead of 13). The ground now really climbs one unit to the car park, and the detective climbs with it. Both variants share the plan; the advent one has the snow trodden into paths.
 
-Still not true: fronts are turned toward the camera like the wings of a stage; the neck of the square is not narrower than its top; the school, the grey corner house and the houses beyond Király utca are only types; the 2010 pool beside the stair is left out. Invented: the flower seller, the kiosk's lettering and exact place, the plate at the House of Arts, all people, everything about Advent 2014 except that the city's wreath and market are on this square (press, later years).
+**Second build, at the size a person knows (2026-12-25).** The author found the outdoor places small. The square is now about 98 units wide and 62 deep to walk (one metre is 1.77 units: nine tenths of the real width, about a third of the length), with houses 20 to 29 high, the mosque at six tenths (24 units a side, 29 to the top of the dome), the column 21 high, Hunyadi 14, the fountain 7.5. Fronts are no longer splayed like the wings of a stage: they stand on the lines of the map (`pecs-centre-plan.ts` holds every position and size). Hunyadi utca runs on to the right of the mosque and Janus Pannonius utca to its left, with houses, traffic and people, up to the foot of the Mecsek and the television tower.
+
+Still not true: the length is much shorter than the width; the town hall's tower shaft is cut short so that the clock is in the arrival view; the streets beyond the mosque, the school, the grey corner house and Király utca's houses are only types; the 2010 pool beside the stair is left out. Invented: the flower seller, the kiosk's lettering and exact place, the plate at the corner of Jókai tér, the bed and gutter in the front street, all people and traffic, everything about Advent 2014 except that the city's wreath and market are on this square (press, later years).
 
 ### Jókai tér: what map and photographs show
 
@@ -371,3 +382,19 @@ Invented: courtyard, gate, pension, café, the shops in No. 2; the place of the 
 | https://epiteszforum.hu/jokai-ter-pecs-ezredeves-emlekmu-es-terrekonstrukcio                                                                                                                                                  | Építészfórum, 2001 | overview photograph, what each part is called           |
 | https://index.hu/belfold/pecs1019/ (October 2005)                                                                                                                                                                             | Index              | the shop's lettering, the wedge stone, No. 2 and beyond |
 | Commons: `Pécs 1968, Ferencesek utcája a Jókai tér sarkánál. Fortepan 32535.jpg`                                                                                                                                              | CC BY-SA 3.0       | No. 1's window heads and panels                         |
+
+## Jókai tér at true scale
+
+Done 2026-12-25, over the plan and sources of "Reference pass: the squares"; where they differ, this holds.
+
+**The photographs that decided it.** The overview of 2001 taken from an upper window on the shop's side (Építészfórum): white row, passage, clock tower, Elephant House with its broad steps and the basin at their foot, one bare pavement between them. `Pécs Jókai-Platz.JPG` (2013) for heights: eaves of one storey over the ground floor, the elephant at the string course, the fountain no higher than a man's waist. `Ferencesek utcája, 42 és 40 balra ... panoramio (2).jpg` (CC BY 3.0, 2010) for the street: two rows of low and one-storey houses, hanging signs, planters, people. The 1968 Fortepan photograph for No. 1 and the single-storey No. 3.
+
+**Scale.** 1 m is 1.77 units. Ground floors 7, storey 6.7, eaves 13.6 to 14.8, doors 3.7 to 5 with their transoms. No. 1 is 46 long (26 m of the real 32), No. 2 is 27, the Elephant House 42. One can walk about 118 by 31, and into Ferencesek utcája, the way to Széchenyi tér and the yard.
+
+**Plan.** The three fronts keep their real order but are opened out like a book, since the camera looks one way only: No. 1 square to it, No. 2 slanting a little, the Elephant House turned half toward us at the right. Seen from the square all three are there at once, as from the window in the overview.
+
+**Three streets run off**: Ferencesek utcája to a bend with the Franciscans' tower over it (really 380 m on, brought near), the way to Széchenyi tér with a yellow palace and the town hall's clock tower, Jókai utca going down to the south.
+
+**The shop** agrees with the room inside: door with the window to its right as one looks at it, both the size they are indoors, shutter boxes over them, and eleven units of blank wall to the left where the shelves and the store are; the café begins only after that.
+
+**Invented**: as before the yard, gate, pension and café; also the houses beyond the first of each street, the row at the south-west, the cars and chains that close the edge, everything on the far side of the ring of sky. The night has one lamp on the square, on No. 2, one in the gate and one over the back door. So are the drain across the near paving, the meltwater, the stone slabs beyond it, and the shadows of trees that stand out of sight.

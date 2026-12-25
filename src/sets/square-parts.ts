@@ -8,6 +8,26 @@ import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
 import { rng } from "../engine/textures";
 
+const laidInks = new Map<string, THREE.MeshToonMaterial>();
+
+/**
+ * Paint lying flat on other paint. Seen from across the square a hair's breadth
+ * is less than the depth buffer can tell apart, so each layer is pulled a step
+ * nearer: 1 lies on the paving, 2 on that, and so on.
+ */
+export function laid(color: string, layer: number) {
+  const key = `${color}|${layer}`;
+  let m = laidInks.get(key);
+  if (!m) {
+    m = toon(color).clone();
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = -layer;
+    m.polygonOffsetUnits = -8 * layer;
+    laidInks.set(key, m);
+  }
+  return m;
+}
+
 /** An irregular flake of limestone, lying flat with its thickness upward. */
 function flake(r: () => number, rx: number, rz: number, thick: number) {
   const shape = new THREE.Shape();
@@ -70,13 +90,14 @@ function curl(points: readonly (readonly [number, number])[], d: number, thick: 
  * edges, lie end to end on a field of broken flags; the spring rises in the slit
  * between them and leaves by the channel to the south (-x here). Knee high.
  * Both visits fall in February, when it is drained: leaves in the slit, ice.
+ * Without `field` the broken flags round it are left to the caller.
  */
-export function rockFountain(k: Kit, crust: THREE.Material) {
+export function rockFountain(k: Kit, crust: THREE.Material, field = true) {
   const r = rng(2001);
   const pale = toon(C.grey6);
   const cream = toon(C.grey5);
   const shade = toon(C.grey3);
-  k.decal(6, 3.4, 0, 0.034, 0, crust);
+  if (field) k.decal(6, 3.4, 0, 0.034, 0, crust);
   // the slit, its bed in shadow, and the mouth of the channel
   k.box(0.34, 0.05, 1.5, -0.1, 0.01, 0.1, toon(C.ink4), { rot: [0, 0.3, 0], cast: false });
   // the north sheet: up out of the ground, over, and down again in a second wave
@@ -152,16 +173,16 @@ export function rockFountain(k: Kit, crust: THREE.Material) {
 export function channel(k: Kit, x0: number, z0: number, x1: number, z1: number) {
   const len = Math.hypot(x1 - x0, z1 - z0);
   k.push((x0 + x1) / 2, 0, (z0 + z1) / 2, Math.atan2(-(z1 - z0), x1 - x0));
-  k.decal(len, 1.16, 0, 0.026, 0, toon(C.grey5));
-  k.decal(len, 0.5, 0, 0.032, 0, toon(C.grey4));
-  k.decal(len, 0.36, 0, 0.036, 0, toon(C.grey1));
+  k.decal(len, 1.16, 0, 0.026, 0, laid(C.grey5, 1));
+  k.decal(len, 0.5, 0, 0.032, 0, laid(C.grey4, 2));
+  k.decal(len, 0.36, 0, 0.036, 0, laid(C.grey1, 3));
   // the far wall of the cut in shadow, its near wall catching light, joints in the kerb
-  k.decal(len, 0.09, 0, 0.04, -0.14, toon(C.ink3));
-  k.decal(len, 0.05, 0, 0.04, 0.17, toon(C.grey6));
+  k.decal(len, 0.09, 0, 0.04, -0.14, laid(C.ink3, 4));
+  k.decal(len, 0.05, 0, 0.04, 0.17, laid(C.grey6, 4));
   for (let x = -len / 2 + 0.5; x < len / 2; x += 0.92)
-    for (const s of [-1, 1]) k.decal(0.05, 0.32, x, 0.034, s * 0.42, toon(C.grey3));
+    for (const s of [-1, 1]) k.decal(0.05, 0.32, x, 0.034, s * 0.42, laid(C.grey3, 2));
   const r = rng(Math.round(len * 31));
-  for (let i = 0; i < len * 2; i++) k.decal(0.3, 0.06, (r() - 0.5) * len, 0.042, 0.02, toon(C.grey2));
+  for (let i = 0; i < len * 2; i++) k.decal(0.3, 0.06, (r() - 0.5) * len, 0.042, 0.02, laid(C.grey2, 5));
   for (const [i, at] of [-0.44, -0.2, 0.06, 0.3, 0.46].entries())
     leaves(k, at * len, 0.03, 1.1, 0.26, 15, 200 + i, 0.046);
   k.pop();
@@ -169,14 +190,14 @@ export function channel(k: Kit, x0: number, z0: number, x1: number, z1: number) 
 
 /** The square basin at the south end, a step deep, empty but for leaves and a little ice. */
 export function basin(k: Kit, w: number, d: number) {
-  k.decal(w - 0.3, d - 0.3, 0, 0.044, 0, toon(C.grey2));
+  k.decal(w - 0.3, d - 0.3, 0, 0.044, 0, laid(C.grey2, 1));
   const r = rng(8);
   // its floor is tiled; tide lines and the stain where the last of the water dried
-  for (let x = -w / 2 + 0.6; x < w / 2 - 0.2; x += 0.55) k.decal(0.05, d - 0.5, x, 0.047, 0, toon(C.grey1));
-  for (let z = -d / 2 + 0.6; z < d / 2 - 0.2; z += 0.55) k.decal(w - 0.5, 0.05, 0, 0.047, z, toon(C.grey1));
+  for (let x = -w / 2 + 0.6; x < w / 2 - 0.2; x += 0.55) k.decal(0.05, d - 0.5, x, 0.047, 0, laid(C.grey1, 2));
+  for (let z = -d / 2 + 0.6; z < d / 2 - 0.2; z += 0.55) k.decal(w - 0.5, 0.05, 0, 0.047, z, laid(C.grey1, 2));
   // the shadow of the north and back walls
-  k.decal(w - 0.4, 0.22, 0, 0.05, -d / 2 + 0.3, toon(C.ink5));
-  k.decal(0.2, d - 0.4, w / 2 - 0.3, 0.05, 0, toon(C.ink5));
+  k.decal(w - 0.4, 0.22, 0, 0.05, -d / 2 + 0.3, laid(C.ink5, 3));
+  k.decal(0.2, d - 0.4, w / 2 - 0.3, 0.05, 0, laid(C.ink5, 3));
   for (let i = 0; i < 22; i++)
     k.decal(
       0.12 + r() * 0.2,

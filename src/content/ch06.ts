@@ -501,7 +501,7 @@ export const ch06: Chapter = {
           if: { flag: "ch06_books_met" },
           then: [],
           else: [
-            "Az öreg a ponyva alatt ül, ölében nyitott könyv. A nyomozó németül köszön, és az öreg fölkapja a fejét.",
+            "Az öreg a ponyva alatt áll, kezében nyitott könyv. A nyomozó németül köszön, és az öreg fölkapja a fejét.",
             {
               say: "Német filológiát tanultam, ötven éve. Azóta a boltban még senki sem kérdezett rá.",
               who: "oldman",

@@ -1,7 +1,8 @@
 /**
- * Painted surfaces for ch09's Jókai tér: the split limestone paving with its
- * grid of cube setts, the facades around the square and the courtyard, and the
- * signs. 16 texels per unit, palette inks only.
+ * Painted surfaces for Jókai tér: the limestone paving with its bays of split
+ * cubes, the street, the antiquarian's door and window, the signs, and the sky
+ * and skyline all round. House fronts are painted in square-fronts.ts.
+ * 16 texels per unit, palette inks only; the sky, a hundred metres off, has 2.
  */
 import { C } from "../engine/palette";
 import { drawPixelText, textWidth } from "../engine/pixelFont";
@@ -27,77 +28,59 @@ function surface(key: string, w: number, h: number, repeat: boolean, paint: (ctx
 // Ground
 // ---------------------------------------------------------------------------
 
-/** Where the 2001 limestone lies: the square, and Jókai utca running south from it. */
-export const PAVED = { x0: -5, x1: 20, z0: -6, z1: 3 } as const;
-export const LANE = { x0: -22.4, x1: -5, z0: -0.7, z1: 3 } as const;
-
 /**
- * The paving of 2001 as it was in 2014: bays five units across, each edged with
- * three rows of split cubes and filled with sawn slabs of cream and yellow
- * limestone in long courses. By then it was cracked and uneven, damp where
- * the frost was coming out of it, patched here and there with cement.
+ * The paving of 2001 as it was in 2014: bays five units (three metres) across,
+ * each edged with rows of split cubes and filled with sawn slabs of cream and
+ * yellow limestone in long courses, cracked and a little uneven. 20u repeat.
  */
-export function limestonePaving(area: { x0: number; x1: number; z0: number; z1: number }) {
-  const { x0, x1, z0, z1 } = area;
-  return surface(`sq-limestone-${x0}-${x1}-${z0}-${z1}`, x1 - x0, z1 - z0, false, (ctx, W, H) => {
-    const slab = [C.grey4, C.grey4, C.grey5, C.skin0, C.grey5, C.skin1, C.grey6, C.skin1];
-    const sett = [C.grey1, C.grey2, C.grey3, C.grey3, C.grey4];
-    const cement = [
-      [3.6, -3.4],
-      [12.8, -1.6],
-      [-3.4, -0.4],
-      [8.2, 0.9],
-      [-13.4, 1.6],
-    ] as const;
+export function limestoneTexture() {
+  return surface("sq-limestone", 20, 20, true, (ctx, W, H) => {
+    const slab = [C.grey3, C.grey4, C.grey4, C.grey5, C.grey4, C.skin0, C.grey5, C.skin1];
     const BAY = 80;
-    const EDGE = 9;
+    const EDGE = 8;
     const COURSE = 12;
+    const wrap = (px: number, py: number, f: number, seed: number) => {
+      // noise that meets itself at the edges of the tile
+      const a = (px / W) * Math.PI * 2;
+      const b = (py / H) * Math.PI * 2;
+      return (
+        (noise(Math.cos(a) * f + 9, Math.sin(b) * f + 9, seed) +
+          noise(Math.sin(a) * f + 5, Math.cos(b) * f + 5, seed)) /
+        2
+      );
+    };
     paintTexels(ctx, W, H, (px, py) => {
-      const x = x0 + (px + 0.5) / U;
-      const z = z0 + (py + 0.5) / U;
-      const gx = Math.floor((x + 41.2) * U);
-      const gz = Math.floor((z + 41.9) * U);
-      const damp = noise(x * 0.4, z * 0.7, 311);
-      const grain = hash(px, py, 25);
-      const speck = grain < 0.06 ? -0.14 : grain > 0.95 ? 0.1 : 0;
-      const ix = gx % BAY;
-      const iz = gz % BAY;
+      const damp = wrap(px, py, 2.2, 311);
+      const ix = px % BAY;
+      const iz = py % BAY;
       if (ix < EDGE || iz < EDGE) {
-        // cubes of three texels, each with its own height and shade
-        if (gx % 3 === 2 || gz % 3 === 2) return grain < 0.3 ? C.ink5 : C.grey1;
-        return step(sett, 0.4 + (hash(Math.floor(gx / 3), Math.floor(gz / 3), 27) - 0.5) * 0.6 + (damp - 0.5) * 0.6);
+        if (px % 4 === 3 || py % 4 === 3) return C.grey2;
+        const own = hash(px >> 2, py >> 2, 27);
+        return own + (damp - 0.5) * 0.7 > 0.55 ? C.grey4 : C.grey3;
       }
-      const bay = Math.floor(gx / BAY) * 7 + Math.floor(gz / BAY) * 13;
+      const bay = Math.floor(px / BAY) * 7 + Math.floor(py / BAY) * 13;
       const row = Math.floor((iz - EDGE) / COURSE);
-      // the slabs of a course: cut where a running length says so
       let at = ix - EDGE;
       let col = 0;
       for (; col < 9; col++) {
-        const len = 13 + Math.floor(hash(bay + row, col, 28) * 20);
-        if (at < len) {
-          if (at === 0 && col) return C.grey2;
-          break;
-        }
+        const len = 15 + Math.floor(hash(bay + row, col, 28) * 20);
+        if (at < len) break;
         at -= len;
       }
-      if ((iz - EDGE) % COURSE === 0) return grain < 0.25 ? C.grey1 : C.grey2;
-      if (cement.some(([cx, cz]) => Math.hypot((x - cx) * 0.8, z - cz) < 0.5 + noise(x * 2, z * 2, 33) * 0.5))
-        return step([C.grey2, C.grey2, C.grey3, C.grey3], 0.5 + (damp - 0.5) * 0.6 + speck);
-      const own = hash(bay + row * 5, col, 30);
-      return step(slab, 0.5 + (own - 0.5) * 0.62 + (damp - 0.5) * 0.7 + speck);
+      if ((iz - EDGE) % COURSE === 0 || (at === 0 && col)) return C.grey3;
+      return step(slab, 0.5 + (hash(bay + row * 5, col, 30) - 0.5) * 0.6 + (damp - 0.5) * 0.9);
     });
-    // the cracks run on from slab to slab, with a lit lip
+    // the cracks run on from slab to slab
     const r = rng(2014);
-    for (let i = 0; i < W / 18; i++) {
-      let x = r() * W;
-      let y = r() * H;
+    for (let i = 0; i < 9; i++) {
+      let x = 20 + r() * (W - 40);
+      let y = 20 + r() * (H - 40);
       let turn = r() * 6.28;
-      for (let j = 0; j < 3 + r() * 4; j++) {
+      for (let j = 0; j < 5; j++) {
         turn += (r() - 0.5) * 1.1;
-        const nx = x + Math.cos(turn) * (4 + r() * 5);
-        const ny = y + Math.sin(turn) * (3 + r() * 4);
-        line(ctx, x, y + 1, nx, ny + 1, C.grey5);
-        line(ctx, x, y, nx, ny, C.grey1);
+        const nx = x + Math.cos(turn) * (4 + r() * 6);
+        const ny = y + Math.sin(turn) * (3 + r() * 5);
+        line(ctx, x, y, nx, ny, C.grey2);
         x = nx;
         y = ny;
       }
@@ -105,13 +88,43 @@ export function limestonePaving(area: { x0: number; x1: number; z0: number; z1: 
   });
 }
 
-/** The broken field of pale flags the fountain has pushed up round itself; clear outside it. */
-export function crustTexture() {
-  return surface("sq-crust", 6, 3.4, false, (ctx, W, H) => {
+/** Meltwater standing where the slabs have sunk: the sky in it, a dark wet rim. Clear outside. */
+export function puddleTexture(w: number, seed: number, night: boolean) {
+  return surface(`sq-puddle-${w}-${seed}-${night}`, w, w * 0.45, false, (ctx, W, H) => {
+    paintTexels(ctx, W, H, (px, py) => {
+      const x = (px / W) * 2 - 1;
+      const y = (py / H) * 2 - 1;
+      const d = Math.hypot(x, y) + (noise(px / 14, py / 9, seed * 31) - 0.5) * 0.9;
+      if (d > 0.86) return null;
+      if (d > 0.72) return night ? C.ink3 : C.grey1;
+      const streak = noise(px / 40, py / 4, seed * 7);
+      if (night) return streak > 0.6 ? C.blue3 : streak > 0.42 ? C.blue2 : C.blue1;
+      return streak > 0.64 ? C.blue5 : streak > 0.42 ? C.blue4 : C.blue3;
+    });
+  });
+}
+
+/** Old asphalt and setts of the side streets, in long stains and mended strips. 16u repeat. */
+export function streetTexture() {
+  return surface("sq-street", 16, 16, true, (ctx, W, H) => {
+    paintTexels(ctx, W, H, (px, py) => {
+      const a = (px / W) * Math.PI * 2;
+      const b = (py / H) * Math.PI * 2;
+      const n =
+        (noise(Math.cos(a) * 2 + 7, Math.sin(b) * 3 + 7, 91) + noise(Math.sin(a) * 2 + 3, Math.cos(b) * 3 + 3, 92)) / 2;
+      const own = hash(px >> 3, (py + ((px >> 3) % 2) * 4) >> 3, 93);
+      return step([C.grey2, C.grey2, C.grey3, C.grey3], 0.5 + (n - 0.5) * 1.1 + (own - 0.5) * 0.35);
+    });
+  });
+}
+
+/** The broken field of pale flags the fountain has pushed up round itself; clear outside it. `s` times the fountain's own size. */
+export function crustTexture(s: number) {
+  return surface(`sq-crust-${s}`, 6 * s, 3.4 * s, false, (ctx, W, H) => {
     const stone = [C.grey4, C.grey5, C.grey5, C.grey6, C.grey6, C.skin1];
     paintTexels(ctx, W, H, (px, py) => {
-      const x = (px + 0.5) / U;
-      const y = (py + 0.5) / U;
+      const x = (px + 0.5) / U / s;
+      const y = (py + 0.5) / U / s;
       const wob = noise(x * 1.4, y * 1.4, 51) * 0.5;
       // long to the south, where the flags come away one by one
       if (Math.hypot((x - 3.1) / 2.9, (y - 1.7) / 1.62) + wob * 0.42 > 1.05) return null;
@@ -136,33 +149,17 @@ export function crustTexture() {
 }
 
 /** A ring of white stone rays set in the paving round a tree. */
-export function treeRingTexture() {
-  return surface("sq-treering", 2.6, 2.6, false, (ctx, W, H) => {
+export function treeRingTexture(size: number) {
+  return surface(`sq-treering-${size}`, size, size, false, (ctx, W, H) => {
     paintTexels(ctx, W, H, (px, py) => {
       const dx = px + 0.5 - W / 2;
       const dy = py + 0.5 - H / 2;
       const d = Math.hypot(dx, dy);
       if (d > W / 2) return null;
-      if (d < 6) return C.wood1;
+      if (d < W * 0.13) return C.wood1;
       const a = ((Math.atan2(dy, dx) / Math.PI) * 9 + 18) % 1;
-      return d < 9 || d > W / 2 - 3 || a < 0.62 ? (hash(px, py, 3) < 0.1 ? C.grey4 : C.grey6) : C.grey2;
+      return d < W * 0.19 || d > W / 2 - 3 || a < 0.62 ? (hash(px, py, 3) < 0.1 ? C.grey4 : C.grey6) : C.grey2;
     });
-  });
-}
-
-/** Small granite cubes, laid in quiet rows, for the streets. 2u. */
-export function settsTexture(pale = false) {
-  return surface(`sq-setts-${pale}`, 2, 2, true, (ctx, W, H) => {
-    const r = rng(58);
-    const [joint, a, b] = pale ? [C.grey2, C.grey3, C.grey4] : [C.grey1, C.grey2, C.grey3];
-    rect(ctx, 0, 0, W, H, joint);
-    for (let y = 0; y < H; y += 3) {
-      const off = (y / 3) % 2 ? 1 : 0;
-      for (let x = off; x < W; x += 3) {
-        const c = r() < 0.72 ? a : r() < 0.6 ? b : joint;
-        rect(ctx, x, y, 2, 2, c);
-      }
-    }
   });
 }
 
@@ -192,265 +189,112 @@ export function yardTexture() {
 }
 
 // ---------------------------------------------------------------------------
-// Plain walls and roofs
+// The antiquarian's front: the very door and window of the room inside
 // ---------------------------------------------------------------------------
 
-export type Plaster = "cream" | "pale" | "mint" | "white" | "ochre" | "rose" | "grey" | "yellow";
-
-const PLASTER: Record<Plaster, [base: string, light: string, dark: string]> = {
-  cream: [C.grey5, C.grey6, C.grey4],
-  pale: [C.skin1, C.grey6, C.skin0],
-  mint: [C.green5, C.grey5, C.green4],
-  white: [C.grey5, C.grey6, C.grey4],
-  ochre: [C.wood6, C.wood7, C.wood5],
-  rose: [C.dusk1, C.grey4, C.dusk0],
-  grey: [C.grey3, C.grey4, C.grey2],
-  yellow: [C.brass2, C.brass3, C.brass1],
-};
-
-function plasterFill(ctx: Ctx, W: number, H: number, tone: Plaster, seed: number, patches = 3) {
-  const r = rng(seed);
-  const [base, light, dark] = PLASTER[tone];
-  rect(ctx, 0, 0, W, H, base);
-  speckle(ctx, W, H, r, [light, dark], 0.07);
-  // damp rising from the ground
-  for (let x = 0; x < W; x++) {
-    const h = 4 + Math.floor(Math.sin(x * 0.21 + seed) * 3 + r() * 3);
-    for (let y = H - h; y < H; y++) if ((x + y) % 2 === 0 || y > H - 3) rect(ctx, x, y, 1, 1, dark);
-  }
-  // fallen render showing brick
-  for (let p = 0; p < patches; p++) {
-    const px = 4 + Math.floor(r() * Math.max(1, W - 20));
-    const py = Math.floor(H * 0.35 + r() * H * 0.55);
-    const pw = 6 + Math.floor(r() * 9);
-    const ph = 4 + Math.floor(r() * 6);
-    for (let y = 0; y < ph; y++) {
-      const inset = Math.floor(r() * 3);
-      for (let x = inset; x < pw - Math.floor(r() * 3); x++) {
-        const course = Math.floor(y / 3);
-        rect(ctx, px + x, py + y, 1, 1, y % 3 === 2 || (x + course * 4) % 7 === 0 ? C.grey3 : C.red3);
-      }
+/** The door as the shop has it: glazed above, two raised panels below, brass kick plate. Transom and card. */
+export function shopDoorTexture() {
+  return surface("sq-shop-door", 2.3, 3.7, false, (ctx, W, H) => {
+    rect(ctx, 0, 0, W, H, C.wood1);
+    rect(ctx, 3, 3, W - 6, H - 3, C.wood3);
+    rect(ctx, 6, 7, W - 12, 26, C.ink3);
+    rect(ctx, 6, 7, W - 12, 9, C.blue0);
+    for (let i = 0; i < 12; i++) rect(ctx, 8 + i, 28 - i, 2, 3, C.blue2);
+    rect(ctx, W / 2 - 1, 7, 2, 26, C.wood2);
+    // the yellowed card, and the grey glue where the police seal was
+    rect(ctx, 7, 17, 22, 9, C.wood7);
+    drawPixelText(ctx, "ZÁRVA", 9, 20, C.ink2);
+    rect(ctx, W - 9, 36, 7, 3, C.grey3);
+    for (const x of [6, W / 2 + 2]) {
+      rect(ctx, x, 38, W / 2 - 8, 14, C.wood4);
+      rect(ctx, x + 2, 40, W / 2 - 12, 10, C.wood2);
     }
-  }
-}
-
-export function plasterTexture(tone: Plaster, wUnits: number, hUnits: number, seed: number) {
-  return surface(`sq-plaster-${tone}-${wUnits}x${hUnits}-${seed}`, wUnits, hUnits, true, (ctx, W, H) =>
-    plasterFill(ctx, W, H, tone, seed, 2),
-  );
-}
-
-/** Curved clay tiles, seen from above. 2u. */
-export function roofTexture(tone: "red" | "brown" | "slate") {
-  return surface("sq-roof-" + tone, 2, 2, true, (ctx, W, H) => {
-    const r = rng(tone.length * 91);
-    const [a, b, edge] =
-      tone === "red"
-        ? [C.red3, C.red2, C.red1]
-        : tone === "brown"
-          ? [C.wood4, C.wood3, C.wood1]
-          : [C.ink5, C.ink4, C.ink2];
-    rect(ctx, 0, 0, W, H, b);
-    for (let row = 0; row < H / 5; row++) {
-      const y = row * 5;
-      const off = row % 2 ? 2 : 0;
-      for (let x = -off; x < W; x += 4) {
-        const c = r() < 0.7 ? a : r() < 0.5 ? b : tone === "red" ? C.wood4 : a;
-        rect(ctx, (x + W) % W, y, 3, 4, c);
-        rect(ctx, (x + 3 + W) % W, y, 1, 4, edge);
-      }
-      rect(ctx, 0, (y + 4) % H, W, 1, edge);
-    }
-    speckle(ctx, W, H, r, [C.green2, edge], 0.025);
+    rect(ctx, 5, H - 5, W - 10, 4, C.brass1);
+    rect(ctx, W - 8, 30, 3, 5, C.brass2);
   });
 }
 
-// ---------------------------------------------------------------------------
-// Windows and doors, painted onto facades
-// ---------------------------------------------------------------------------
-
-function pane(ctx: Ctx, x: number, y: number, w: number, h: number, frame: string, lit: boolean) {
-  rect(ctx, x, y, w, h, frame);
-  rect(ctx, x + 2, y + 2, w - 4, h - 4, lit ? C.brass2 : C.blue0);
-  // sky caught in the glass
-  if (!lit) {
-    for (let i = 0; i < w - 6; i++) {
-      const yy = y + h - 8 - i;
-      if (yy > y + 2) rect(ctx, x + 3 + i, yy, 1, 3, i % 3 ? C.blue2 : C.blue3);
+/** Its window: two books on stands, spines behind them, and in the glass the yellow house with its elephant. */
+export function shopWindowTexture(night: boolean) {
+  return surface(`sq-shop-window-${night}`, 2.6, 2.7, false, (ctx, W, H) => {
+    rect(ctx, 0, 0, W, H, C.ink2);
+    const r = rng(40);
+    for (const y of [10, 23]) {
+      for (let x = 1; x < W - 2;) {
+        const w = 2 + Math.floor(r() * 2);
+        const h = 8 + Math.floor(r() * 4);
+        rect(ctx, x, y + 11 - h, w, h, pick(r, [C.wood5, C.wood3, C.red2, C.green2, C.blue1, C.grey3, C.wood6]));
+        x += w + (r() < 0.2 ? 1 : 0);
+      }
+      rect(ctx, 0, y + 11, W, 1, C.wood3);
     }
-  } else rect(ctx, x + 3, y + 3, w - 6, 3, C.brass3);
-  rect(ctx, x + Math.floor(w / 2) - 1, y + 2, 2, h - 4, frame);
-  rect(ctx, x + 2, y + Math.floor(h * 0.36), w - 4, 1, frame);
-}
-
-/** A window in a moulded stone surround, with a hood above and a sill below. */
-function framedWindow(ctx: Ctx, x: number, y: number, w: number, h: number, frame: string, lit = false) {
-  rect(ctx, x - 3, y - 6, w + 6, 2, C.grey6);
-  rect(ctx, x - 2, y - 4, w + 4, 2, C.grey4);
-  rect(ctx, x - 3, y - 2, w + 6, 2, C.grey6);
-  rect(ctx, x - 2, y, w + 4, h, C.grey6);
-  pane(ctx, x, y, w, h, frame, lit);
-  rect(ctx, x - 3, y + h, w + 6, 2, C.grey6);
-  rect(ctx, x - 3, y + h + 2, w + 6, 1, C.grey2);
-}
-
-function shutters(ctx: Ctx, x: number, y: number, w: number, h: number, color: string, dark: string) {
-  for (const sx of [x - 7, x + w + 1]) {
-    rect(ctx, sx, y, 6, h, color);
-    for (let ly = y + 2; ly < y + h - 1; ly += 3) rect(ctx, sx + 1, ly, 4, 1, dark);
-  }
-}
-
-function booksRow(ctx: Ctx, x: number, y: number, w: number, h: number, seed: number) {
-  const r = rng(seed);
-  let px = x;
-  while (px < x + w - 1) {
-    const bw = 2 + Math.floor(r() * 2);
-    const bh = h - Math.floor(r() * 3);
-    rect(
-      ctx,
-      px,
-      y + h - bh,
-      Math.min(bw, x + w - px),
-      bh,
-      pick(r, [C.wood4, C.wood3, C.red2, C.green2, C.blue1, C.grey2]),
-    );
-    rect(ctx, px, y + h - bh + 1, 1, 1, C.brass1);
-    px += bw + (r() < 0.15 ? 2 : 0);
-  }
-}
-
-/** A tiny tin elephant, facing left, 13×9. */
-function elephantIcon(ctx: Ctx, x: number, y: number, body: string, dark: string) {
-  rect(ctx, x + 3, y + 1, 8, 5, body);
-  rect(ctx, x + 1, y + 1, 3, 4, body);
-  rect(ctx, x, y + 3, 1, 4, body);
-  rect(ctx, x + 1, y + 7, 1, 1, body);
-  rect(ctx, x + 3, y + 2, 2, 3, dark);
-  rect(ctx, x + 2, y + 2, 1, 1, C.ink1);
-  rect(ctx, x + 4, y + 6, 2, 3, body);
-  rect(ctx, x + 9, y + 6, 2, 3, body);
-  rect(ctx, x + 11, y + 2, 1, 3, dark);
-}
-
-// ---------------------------------------------------------------------------
-// The shop corner: Ferencesek utcája 1 (x -5..6, 7.6 high)
-// ---------------------------------------------------------------------------
-
-export const SHOP = { x0: -5, x1: 6, h: 7.6 };
-
-export function shopFacadeTexture(night: boolean) {
-  return surface(`sq-shop-${night}`, SHOP.x1 - SHOP.x0, SHOP.h, false, (ctx, W, H) => {
-    plasterFill(ctx, W, H, "pale", 5, 0);
-    const r = rng(12);
-    // heavy cornice
-    rect(ctx, 0, 0, W, 3, C.grey6);
-    rect(ctx, 0, 3, W, 4, C.grey5);
-    for (let x = 2; x < W; x += 6) rect(ctx, x, 7, 3, 3, C.grey5);
-    rect(ctx, 0, 10, W, 1, C.grey2);
-    // upper floor: tall windows with apron panels
-    for (let i = 0; i < 5; i++) {
-      const x = 12 + i * 34;
-      framedWindow(ctx, x, 20, 18, 30, C.grey5, night && i === 3);
-      // an apron panel with a rosette and three bars, as the photograph of 1968 has it
-      rect(ctx, x - 1, 55, 20, 6, C.grey6);
-      rect(ctx, x, 56, 18, 4, C.grey4);
-      for (const y of [56, 58]) rect(ctx, x + 1, y, 16, 1, C.grey5);
-      rect(ctx, x + 7, 55, 4, 6, C.grey6);
-      rect(ctx, x + 8, 57, 2, 2, C.grey3);
-    }
-    // string course
-    rect(ctx, 0, 63, W, 2, C.grey6);
-    rect(ctx, 0, 65, W, 2, C.grey4);
-    rect(ctx, 0, 67, W, 1, C.grey2);
-    // rusticated ground floor
-    rect(ctx, 0, 68, W, H - 68, C.grey6);
-    for (let y = 68, row = 0; y < H; y += 8, row++) {
-      rect(ctx, 0, y + 7, W, 1, C.grey3);
-      for (let x = row % 2 ? 8 : 0; x < W; x += 20) rect(ctx, x, y, 1, 7, C.grey4);
-    }
-    for (let i = 0; i < 380; i++)
-      rect(ctx, Math.floor(r() * W), 69 + Math.floor(r() * (H - 70)), 1, 1, pick(r, [C.grey4, C.skin1]));
-    rect(ctx, 0, H - 4, W, 4, C.grey3);
-
-    // world x → texel
-    const px = (x: number) => Math.round((x - SHOP.x0) * U);
-    const DOOR_TOP = H - 46;
-
-    // the new café on the left: door, wide window, its own board
-    const cd = px(-4.5);
-    rect(ctx, cd - 2, DOOR_TOP - 2, 22, H - DOOR_TOP + 2, C.green1);
-    rect(ctx, cd, DOOR_TOP, 18, 30, night ? C.ink2 : C.blue0);
-    rect(ctx, cd + 2, DOOR_TOP + 2, 6, 10, night ? C.ink3 : C.blue2);
-    rect(ctx, cd, DOOR_TOP + 32, 18, H - DOOR_TOP - 34, C.green3);
-    rect(ctx, cd + 3, DOOR_TOP + 35, 12, 5, C.green2);
-    rect(ctx, cd + 14, DOOR_TOP + 24, 2, 4, C.brass3);
-    const cw = px(-2.9);
-    rect(ctx, cw - 2, DOOR_TOP - 2, 54, 38, C.green1);
-    rect(ctx, cw, DOOR_TOP, 50, 34, night ? C.ink2 : C.wood2);
     if (!night) {
-      // counter, cups and a hanging lamp inside
-      rect(ctx, cw + 2, DOOR_TOP + 22, 46, 12, C.wood4);
-      rect(ctx, cw + 2, DOOR_TOP + 22, 46, 1, C.wood6);
-      for (let i = 0; i < 5; i++) rect(ctx, cw + 6 + i * 8, DOOR_TOP + 19, 3, 3, C.grey6);
-      rect(ctx, cw + 30, DOOR_TOP + 10, 12, 12, C.grey2);
-      rect(ctx, cw + 32, DOOR_TOP + 12, 8, 4, C.ink2);
-      for (const lx of [cw + 10, cw + 24]) {
-        line(ctx, lx + 2, DOOR_TOP, lx + 2, DOOR_TOP + 6, C.ink1);
-        rect(ctx, lx, DOOR_TOP + 6, 5, 3, C.brass3);
-        rect(ctx, lx + 1, DOOR_TOP + 9, 3, 1, C.light);
-      }
-    } else {
-      // chairs stacked behind the glass
-      for (let i = 0; i < 4; i++) {
-        const x = cw + 6 + i * 11;
-        for (let j = 0; j < 4; j++) rect(ctx, x, DOOR_TOP + 14 + j * 5, 8, 1, C.wood3);
-        rect(ctx, x, DOOR_TOP + 10, 1, 24, C.wood3);
-        rect(ctx, x + 7, DOOR_TOP + 14, 1, 20, C.wood3);
-      }
+      // across the square: ochre wall, red roof, dark shutters
+      for (let y = 0; y < 14; y++)
+        for (let x = 0; x < W; x++) if ((x + y) % 2 === 0) rect(ctx, x, y, 1, 1, y < 4 ? C.red3 : C.brass1);
+      for (const x of [18, 30]) rect(ctx, x, 6, 4, 6, C.wood1);
+      rect(ctx, 3, 8, 6, 3, C.grey4);
+      rect(ctx, 2, 9, 2, 3, C.grey4);
+      rect(ctx, 4, 11, 1, 2, C.grey4);
+      rect(ctx, 7, 11, 1, 2, C.grey4);
     }
-    for (let i = 0; i < 20; i++) rect(ctx, cw + 2 + Math.floor(i / 2), DOOR_TOP + 24 - i, 1, 3, C.blue3);
-    rect(ctx, cw + 24, DOOR_TOP, 2, 34, C.green1);
-    rect(ctx, cw, DOOR_TOP + 36, 50, H - DOOR_TOP - 36, C.green3);
-    rect(ctx, cw, DOOR_TOP + 36, 50, 1, C.green4);
-    // the shop: narrow tall double door, sign in the transom, window of books
-    const sd = px(1.8);
-    rect(ctx, sd - 3, DOOR_TOP - 6, 28, H - DOOR_TOP + 6, C.wood1);
-    rect(ctx, sd, DOOR_TOP - 3, 22, 8, C.blue0);
-    for (let x = sd + 3; x < sd + 22; x += 6) rect(ctx, x, DOOR_TOP - 3, 1, 8, C.wood2);
-    for (const dx of [sd, sd + 11]) {
-      rect(ctx, dx, DOOR_TOP + 7, 11, H - DOOR_TOP - 7, C.wood3);
-      rect(ctx, dx + 2, DOOR_TOP + 9, 7, 20, C.ink3);
-      rect(ctx, dx + 2, DOOR_TOP + 33, 7, 10, C.wood2);
-      rect(ctx, dx + 2, DOOR_TOP + 33, 7, 1, C.wood4);
-      rect(ctx, dx + 10, DOOR_TOP + 7, 1, H - DOOR_TOP - 7, C.wood1);
-    }
-    rect(ctx, sd + 8, DOOR_TOP + 28, 2, 3, C.brass2);
-    // the grey glue marks of the police seal, and the yellowed card
-    rect(ctx, sd + 8, DOOR_TOP + 20, 7, 2, C.grey3);
-    rect(ctx, sd, DOOR_TOP + 11, 21, 9, C.wood7);
-    drawPixelText(ctx, "ZÁRVA", sd + 1, DOOR_TOP + 14, C.ink2);
-
-    const win = px(3.6);
-    const ww = px(5.75) - win;
-    rect(ctx, win - 2, DOOR_TOP - 2, ww + 4, 40, C.wood1);
-    rect(ctx, win, DOOR_TOP, ww, 36, C.ink2);
-    for (let row = 0; row < 3; row++) {
-      booksRow(ctx, win + 1, DOOR_TOP + 3 + row * 11, ww - 2, 8, 40 + row);
-      rect(ctx, win, DOOR_TOP + 11 + row * 11, ww, 1, C.wood4);
-    }
-    // the yellow house across the square, caught in the glass
-    for (let y = 2; y < 17; y++)
-      for (let x = 3; x < ww - 2; x++) if ((x + y) % 2 === 0) rect(ctx, win + x, DOOR_TOP + y, 1, 1, C.brass1);
-    for (let x = 2; x < ww - 2; x++) if (x % 2) rect(ctx, win + x, DOOR_TOP + 1, 1, 1, C.red3);
-    for (const x of [7, 15, 23]) rect(ctx, win + x, DOOR_TOP + 6, 3, 6, C.wood2);
-    elephantIcon(ctx, win + 2, DOOR_TOP + 9, C.grey5, C.grey3);
-    for (let i = 0; i < 24; i++) rect(ctx, win + 6 + Math.floor(i / 2), DOOR_TOP + 33 - i, 1, 2, C.blue3);
-    rect(ctx, win + Math.floor(ww / 2), DOOR_TOP, 1, 36, C.wood1);
-    rect(ctx, win, DOOR_TOP + 38, ww, H - DOOR_TOP - 38, C.wood3);
-    rect(ctx, win, DOOR_TOP + 38, ww, 1, C.wood5);
+    rect(ctx, 5, 26, 9, 12, C.red2);
+    rect(ctx, 7, 29, 5, 2, C.brass2);
+    rect(ctx, 20, 28, 8, 10, C.green2);
+    rect(ctx, 22, 30, 4, 2, C.brass2);
+    rect(ctx, 0, 38, W, H - 38, C.wood4);
+    for (let i = 0; i < 16; i++) rect(ctx, 14 + i, 30 - i, 2, 3, C.blue2);
+    rect(ctx, W / 2 - 1, 0, 2, H, C.wood2);
+    rect(ctx, 0, 14, W, 2, C.wood2);
   });
 }
+
+/** The café's wide window, its counter and lamps within; at night the chairs are up. */
+export function cafeWindowTexture(night: boolean) {
+  return surface(`sq-cafe-window-${night}`, 4.4, 3.6, false, (ctx, W, H) => {
+    rect(ctx, 0, 0, W, H, night ? C.ink2 : C.wood2);
+    if (!night) {
+      rect(ctx, 0, 0, W, 14, C.wood3);
+      rect(ctx, 0, 34, W, H - 34, C.wood4);
+      rect(ctx, 0, 34, W, 2, C.wood6);
+      for (let i = 0; i < 6; i++) rect(ctx, 5 + i * 7, 29, 4, 5, i % 2 ? C.grey6 : C.blue4);
+      rect(ctx, 48, 18, 16, 16, C.grey3);
+      rect(ctx, 51, 21, 10, 5, C.ink2);
+      for (const x of [12, 34, 56]) {
+        rect(ctx, x + 3, 0, 1, 8, C.ink1);
+        rect(ctx, x, 8, 7, 4, C.brass3);
+        rect(ctx, x + 1, 12, 5, 2, C.light);
+      }
+    } else
+      for (let i = 0; i < 6; i++) {
+        rect(ctx, 5 + i * 11, 16, 2, H - 16, C.wood2);
+        for (let j = 0; j < 4; j++) rect(ctx, 5 + i * 11, 20 + j * 8, 8, 2, C.wood2);
+      }
+    for (let i = 0; i < 26; i++) rect(ctx, 6 + i, 34 - i, 2, 3, night ? C.blue0 : C.blue3);
+    rect(ctx, Math.round(W / 2) - 1, 0, 3, H, C.green2);
+    rect(ctx, 0, 12, W, 2, C.green2);
+  });
+}
+
+/** The shop's back door: green planks, a small barred light, old scratches under the lock. */
+export function yardDoorTexture(night: boolean) {
+  return surface(`sq-yard-door-${night}`, 2.2, 3.8, false, (ctx, W, H) => {
+    rect(ctx, 0, 0, W, H, C.green3);
+    for (let x = 6; x < W; x += 7) rect(ctx, x, 0, 1, H, C.green1);
+    rect(ctx, 9, 6, 17, 14, C.ink1);
+    rect(ctx, 11, 8, 13, 10, night ? C.blue0 : C.blue2);
+    for (let x = 13; x < 24; x += 4) rect(ctx, x, 7, 1, 12, C.ink1);
+    for (const y of [24, 50]) rect(ctx, 0, y, W - 6, 3, C.ink4);
+    rect(ctx, W - 9, 31, 5, 9, C.brass1);
+    rect(ctx, W - 7, 35, 1, 3, C.ink1);
+    line(ctx, W - 12, 43, W - 5, 46, C.green5);
+    line(ctx, W - 11, 46, W - 7, 45, C.green5);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Signs
+// ---------------------------------------------------------------------------
 
 /** A 5 x 7 face for the two shop fronts: the 3 x 5 one blurs M, N and K at this size. */
 const FASCIA: Record<string, string[]> = {
@@ -493,216 +337,6 @@ export function fasciaTexture(text: string, fg: string, bg: string, edge: string
   });
 }
 
-/** A shop's signboard; hung tilted toward the camera so the lettering reads. */
-export function signTexture(text: string, fg: string, bg: string) {
-  return surface(`sq-sign-${text}-${bg}`, (signTextWidth(text) + 8) / U, 13 / U, false, (ctx, W, H) => {
-    rect(ctx, 0, 0, W, H, C.ink1);
-    rect(ctx, 1, 1, W - 2, H - 2, bg);
-    drawSignText(ctx, text, 4, 5, fg);
-  });
-}
-
-// ---------------------------------------------------------------------------
-// The north side: Ferencesek utcája 2, white, with the big coffered gate, and
-// the low mint-green house next to it up the street
-// ---------------------------------------------------------------------------
-
-/** It stands along the slant of the square's north side, its west end at the street's mouth. */
-export const NO2 = { x: 15.0, z: -3.3, yaw: -0.75, w: 11, h: 6.6 } as const;
-
-export function no2FacadeTexture(night: boolean) {
-  return surface(`sq-no2-${night}`, NO2.w, NO2.h, false, (ctx, W, H) => {
-    plasterFill(ctx, W, H, "white", 9, 0);
-    rect(ctx, 0, 0, W, 4, C.grey6);
-    rect(ctx, 0, 4, W, 2, C.grey3);
-    // a plain wall, small brown windows set wide apart
-    for (let i = 0; i < 5; i++) {
-      const x = 13 + i * 36;
-      rect(ctx, x - 2, 13, 17, 24, C.grey6);
-      pane(ctx, x, 15, 13, 20, C.wood3, night && i === 1);
-      rect(ctx, x - 3, 37, 19, 2, C.grey6);
-      rect(ctx, x - 3, 39, 19, 1, C.grey3);
-    }
-    rect(ctx, 0, 50, W, 2, C.grey6);
-    rect(ctx, 0, 52, W, 1, C.grey3);
-    // the arched coffered gate in its stone frame
-    const gx = 84;
-    const gw = 36;
-    const top = H - 40;
-    const bow = (x: number, w: number, rise: number) =>
-      Math.round(Math.sqrt(Math.max(0, 1 - ((x - w / 2) / (w / 2)) ** 2)) * rise);
-    for (let x = 0; x < gw + 8; x++) {
-      const h = bow(x, gw + 8, 11);
-      rect(ctx, gx - 4 + x, top - h, 1, H - top + h, C.grey3);
-    }
-    for (let x = 0; x < gw; x++) {
-      const h = bow(x, gw, 8);
-      rect(ctx, gx + x, top - h, 1, H - top + h, C.wood2);
-    }
-    for (let cy = top; cy < H - 6; cy += 8)
-      for (let cx = gx + 2; cx < gx + gw - 5; cx += 8) {
-        rect(ctx, cx, cy, 7, 7, C.wood1);
-        rect(ctx, cx + 1, cy + 1, 5, 5, C.wood3);
-        rect(ctx, cx + 2, cy + 2, 3, 1, C.wood4);
-      }
-    rect(ctx, gx + gw / 2 - 1, top - 8, 2, H - top + 8, C.wood1);
-    rect(ctx, gx + gw / 2 + 2, H - 19, 2, 3, C.brass2);
-    // two narrow shops west of the gate, a wide one east of it
-    for (const [x, w] of [
-      [14, 18],
-      [54, 16],
-      [138, 30],
-    ] as const) {
-      rect(ctx, x - 2, H - 38, w + 4, 38, C.grey3);
-      rect(ctx, x, H - 36, w, 36, C.wood2);
-      rect(ctx, x + 2, H - 34, w - 4, 24, night ? C.ink2 : C.blue0);
-      for (let i = 0; i < 12; i++) rect(ctx, x + 3 + Math.floor(i / 2), H - 13 - i, 1, 2, C.blue2);
-      rect(ctx, x + Math.floor(w / 2) - 1, H - 34, 2, 34, C.wood2);
-    }
-    rect(ctx, 44, H - 28, 5, 8, C.grey6);
-    rect(ctx, 0, H - 4, W, 4, C.grey2);
-  });
-}
-
-export const NO4 = { x: 10.05, z: -11.2, yaw: -1.36, w: 8, h: 5.2 } as const;
-
-export function no4FacadeTexture(night: boolean) {
-  return surface(`sq-no4-${night}`, NO4.w, NO4.h, false, (ctx, W, H) => {
-    plasterFill(ctx, W, H, "mint", 14, 0);
-    rect(ctx, 0, 0, W, 4, C.grey6);
-    for (let i = 0; i < 4; i++) framedWindow(ctx, 12 + i * 32, 14, 12, 18, C.grey6, night && i === 2);
-    rect(ctx, 0, 41, W, 2, C.grey6);
-    for (const [i, x] of [8, 40, 72, 104].entries()) {
-      rect(ctx, x - 2, H - 36, 20, 36, C.grey4);
-      rect(ctx, x, H - 34, 16, i === 1 ? 34 : 26, night ? C.ink2 : i === 1 ? C.wood2 : C.blue0);
-    }
-    rect(ctx, 0, H - 4, W, 4, C.grey2);
-  });
-}
-
-// ---------------------------------------------------------------------------
-// What stands behind the play camera: seen from the arrival view only
-// ---------------------------------------------------------------------------
-
-export const ELEPHANT = { x: 4.4, z: 9.4, w: 18, h: 6.4 } as const;
-
-/** The Elephant House: yellow ochre, white string courses, louvred shutters, the arched door. */
-export function elephantHouseTexture(night: boolean) {
-  return surface(`sq-elephant-house-${night}`, ELEPHANT.w, ELEPHANT.h, false, (ctx, W, H) => {
-    plasterFill(ctx, W, H, "yellow", 62, 0);
-    rect(ctx, 0, 0, W, 5, C.grey6);
-    rect(ctx, 0, 5, W, 1, C.grey3);
-    rect(ctx, 0, 52, W, 3, C.grey6);
-    rect(ctx, 0, 55, W, 1, C.brass1);
-    for (let i = 0; i < 5; i++) {
-      const x = 26 + i * 57;
-      rect(ctx, x - 3, 13, 22, 32, C.grey6);
-      rect(ctx, x, 16, 16, 27, C.wood1);
-      for (let y = 18; y < 42; y += 2) rect(ctx, x + 1, y, 14, 1, C.wood3);
-      rect(ctx, x + 7, 16, 2, 27, C.wood1);
-      rect(ctx, x - 4, 45, 24, 2, C.grey6);
-      if (i === 2) continue;
-      // ground-floor openings with segmental heads in stone
-      rect(ctx, x - 3, H - 40, 22, 40, C.grey4);
-      rect(ctx, x + 1, H - 42, 14, 2, C.grey4);
-      rect(ctx, x, H - 36, 16, 36, night ? C.ink2 : C.ink4);
-      rect(ctx, x + 2, H - 34, 5, 28, C.grey4);
-      rect(ctx, x + 7, H - 36, 2, 36, C.wood2);
-      if (night && i === 3) rect(ctx, x + 9, H - 34, 5, 26, C.brass1);
-    }
-    const x = 26 + 2 * 57;
-    rect(ctx, x - 8, H - 42, 32, 42, C.grey3);
-    for (let i = 0; i < 5; i++) rect(ctx, x - 6 + i, H - 45 - i, 28 - i * 2, 1, C.ink3);
-    rect(ctx, x - 5, H - 39, 26, 39, C.wood1);
-    for (let i = 0; i < 6; i++) for (const dx of [-3, 9]) rect(ctx, x + dx, H - 36 + i * 6, 10, 4, C.wood2);
-    rect(ctx, 0, H - 4, W, 4, C.brass0);
-  });
-}
-
-/** Late winter sky toward the east, paling to the roofs; at night only a few stars. */
-export function eastSkyTexture(night: boolean) {
-  return surface(`sq-sky-${night}`, 90, 34, false, (ctx, W, H) => {
-    const ramp = night
-      ? [C.ink2, C.ink2, C.ink3, C.blue0, C.blue0, C.ink5]
-      : [C.blue2, C.blue3, C.blue3, C.blue4, C.blue4, C.blue5, C.grey6, C.skin1];
-    paintTexels(ctx, W, H, (x, y) => {
-      const t = y / (H * 0.78);
-      const streak = night ? 0 : Math.max(0, noise(x / 150, y / 16, 81) - 0.56) * 1.1;
-      if (night && hash(x, y, 82) > 0.9988 && t < 0.7) return C.blue4;
-      return step(ramp, Math.min(0.999, t * 0.86 + streak + ((x + y) % 2) * 0.035));
-    });
-  });
-}
-
-// ---------------------------------------------------------------------------
-// The courtyard: the shop's rear wing and the pension
-// ---------------------------------------------------------------------------
-
-export const WING = { x0: -13, x1: -5, h: 6.6, door: -9.2 };
-
-export function wingFacadeTexture(night: boolean) {
-  return surface(`sq-wing-${night}`, WING.x1 - WING.x0, WING.h, false, (ctx, W, H) => {
-    plasterFill(ctx, W, H, "grey", 21, 4);
-    rect(ctx, 0, 0, W, 3, C.grey5);
-    rect(ctx, 0, 3, W, 1, C.ink4);
-    // upper gallery doors
-    for (const x of [14, 84]) {
-      rect(ctx, x - 2, 10, 18, 36, C.grey5);
-      pane(ctx, x, 12, 14, 34, C.wood4, night && x === 84);
-    }
-    framedWindow(ctx, 44, 18, 16, 18, C.wood4);
-    // back door of the shop, green, with a small barred light
-    const dx = Math.round((WING.door - WING.x0) * U) - 13;
-    rect(ctx, dx - 3, H - 47, 32, 47, C.grey5);
-    rect(ctx, dx, H - 44, 26, 44, C.green2);
-    for (let x = dx + 6; x < dx + 26; x += 7) rect(ctx, x, H - 44, 1, 44, C.green1);
-    rect(ctx, dx + 7, H - 39, 12, 10, C.ink1);
-    rect(ctx, dx + 8, H - 38, 10, 8, night ? C.blue0 : C.blue1);
-    for (let x = dx + 10; x < dx + 18; x += 3) rect(ctx, x, H - 38, 1, 8, C.ink1);
-    rect(ctx, dx, H - 25, 26, 1, C.green1);
-    rect(ctx, dx + 20, H - 22, 3, 6, C.brass1);
-    rect(ctx, dx + 21, H - 20, 1, 2, C.ink1);
-    // old scratches under the lock
-    line(ctx, dx + 19, H - 15, dx + 23, H - 13, C.green4);
-    // a small barred window beside it
-    rect(ctx, 9, H - 38, 22, 20, C.grey5);
-    rect(ctx, 11, H - 36, 18, 16, C.ink2);
-    for (let x = 13; x < 29; x += 4) rect(ctx, x, H - 36, 1, 16, C.grey3);
-    rect(ctx, 11, H - 28, 18, 1, C.grey3);
-  });
-}
-
-export const PENSION = { x0: -22, x1: -13, h: 7.2, door: -16 };
-
-export function pensionFacadeTexture(night: boolean) {
-  return surface(`sq-pension-${night}`, PENSION.x1 - PENSION.x0, PENSION.h, false, (ctx, W, H) => {
-    plasterFill(ctx, W, H, "cream", 33, 2);
-    rect(ctx, 0, 0, W, 3, C.grey5);
-    rect(ctx, 0, 3, W, 1, C.ink4);
-    // upper rooms with shutters; room four looks across the yard
-    for (const [i, x] of [20, 62, 104].entries()) {
-      framedWindow(ctx, x, 16, 16, 28, C.grey5, night && i === 2);
-      shutters(ctx, x, 16, 16, 28, C.green3, C.green1);
-    }
-    const px = (x: number) => Math.round((x - PENSION.x0) * U);
-    const dx = px(PENSION.door) - 12;
-    rect(ctx, dx - 3, H - 48, 30, 48, C.grey5);
-    rect(ctx, dx, H - 45, 24, 8, night ? C.brass2 : C.blue0);
-    rect(ctx, dx + 11, H - 45, 2, 8, C.grey5);
-    rect(ctx, dx, H - 36, 24, 36, C.wood3);
-    for (const x of [dx + 3, dx + 14]) {
-      rect(ctx, x, H - 33, 7, 12, night ? C.brass1 : C.ink3);
-      rect(ctx, x, H - 16, 7, 11, C.wood2);
-    }
-    rect(ctx, dx + 11, H - 36, 2, 36, C.wood1);
-    rect(ctx, dx + 15, H - 19, 2, 3, C.brass3);
-    // ground windows
-    for (const x of [14, px(-14.6)]) {
-      framedWindow(ctx, x, H - 40, 14, 22, C.grey5, night && x === 14);
-    }
-  });
-}
-
 /** Three white pigeons in a row over the pension's name. */
 export function pigeonSignTexture() {
   return surface("sq-pigeons", 78 / U, 32 / U, false, (ctx, W, H) => {
@@ -734,18 +368,25 @@ export function pigeonSignTexture() {
   });
 }
 
-/** The framed house rules by the gate. */
+/** The framed house rules by the gate, lettered large. */
 export function houseRulesTexture() {
-  return surface("sq-rules", 38 / U, 28 / U, false, (ctx, W, H) => {
+  return surface("sq-rules", 82 / U, 56 / U, false, (ctx, W, H) => {
     rect(ctx, 0, 0, W, H, C.wood2);
-    rect(ctx, 1, 1, W - 2, H - 2, C.grey6);
-    drawSignText(ctx, "HÁZIREND", 2, 5, C.ink2);
-    rect(ctx, 4, 12, 28, 1, C.grey3);
-    rect(ctx, 4, 14, 22, 1, C.grey3);
-    drawPixelText(ctx, "22:00", 3, 18, C.red3);
+    rect(ctx, 2, 2, W - 4, H - 4, C.grey6);
+    ctx.save();
+    ctx.scale(2, 2);
+    drawSignText(ctx, "HÁZIREND", 3, 6, C.ink2);
+    drawPixelText(ctx, "22:00", 3, 20, C.red3);
+    ctx.restore();
+    for (const [y, w] of [
+      [28, 60],
+      [32, 50],
+      [36, 56],
+    ] as const)
+      rect(ctx, 6, y, w, 1, C.grey3);
     // the stamp of the general meeting
-    for (let a = 0; a < 14; a++)
-      rect(ctx, Math.round(28 + Math.cos(a / 2.2) * 3), Math.round(21 + Math.sin(a / 2.2) * 3), 1, 1, C.blue2);
+    for (let a = 0; a < 26; a++)
+      rect(ctx, Math.round(64 + Math.cos(a / 4) * 7), Math.round(45 + Math.sin(a / 4) * 6), 1, 1, C.blue2);
   });
 }
 
@@ -771,32 +412,71 @@ export function chalkboardTexture() {
   });
 }
 
-/** Louvred window of the yellow house across the square. */
-export function louvreTexture() {
-  return surface("sq-louvre", 1, 1.2, false, (ctx, W, H) => {
-    rect(ctx, 0, 0, W, H, C.grey5);
-    rect(ctx, 2, 2, W - 4, H - 4, C.wood1);
-    for (let y = 4; y < H - 3; y += 3) rect(ctx, 3, y, W - 6, 1, C.wood3);
-    rect(ctx, W / 2 - 1, 2, 2, H - 4, C.grey5);
-  });
-}
+// ---------------------------------------------------------------------------
+// All round: the skyline and the sky
+// ---------------------------------------------------------------------------
 
-/** Dim facades of the houses further back, for the roofscape. */
-export function farHouseTexture(tone: Plaster, night: boolean, seed: number) {
-  return surface(`sq-far-${tone}-${night}-${seed}`, 4, 6, true, (ctx, W, H) => {
-    const r = rng(seed);
-    const [base, , dark] = PLASTER[tone];
-    rect(ctx, 0, 0, W, H, dark);
-    speckle(ctx, W, H, r, [base], 0.1);
-    rect(ctx, 0, 0, W, 3, base);
-    for (let y = 10; y < H - 12; y += 26) {
-      for (let x = 6; x < W - 8; x += 20) {
-        const lit = night && r() < 0.18;
-        rect(ctx, x - 1, y - 1, 11, 16, base);
-        rect(ctx, x, y, 9, 14, lit ? C.brass1 : C.ink3);
-        rect(ctx, x + 4, y, 1, 14, base);
-        if (!lit) rect(ctx, x + 1, y + 2, 2, 4, C.blue1);
+/** Size of the painted cylinder. Its foot stands `SKY.foot` below the square. */
+export const SKY = { r: 175, h: 110, foot: 6 } as const;
+
+/**
+ * A late-winter sky paling to the roofs, two texels to the unit. Below it the
+ * town goes on: gables, chimneys, a blue hill to the north. At night only a few
+ * windows are lit under it.
+ */
+export function skyTexture(night: boolean) {
+  return cached(`sq-sky-ring-${night}`, () => {
+    const W = Math.round(SKY.r * 12.57);
+    const H = SKY.h * 2;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const ramp = night
+      ? [C.ink1, C.ink2, C.ink2, C.ink3, C.blue0, C.blue0]
+      : [C.blue2, C.blue3, C.blue3, C.blue4, C.blue4, C.blue5, C.grey6, C.skin1];
+    const zero = H - SKY.foot * 2;
+    /** Height of the roofs and of the hill, in texels, by the texel round the ring. */
+    const hill = (x: number) => {
+      const north = Math.max(0, 1 - Math.abs(x - W * 0.36) / (W * 0.16));
+      return 24 + north * 26 + noise(x / 60, 3, 7) * 10 * north;
+    };
+    const roofs: { x0: number; x1: number; h: number; c: number; gable: boolean }[] = [];
+    const r = rng(1901);
+    for (const row of [0, 1])
+      for (let x = 0; x < W;) {
+        const w = 26 + r() * 46;
+        roofs.push({ x0: x, x1: x + w, h: 27 - row * 7 + r() * 9, c: row, gable: r() < 0.3 });
+        x += w - 2;
       }
+    paintTexels(ctx, W, H, (x, y) => {
+      const up = zero - y;
+      const t = 1 - up / (H * 0.62);
+      const cloud = night ? 0 : Math.max(0, noise(x / 130, y / 13, 81) - 0.55) * 1.3;
+      if (up > hill(x)) {
+        if (night) {
+          if (hash(x, y, 82) > 0.9985 && t < 0.75) return C.blue4;
+          return step(ramp, Math.min(0.999, Math.max(0, t * 0.95 + ((x + y) % 2) * 0.05)));
+        }
+        return step(ramp, Math.min(0.999, Math.max(0, t * 0.92 + cloud + ((x + y) % 2) * 0.04)));
+      }
+      return night ? C.ink2 : up > hill(x) - 3 ? C.blue3 : C.blue2;
+    });
+    for (const { x0, x1, h, c, gable } of roofs) {
+      const wall = night
+        ? c
+          ? C.ink2
+          : C.ink1
+        : pick(r, c ? [C.grey4, C.wood7, C.skin0, C.grey5] : [C.grey3, C.dusk1, C.grey3]);
+      const roof = night ? (c ? C.ink3 : C.ink2) : pick(r, c ? [C.red3, C.wood4, C.red2] : [C.dusk0, C.red2, C.wood3]);
+      const rise = 6 + r() * 4;
+      for (let x = Math.floor(x0); x < x1; x++) {
+        const u = (x - x0) / (x1 - x0);
+        const slope = gable ? 1 - Math.abs(u - 0.5) * 2 : Math.min(1, Math.min(u, 1 - u) * 9);
+        rect(ctx, x, zero - h, 1, h + 14, wall);
+        rect(ctx, x, Math.round(zero - h - rise * slope), 1, Math.ceil(rise * slope) + 1, roof);
+      }
+      if (r() < 0.8) rect(ctx, x0 + (x1 - x0) * (0.2 + r() * 0.6), zero - h - rise - 3, 2, 5, night ? C.ink1 : C.wood3);
+      for (let x = x0 + 4; x < x1 - 5; x += 6)
+        rect(ctx, x, zero - h + 4, 2, 4, night ? (r() < 0.1 ? C.brass2 : C.ink1) : C.ink5);
     }
+    return toTexture(canvas, false);
   });
 }

@@ -1,397 +1,65 @@
 /**
- * ch03 — the Eminönü waterfront, a May morning in 2006. We look west across the
- * mouth of the Golden Horn: the New Mosque and the climb to the bazaar on the
- * left (south), the Galata Bridge running across to the right (north), a city
- * ferry at its pier, and beyond the water, on arrival, Süleymaniye and the
- * Galata Tower. Sources: docs/reference/istanbul.md.
+ * ch03 — the Eminönü waterfront, a May morning in 2006, at true scale. We stand on
+ * the quay and look north-west: on the left the New Mosque on its stairs and the
+ * climb to the bazaar beside it; ahead the landing of the Galata Bridge, which runs
+ * off to the right across the Golden Horn; right of it the open water, the ferry
+ * pier and a ferry lying at it; and beyond, Süleymaniye on its hill and Beyoğlu
+ * rising to the Galata Tower. The tram's track and the road pass at our back.
+ * Sources: docs/reference/istanbul.md.
  */
-import { OUTDOORS } from "./outdoors";
 import * as THREE from "three";
-import type { SetBuilder } from "../core/types";
+import type { CharacterId, SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
+import { NO_OUTLINE } from "../engine/layers";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
-import { NO_OUTLINE } from "../engine/layers";
 import { rng } from "../engine/textures";
+import { passer, type Look } from "./bazaar-parts";
 import { flagTexture } from "./bazaar-textures";
 import { extra } from "./court-people";
-import { passer, type Look } from "./bazaar-parts";
 import * as S from "./istanbul-street-parts";
 import * as T from "./istanbul-street-textures";
+import { OUTDOORS } from "./outdoors";
 import { shell } from "./shell";
-import { BOTH_VIEWS, signPlate } from "./signs";
+import { signPlate } from "./signs";
 import { pigeon } from "./square-parts";
 
-const FRONT = 3;
-/** Where the bridge lands on the north bank. */
-const KARAKOY = 6.8;
-/** The quay's edge: water beyond it. */
-const EDGE = -5.7;
-const WATER = -0.35;
-/** The tram's track runs along the front of the set from here. */
-const TRACK = 1.55;
-/** The stairs to the underpass, a hole in the paving. */
-const HOLE = { x0: 2.0, x1: 6.9, z0: -0.55, z1: 1.2 };
 const WHITE = "#ffffff";
-/** signPlate draws 4% large; this puts its letters back on whole art pixels. */
+/** The quay's edge, and the water below it. */
+const EDGE = -30;
+const WATER = -1.4;
+/** The pavement ends here; the tram and the road have the rest. */
+const KERB = 8.2;
+/** The paving beyond this is drawn without outlines (see below). */
+const QUIET = -9;
+/** As far toward the kerb as one can walk. */
+const NEAR = 6.4;
+/** Where the painted shores stand. */
+const FAR_Z = -152;
+const LEAN = 0.2;
 const ONE_TO_ONE = 1 / 1.04;
+/** How much larger than their drawings the movable things stand. */
+const SIZE = {
+  taxi: 1.8,
+  car: 2.9,
+  cart: 1.3,
+  grill: 1.4,
+  table: 1.35,
+  lamp: 1.65,
+  rail: 1.45,
+  boat: 3,
+  bird: 1.25,
+  gull: 1.5,
+};
+const HOLE = { x0: 45.5, x1: 56.5, z0: 0.4, z1: 5 };
 
-/** Anglers' shirts and jackets, so that five bodies make a dozen men. */
-const ANGLERS: [string, string][][] = [
-  [],
-  [
-    [C.blue1, C.grey5],
-    [C.green3, C.grey4],
-    [C.wood3, C.blue2],
-  ],
-  [
-    [C.blue1, C.wood5],
-    [C.green3, C.red3],
-    [C.wood3, C.grey2],
-  ],
-  [
-    [C.blue1, C.green3],
-    [C.green3, C.blue3],
-    [C.wood3, C.green2],
-  ],
-];
+type Swap = [string, string][];
+type Who = CharacterId;
 
-export const buildIstanbulStreet: SetBuilder = () => {
-  const k = new Kit();
-  const { cap, floor, frontRail } = shell(k);
-  const flat = (map: THREE.Texture, emissive?: string) => toon(WHITE, { map, emissive });
-  const quay = flat(T.quayTexture());
-  const water = flat(T.waterTexture(), C.ink3);
-  const stone = flat(T.ashlarTexture());
-
-  // ======================================================================
-  // Ground and water
-  // ======================================================================
-  // paving, left open where the stairs go down to the underpass
-  floor(-28, HOLE.x0, EDGE, TRACK, quay, 8);
-  floor(HOLE.x1, 26, EDGE, TRACK, quay, 8);
-  floor(HOLE.x0, HOLE.x1, EDGE, HOLE.z0, quay, 8);
-  floor(HOLE.x0, HOLE.x1, HOLE.z1, TRACK, quay, 8);
-  S.underpass(k, HOLE.x0, HOLE.x1, HOLE.z0, HOLE.z1, T.turkishSign("ALT GEÇİT", C.grey6, C.blue1));
-  S.figure(k, "youth", 4.9, -1.2, 0.55, 1.4, 1);
-  S.figure(k, "townwoman", 3.1, -2.1, 0.35, -1.7, 1);
-  S.tramBed(k, -28, 26, TRACK, FRONT);
-  floor(-28, -10.4, -30.4, EDGE, quay, 8);
-  k.decal(46, EDGE + 31, 12.6, WATER, (EDGE - 31) / 2, water, { worldUV: [8, 8] });
-  // granite coping down to the water
-  k.box(32, 0.44, 0.34, 5.6, WATER, EDGE + 0.1, toon(C.grey4));
-  k.box(0.34, 0.44, 20.7, -10.5, WATER, -16.05, toon(C.grey4));
-  S.quayRailing(k, -10.2, 9.0, EDGE + 0.12);
-  S.chainFence(k, 9.6, 14.4, EDGE + 0.12);
-  for (const x of [-7.3, 9.6]) S.discLamp(k, x, -4.95);
-  frontRail(-28, 26, FRONT);
-  k.collide(6.3, EDGE - 0.5, 33.4, 0.9);
-  k.collide(-10.1, -7.6, 0.6, 3.4);
-  k.collide(21.4, -3.5, 0.8, 14);
-  // the west side, behind the shop house and the mosque: nothing to walk to
-  k.collide(-24.2, -9, 0.8, 26);
-  k.collide(-22.2, -8.2, 3.4, 1.2);
-
-  // ======================================================================
-  // The New Mosque and the foot of the Mahmutpaşa climb
-  // ======================================================================
-  S.newMosque(k, -20.8, -10.5);
-  // tiled roofs seen from above: rows of pantiles down to the eaves
-  const tiled = (x: number, y: number, z: number, w: number, d: number) => {
-    for (let i = 0; i < Math.round(d / 0.34); i++)
-      k.box(w, 0.1, 0.36, x, y + 0.34 - i * 0.025, z - d / 2 + 0.17 + i * 0.34, toon(i % 2 ? C.red3 : C.wood4), {
-        rot: [0.2, 0, 0],
-      });
-  };
-  {
-    // the old shop house behind the street's mouth
-    const x0 = -23.6;
-    const x1 = -19.6;
-    k.box(x1 - x0, 3.9, 4.0, (x0 + x1) / 2, 0, -5.7, toon(C.wood6));
-    tiled((x0 + x1) / 2, 3.9, -5.7, x1 - x0 + 0.3, 4.4);
-    k.panel(x1 - x0, 3.9, (x0 + x1) / 2, 1.95, -3.69, flat(T.hanTexture(), C.ink3));
-    k.collide((x0 + x1) / 2, -5.7, x1 - x0, 4.1);
-    // the houses up the hill behind it
-    for (const [x, z, w, tall, hue] of [
-      [-25.6, -9.6, 3.6, 3.2, C.grey4],
-      [-22.3, -10.2, 2.8, 4.1, C.skin0],
-      [-25.2, -14.2, 4.2, 4.4, C.wood7],
-      [-22.0, -15.0, 2.6, 2.9, C.grey5],
-      [-26.0, -4.5, 3.8, 2.6, C.grey3],
-    ] as const) {
-      k.box(w, tall, 3.2, x, 0, z, toon(hue));
-      tiled(x, tall, z, w + 0.2, 3.6);
-      for (let i = -w / 2 + 0.5; i < w / 2 - 0.3; i += 0.85)
-        for (let y = 0.8; y < tall - 0.6; y += 1.1) k.box(0.4, 0.62, 0.04, x + i, y, z + 1.61, toon(C.blue0));
-    }
-    // a striped awning over its wares
-    for (let i = 0; i < 9; i++)
-      k.box(0.4, 0.07, 1.0, x0 + 0.5 + i * 0.4, 2.0, -3.3, toon(i % 2 ? C.green3 : C.grey5), { rot: [0.4, 0, 0] });
-    // the near corner, cut low so the street stays in sight
-    k.box(3.9, 1.25, 3.3, -21.55, 0, 1.35, stone, { worldUV: [4, 4] });
-    cap(-23.5, -19.6, -0.3, FRONT, 1.25);
-    k.collide(-21.55, 1.35, 3.9, 3.3);
-    // steps climbing away between the two
-    for (let i = 0; i < 6; i++)
-      k.box(0.36, 0.14 * (i + 1), 3.3, -20.6 - i * 0.36, 0, -2.0, toon(i % 2 ? C.grey3 : C.grey2));
-    k.collide(-21.2, -2.0, 0.8, 3.6);
-    // the finger post
-    k.box(0.12, 2.7, 0.12, -19.5, 0, -3.15, toon(C.ink3));
-    k.push(-18.9, 2.5, -3.05);
-    signPlate(k, T.turkishSign("KAPALI ÇARŞI", C.grey6, C.green2, true), { lit: true, scale: ONE_TO_ONE });
-    k.pop();
-    k.collide(-19.5, -3.15, 0.3, 0.3);
-    // wares set out on the pavement
-    for (const [x, z, hue] of [
-      [-19.0, -4.0, C.red4],
-      [-18.2, -4.15, C.blue3],
-    ] as const) {
-      k.box(0.7, 0.45, 0.55, x, 0, z, toon(C.wood4));
-      for (let i = 0; i < 5; i++) k.sphere(0.13, x - 0.22 + i * 0.11, 0.54 + (i % 2) * 0.1, z, toon(hue));
-    }
-    k.collide(-18.6, -4.1, 1.6, 0.7);
-  }
-
-  // ======================================================================
-  // The Galata Bridge, across to Karaköy and the tower above it
-  // ======================================================================
-  k.box(1.0, S.DECK_Y + 0.45, 3.4, -10.2, WATER, -13.05, stone, { worldUV: [4, 4] });
-  S.galataBridge(k, -9.8, KARAKOY);
-  S.karakoy(k, KARAKOY, 34);
-  // small, high and pale: it stands on the crown of the hill, not on the landing
-  k.push(S.TOWER.x, S.TOWER_FOOT, S.TOWER.z, 0, S.TOWER.scale);
-  S.galataTower(k, 0, 0, 0);
-  k.pop();
-  S.bridgeTowers(k, -3.0);
-  S.bridgeTowers(k, 3.4);
-  // taxis caught in the morning on the roadway
-  for (const [x, hue] of [
-    [-7.0, C.brass3],
-    [0.6, C.grey5],
-    [15.6, C.brass3],
-    [21.0, C.blue3],
-  ] as const)
-    S.car(k, x, S.DECK_Y, -12.4, hue);
-
-  // the anglers, shoulder to shoulder along the rail
-  const lines = new Kit();
-  const anglers: [number, "oldman" | "townman" | "cabbie" | "youth", string][] = [
-    [-8.6, "oldman", C.wood6],
-    [-6.3, "townman", C.grey6],
-    [-4.9, "cabbie", C.wood6],
-    [5.2, "cabbie", C.grey6],
-    [6.6, "townman", C.wood6],
-    [8.0, "oldman", C.grey5],
-    [12.4, "youth", C.wood6],
-    [14.2, "cabbie", C.grey6],
-    [16.3, "townman", C.wood7],
-  ];
-  const r = rng(503);
-  for (const [x, who, hue] of anglers) {
-    const turn = (r() - 0.5) * 0.7;
-    S.figure(k, who, x, S.DECK_Y, -12.05, turn, 0.78 + r() * 0.05, 0.9, ANGLERS[Math.floor(r() * ANGLERS.length)]);
-    S.rod(k, lines, x + 0.25, hue);
-    // a bucket and a carrier bag at his feet
-    k.cyl(0.16, 0.12, 0.26, x - 0.5, S.DECK_Y, -11.9, toon(r() < 0.5 ? C.grey5 : C.blue3), 8);
-    if (r() < 0.5) k.sphere(0.14, x + 0.6, S.DECK_Y + 0.13, -11.9, toon(C.grey6), { squash: [1, 1.2, 0.8] });
-  }
-  // and the crowd walking over behind them
-  for (const [x, who, yaw] of [
-    [-5.6, "townman", 1.57],
-    [-1.8, "townwoman", -1.57],
-    [1.8, "youth", 1.57],
-    [5.6, "florist", -1.57],
-    [13.0, "townwoman", -1.57],
-    [15.4, "oldman", 1.57],
-  ] as const)
-    S.figure(k, who, x, S.DECK_Y, -14.0, yaw, 0.74);
-
-  // ======================================================================
-  // The ferry pier and its ticket window
-  // ======================================================================
-  {
-    const cream = toon(C.grey5);
-    k.box(6.6, 2.5, 2.1, 17.9, 0, -4.6, cream);
-    for (let i = 0; i < 4; i++) {
-      k.box(0.95, 1.1, 0.06, 15.7 + i * 1.5, 0.8, -3.53, toon(C.blue0));
-      k.box(0.06, 1.1, 0.08, 15.7 + i * 1.5, 0.8, -3.51, cream);
-      k.box(1.1, 0.1, 0.16, 15.7 + i * 1.5, 0.7, -3.5, toon(C.grey3));
-    }
-    k.box(7.2, 0.18, 2.9, 17.9, 2.5, -4.4, toon(C.red4));
-    k.box(7.0, 0.3, 2.3, 17.9, 2.68, -4.6, toon(C.red3));
-    for (let x = 14.7; x < 21.3; x += 0.5) k.box(0.07, 0.05, 2.34, x, 2.98, -4.6, toon(C.red4), { cast: false });
-    k.box(7.1, 0.08, 0.3, 17.9, 2.98, -4.6, toon(C.wood4));
-    for (let x = 14.4; x < 21.5; x += 0.45) k.box(0.22, 0.14, 0.05, x, 2.38, -2.96, toon(C.grey6), { cast: false });
-    k.collide(17.9, -4.6, 6.6, 2.1);
-    k.push(17.7, 2.98, -3.6);
-    signPlate(k, T.turkishSign("EMİNÖNÜ", C.grey6, C.blue1), { lit: true, scale: ONE_TO_ONE });
-    k.pop();
-    // the timetable on its post
-    k.box(0.1, 1.2, 0.1, 13.3, 0, -3.3, toon(C.ink3));
-    k.panel(40 / 16, (30 / 16) * 1.1, 13.3, 1.9, -3.0, flat(T.timetableTexture(), C.ink4), { rot: [-0.85, 0, 0] });
-    k.collide(13.3, -3.3, 0.4, 0.4);
-    // the jeton booth
-    k.box(1.7, 2.1, 1.3, 19.4, 0, -1.0, toon(C.blue2));
-    k.box(1.1, 0.8, 0.05, 19.4, 0.9, -0.33, glow(C.skin0, 0.75));
-    k.box(0.06, 0.8, 0.06, 19.4, 0.9, -0.3, toon(C.ink3));
-    k.box(1.9, 0.14, 1.6, 19.4, 2.1, -0.95, toon(C.red3));
-    k.box(1.5, 0.14, 1.2, 19.4, 2.24, -0.95, toon(C.red4));
-    k.push(19.4, 2.24, -0.4);
-    signPlate(k, T.turkishSign("JETON", C.ink1, C.brass3), { scale: ONE_TO_ONE });
-    k.pop();
-    k.collide(19.4, -1.0, 1.7, 1.3);
-    // turnstile rail
-    for (const x of [14.9, 16.3, 17.7]) {
-      k.box(0.08, 0.85, 0.9, x, 0, -2.4, toon(C.grey3));
-      k.box(0.6, 0.05, 0.05, x + 0.3, 0.75, -2.1, toon(C.grey5));
-      k.collide(x, -2.4, 0.2, 0.9);
-    }
-    k.box(0.09, 5.2, 0.09, 21.0, 0, -3.1, toon(C.grey5));
-    // the next pier's shed, past the end of the walk
-    k.box(3.6, 2.2, 6.0, 24.0, 0, -2.6, toon(C.grey4));
-    tiled(24.0, 2.2, -2.6, 3.8, 6.4);
-    for (let z = -4.8; z < 0.2; z += 1.2) k.box(0.04, 0.9, 0.6, 22.19, 0.6, z, toon(C.blue0));
-  }
-
-  // ======================================================================
-  // The street sellers
-  // ======================================================================
-  k.push(-3.6, 0, -2.5);
-  S.simitCart(k, T.turkishSign("SİMİT", C.grey6, C.red3));
-  k.pop();
-  k.push(4.6, 0, -2.9);
-  S.grillCart(k, T.turkishSign("BALIK EKMEK", C.ink1, C.brass3));
-  k.pop();
-  for (const [x, z, seed] of [
-    [8.1, -3.2, 4],
-    [8.6, 0.5, 9],
-  ]) {
-    k.push(x!, 0, z!);
-    S.lowTable(k, seed!);
-    k.pop();
-  }
-
-  // a second table for people eating on their feet and off them
-  k.push(-8.2, 0, -0.7);
-  S.lowTable(k, 17);
-  k.pop();
-  // the bird-seed seller and her table
-  k.push(-12.3, 0, -5.9);
-  S.seedTable(k);
-  k.pop();
-  // the old angler's upturned fish crate
-  k.box(0.8, 1.0, 0.75, 1.2, 0, -5.0, toon(C.blue2));
-  for (let i = 0; i < 3; i++) k.box(0.84, 0.08, 0.79, 1.2, 0.15 + i * 0.33, -5.0, toon(C.blue1));
-  k.cyl(0.26, 0.2, 0.42, 2.25, 0, -4.9, toon(C.grey4), 9);
-  for (let i = 0; i < 3; i++)
-    k.sphere(0.08, 2.17 + i * 0.09, 0.45, -4.9, toon(C.blue4), { squash: [0.7, 1.8, 0.6], rot: [0, 0, 0.4 - i * 0.4] });
-  k.box(0.05, 2.2, 0.05, 1.75, 0.55, -5.5, toon(C.wood5), { rot: [-0.8, 0, -0.15], cast: false });
-  k.collide(2.25, -4.9, 0.5, 0.5);
-  // the fortune rabbit
-  k.push(10.9, 0, -1.1);
-  S.rabbitTable(k);
-  k.pop();
-  k.box(0.08, 1.3, 0.08, 11.8, 0, -1.85, toon(C.wood3));
-  k.push(11.8, 1.25, -1.8);
-  signPlate(k, T.turkishSign("NİYET", C.grey6, C.dusk0), { scale: ONE_TO_ONE, tilt: BOTH_VIEWS });
-  k.pop();
-  k.collide(11.8, -1.85, 0.3, 0.3);
-  // the taxi rank
-  k.push(-13.9, 0, 0.35);
-  S.taxi(k);
-  k.pop();
-  k.push(15.9, 0, 0.45, Math.PI);
-  S.taxi(k);
-  k.pop();
-
-  // ======================================================================
-  // Judas trees in bloom, planters, litter bins
-  // ======================================================================
-  const judasTree = (x: number, z: number, seed: number) => {
-    const rt = rng(seed);
-    k.box(1.3, 0.5, 1.3, x, 0, z, toon(C.grey3));
-    k.box(1.14, 0.04, 1.14, x, 0.5, z, toon(C.wood1));
-    k.cyl(0.09, 0.15, 1.5, x, 0.5, z, toon(C.wood2), 6, { rot: [0, 0, 0.1] });
-    for (const [dx, dz] of [
-      [-0.45, 0],
-      [0.5, 0.15],
-      [0.05, -0.4],
-    ])
-      k.cyl(0.04, 0.07, 0.9, x + dx! * 0.5, 1.7, z + dz! * 0.5, toon(C.wood2), 5, { rot: [dz!, 0, -dx!] });
-    for (let i = 0; i < 90; i++) {
-      const a = rt() * 6.28;
-      const d = Math.sqrt(rt()) * 1.15;
-      k.sphere(
-        0.09 + rt() * 0.13,
-        x + Math.cos(a) * d,
-        2.1 + rt() * 1.15 - d * 0.3,
-        z + Math.sin(a) * d * 0.8,
-        toon([C.dusk1, C.dusk1, C.dusk0, C.neonPinkLt, C.green3][Math.floor(rt() * 5)]!),
-        { squash: [1, 0.75, 1] },
-      );
-    }
-    k.collide(x, z, 1.3, 1.3);
-  };
-  judasTree(-9.3, -4.3, 31);
-  judasTree(12.4, 0.7, 32);
-  judasTree(-18.3, -7.2, 33);
-  for (const [x, z] of [
-    [-1.6, -4.9],
-    [13.0, -4.8],
-  ]) {
-    k.cyl(0.32, 0.26, 0.85, x!, 0, z!, toon(C.green2), 9);
-    k.cyl(0.36, 0.36, 0.08, x!, 0.85, z!, toon(C.ink4), 9);
-    k.collide(x!, z!, 0.65, 0.65);
-  }
-  // the flagstaff at the bridge head
-  k.box(0.09, 5.4 - S.DECK_Y, 0.09, -10.15, S.DECK_Y, -14.3, toon(C.grey5));
-  // what the pavement sellers have spread out, and the shoeshine man
-  S.mat(k, -0.6, 0.6, 5, C.red2);
-  S.mat(k, -9.6, 0.75, 9, C.blue1, 0.08);
-  S.parasol(k, 13.9, -0.9, C.wood7, C.red5);
-  k.collide(13.9, -0.9, 0.3, 0.3);
-  k.push(-5.6, 0, 0.2);
-  S.shoeshine(k);
-  k.pop();
-  k.box(0.6, 0.5, 0.6, -5.6, 0, 1.0, toon(C.wood4));
-  // the poster of that spring between the towers of the bridge
-  k.box(2.7, 0.1, 0.16, 0.2, S.DECK_Y + 1.0, -11.86, toon(C.grey3));
-  k.panel(2.5, 1.9, 0.2, S.DECK_Y + 2.0, -11.8, flat(T.tulipTexture(), C.ink3));
-
-  // pigeons in front of the mosque, and a few that stray
-  const birds = rng(71);
-  for (let i = 0; i < 78; i++) {
-    const x = -17.8 + birds() * 7.2;
-    const z = -8.0 + birds() * 3.6;
-    if (Math.hypot(x + 12.3, z + 6.2) < 1.3) continue;
-    k.push(x, 0, z);
-    pigeon(k, birds() * 6.28);
-    k.pop();
-  }
-  for (const [x, z, turn] of [
-    [-5.2, -3.9, 1.0],
-    [-2.0, -0.9, 4.2],
-    [-2.9, -0.5, 2.5],
-    [8.4, -3.8, 0.4],
-    [-15.6, -2.4, 5.0],
-    [0.2, 2.2, 3.3],
-  ]) {
-    k.push(x!, 0, z!);
-    pigeon(k, turn!);
-    k.pop();
-  }
-  // seed scattered for them
-  for (let i = 0; i < 90; i++) k.decal(0.07, 0.07, -15.4 + birds() * 4.2, 0.012, -7.6 + birds() * 2.6, toon(C.brass2));
-
-  // ======================================================================
-  // People about
-  // ======================================================================
-  type Who = Parameters<typeof extra>[1]["who"];
-  const stroll = (who: Who, x: number, z: number, yaw: number, look: Look = {}, head = 0, scale = 1) => {
-    passer(k, { who, x, z, yaw, head, scale }, look);
-    k.collide(x, z, 0.7, 0.7);
-  };
-  const [shirt, sand, slate]: [string, string][][] = [
+/** Clothes to share out: five bodies have to make a crowd. */
+const DRESS: Partial<Record<Who, Swap[]>> = {
+  townman: [
+    [],
     [
       [C.blue1, C.grey6],
       [C.blue0, C.grey5],
@@ -404,264 +72,878 @@ export const buildIstanbulStreet: SetBuilder = () => {
       [C.blue1, C.grey3],
       [C.blue0, C.grey2],
     ],
-  ];
-  stroll("townman", -15.2, -4.6, 2.6, { recolor: sand });
-  stroll("youth", -10.6, -0.3, -0.5, {}, 0.4);
-  stroll(
-    "townwoman",
-    -0.6,
-    -3.7,
-    -2.7,
-    {
-      recolor: [
-        [C.red2, C.blue3],
-        [C.red1, C.blue2],
-      ],
-      scarf: C.grey6,
-      bag: C.wood5,
-    },
-    0,
-    0.95,
-  );
-  stroll("oldman", 6.1, -3.4, -0.9, { cap: C.ink4 });
-  stroll("townman", 7.9, 0.6, 1.3, { recolor: shirt }, 0.3);
-  stroll("florist", 16.7, -1.5, 2.9, { recolor: [[C.green3, C.grey4]], scarf: C.red4 }, 0, 0.94);
-  stroll("townwoman", -7.4, -3.4, 1.4, { bag: C.blue4 });
-  stroll("oldman", -6.4, -4.3, 3.0, {}, 0.5, 0.97);
-  stroll("youth", -11.9, -2.6, 0.9, {
-    recolor: [
-      [C.green3, C.red4],
-      [C.green2, C.red3],
+    [
+      [C.blue1, C.green3],
+      [C.blue0, C.green2],
     ],
-    pack: C.ink4,
-  });
-  // two at the railing, looking out; one has turned to the other
-  stroll("townman", 10.6, -4.2, 2.9, { recolor: slate });
-  stroll("townwoman", 11.6, -4.1, -2.0, {
-    recolor: [
+  ],
+  townwoman: [
+    [],
+    [
+      [C.red2, C.blue3],
+      [C.red1, C.blue2],
+    ],
+    [
       [C.red2, C.brass2],
       [C.red1, C.brass1],
     ],
-  });
-  stroll("florist", -6.7, -1.5, 1.2, { recolor: [[C.green3, C.dusk0]], scarf: C.dusk1, bag: C.grey6 }, 0, 0.94);
-  // sellers sitting behind their cloths, the shoeshine man at his box
-  for (const [who, x, z, yaw] of [
-    ["cabbie", -0.6, 1.2, 3.14],
-    ["townman", -5.6, 1.0, 3.14],
+    [
+      [C.red2, C.grey4],
+      [C.red1, C.grey3],
+    ],
+    [
+      [C.red2, C.dusk1],
+      [C.red1, C.dusk0],
+    ],
+  ],
+  youth: [
+    [],
+    [
+      [C.green3, C.red4],
+      [C.green2, C.red3],
+    ],
+    [
+      [C.green3, C.grey6],
+      [C.green2, C.grey5],
+    ],
+    [
+      [C.green3, C.blue3],
+      [C.green2, C.blue2],
+    ],
+  ],
+  oldman: [[], [[C.wood3, C.green2]], [[C.wood3, C.blue2]], [[C.wood3, C.grey2]]],
+  cabbie: [[], [[C.wood3, C.grey3]], [[C.wood3, C.blue2]], [[C.wood3, C.wood6]]],
+  florist: [[], [[C.green3, C.grey4]], [[C.green3, C.dusk0]], [[C.green3, C.blue2]]],
+};
+const dress = (who: Who, n: number): Swap => {
+  const all = DRESS[who] ?? [[]];
+  return all[n % all.length]!;
+};
+
+export const buildIstanbulStreet: SetBuilder = () => {
+  const k = new Kit();
+  /** Fishing lines: too thin for an outline. */
+  const lines = new Kit();
+  const { floor } = shell(k);
+  const flat = (map: THREE.Texture, emissive?: string) => toon(WHITE, { map, emissive });
+  const stone = flat(T.ashlarTexture());
+  /** Things authored smaller than life go in at `s`. */
+  const at = (x: number, z: number, s: number, draw: () => void, turn = 0, y = 0) => {
+    k.push(x, y, z, turn, s);
+    draw();
+    k.pop();
+  };
+  const sign = (text: string, x: number, y: number, z: number, fg: string, bg: string, size = 2, arrow = false) => {
+    k.push(x, y, z);
+    signPlate(k, T.turkishSign(text, fg, bg, arrow), { lit: true, scale: size * ONE_TO_ONE, tilt: LEAN });
+    k.pop();
+  };
+
+  // ======================================================================
+  // Ground
+  // ======================================================================
+  const quay = flat(T.quayTexture());
+  floor(-120, HOLE.x0, QUIET, KERB, quay, 8);
+  floor(HOLE.x1, 130, QUIET, KERB, quay, 8);
+  floor(HOLE.x0, HOLE.x1, QUIET, HOLE.z0, quay, 8);
+  floor(HOLE.x0, HOLE.x1, HOLE.z1, KERB, quay, 8);
+  // from here on the paving and the water lie so flat to the eye that the outline
+  // pass takes every row of them for an edge, and inks them dark. They are kept out of it
+  const lying = new Kit();
+  lying.decal(250, QUIET - EDGE, 5, 0, (QUIET + EDGE) / 2, quay, { worldUV: [8, 8] });
+  lying.decal(111, 54, -64.5, 0, EDGE - 27, quay, { worldUV: [8, 8] });
+  // the road at our back, its tram rails set in stone, the lanes beyond
+  const road = flat(T.asphaltTexture());
+  k.decal(260, 40, 0, -0.16, KERB + 20, road, { worldUV: [16, 16] });
+  k.decal(260, 4.6, 0, -0.14, 11.6, toon(C.grey1));
+  for (let x = -120; x < 120; x += 1.5) k.decal(0.1, 4.6, x, -0.13, 11.6, toon(C.grey0));
+  for (const z of [10.4, 12.8]) k.box(260, 0.05, 0.14, 0, -0.16, z, toon(C.grey5), { cast: false });
+  // a crossing over tracks and road, worn by the crowd
+  for (let x = -6; x < 9; x += 1.9) k.decal(1, 22, x, -0.12, 20, toon(C.grey4));
+  for (let x = -110; x < 110; x += 7) k.decal(3.2, 0.24, x, -0.13, 19.6, toon(C.grey5));
+  for (let x = -120, i = 0; x < 120; x += 1.8, i++)
+    k.box(1.8, 0.4, 0.5, x + 0.9, -0.2, KERB, toon(i % 2 ? C.brass3 : C.ink3));
+  for (let x = -57; x < 58; x += 3.4) {
+    if (x > -39 && x < -12) continue;
+    k.cyl(0.18, 0.24, 1.3, x, 0, KERB - 0.9, toon(C.ink3), 7);
+    k.sphere(0.24, x, 1.4, KERB - 0.9, toon(C.ink4));
+  }
+  k.collide(0, NEAR + 1, 140, 2);
+
+  // the Golden Horn in three widths of ripple, wider as it goes off
+  for (const [z0, z1, tile, calm] of [
+    [EDGE, -62, 10, 0],
+    [-62, -102, 24, 1],
+    [-102, FAR_Z, 60, 2],
   ] as const)
-    extra(k, { who, x, z, yaw, pose: "sit", y: -0.6 });
-  k.collide(-5.6, 0.8, 0.9, 0.9);
-  extra(k, { who: "oldman", x: -10.2, z: 0.0, yaw: 0.2, pose: "sit", y: -0.6 });
-  k.collide(-10.2, 0.0, 0.8, 0.8);
-  stroll("townman", 4.1, -4.2, 0.2, { cap: C.grey5 });
-  // somebody eating a fish sandwich at the low table
-  extra(k, { who: "youth", x: 8.95, z: -3.25, yaw: -Math.PI / 2 + 0.2, pose: "sit", y: -0.55 });
-  extra(k, { who: "oldman", x: -9.0, z: -0.7, yaw: Math.PI / 2 - 0.2, pose: "sit", y: -0.55 });
-  // people sitting on the mosque steps, the pigeons at their feet. Turned well
-  // aside: head-on, a seated figure reads as a short standing one
-  for (const [x, who, yaw] of [
-    [-17.4, "townwoman", 0.95],
-    [-16.6, "youth", -0.8],
-    [-14.3, "oldman", 1.1],
-    [-13.5, "florist", -0.85],
-    [-11.9, "townman", 0.9],
-  ] as const) {
-    // on a step this low the knees come up and the feet rest flat on the one below
-    const bend = { thighL: -1.95, thighR: -1.95, shinL: 2.0, shinR: 2.0, upperArmL: -0.55, upperArmR: -0.55 };
-    extra(k, { who, x, z: -9.3, yaw, pose: "sit", y: -0.5, bend });
+    lying.decal(420, z0 - z1, 30, WATER, (z0 + z1) / 2, T.farMaterial(T.waterTexture(calm), false), {
+      worldUV: [tile, tile],
+    });
+  k.box(120, 1.7, 0.7, 75, WATER, EDGE + 0.2, toon(C.grey4));
+  k.box(120, 0.3, 1, 75, 0, EDGE + 0.4, toon(C.grey5));
+  // the railing of 2006 along the open water, chains before the pier
+  at(0, EDGE + 1, SIZE.rail, () => S.quayRailing(k, 24.4 / SIZE.rail, 45 / SIZE.rail, 0));
+  k.collide(78, EDGE + 0.8, 126, 1.2);
+  k.collide(20, EDGE + 0.8, 10, 1.2);
+
+  // ======================================================================
+  // Left: the street climbing to the bazaar, between the shop houses and the mosque
+  // ======================================================================
+  {
+    const rise = 0.105;
+    const g = new THREE.PlaneGeometry(11, 78);
+    lying.add(g, -56, (78 * rise) / 2 - 0.02, -9 - 39, flat(T.quayTexture(), C.ink3), {
+      worldUV: [8, 8],
+      rot: [-Math.PI / 2 + Math.atan(rise), 0, 0],
+      cast: false,
+    });
+    // the houses on its far side, seen along their fronts
+    const row: [number, number, T.Facade][] = [
+      [16, 27, { wall: C.wood6, shops: [C.red3, C.green3, C.blue2] }],
+      [13, 33, { wall: C.grey4, shops: [C.blue2, C.red4], balconies: true }],
+      [17, 24, { wall: C.skin0, shops: [C.green3, C.brass1] }],
+      [14, 31, { wall: C.grey3, shops: [C.red4, C.blue1], balconies: true }],
+      [18, 28, { wall: C.wood7, shops: [C.blue2, C.red3] }],
+    ];
+    let z = -9;
+    for (const [i, [w, h, f]] of row.entries()) {
+      const y = (-9 - z) * rise;
+      k.push(-61.5, y, z - w / 2, Math.PI / 2);
+      S.house(k, 0, 0, w, h, 12, 40 + i, f, i < 2 ? 16 : 8);
+      k.pop();
+      z -= w;
+    }
+    // the corner house, turned to the square
+    S.house(k, -76, -8.6, 29, 28, 12, 71, {
+      wall: C.wood6,
+      shops: [C.red4, C.green3, C.blue2, C.brass1],
+      balconies: true,
+    });
+    S.house(k, -103, -8.6, 24, 33, 12, 72, { wall: C.grey4, shops: [C.blue2, C.red3] }, 8);
+    // real awnings over the corner's wares
+    for (let i = 0; i < 4; i++) {
+      const x = -87 + i * 7.3;
+      for (let j = 0; j < 7; j++)
+        k.box(0.98, 0.12, 3, x + j, 5.2, -7.2, toon(j % 2 ? [C.red4, C.green3, C.blue2, C.red3][i]! : C.grey6), {
+          rot: [0.35, 0, 0],
+        });
+    }
+    // what closes the street, up the hill
+    S.house(k, -56, -86, 26, 26, 8, 73, { wall: C.grey5, trim: C.grey4, pane: C.blue1, shops: [C.red3, C.blue2] }, 8);
+    k.push(0, 8, 0);
+    S.house(k, -66, -96, 34, 30, 8, 74, { wall: C.grey4, trim: C.grey5, pane: C.blue2 }, 8);
+    S.house(k, -40, -98, 26, 24, 8, 75, { wall: C.wood7, trim: C.grey5, pane: C.blue2 }, 8);
+    k.pop();
+    // clothes rails and bales outside the first shops, then the people going up
+    for (const [x, zz, seed] of [
+      [-60, -13, 1],
+      [-60, -19, 2],
+      [-60, -27, 3],
+    ] as const) {
+      const y = (-9 - zz) * rise;
+      const r = rng(seed);
+      k.box(0.12, 3, 0.12, x, y, zz - 2, toon(C.grey3));
+      k.box(0.12, 3, 0.12, x, y, zz + 2, toon(C.grey3));
+      k.box(0.1, 0.1, 4, x, y + 3, zz, toon(C.grey4));
+      for (let i = 0; i < 9; i++)
+        k.box(
+          0.9,
+          1.7,
+          0.3,
+          x,
+          y + 1.2,
+          zz - 1.8 + i * 0.44,
+          toon([C.red4, C.blue2, C.grey5, C.dusk1, C.green3, C.brass2][Math.floor(r() * 6)]!),
+        );
+    }
+    for (const [who, x, zz, yaw, n] of [
+      ["townman", -57.5, -15, 3.1, 2],
+      ["townwoman", -55.2, -19, 0.2, 1],
+      ["cabbie", -58.2, -25, 3.0, 1],
+      ["youth", -54.4, -29, 3.2, 2],
+      ["oldman", -57.0, -37, 0.1, 1],
+      ["townwoman", -55.0, -44, 3.1, 3],
+      ["townman", -58.0, -52, 3.1, 1],
+      ["youth", -55.6, -61, 0, 3],
+    ] as const)
+      S.figure(k, who, x, (-9 - zz) * rise, zz, yaw, 1, 0, dress(who, n));
+    // the finger post
+    k.cyl(0.16, 0.2, 6.6, -51.6, 0, -7.4, toon(C.ink3), 7);
+    sign("KAPALI ÇARŞI", -50.6, 4.6, -7.1, C.grey6, C.green2, 2, true);
+    k.collide(-51.6, -7.4, 0.5, 0.5);
+    // nobody goes up it on foot, nor round behind the tree beside it
+    k.collide(-52.5, -9.8, 19.4, 1);
+    k.collide(-60.4, 0, 1.6, 40);
   }
 
   // ======================================================================
-  // The far shore
+  // The New Mosque
   // ======================================================================
+  S.newMosque(k);
+
+  // ======================================================================
+  // The bridge
+  // ======================================================================
+  S.landing(k);
+  S.galataBridge(k);
   {
-    const h = rng(1348);
-    const tones = [C.grey4, C.grey5, C.wood6, C.skin0, C.grey3, C.wood7];
-    const roofs = [C.red3, C.red3, C.wood4, C.grey2];
-    // our own shore runs on westward, climbing toward Süleymaniye, and its
-    // foot reaches out along the inlet under the bridge's end
-    for (const [x0, x1, z] of [
-      [-35, -11, -19],
-      [-35, -9, -23],
-      [-35, -7, -27],
-    ]) {
-      const lift = (-z! - 17) * 0.14;
-      k.box(x1! - x0!, lift, 4, (x0! + x1!) / 2, 0, z!, toon(C.grey2), { cast: false });
-      for (let x = x0!; x < x1! - 1;) {
-        const w = 1.6 + h() * 1.8;
-        const tall = 1.1 + h() * 1.9;
-        k.box(w, tall, 1.6, x + w / 2, lift, z!, toon(tones[Math.floor(h() * tones.length)]!), { cast: false });
-        k.box(w + 0.15, 0.2, 1.8, x + w / 2, lift + tall, z!, toon(roofs[Math.floor(h() * roofs.length)]!), {
-          cast: false,
-        });
-        for (let i = 0.35; i < w - 0.25; i += 0.5)
-          for (let y = 0.45; y < tall - 0.35; y += 0.7)
-            k.box(0.18, 0.28, 0.04, x + i, lift + y, z! + 0.81, toon(C.blue1), { cast: false });
-        x += w + 0.1;
-      }
+    // on the landing's top: the city's poster of that spring, clear of the hills
+    for (const x of [-7.4, -2.2]) k.box(0.26, 6, 0.26, x, S.DECK_Y, -31.4, toon(C.grey3));
+    k.box(6.6, 4.8, 0.3, -4.8, S.DECK_Y + 1.8, -31.4, toon(C.grey2));
+    k.panel(6.2, 4.4, -4.8, S.DECK_Y + 4.2, -31.2, flat(T.tulipTexture(), C.ink3));
+    // anglers shoulder to shoulder along the near rail, the crowd behind them
+    const r = rng(503);
+    const cast: Who[] = ["oldman", "townman", "cabbie", "youth"];
+    const side = { x: Math.cos((36 * Math.PI) / 180), z: Math.sin((36 * Math.PI) / 180) };
+    for (let u = 1.6; u < 13; u += 0.34 + r() * 0.42) {
+      const p = S.onBridge(u);
+      const who = cast[Math.floor(r() * cast.length)]!;
+      const out = 9.7 * p.q;
+      const y = -1.2 * (1 - p.q) + S.DECK_Y * p.q;
+      const x = p.x + side.x * out;
+      const z = p.z + side.z * out;
+      S.figure(k, who, x, y, z, S.BRIDGE_TURN + (r() - 0.5) * 0.6, p.q, 0.9, dress(who, Math.floor(r() * 5)));
+      if (u > 8 || r() < 0.4) continue;
+      // rod and line, long enough to clear the lower deck
+      k.push(x, y, z, S.BRIDGE_TURN, p.q);
+      k.box(0.12, 6.4, 0.12, 0.3, -0.2, 3, toon(C.wood5), { rot: [1.12, 0, 0], cast: false });
+      k.pop();
+      lines.push(x, y, z, S.BRIDGE_TURN, p.q);
+      lines.box(0.07, 11.6, 0.07, 0.3, -7.2, 5.8, toon(C.grey4), { cast: false });
+      lines.pop();
     }
-    k.panel(96, 26, 0, 10.6, -30.6, T.skylineMaterial());
+    for (let u = 1.2; u < 12; u += 0.8 + r() * 0.8) {
+      const p = S.onBridge(u);
+      const who = (["townwoman", "youth", "townman", "florist"] as const)[Math.floor(r() * 4)]!;
+      const out = 7.6 * p.q;
+      S.figure(
+        k,
+        who,
+        p.x + side.x * out,
+        -1.2 * (1 - p.q) + S.DECK_Y * p.q,
+        p.z + side.z * out,
+        r() < 0.5 ? 2.5 : -0.6,
+        p.q,
+        0,
+        dress(who, Math.floor(r() * 5)),
+      );
+    }
   }
+
+  // ======================================================================
+  // Right: the ferry pier, the bus stands and the houses that close the quay
+  // ======================================================================
+  S.pier(k, 47, 104, -28.6, -17);
+  sign("EMİNÖNÜ", 57, 8.5, -14.3, C.grey6, C.blue1, 2);
+  sign("ÜSKÜDAR", 80, 8.5, -14.3, C.grey6, C.blue1, 2);
+  // the board of sailings
+  for (const x of [41.3, 45.1]) k.box(0.2, 5.4, 0.2, x, 0, -16.5, toon(C.ink3));
+  k.panel(4.6, 3.6, 43.2, 3.7, -16.3, flat(T.timetableTexture(), C.ink4), { rot: [-LEAN, 0, 0] });
+  k.box(4.8, 0.2, 0.3, 43.2, 5.5, -16.6, toon(C.red3));
+  k.collide(43.2, -16.5, 4.4, 0.5);
+  // jeton windows with a queue, turnstiles
+  at(52.5, -13.6, 1.5, () => {
+    k.box(1.7, 2.3, 1.3, 0, 0, 0, toon(C.blue2));
+    k.box(1.1, 0.8, 0.05, 0, 0.9, 0.67, glow(C.skin0, 0.75));
+    k.box(1.9, 0.14, 1.6, 0, 2.3, 0.05, toon(C.red3));
+    k.collide(0, 0, 1.7, 1.3);
+  });
+  sign("JETON", 52.5, 3.7, -12.4, C.ink1, C.brass3, 1.5);
+  // the kiosks' parasols, red and orange and green, as they stood there
+  for (const [x, z, a, b] of [
+    [57.4, -12.4, C.wood7, C.red5],
+    [63, -13, C.red4, C.grey6],
+    [69, -12.6, C.green4, C.grey6],
+  ] as const) {
+    at(x, z, 1.55, () => S.parasol(k, 0, 0, a, b));
+    k.box(2.6, 1.6, 1.4, x, 0, z - 0.6, toon(C.grey4));
+    k.box(2.8, 0.14, 1.6, x, 1.6, z - 0.6, toon(C.wood5));
+    k.collide(x, z - 0.4, 2.8, 2);
+  }
+  // buses drawn up, and the trees and fronts behind them
+  for (const [x, z] of [
+    [76, -6.5],
+    [79, 0.5],
+  ] as const)
+    at(x, z, 1, () => S.bus(k), Math.PI);
+  for (const [x, z, h, seed] of [
+    [66, -8.5, 17, 3],
+    [94, -9.5, 20, 4],
+    [106, -10, 19, 5],
+  ] as const) {
+    S.plane(k, x, z, h, seed);
+    k.collide(x, z, 1.4, 1.4);
+  }
+  S.house(k, 122, -13, 30, 38, 14, 90, { wall: C.blue2, trim: C.blue3, pane: C.blue1 }, 8);
+  S.house(k, 150, -14, 26, 29, 14, 91, { wall: C.grey4, shops: [C.red3, C.blue2] }, 8);
+  for (let z = -13; z < NEAR; z += 2.6) {
+    k.cyl(0.18, 0.24, 1.3, 60, 0, z, toon(C.ink3), 7);
+    k.sphere(0.24, 60, 1.4, z, toon(C.ink4));
+  }
+  k.collide(60, -4, 1, 40);
+
+  // ======================================================================
+  // The quay's sellers, in knots with open paving between them
+  // ======================================================================
+  at(4, -12, SIZE.cart, () => S.simitCart(k, T.turkishSign("SİMİT", C.grey6, C.red3)));
+  at(35, -20.4, SIZE.grill, () => S.grillCart(k, T.turkishSign("BALIK EKMEK", C.ink1, C.brass3)));
+  for (const [x, z, seed] of [
+    [31, -15.6, 4],
+    [38.6, -15.2, 9],
+  ] as const)
+    at(x, z, SIZE.table, () => S.lowTable(k, seed));
+  at(-33, -3.6, SIZE.table, () => S.seedTable(k));
+  at(17.5, -10, SIZE.table, () => S.rabbitTable(k));
+  k.box(0.14, 2.3, 0.14, 19.2, 0, -11, toon(C.wood3));
+  sign("NİYET", 19.2, 2.2, -10.9, C.grey6, C.dusk0, 1.1);
+  k.collide(19.2, -11, 0.4, 0.4);
+  // the old angler's crate and bucket
+  k.box(1.3, 1.0, 1.0, 26, 0, -28.1, toon(C.blue2));
+  for (let i = 0; i < 3; i++) k.box(1.36, 0.1, 1.06, 26, 0.12 + i * 0.32, -28.1, toon(C.blue1));
+  k.cyl(0.42, 0.32, 0.7, 27.7, 0, -27.9, toon(C.grey4), 10);
+  for (let i = 0; i < 3; i++)
+    k.sphere(0.12, 27.56 + i * 0.14, 0.76, -27.9, toon(C.blue4), {
+      squash: [0.7, 1.8, 0.6],
+      rot: [0, 0, 0.4 - i * 0.4],
+    });
+  k.box(0.12, 7, 0.12, 26.9, 1.2, -30.6, toon(C.wood5), { rot: [-0.9, 0, -0.12], cast: false });
+  k.collide(27.7, -27.9, 0.8, 0.8);
+  // cloths on the paving, a shoeshine box by the mosque's corner
+  at(11, 3.6, 1.45, () => S.mat(k, 0, 0, 5, C.red2));
+  at(16.4, 3.9, 1.45, () => S.mat(k, 0, 0, 9, C.blue1));
+  at(-13.6, -11.6, 1.3, () => {
+    S.shoeshine(k);
+    k.box(0.7, 0.6, 0.6, 0, 0, -1.0, toon(C.wood4));
+  });
+  // the taxi rank along the kerb
+  at(-17, 6, SIZE.taxi, () => S.taxi(k));
+  at(-25.4, 6, SIZE.taxi, () => S.taxi(k));
+  at(-34, 6, SIZE.taxi, () => S.taxi(k));
+  S.underpass(k, HOLE.x0, HOLE.x1, HOLE.z0, HOLE.z1, T.turkishSign("ALT GEÇİT", C.grey6, C.blue1));
+  k.collide((HOLE.x0 + HOLE.x1) / 2, 3, HOLE.x1 - HOLE.x0 + 1, 5.6);
+
+  // disc-headed lamps in a line down the quay, bins at their feet
+  for (const [x, z] of [
+    [-46, -5.6],
+    [-6.4, -20],
+    [21, -24],
+    [40.6, -25.6],
+    [-14, -5],
+  ] as const)
+    at(x, z, SIZE.lamp, () => S.discLamp(k, 0, 0));
+  for (const [x, z] of [
+    [-4.6, -20.4],
+    [22.6, -24.2],
+    [48.4, -8.5],
+  ] as const) {
+    k.cyl(0.5, 0.42, 1.5, x, 0, z, toon(C.green2), 10);
+    k.cyl(0.56, 0.56, 0.14, x, 1.5, z, toon(C.ink4), 10);
+    k.collide(x, z, 1, 1);
+  }
+
+  // judas trees in bloom, in stone beds
+  const judasTree = (x: number, z: number, seed: number) => {
+    const rt = rng(seed);
+    k.box(4, 0.9, 4, x, 0, z, stone, { worldUV: [4, 4] });
+    k.box(4.2, 0.2, 4.2, x, 0.9, z, toon(C.grey5));
+    k.box(3.4, 0.05, 3.4, x, 1.1, z, toon(C.wood1));
+    k.cyl(0.2, 0.36, 3.4, x, 1, z, toon(C.wood2), 7, { rot: [0, 0, 0.1] });
+    for (const [dx, dz] of [
+      [-1, 0],
+      [1.1, 0.3],
+      [0.1, -0.9],
+      [0.2, 0.9],
+    ] as const)
+      k.cyl(0.08, 0.18, 2.6, x + dx * 0.7, 3.8, z + dz * 0.7, toon(C.wood2), 5, { rot: [dz * 0.6, 0, -dx * 0.6] });
+    for (let i = 0; i < 130; i++) {
+      const a = rt() * 6.28;
+      const d = Math.sqrt(rt()) * 3.1;
+      k.sphere(
+        0.22 + rt() * 0.3,
+        x + Math.cos(a) * d,
+        5 + rt() * 3.2 - d * 0.35,
+        z + Math.sin(a) * d * 0.9,
+        toon([C.dusk1, C.dusk1, C.dusk0, C.neonPinkLt, C.green3][Math.floor(rt() * 5)]!),
+        { squash: [1, 0.75, 1] },
+      );
+    }
+    k.collide(x, z, 4.2, 4.2);
+  };
+  judasTree(-47, -11.6, 33);
+  judasTree(-5.4, -25.6, 31);
+
+  // ======================================================================
+  // People standing and sitting about
+  // ======================================================================
+  const stroll = (who: Who, x: number, z: number, yaw: number, n = 0, look: Look = {}, head = 0) => {
+    passer(
+      k,
+      { who, x, z, yaw, head, scale: who === "florist" || who === "townwoman" ? 0.95 : 1 },
+      { recolor: dress(who, n), ...look },
+    );
+    k.collide(x, z, 0.8, 0.8);
+  };
+  // by the seed seller
+  stroll("townman", -37.2, -2.4, 1.9, 2);
+  stroll("townwoman", -38.4, -3.4, 1.5, 1, { scarf: C.grey6, bag: C.wood5 });
+  // at the simit cart
+  stroll("youth", 7.6, -13.2, -1.5, 1, { pack: C.ink4 });
+  stroll("townman", 8.4, -11.8, -1.8, 1, {}, 0.3);
+  // at the railing, looking out over the water
+  stroll("oldman", 29.6, -27.9, 3.0, 0, { cap: C.ink4 });
+  stroll("townman", 34.4, -27.8, 2.9, 3);
+  stroll("townwoman", 35.6, -27.8, -2.4, 2);
+  stroll("youth", 41.4, -27.9, 3.3, 2);
+  // round the grill
+  stroll("townman", 34.4, -22.4, 0.2, 0, { cap: C.grey5 });
+  stroll("cabbie", 39.6, -20.0, -1.7, 1);
+  stroll("youth", 40.8, -21, -1.4, 3);
+  // the queue for jetons
+  for (const [i, who] of (["townwoman", "oldman", "youth", "townman"] as const).entries())
+    stroll(who, 49.6 - i * 1.5, -11.9 + (i % 2) * 0.4, 1.4, i + 1, i ? {} : { bag: C.grey6 });
+  stroll("florist", 57.6, -9.8, -2.8, 1, { scarf: C.red4 });
+  // drivers talking by the rank, somebody asking the way under the bridge
+  stroll("cabbie", -21.6, 3.2, 1.2, 0);
+  stroll("cabbie", -20.2, 2.8, -1.4, 2);
+  stroll("townman", 0.6, -26.8, 2.4, 4, { bag: C.blue4 });
+  stroll("florist", 2.0, -27.2, -2.0, 2, { scarf: C.dusk1 });
+  // knots of people out on the open paving, and at the arches of the landing
+  stroll("townman", 13.4, -24.4, 0.5, 3);
+  stroll("townwoman", 14.8, -24.8, -0.9, 4);
+  stroll("youth", 14.4, -23.2, 2.9, 2, { pack: C.blue1 });
+  stroll("oldman", 9.6, -27.6, 3.0, 3);
+  stroll("townwoman", -3.4, -15.6, -0.4, 3, { bag: C.red4 });
+  stroll("townman", -4.6, -14.8, 0.9, 1);
+  stroll("youth", 24.6, -14.6, 1.8, 1, { pack: C.ink4 });
+  stroll("townwoman", 26, -14.8, -1.6, 1);
+  stroll("cabbie", 57, -6.6, 2.4, 3);
+  stroll("townman", 58.2, -7.4, -1.1, 4);
+  // the shoeshine man, the sellers behind their cloths, eaters on low stools
+  // knees up, on seats as low as these
+  const bend = { thighL: -1.75, thighR: -1.75, shinL: 1.85, shinR: 1.85, upperArmL: -0.5, upperArmR: -0.5 };
+  const sit = (who: Who, x: number, z: number, yaw: number, y: number, n = 0) =>
+    extra(k, { who, x, z, yaw, pose: "sit", y, bend, recolor: dress(who, n) });
+  sit("oldman", -13.6, -13.1, 0.1, -0.3, 1);
+  stroll("townman", -12.9, -10, 3.0, 1);
+  sit("cabbie", 11, 5.2, 3.1, -0.3, 1);
+  sit("oldman", 16.4, 5.5, 3.1, -0.3, 2);
+  k.collide(13.6, 5.4, 7, 1);
+  sit("youth", 32.2, -15.6, -1.4, -0.3, 0);
+  sit("townman", 29.8, -15.6, 1.4, -0.3, 2);
+  sit("oldman", 37.4, -15.2, 1.3, -0.3);
+  sit("townman", 39.8, -15.2, -1.5, -0.3, 1);
+  k.collide(31, -15.6, 3.4, 1.2);
+  k.collide(38.6, -15.2, 3.4, 1.2);
+  // on the mosque's stairs, the pigeons at their feet
+  for (const [x, step, who, yaw, n] of [
+    [-41, 2, "townwoman", 0.6, 2],
+    [-39.8, 2, "youth", -0.5, 1],
+    [-37, 4, "oldman", 0.4, 1],
+    [-24, 3, "townman", 0.7, 3],
+    [-22.7, 3, "townwoman", -0.6, 4],
+    [-19.6, 1, "florist", -0.3, 3],
+    [-20.6, 5, "youth", 0.2, 3],
+  ] as const) {
+    const z = S.MOSQUE.foot - (step + 0.5) * 0.62;
+    const y = ((step + 1) * S.MOSQUE.rise) / 7;
+    extra(k, { who, x, z, yaw, pose: "sit", y: y - 0.62, bend, recolor: dress(who, n) });
+    k.collide(x, z + 0.3, 1.1, 1.3);
+  }
+
+  // ======================================================================
+  // Pigeons, and the grain that keeps them there
+  // ======================================================================
+  const birds = rng(71);
+  const bird = (x: number, z: number, y = 0) => at(x, z, SIZE.bird, () => pigeon(k, birds() * 6.28), 0, y);
+  for (let i = 0; i < 120; i++) {
+    const a = birds() * 6.28;
+    const d = Math.sqrt(birds()) * 6.4;
+    const x = -28.4 + Math.cos(a) * d * 1.4;
+    const z = -4.4 + Math.sin(a) * d * 0.62;
+    if (Math.hypot(x + 33, z + 4) < 2 || z < S.MOSQUE.foot + 0.4) continue;
+    bird(x, z);
+  }
+  for (let i = 0; i < 16; i++) {
+    const x = -42 + birds() * 24;
+    const z = S.MOSQUE.foot - birds() * 4;
+    bird(x, z, S.onSteps(x, z));
+  }
+  for (const [x, z] of [
+    [-3, -8],
+    [1.2, -6.6],
+    [12, -16],
+    [24, -12],
+    [30, -9],
+    [9, -21],
+    [36, -10],
+  ] as const) {
+    bird(x, z);
+    bird(x + 1.1, z + 0.7);
+  }
+  for (let i = 0; i < 160; i++) k.decal(0.12, 0.12, -33 + birds() * 10, 0.012, -6.4 + birds() * 4.4, toon(C.brass2));
 
   // ======================================================================
   // Spots
   // ======================================================================
-  k.spot("bazaar_way", -19.2, 2.4, -2.0, { reach: 3 });
-  k.spot("mosque", -16.6, 1.9, -8.6, { reach: 3 });
-  k.spot("seed", -12.3, 0, -6.75, { face: 0.15, reach: 3.2 });
-  k.spot("simit", -3.6, 0, -3.5, { face: 0.1, reach: 3.2 });
-  k.spot("bridge", -5.6, 2.2, -5.5, { reach: 2.8 });
-  k.spot("fisher", 1.2, 0, -5.0, { face: 0.75, reach: 3 });
-  k.spot("grill", 4.6, 1.9, -2.6, { reach: 2.8 });
-  k.spot("tower", 9.2, 2.2, -5.5, { reach: 2.8 });
-  k.spot("rabbit", 10.9, 1.7, -1.1, { reach: 2.7 });
-  k.spot("iskele", 14.3, 2.0, -3.1, { reach: 2.9 });
-  k.spot("taxi", -13.9, 1.9, 0.35, { reach: 3.4 });
+  k.spot("bazaar_way", -54.5, 2.4, -8.2, { reach: 4.2 });
+  k.spot("mosque", -30, S.MOSQUE.rise + 2, -14.6, { reach: 4.6 });
+  k.spot("seed", -33, 0, -5.1, { face: 0.15, reach: 4 });
+  k.spot("simit", 4, 0, -13.5, { face: 0.1, reach: 4 });
+  k.spot("bridge", 9, 2.6, -29.2, { reach: 4 });
+  k.spot("fisher", 26, 0, -28.1, { face: 0.75, reach: 3.4 });
+  k.spot("grill", 35, 2.2, -19.8, { reach: 3.4 });
+  k.spot("tower", 32, 2.4, -28.8, { reach: 3.2 });
+  k.spot("rabbit", 17.5, 1.9, -10, { reach: 3.2 });
+  k.spot("iskele", 43.2, 2.6, -16.2, { reach: 3.6 });
+  k.spot("taxi", -17, 2.2, 6, { reach: 4.4 });
 
   // ======================================================================
-  // Light
+  // Light: morning sun over the right shoulder
   // ======================================================================
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  const aim = v(0, 0, -7);
-  // morning sun from the south-east: behind the viewer's left shoulder
+  const aim = v(22, 0, -30);
   k.lights.push({
     kind: "spot",
-    pos: aim.clone().addScaledVector(v(-0.52, 0.6, 0.6).normalize(), 40),
+    pos: aim.clone().addScaledVector(v(0.48, 0.74, 0.64).normalize(), 260),
     target: aim,
-    color: "#ffd59a",
-    intensity: 2.7,
+    color: "#ffd9a4",
+    intensity: 2.6,
     distance: 0,
     decay: 0,
-    angle: 0.66,
+    angle: 0.4,
     shadow: true,
+    shadowMap: 2048,
+    shadowFar: 420,
   });
   for (const [x, y, z, color, intensity, distance] of [
-    [4.2, 2.1, -2.4, "#ff8a5a", 5, 5],
-    [-3.5, 1.3, -11.0, "#ffc27a", 5, 6],
-    [6.0, 1.3, -11.0, "#ffc27a", 5, 6],
-    [-20.4, 2.6, -2.0, "#ffc27a", 5, 6],
-    [17.6, 2.0, -2.8, "#ffd59a", 4, 6],
+    [34.6, 3.4, -18.6, "#ff8a5a", 7, 7],
+    [3, 3, -27.4, "#ffc27a", 16, 13],
+    [60, 4.5, -13, "#ffd59a", 12, 14],
   ] as const)
-    k.lights.push({ kind: "point", pos: v(x, y, z), color, intensity, distance, decay: 1.5 });
+    k.lights.push({ kind: "point", pos: v(x, y, z), color, intensity, distance, decay: 1.4 });
+
+  // ======================================================================
+  // Build; then the painted distance, which draws no outlines of its own
+  // ======================================================================
+  const group = k.build();
+  const quiet = (o: THREE.Object3D) => o.traverse((c) => c.layers.set(NO_OUTLINE));
+  const lineGroup = lines.build();
+  quiet(lineGroup);
+  group.add(lineGroup);
+
+  const paper = new Kit();
+  paper.panel(520, 150, 20, 73, FAR_Z - 3, T.farMaterial(T.skyTexture(520, 150), false));
+  // what lies behind the paving and the water in the outline pass, which must find something
+  paper.panel(900, 300, 20, -152, FAR_Z - 3, toon(C.blue1));
+  group.add(paper.build());
+  const lyingGroup = lying.build();
+  quiet(lyingGroup);
+  group.add(lyingGroup);
+  const shores = new Kit();
+  shores.panel(260, 40, 5, 20 + WATER, FAR_Z - 1.5, T.farMaterial(T.oldCityTexture(260, 40, 147)));
+  shores.panel(280, 48, 178, 24 + WATER, FAR_Z, T.farMaterial(T.beyogluTexture(280, 48, 36)));
+  const shoreGroup = shores.build();
+  quiet(shoreGroup);
+  group.add(shoreGroup);
 
   // ======================================================================
   // Things that move
   // ======================================================================
-  const group = k.build();
-
-  const fishing = lines.build();
-  fishing.traverse((o) => o.layers.set(NO_OUTLINE));
-  group.add(fishing);
-
   const tram = S.tram();
-  tram.position.set(20, S.DECK_Y, -13.35);
-  // no lower than the people walking beside it
-  tram.scale.set(1.15, 1.55, 1.05);
   group.add(tram);
 
-  // and one at the end of the front track. It stops where only the pier's far
-  // corner is behind it: a tram at its true height would hide half the quay
-  const waiting = S.tramCar(9);
-  group.add(waiting);
-  k.collide(20.2, 0.6, 2.6, 2.6);
-
-  const ferry = S.ferry();
-  ferry.position.set(16.2, 0, -8.3);
-  group.add(ferry);
+  const moored = S.ferry();
+  moored.position.set(100, WATER, -43);
+  group.add(moored);
+  // the same boat again, out on the water
+  const crossing = moored.clone();
+  group.add(crossing);
 
   const boats = [
-    { g: S.kayik(C.blue2), x: -5.4, z: -7.7, turn: 0.12 },
-    { g: S.kayik(C.red3), x: -1.3, z: -9.2, turn: -0.2 },
-    { g: S.kayik(C.green3), x: 4.7, z: -8.0, turn: 0.3 },
+    { g: S.kayik(C.blue2), x: 24, z: -37, turn: 0.12 },
+    { g: S.kayik(C.red3), x: 33, z: -46, turn: -0.3 },
+    { g: S.kayik(C.green3), x: 40, z: -36, turn: 0.4 },
+    { g: S.kayik(C.blue2), x: 47, z: -64, turn: 0.9 },
   ];
-  for (const b of boats) group.add(b.g);
+  for (const b of boats) {
+    b.g.scale.setScalar(SIZE.boat);
+    group.add(b.g);
+  }
 
-  // sun on the ripples: three sheets of glints taking turns
   const sparkle = rng(1923);
   const glints = [0, 1, 2].map(() => {
     const gk = new Kit();
-    for (let i = 0; i < 46; i++)
+    for (let i = 0; i < 130; i++) {
+      const far = sparkle();
       gk.decal(
-        0.14 + sparkle() * 0.3,
-        0.07,
-        -10 + sparkle() * 34,
-        WATER + 0.02,
-        EDGE - 0.5 - sparkle() * 15,
-        glow(sparkle() < 0.2 ? C.skin1 : C.blue4, 0.85),
+        (0.4 + sparkle() * 0.9) * (1 + far * 2),
+        0.16 * (1 + far * 3),
+        20 + (sparkle() - 0.3) * (40 + far * 130),
+        WATER + 0.05,
+        EDGE - 3 - far * far * 115,
+        glow(sparkle() < 0.25 ? C.skin1 : C.blue4, 0.85),
       );
+    }
     const g = gk.build();
-    g.traverse((o) => o.layers.set(NO_OUTLINE));
+    quiet(g);
     group.add(g);
     return g;
   });
 
-  const gulls = Array.from({ length: 7 }, (_, i) => {
-    const bird = S.gull();
-    group.add(bird.root);
+  const gulls = Array.from({ length: 11 }, (_, i) => {
+    const b = S.gull();
+    b.root.scale.setScalar(SIZE.gull);
+    group.add(b.root);
     return {
-      ...bird,
-      cx: [-6, 2, 9, -2, 12, -14, 5][i]!,
-      cz: [-9, -8, -10, -10.5, -7.5, -8, -7.2][i]!,
-      cy: [4.2, 5.0, 4.6, 3.6, 5.4, 6.4, 3.3][i]!,
-      radius: 2 + (i % 3) * 1.2,
-      speed: (0.35 + (i % 4) * 0.09) * (i % 2 ? 1 : -1),
+      ...b,
+      cx: [6, 22, 30, 44, 14, -30, 38, 26, -18, 52, 34][i]!,
+      cz: [-34, -38, -33, -40, -52, -26, -31, -60, -14, -30, -78][i]!,
+      cy: [8, 10, 6.5, 11, 13, 16, 9, 14, 13, 13, 16][i]!,
+      radius: 4 + (i % 4) * 2.2,
+      speed: (0.3 + (i % 4) * 0.08) * (i % 2 ? 1 : -1),
       phase: i * 1.9,
     };
   });
 
-  // a few pigeons that will not stand still
-  const walkers = [
-    [-14.2, -5.4],
-    [-11.0, -5.0],
-    [-16.1, -6.3],
-    [-9.6, -2.2],
-    [-4.6, -1.4],
-  ].map(([x, z], i) => {
+  const strutting = (
+    [
+      [-28, -2],
+      [-24, -5],
+      [-36, -5.6],
+      [-31, -1.4],
+      [2, -7.6],
+      [13, -15.4],
+    ] as const
+  ).map(([x, z], i) => {
     const pk = new Kit();
     pigeon(pk, 0);
     const g = pk.build();
+    g.scale.setScalar(SIZE.bird);
     group.add(g);
-    return { g, x: x!, z: z!, phase: i * 2.3 };
+    return { g, x, z, phase: i * 2.3 };
   });
 
-  const flags = [
-    { x: 21.55, y: 4.75, z: -3.1 },
-    { x: -9.65, y: 5.0, z: -14.3 },
-  ].map(({ x, y, z }) => {
+  // two streams and a few stragglers. The ends lie out of sight: the pier's doors,
+  // the arches of the landing, the stairs down, the street, the edge of the frame
+  const landing: [number, number][] = [
+    [2.6, -29.6],
+    [1, -20],
+  ];
+  const crowd: S.Mover[] = (
+    [
+      ["townman", [[62, -17], [56, -7.4], [12, -7], ...[...landing].reverse()], 0, 3, 2.7],
+      ["townwoman", [[70, -17], [58, -6.8], [14, -5.6], ...[...landing].reverse()], 31, 1, 2.3],
+      [
+        "youth",
+        [
+          [62, -17],
+          [55, -8.6],
+          [-4, -4.6],
+          [-64, -3],
+        ],
+        12,
+        2,
+        3,
+      ],
+      [
+        "cabbie",
+        [
+          [70, -17],
+          [50, -5.6],
+          [0, -2.6],
+          [-64, -1.6],
+        ],
+        70,
+        3,
+        2.5,
+      ],
+      [
+        "townwoman",
+        [
+          [62, -17],
+          [46, -7.8],
+          [-10, -6.4],
+          [-64, -4.4],
+        ],
+        120,
+        4,
+        2.4,
+      ],
+      [
+        "townman",
+        [
+          [57.6, 2.6, -5.4],
+          [58.8, 1.6, 0],
+          [57, -3.4],
+          [22, -13],
+          [10.8, -29.6],
+        ],
+        20,
+        1,
+        2.6,
+      ],
+      [
+        "florist",
+        [
+          [-64, -2],
+          [-14, -8.4],
+          [1, -20],
+          [2.6, -29.6],
+        ],
+        44,
+        1,
+        2.1,
+      ],
+      [
+        "youth",
+        [
+          [-64, -3.6],
+          [-12, -4],
+          [40, -11.6],
+          [47, -17],
+        ],
+        90,
+        3,
+        2.9,
+      ],
+      [
+        "oldman",
+        [
+          [2.6, -29.6],
+          [12, -22],
+          [28, -24],
+          [44, -22],
+          [47, -20],
+        ],
+        15,
+        2,
+        1.7,
+      ],
+      [
+        "townman",
+        [
+          [10.8, -29.6],
+          [14, -18],
+          [42, -9.6],
+          [62, -10],
+        ],
+        50,
+        2,
+        2.8,
+      ],
+      [
+        "townman",
+        [
+          [-13.8, -42],
+          [-7.4, -28],
+          [-2, -14],
+          [6, 2],
+          [20, 8.6],
+        ],
+        28,
+        4,
+        2.5,
+      ],
+      [
+        "townwoman",
+        [
+          [-13.8, -42],
+          [-7, -27],
+          [-4, -9],
+          [-12, 1],
+          [-30, 8.6],
+        ],
+        8,
+        2,
+        2.4,
+      ],
+    ] as [Who, [number, number, number?][], number, number, number][]
+  ).map(([who, path, offset, n, speed]) => S.walker(who, path, { offset, speed, recolor: dress(who, n) }));
+  for (const w of crowd) group.add(w.object);
+
+  // taxis and vans on the road behind us, and over the bridge
+  const vehicle = (hue: string | null) => {
+    const vk = new Kit();
+    if (hue) S.car(vk, 0, 0, 0, hue);
+    else S.taxi(vk);
+    const g = vk.build();
+    group.add(g);
+    return g;
+  };
+  const traffic = [
+    { g: vehicle(null), z: 17.4, dir: 1, speed: 17, phase: 0, s: SIZE.taxi },
+    { g: vehicle(C.grey6), z: 17.2, dir: 1, speed: 16, phase: 90, s: SIZE.car },
+    { g: vehicle(null), z: 22.4, dir: -1, speed: 19, phase: 40, s: SIZE.taxi },
+    { g: vehicle(C.red3), z: 22.6, dir: -1, speed: 18, phase: 170, s: SIZE.car },
+  ];
+  const onDeck = [
+    { g: vehicle(C.brass3), lane: 3.6, dir: 1, phase: 0 },
+    { g: vehicle(C.grey6), lane: 3.6, dir: 1, phase: 9 },
+    { g: vehicle(C.brass3), lane: -3.6, dir: -1, phase: 4 },
+    { g: vehicle(C.blue2), lane: -3.6, dir: -1, phase: 13 },
+    { g: vehicle(C.red4), lane: 6.2, dir: 1, phase: 16 },
+  ];
+  const cross = { x: Math.sin(S.BRIDGE_TURN), z: Math.cos(S.BRIDGE_TURN) };
+  /** Sets a thing on the bridge `u` bays out, `lane` across, as large as things are there. */
+  const place = (g: THREE.Object3D, u: number, lane: number, dir: number, size: number) => {
+    const p = S.onBridge(u);
+    g.position.set(p.x + cross.x * lane * p.q, -1.2 * (1 - p.q) + (S.DECK_Y + 0.05) * p.q, p.z + cross.z * lane * p.q);
+    g.rotation.y = S.BRIDGE_TURN + (dir > 0 ? 0 : Math.PI);
+    g.scale.setScalar(size * p.q);
+  };
+
+  const flags = (
+    [
+      [-6, 14, -31.4, 3],
+      [47.5, 13.4, -17, 3.4],
+      [24, 10.4, -29.2, 2.6],
+    ] as const
+  ).map(([x, y, z, w]) => {
+    const pole = new Kit();
+    pole.cyl(0.09, 0.12, y + 1.2, x, 0, z, toon(C.grey5), 6);
+    group.add(pole.build());
     const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.05, 0.7).translate(0.52, 0, 0),
+      new THREE.PlaneGeometry(w, w * 0.66).translate(w / 2, 0, 0),
       toon(WHITE, { map: flagTexture(), emissive: C.red1, side: THREE.DoubleSide }),
     );
-    m.position.set(x - 0.5, y, z);
+    m.position.set(x, y, z);
     group.add(m);
     return m;
   });
 
+  const wrap = (n: number, m: number) => ((n % m) + m) % m;
   const animate = (t: number) => {
-    // the tram comes over from Karaköy, stands at the bridge head, and goes back
-    const p = (t / 13) % 2;
-    const run = THREE.MathUtils.smoothstep((p % 1) * 2 - 1, 0, 1);
-    tram.position.x = p < 1 ? -4.6 + 22 * run : 17.4 - 22 * run;
-    // it runs in from the right, stands a while, and goes back the way it came
-    const q = (t % 34) / 34;
-    const away = q < 0.2 ? 1 - THREE.MathUtils.smoothstep(q, 0, 0.2) : THREE.MathUtils.smoothstep(q, 0.75, 0.95);
-    waiting.position.set(18.9 + away * 12, 0, 2.42);
-    ferry.position.y = Math.sin(t * 0.9) * 0.05;
-    ferry.rotation.x = Math.sin(t * 0.7) * 0.012;
+    // the tram comes over from Karaköy, stands at the landing, and goes back
+    const p = wrap(t, 64) / 64;
+    const out = p < 0.36 ? 1 - THREE.MathUtils.smoothstep(p, 0, 0.36) : THREE.MathUtils.smoothstep(p, 0.6, 1);
+    place(tram, 3.4 + out * 14.6, 0, 1, 1);
+    for (const c of onDeck) {
+      const u = wrap(t * 0.55 + c.phase, 19);
+      place(c.g, c.dir > 0 ? 0.4 + u : 19.4 - u, c.lane, c.dir, 2.7);
+    }
+    for (const c of traffic) {
+      const x = wrap(t * c.speed + c.phase, 260) - 130;
+      c.g.position.set(x * c.dir, -0.16, c.z);
+      c.g.rotation.y = c.dir > 0 ? 0 : Math.PI;
+      c.g.scale.setScalar(c.s);
+    }
+    moored.position.y = WATER + Math.sin(t * 0.8) * 0.12;
+    moored.rotation.x = Math.sin(t * 0.6) * 0.006;
+    crossing.position.set(175 - wrap(t * 2.1, 110), WATER + Math.sin(t * 0.7) * 0.1, -112);
     boats.forEach((b, i) => {
-      b.g.position.set(b.x + Math.sin(t * 0.23 + i) * 0.35, Math.sin(t * 1.4 + i * 2) * 0.06, b.z);
-      b.g.rotation.set(Math.sin(t * 1.1 + i) * 0.06, b.turn + Math.sin(t * 0.17 + i * 3) * 0.1, 0);
+      b.g.position.set(b.x + Math.sin(t * 0.2 + i) * 0.8, WATER + 0.2 + Math.sin(t * 1.3 + i * 2) * 0.12, b.z);
+      b.g.rotation.set(Math.sin(t * 1.1 + i) * 0.05, b.turn + Math.sin(t * 0.17 + i * 3) * 0.1, 0);
     });
     glints.forEach((g, i) => {
       const u = (t * 0.55 + i / 3) % 1;
       g.visible = u < 0.66;
-      g.position.x = u * 0.5 - 0.25;
+      g.position.x = u - 0.5;
     });
     for (const g of gulls) {
       const a = t * g.speed + g.phase;
       g.root.position.set(
         g.cx + Math.cos(a) * g.radius * 1.6,
-        g.cy + Math.sin(t * 0.8 + g.phase) * 0.35,
+        g.cy + Math.sin(t * 0.8 + g.phase) * 0.7,
         g.cz + Math.sin(a) * g.radius * 0.6,
       );
       const vx = -Math.sin(a) * g.radius * 1.6 * g.speed;
@@ -671,15 +953,14 @@ export const buildIstanbulStreet: SetBuilder = () => {
       const beat = Math.max(0, Math.sin(t * 0.7 + g.phase * 2));
       g.flap(0.12 + Math.sin(t * 9 + g.phase) * 0.55 * beat);
     }
-    for (const w of walkers) {
+    for (const w of strutting) {
       const s = t * 0.45 + w.phase;
-      const hop = Math.max(0, Math.sin(s * 0.7) - 0.93) * 7;
-      w.g.position.set(w.x + Math.sin(s) * 0.45, hop, w.z + Math.cos(s * 1.7) * 0.25);
+      const hop = Math.max(0, Math.sin(s * 0.7) - 0.93) * 9;
+      w.g.position.set(w.x + Math.sin(s) * 0.8, hop, w.z + Math.cos(s * 1.7) * 0.4);
       w.g.rotation.set(0, Math.cos(s) > 0 ? 0 : Math.PI, Math.sin(t * 7 + w.phase) > 0.6 ? -0.35 : 0);
     }
-    flags.forEach((f, i) => {
-      f.rotation.y = Math.sin(t * 3.1 + i) * 0.35 + 0.15;
-    });
+    for (const w of crowd) w.update(t);
+    flags.forEach((f, i) => (f.rotation.y = Math.sin(t * 2.4 + i) * 0.3 + 0.2));
   };
   animate(0);
 
@@ -689,20 +970,23 @@ export const buildIstanbulStreet: SetBuilder = () => {
     spots: k.spots,
     lights: k.lights,
     windows: k.windows,
-    camera: OUTDOORS,
-    cameraBounds: { minX: -9.5, maxX: 8.5, minZ: -10.5, maxZ: -3.8 },
+    // a little flatter and wider than the other cities: the domes and the far hills
+    // are what this place is
+    camera: { ...OUTDOORS, pitch: 15, fov: 50 },
+    cameraBounds: { minX: -38, maxX: 40, minZ: -30, maxZ: -5 },
+    heightAt: S.onSteps,
     spawns: {
-      default: { x: -0.8, z: -1.2, yaw: Math.PI },
-      bazaar_way: { x: -17.6, z: -1.7, yaw: Math.PI / 2 },
+      default: { x: -8, z: -3, yaw: Math.PI },
+      bazaar_way: { x: -50, z: -4.4, yaw: Math.PI / 2 },
     },
     views: {
-      arrival: { pos: v(-1.5, 9, 19), target: v(-1.5, 3.4, -16), fov: 41 },
-      // from the railing across to the hill, for whoever stops to look at it
-      tower: { pos: v(11.4, 7.4, -3.5), target: v(13.0, 7.5, -27), fov: 27 },
+      arrival: { pos: v(9, 21, 51), target: v(9, 14.5, -40), fov: 51 },
+      // over the railing to the far bank, for whoever stops to look at the tower
+      tower: { pos: v(33, 6, -26), target: v(62, 13, FAR_Z), fov: 19 },
     },
     ambience: "istanbul_street",
-    fill: { sky: "#8c9ccc", ground: "#5c4450", intensity: 2.5 },
-    smoke: [v(3.7, 1.45, -2.9), v(4.3, 1.45, -2.8), v(16.9, 4.45, -8.3), v(2.0, 2.0, -11.7)],
+    fill: { sky: "#9aabd8", ground: "#66504e", intensity: 2.5 },
+    smoke: [v(34.4, 2.4, -20.4), v(35.2, 2.4, -20.2), v(104, 27.5, -43)],
     animate,
   };
 };

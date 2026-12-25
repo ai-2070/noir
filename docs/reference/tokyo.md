@@ -98,10 +98,10 @@ pachinko hall and a vending machine.
 - **Invented:** every shop (noodle counter, second-hand bookshop, paper shop,
   pachinko hall), every hoarding, what the screen shows, all the people, the log
   entry at the police box and everything about the tall man there.
-- **Simplified:** the order of the corners is the real one, the distances are not:
-  109 stands a hundred and fifty metres further off, and the scene is turned to face
-  one camera. The glass building carries no name or coffee chain. The green
-  railway car that stood in the square from October 2006 is rightly absent in August.
+- **Simplified:** the order of the corners is the real one. What was done to the
+  distances is under "True scale" below. The glass building carries no name or
+  coffee chain. The green railway car that stood in the square from October 2006 is
+  rightly absent in August.
 
 ### Not verified
 
@@ -205,10 +205,40 @@ the house front with its curtain beside it, and the lane at the far left.
 - **Márta kneels.** The engine only has a chair pose, so the set hides its shins under
   the floor and lays folded ones, with white socks, on her cushion. She is turned to the
   brazier, where the host works, and turns to the detective when they talk.
-- **The junction.** Twenty-eight people cross instead of eighteen. While they stand, a
-  bus and a taxi from the head of each queue drive over, stop for the detective, and
-  others take their place. The screen's moving picture and four of the signs are
-  mirrored in the wet road, broken into ripples. The bus's livery is invented.
+
+### True scale
+
+One metre is 1.77 units (`docs/OUTDOOR.md`, "Scale"). Sizes in metres, real ones from
+OpenStreetMap or, where marked, from general knowledge:
+
+| Thing                        | Real                                                          | In the set                                      |
+| ---------------------------- | ------------------------------------------------------------- | ----------------------------------------------- |
+| The roads at the crossing    | 16 to 18 m kerb to kerb; 51 m between the two outer crossings | 18.6 m; 46 m                                    |
+| The diagonal                 | 32 m                                                          | 22 m, eight seconds at a walk                   |
+| Glass front (Q-FRONT)        | 45.9 m high                                                   | 27.7 m (60 %), its screen 9.8 x 6.3 m           |
+| 109                          | 33.6 m high, about 155 m from the middle of the crossing      | 21.5 m (64 %), 35 m from it                     |
+| 109-2                        | 34.2 m high                                                   | 23.7 m (69 %)                                   |
+| Houses along the far side    | 24 to 38 m, 3.1 m a storey                                    | 21 to 26 m, storeys 3.1 m, shops 4.1 m          |
+| Center-gai                   | some 8 m wide (estimate)                                      | 5.6 m, runs back 65 m; one can walk 7 m into it |
+| Hachiko                      | a small dog, a tall plinth (general knowledge)                | dog 1.2 m, plinth 1.5 m                         |
+| Taxi, bus, booth, police box | 4.7, 10.5, 2.4 high, two storeys (general knowledge)          | 4.2, 10.7, 2.6 high, two storeys, 5.6 m         |
+
+- **Walkable:** 107 x 56 units, a little over 5200 square units.
+- **The crowd.** About four hundred and seventy people. Everybody is a function of the
+  clock: waves that cross with the lamps, streams along the pavements and up the
+  lanes, and people standing about. Within 27 units they are cast bodies drawn as
+  instances; beyond that, boxes of the same colours. They step out of the line
+  between the detective and the camera, and an umbrella that would still cover him,
+  or somebody he can talk to, is seen through.
+- **One turn of the lamps** is 48 seconds: 23 for walkers, then the wide road, then the
+  two narrow ones. Sixteen vehicles keep left, queue at the lines and stop for the
+  detective.
+- **Reflections** are the signs' and the screen's own pictures, mirrored in the road and
+  slanted toward the eye.
+- **Looked at again, from these standing points:** the dog, the middle of the diagonal, the
+  mouth of Center-gai, the kerb before 109, the police box, the paper shop, both ends.
+  The photographs beside them: flickr:319461039 (from the square), 228367871 (the
+  diagonal from above), 182385230 (toward 109), 228150481 (109-2).
 
 ### Every Japanese sign, and what it says
 

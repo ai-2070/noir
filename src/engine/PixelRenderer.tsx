@@ -78,6 +78,7 @@ uniform vec3 uVoid;
 uniform sampler2D tBody;
 uniform sampler2D tBodyDepth;
 uniform float uBody;
+uniform float uGrazing;
 uniform vec3 uRim;
 uniform vec3 uContour;
 
@@ -145,7 +146,11 @@ void main() {
     for (int i = 0; i < 4; i++) {
       ivec2 tp = t + offs[i];
       float nd = depthAt(tp);
-      diff += clamp(nd - d, 0.0, 4.0);
+      float step = nd - d;
+      // Seen at a low angle flat ground also falls away from texel to texel, but
+      // evenly: what the opposite neighbour already gained is slope, not an edge.
+      if (uGrazing > 0.5) step = min(step, step + depthAt(t - offs[i]) - d);
+      diff += clamp(step, 0.0, 4.0);
       vec3 nn = normalAt(tp);
       float side = clamp(smoothstep(-0.01, 0.01, dot(n - nn, vec3(1.0))), 0.0, 1.0);
       float shallower = clamp(sign((nd - d) * 0.25 + 0.0025), 0.0, 1.0);
@@ -238,6 +243,7 @@ function createPipeline() {
     tBody: { value: bodyRT.texture },
     tBodyDepth: { value: bodyRT.depthTexture },
     uBody: { value: 0 },
+    uGrazing: { value: 0 },
     // linear light, before exposure: lands on a warm mid ink
     uRim: { value: new THREE.Color(0.13, 0.085, 0.05) },
     uContour: { value: new THREE.Color(C.wood7) },
@@ -407,6 +413,7 @@ export function PixelRenderer() {
     u.uLow.value.set(lw, lh);
     u.uScreen.value.copy(buf);
     u.uScale.value = rtScale;
+    u.uGrazing.value = lens === INDOORS ? 0 : 1;
     useGame.getState().setActiveScale(chosen);
     document.documentElement.style.setProperty("--px", `${chosen / dpr}px`);
   }, [gl, scene, size, dpr, fx.pixel, pixelScale, lens, pipe]);

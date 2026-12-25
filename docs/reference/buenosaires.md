@@ -184,15 +184,37 @@ What was wrong, in the same order:
   breast to the cornice with Fogg's route where a mirror would hang, the window on
   the cemetery, and the hearth group, desk and cabinets each in their place. The
   bar has the glazed arch, marble counter and five tables.
-- The square: the oval lawn, the gate with square-headed grilles and gilt
-  emblems, the dark tree, the church set back behind lawns and pansies, the
-  rubber tree in its railed ring, the café corner with the clock and the red box.
-- The dome of the rubber tree over the square is drawn only in the arrival view.
-  The play camera would look down on nothing but leaves; it sees the trunk, the
-  boughs on their posts and the leaves beyond them, as rooms are seen without
-  ceilings.
-- The tree is about nine metres tall to the real one's twenty; the square would
-  not fit under it otherwise.
+- The square is at true scale (docs/OUTDOOR.md, "Scale"; one metre is 1.77
+  units). Heights were taken from the photographs against the people in them:
+
+  | Thing        | From the photographs         | In the set                          |
+  | ------------ | ---------------------------- | ----------------------------------- |
+  | Portico      | columns 7 m, 16 m wide       | columns 12 units, 28 wide (full)    |
+  | Pilar church | tower about 27 m             | 30 units (62 %)                     |
+  | Rubber tree  | 35 m across, about 20 m high | 62 units across, 35 high (full)     |
+  | House fronts | storeys 3 to 3.8 m           | storeys 5 to 6.2, ground 6.6 to 6.8 |
+
+  Positions, `scale` factors and the mounds of the lawns are named at the top of
+  `buenos-street.ts`; `TREE_SCALE` and `SPREAD` are in `buenos-street-parts.ts`.
+
+- One walks about 112 by 40 units: pale slabs, open lawns that rise and fall, the
+  oval lawn and the cobbles before the gate, the fair, the paving under the tree,
+  the café's terrace. Junín comes in on the left with flats, the cemetery wall,
+  bare planes, taxis and the 60; Quintana runs off on the right beside the café.
+  Each is some sixty units deep and closed by a pale block in the haze.
+- The roof of leaves is lifted out of the frame when the camera itself comes in
+  under its back edge, and lamps, stalls and the kiosk are left out once he is
+  well past them, or they would stand between him and the camera.
+- Trees in July: planes and ashes are bare, their leaves brown on the ground. The
+  city's pages put the jacaranda's flowers in November
+  (https://buenosaires.gob.ar/noticias/comenzaron-florecer-los-jacarandas-en-las-calles-y-los-parques-portenos),
+  so there is no purple.
+- The red pillar box is of the kind in front of
+  [El Federal](https://commons.wikimedia.org/wiki/File:Bar_El_Federal.jpg); its
+  place here is invented.
+
+Arranged: Junín runs across the front of the gate in reality and only then between
+houses; here it comes straight in, and Quintana leaves the square beside the church.
 
 Invented here: the plan of the house (no floor plan of a private house was
 found), its stair and bust, the arch over Aldana's bar, the café's name.

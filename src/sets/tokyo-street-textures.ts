@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import { C } from "../engine/palette";
-import { cached, line, makeCanvas, rect, rng, speckle, toTexture } from "../engine/textures";
+import { cached, makeCanvas, rect, rng, speckle, toTexture } from "../engine/textures";
 import { drawSignText, signTextWidth } from "./signs";
 import { G12, G16 } from "./tokyo-street-glyphs";
 
@@ -127,8 +127,28 @@ export function asphalt() {
   });
 }
 
-/** The junction, painted in one piece, with the signs lying in the wet. */
-export const CROSSING = { x0: -18.4, x1: 13.6, z0: -10, z1: -1.8 } as const;
+/** A texture filled texel by texel; null leaves it clear. */
+function pixels(w: number, h: number, repeat: boolean, at: (x: number, y: number) => string | null) {
+  const { canvas, ctx } = makeCanvas(w, h);
+  const image = ctx.createImageData(w, h);
+  const inks = new Map<string, number>();
+  for (let y = 0, o = 0; y < h; y++)
+    for (let x = 0; x < w; x++, o += 4) {
+      const c = at(x, y);
+      if (!c) continue;
+      let n = inks.get(c);
+      if (n === undefined) inks.set(c, (n = parseInt(c.slice(1), 16)));
+      image.data[o] = n >> 16;
+      image.data[o + 1] = (n >> 8) & 255;
+      image.data[o + 2] = n & 255;
+      image.data[o + 3] = 255;
+    }
+  ctx.putImageData(image, 0, 0);
+  return toTexture(canvas, repeat);
+}
+
+/** The junction in world units: the painted part of the road. */
+export const CROSSING = { x0: -53, x1: 42, z0: -40, z1: -7 } as const;
 
 /**
  * Four crossings and one diagonal, as it is on the ground: the diagonal runs from
@@ -137,62 +157,73 @@ export const CROSSING = { x0: -18.4, x1: 13.6, z0: -10, z1: -1.8 } as const;
  */
 export function crossing() {
   return cached("tky-crossing", () => {
-    const px = (x: number) => Math.round((x - CROSSING.x0) * U);
-    const py = (z: number) => Math.round((z - CROSSING.z0) * U);
-    const W = px(CROSSING.x1);
-    const H = py(CROSSING.z1);
-    const { canvas, ctx } = makeCanvas(W, H);
+    const { x0, x1, z0, z1 } = CROSSING;
     const r = rng(304);
-    rect(ctx, 0, 0, W, H, C.ink3);
-    speckle(ctx, W, H, r, [C.ink2, C.ink4], 0.12);
-
-    // the red coat, worn through where the wheels go
-    const coat = (x0: number, x1: number, z0: number, z1: number, slant: number) => {
-      for (let y = py(z0); y < py(z1); y++)
-        for (let x = px(x0) + Math.round((y - py(z0)) * slant); x < px(x1); x++)
-          if (r() > 0.09) rect(ctx, x, y, 1, 1, r() < 0.12 ? C.red2 : C.red1);
-    };
-    coat(-10.6, 1.2, -3.9, -1.8, 0.2);
-    coat(-15.6, -6.2, -10, -7.9, 0);
-    coat(5.2, 11, -10, -7.4, 0.5);
-
-    // the colours of the signs across the street, broken by the ripples
-    const streaks: [number, number, string, string][] = [
-      [-17.2, 44, C.grey1, C.grey3],
-      [-11.7, 46, C.wood3, C.wood5],
-      [-7.4, 40, C.blue1, C.brass1],
-      [-2.8, 26, C.red2, C.red4],
-      [3, 96, C.blue1, C.blue3],
-      [11.8, 44, C.dusk0, C.blue3],
-    ];
-    for (const [sx, sw, dim, hot] of streaks)
-      for (let i = 0; i < sw * 4; i++) {
-        const depth = r() * r();
-        const x = px(sx) + Math.floor((r() - 0.5) * sw);
-        const y = Math.floor(depth * (H - 12));
-        rect(ctx, x, y, 1 + Math.floor(r() * 2), 2 + Math.floor(r() * 7), depth < 0.3 && r() < 0.4 ? hot : dim);
-      }
-
-    // bars lie across the way people walk
-    const walk = (ax: number, ay: number, bx: number, by: number, half: number, edged = false) => {
-      const len = Math.hypot(bx - ax, by - ay);
+    /** Bars across the way people walk, from (ax, az) to (bx, bz), `half` to either side. */
+    const walk = (ax: number, az: number, bx: number, bz: number, half: number, edged = false) => {
+      const len = Math.hypot(bx - ax, bz - az);
       const ux = (bx - ax) / len;
-      const uy = (by - ay) / len;
-      for (let y = 0; y < H; y++)
-        for (let x = 0; x < W; x++) {
-          const s = (x - ax) * ux + (y - ay) * uy;
-          const t = Math.abs((x - ax) * -uy + (y - ay) * ux);
-          if (t > half + (edged ? 5 : 0) || (!edged && (s < 0 || s > len))) continue;
-          const line = edged && t > half + 2;
-          if (!line && (t > half || ((s % 13) + 13) % 13 >= 7)) continue;
-          const wear = r();
-          rect(ctx, x, y, 1, 1, wear < 0.06 ? C.grey2 : wear < 0.3 ? C.grey3 : C.grey4);
-        }
+      const uz = (bz - az) / len;
+      return (x: number, z: number) => {
+        const s = (x - ax) * ux + (z - az) * uz;
+        const t = Math.abs((x - ax) * -uz + (z - az) * ux);
+        if (edged) {
+          if (t > half + 0.55) return false;
+          if (t > half + 0.25) return true;
+        } else if (s < 0.1 || s > len - 0.1) return false;
+        return t < half && ((s % 1.6) + 1.6) % 1.6 < 0.82;
+      };
     };
-    walk(px(-17), py(-9.9), px(-17), py(-1.9), 19);
-    walk(px(12.3), py(-9.9), px(12.3), py(-1.9), 17);
-    walk(px(-15.3), py(-2.9), px(-10.8), py(-2.9), 14);
-    walk(px(5.4), py(-1.8), px(-1.6), py(-10), 30, true);
+    const strips = [walk(-46, -40, -46, -7, 4), walk(36, -40, 36, -7, 4), walk(16.5, -7, -5, -40, 5.6, true)];
+    const coats: [number, number, number, number, number][] = [
+      [-23, 6, -11.6, -7, -0.6],
+      [-41, -12, -40, -35.2, -0.7],
+      [14, 31, -40, -34.5, 0.9],
+      [22, 31.5, -13, -7, 0.4],
+    ];
+    return pixels(Math.round((x1 - x0) * U), Math.round((z1 - z0) * U), false, (px, py) => {
+      const x = x0 + (px + 0.5) / U;
+      const z = z0 + (py + 0.5) / U;
+      const n = r();
+      if (strips.some((on) => on(x, z))) return n < 0.05 ? C.grey2 : n < 0.26 ? C.grey3 : C.grey4;
+      for (const [a, b, c, d, lean] of coats)
+        if (z > c && z < d && x > a - (z - c) * lean * 0.5 && x < b + (d - z) * lean * 0.5 && n > 0.08)
+          return n > 0.9 ? C.red2 : C.red1;
+      return n < 0.09 ? C.ink2 : n < 0.18 ? C.ink4 : n < 0.19 ? C.grey0 : C.ink3;
+    });
+  });
+}
+
+/** A strip of bars by itself: `w` x `d` units, walked along x. */
+export function zebra(w: number, d: number) {
+  return cached(`tky-zebra-${w}-${d}`, () => {
+    const r = rng(305);
+    return pixels(Math.round(w * U), Math.round(d * U), false, (x) => {
+      const n = r();
+      if ((x / U) % 1.6 > 0.4 && (x / U) % 1.6 < 1.22) return n < 0.25 ? C.grey3 : C.grey4;
+      return n < 0.1 ? C.ink2 : n < 0.2 ? C.ink4 : C.ink3;
+    });
+  });
+}
+
+/** What an umbrella leaves on wet stone: a few long strokes toward the eye, on black. */
+export function crowdStreak() {
+  return cached("tky-streak", () => {
+    const r = rng(307);
+    const { canvas, ctx } = makeCanvas(24, 74);
+    rect(ctx, 0, 0, 24, 74, "#000000");
+    // three flat steps, one inside the other, each cut across by a few ripples
+    for (const [half, len, v] of [
+      [10, 70, 60],
+      [6, 46, 130],
+      [3, 26, 255],
+    ] as const)
+      for (let y = 0; y < len; y++) {
+        const w = Math.round(half * Math.sqrt(1 - y / len));
+        if (w > 0) rect(ctx, 12 - w, y, w * 2, 1, `rgb(${v},${v},${v})`);
+      }
+    for (let y = 9; y < 70; y += 5 + Math.floor(r() * 7))
+      rect(ctx, Math.floor(r() * 10), y, 8 + Math.floor(r() * 12), 2, "#000000");
     return toTexture(canvas, false);
   });
 }
@@ -204,18 +235,58 @@ export function crossing() {
 export function ripples(w: number, d: number, seed: number) {
   return cached(`tky-ripples-${w}-${d}-${seed}`, () => {
     const W = Math.round(w * U);
-    const H = Math.round(d * U);
+    const H = Math.round(d * H8);
     const { canvas, ctx } = makeCanvas(W, H);
     const r = rng(seed);
     rect(ctx, 0, 0, W, H, "#000000");
-    for (let i = 0; i < W * d * 1.5; i++) {
-      const at = r();
-      const y = Math.floor(at * H);
-      if (r() < at * 0.85) continue;
-      const v = Math.round(255 * (1 - at * 0.75) * (0.55 + r() * 0.45));
-      rect(ctx, Math.floor(r() * W), y, 1 + Math.floor(r() * 3), 2 + Math.floor(r() * 6), `rgb(${v},${v},${v})`);
+    // a wash of the thing's own colour, falling off in flat steps toward the viewer and
+    // to the sides, its edge ragged: a slab with corners would read as a carpet
+    for (let y = 0; y < H; y++) {
+      const v = [84, 62, 44, 30, 18, 9][Math.floor((y / H) * 6)]! * Math.min(1, 0.3 + (y / H) * 9);
+      for (const [inset, share] of [
+        [0.02, 0.3],
+        [0.1, 0.62],
+        [0.2, 1],
+      ] as const) {
+        const a = Math.round((inset + r() * 0.06) * W);
+        const b = Math.round((1 - inset - r() * 0.06) * W);
+        const c = Math.round(v * share);
+        rect(ctx, a, y, b - a, 1, `rgb(${c},${c},${c})`);
+      }
     }
+    // three flat steps of brightness, wide strokes first and the bright threads over them
+    for (const [grey, share, wide] of [
+      [90, 2.6, 5],
+      [150, 2.4, 3],
+      [240, 1.7, 2],
+    ] as const)
+      for (let i = 0; i < w * d * share; i++) {
+        const at = r();
+        if (r() < at * 0.92) continue;
+        const x = r();
+        if (r() > Math.min(x, 1 - x) * 5) continue;
+        const v = Math.round(grey * (1 - at * 0.5));
+        rect(
+          ctx,
+          Math.floor(x * W),
+          Math.floor(at * H),
+          1 + Math.floor(r() * wide),
+          2 + Math.floor(r() * 6),
+          `rgb(${v},${v},${v})`,
+        );
+      }
     return toTexture(canvas, false);
+  });
+}
+
+/** Clipped azalea in the rain. */
+export function leaves() {
+  return cached("tky-leaves", () => {
+    const r = rng(309);
+    return pixels(48, 48, true, () => {
+      const n = r();
+      return n < 0.34 ? C.green1 : n < 0.8 ? C.green2 : n < 0.96 ? C.green3 : C.green4;
+    });
   });
 }
 
@@ -245,227 +316,242 @@ export function beam(tint: string) {
   });
 }
 
-/** A strip of bars by itself: `w` x `d` units, walked along x. */
-export function zebra(w: number, d: number) {
-  return cached(`tky-zebra-${w}-${d}`, () => {
-    const W = Math.round(w * U);
-    const H = Math.round(d * U);
-    const { canvas, ctx } = makeCanvas(W, H);
-    const r = rng(305);
-    rect(ctx, 0, 0, W, H, C.ink3);
-    speckle(ctx, W, H, r, [C.ink2, C.ink4], 0.12);
-    for (let x = 3; x < W - 4; x += 13) {
-      rect(ctx, x, 1, 7, H - 2, C.grey4);
-      speckle(ctx, W, 1, r, [C.grey3], 0.1);
-    }
-    return toTexture(canvas, false);
-  });
-}
+// ---------------------------------------------------------------------------
+// Houses. Upper floors are painted at eight texels to the unit: nobody is nearer
+// than some thirty units to them, and there a texel is about one art pixel.
+// ---------------------------------------------------------------------------
 
-// ---------------------------------------------------------------------------
-// Shopfronts: canvas row 0 is the top of the wall
-// ---------------------------------------------------------------------------
+/** Texels per unit on everything above a shop. */
+const H8 = 8;
+/** A storey, floor to floor. */
+export const STOREY = 5.5;
 
 function front(key: string, wu: number, hu: number, paint: (ctx: Ctx, W: number, H: number, r: () => number) => void) {
   return cached(`tky-front-${key}`, () => {
-    const W = Math.round(wu * U);
-    const H = Math.round(hu * U);
+    const W = Math.round(wu * H8);
+    const H = Math.round(hu * H8);
     const { canvas, ctx } = makeCanvas(W, H);
     paint(ctx, W, H, rng(key.length * 97 + W));
     return toTexture(canvas, false);
   });
 }
 
-/** A lit window with a frame; a dark one shows the sky. */
-function pane(ctx: Ctx, x: number, y: number, w: number, h: number, c: string, frame: string = C.ink1) {
-  rect(ctx, x, y, w, h, frame);
-  rect(ctx, x + 1, y + 1, w - 2, h - 2, c);
-}
+export type Tone = "grey" | "tile" | "dark" | "pale" | "glass" | "flats";
 
-/** Somebody's head and shoulders against a lit window. */
-function figure(ctx: Ctx, x: number, y: number, c: string) {
-  rect(ctx, x + 2, y, 4, 4, c);
-  rect(ctx, x, y + 4, 8, 7, c);
-}
+/** How wide and high one repeat of `storeys` is, in units. */
+export const TILE = { w: 22, h: STOREY * 4 } as const;
 
-export function ramenFront() {
-  return front("ramen", 5, 4.6, (ctx, W, H) => {
-    rect(ctx, 0, 0, W, H, C.wood1);
-    for (let x = 0; x < W; x += 5) rect(ctx, x, 0, 1, H, C.wood0);
-    // karaoke rooms upstairs
-    for (let i = 0; i < 3; i++) {
-      pane(ctx, 4 + i * 25, 3, 22, 17, [C.dusk0, C.ink4, C.blue2][i]!);
-      rect(ctx, 14 + i * 25, 4, 1, 15, C.ink1);
-    }
-    rect(ctx, 0, 22, W, 2, C.grey1);
-    // the counter window, hot light and backs on stools
-    pane(ctx, 3, 36, W - 6, H - 36, C.brass2, C.wood0);
-    rect(ctx, 4, 37, W - 8, 8, C.brass3);
-    for (let x = 8; x < W - 14; x += 17) figure(ctx, x, H - 25, C.ink3);
-    rect(ctx, 4, H - 14, W - 8, 3, C.wood4);
-    for (let x = 12; x < W - 10; x += 17) rect(ctx, x, H - 11, 2, 11, C.ink2);
-  });
-}
-
-export function bookFront() {
-  return front("books", 5.5, 4.6, (ctx, W, H, r) => {
-    rect(ctx, 0, 0, W, H, C.wood3);
-    for (let y = 0; y < H; y += 4) rect(ctx, 0, y, W, 1, C.wood2);
-    for (let i = 0; i < 3; i++) {
-      pane(ctx, 6 + i * 27, 4, 24, 16, i === 1 ? C.brass1 : C.ink3);
-      for (let x = 10 + i * 27; x < 28 + i * 27; x += 4) rect(ctx, x, 5, 1, 14, C.wood1);
-    }
-    rect(ctx, 0, 22, W, 2, C.wood1);
-    // shelves to the ceiling behind the open front
-    pane(ctx, 4, 34, W - 8, H - 34, C.wood1, C.wood0);
-    const spines = [C.red2, C.green2, C.blue1, C.brass1, C.wood5, C.grey4, C.grey2];
-    for (let y = 37; y < H - 6; y += 9) {
-      for (let x = 6; x < W - 7;) {
-        const w = 1 + Math.floor(r() * 3);
-        const h = 5 + Math.floor(r() * 3);
-        rect(ctx, x, y + 7 - h, w, h, spines[Math.floor(r() * spines.length)]!);
-        x += w + (r() < 0.15 ? 2 : 0);
+/** Four storeys of a facade, to be repeated up and along a house. */
+export function storeys(tone: Tone, seed: number) {
+  return cached(`tky-storeys-${tone}-${seed}`, () => {
+    const W = TILE.w * H8;
+    const H = TILE.h * H8;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const r = rng(seed * 131 + tone.length);
+    const [base, band, sill] = {
+      grey: [C.grey1, C.grey0, C.grey2],
+      tile: [C.wood3, C.wood2, C.wood4],
+      dark: [C.ink4, C.ink3, C.ink5],
+      pale: [C.grey3, C.grey2, C.grey4],
+      glass: [C.blue0, C.ink3, C.blue1],
+      flats: [C.grey2, C.grey1, C.grey3],
+    }[tone];
+    rect(ctx, 0, 0, W, H, base!);
+    speckle(ctx, W, H, r, [band!], 0.05);
+    for (let f = 0; f < 4; f++) {
+      const y = f * 44;
+      const late = r() < 0.4;
+      const room = () =>
+        r() < (late ? 0.62 : 0.2) ? [C.grey6, C.skin1, C.brass3, C.blue5][Math.floor(r() * 4)]! : null;
+      if (tone === "glass") {
+        for (let x = 0; x < W; x += 11) {
+          const on = room();
+          rect(ctx, x, y, 11, 44, r() < 0.4 ? C.blue1 : C.blue0);
+          rect(ctx, x + 2, y + 6, 9, 28, on ?? (r() < 0.3 ? C.blue1 : C.ink4));
+          if (on) rect(ctx, x + 2, y + 24, 9, 10, C.blue2);
+          rect(ctx, x, y, 2, 44, C.ink3);
+        }
+        rect(ctx, 0, y + 36, W, 3, C.blue2);
+      } else if (tone === "flats") {
+        // balconies, washing taken in, an air conditioner on each
+        for (let x = 0; x < W; x += 44) {
+          rect(ctx, x + 2, y + 6, 40, 26, room() ?? C.ink3);
+          rect(ctx, x + 20, y + 6, 3, 26, sill!);
+          rect(ctx, x, y + 22, 44, 14, C.grey3);
+          rect(ctx, x, y + 21, 44, 2, C.grey4);
+          rect(ctx, x + 32, y + 24, 9, 8, C.grey5);
+          rect(ctx, x + 34, y + 26, 4, 4, C.grey1);
+        }
+      } else if (tone === "dark" || tone === "pale") {
+        // ribbon windows
+        rect(ctx, 0, y + 8, W, 22, C.ink2);
+        for (let x = 0; x < W; x += 12) {
+          const on = room();
+          if (on) {
+            rect(ctx, x + 1, y + 9, 10, 20, on);
+            // a blind, a cabinet, somebody still at it
+            if (r() < 0.5) rect(ctx, x + 1, y + 9, 10, 4 + Math.floor(r() * 9), C.grey4);
+            if (r() < 0.35) rect(ctx, x + 3, y + 21, 5, 8, C.ink5);
+          } else rect(ctx, x + 1, y + 9, 10, 3, C.blue0);
+        }
+        rect(ctx, 0, y + 30, W, 2, sill!);
+      } else {
+        for (let x = 4; x < W - 10; x += 18) {
+          const on = room();
+          rect(ctx, x - 1, y + 7, 14, 24, band!);
+          rect(ctx, x, y + 8, 12, 22, on ?? C.ink2);
+          if (!on) rect(ctx, x, y + 8, 12, 3, C.blue0);
+          else if (r() < 0.5) rect(ctx, x, y + 8, 12, 8, C.skin0);
+          rect(ctx, x + 5, y + 8, 2, 22, band!);
+          rect(ctx, x - 1, y + 31, 14, 2, sill!);
+        }
+        rect(ctx, 0, y + 40, W, 2, band!);
       }
-      rect(ctx, 5, y + 7, W - 10, 1, C.wood4);
     }
-    // the doorway in the middle, a lamp deep inside
-    rect(ctx, W / 2 - 9, 37, 18, H - 37, C.ink2);
-    rect(ctx, W / 2 - 3, 41, 6, 4, C.brass3);
-    rect(ctx, W / 2 - 6, 45, 12, 1, C.brass1);
+    return toTexture(canvas);
   });
 }
 
-export function paperFront() {
-  return front("paper", 4.5, 4.6, (ctx, W, H) => {
-    rect(ctx, 0, 0, W, H, C.wood5);
-    for (let x = 0; x < W; x += 6) rect(ctx, x, 0, 1, 24, C.wood3);
-    // upstairs: paper screens with a light behind them
-    pane(ctx, 5, 3, 28, 18, C.grey5, C.wood2);
-    pane(ctx, 39, 3, 28, 18, C.grey4, C.wood2);
-    for (const x of [14, 23, 48, 57]) rect(ctx, x, 4, 1, 16, C.wood3);
-    rect(ctx, 5, 12, 62, 1, C.wood3);
-    rect(ctx, 0, 22, W, 2, C.wood2);
-    // the shop window: rolls of paper stood on end, sheets hung to show the fibre
-    pane(ctx, 3, 34, W - 6, H - 34, C.wood7, C.wood2);
-    const tones = [C.grey6, C.light, C.grey5, C.skin1, C.blue5];
-    for (let i = 0; i < 5; i++) {
-      rect(ctx, 7 + i * 8, 38, 6, 13, tones[i]!);
-      rect(ctx, 7 + i * 8, 38, 1, 13, C.grey3);
+/** A row of shopfronts seen from across a road: shutters, lit windows, awnings, none of them named. 44u x 7u. */
+export function shopRow(seed: number) {
+  return cached(`tky-shoprow-${seed}`, () => {
+    const W = 44 * H8;
+    const H = 7 * H8;
+    const { canvas, ctx } = makeCanvas(W, H);
+    const r = rng(seed * 53);
+    rect(ctx, 0, 0, W, H, C.ink3);
+    for (let x = 0; x < W;) {
+      const w = 40 + Math.floor(r() * 44);
+      const glowing = [C.skin0, C.brass2, C.wood7, C.blue4, C.brass3][Math.floor(r() * 5)]!;
+      const board = [C.red3, C.green3, C.blue2, C.grey6, C.brass2, C.dusk1][Math.floor(r() * 6)]!;
+      rect(ctx, x + 1, 0, w - 2, 13, board);
+      rect(ctx, x + 1, 13, w - 2, 2, C.ink1);
+      rect(ctx, x + 2, 16, w - 4, H - 16, glowing);
+      // shelves or tables, and people against the light
+      for (let y = 24; y < H - 14; y += 9) rect(ctx, x + 4, y, w - 8, 2, C.wood5);
+      for (let i = 0; i < 7; i++)
+        rect(
+          ctx,
+          x + 4 + Math.floor(r() * (w - 12)),
+          19 + Math.floor(r() * 18),
+          3,
+          5,
+          [C.red3, C.green4, C.blue2, C.grey3][i % 4]!,
+        );
+      for (let px = x + 5 + Math.floor(r() * 8); px < x + w - 10; px += 11 + Math.floor(r() * 14)) {
+        rect(ctx, px, H - 24, 7, 24, r() < 0.5 ? C.ink4 : C.wood1);
+        rect(ctx, px + 1, H - 29, 5, 6, C.wood1);
+      }
+      rect(ctx, x + w - 1, 0, 2, H, C.ink2);
+      x += w;
     }
-    for (let i = 0; i < 6; i++) {
-      rect(ctx, 8 + i * 7, H - 16 - (i % 3), 5, 16, tones[(i + 2) % 5]!);
-      rect(ctx, 9 + i * 7, H - 17 - (i % 3), 3, 1, C.red3);
-    }
-    rect(ctx, 4, 54, 46, 2, C.wood3);
-    // the sliding door
-    pane(ctx, W - 21, 36, 17, H - 36, C.skin0, C.wood2);
-    for (let y = 44; y < H; y += 9) rect(ctx, W - 20, y, 15, 1, C.wood4);
-    rect(ctx, W - 13, 37, 1, H - 37, C.wood4);
+    rect(ctx, 0, H - 3, W, 3, C.ink2);
+    return toTexture(canvas);
   });
 }
 
-export function pachinkoFront() {
-  return front("pachinko", 11, 5.2, (ctx, W, H, r) => {
-    rect(ctx, 0, 0, W, H, C.grey1);
-    for (let x = 0; x < W; x += 22) rect(ctx, x, 0, 2, H, C.grey3);
-    // bands of bulbs
-    for (const y of [2, 24, 38]) {
-      rect(ctx, 0, y, W, 5, C.red2);
-      for (let x = 2; x < W; x += 4) rect(ctx, x, y + 2, 2, 2, x % 8 === 2 ? C.brass3 : C.neonPinkLt);
-    }
-    for (let x = 6; x < W - 20; x += 22)
-      pane(ctx, x, 9, 17, 13, [C.neonTeal, C.brass3, C.neonPink, C.blue5][((x / 22) % 4) | 0]!);
-    // glass doors and the rows of machines under strip light
-    pane(ctx, 3, 46, W - 6, H - 46, C.blue5);
-    for (let x = 6; x < W - 8; x += 12) {
-      rect(ctx, x, 52, 9, H - 52, C.grey2);
-      rect(ctx, x + 1, 55, 7, 8, [C.neonPink, C.brass3, C.neonTeal][Math.floor(r() * 3)]!);
-      rect(ctx, x + 3, 57, 3, 3, C.light);
-      rect(ctx, x + 2, 66, 5, 3, C.ink3);
-    }
-    rect(ctx, 3, 46, W - 6, 3, C.light);
-  });
-}
-
-/** The podium under the round tower: glass doors and tall posters. */
-export function podiumFront() {
-  return front("podium", 10.5, 4.6, (ctx, W, H) => {
-    rect(ctx, 0, 0, W, H, C.grey3);
-    rect(ctx, 0, 0, W, 3, C.grey5);
-    for (let i = 0; i < 5; i++) {
-      const x = 5 + i * 33;
-      pane(ctx, x, 8, 28, 24, [C.dusk0, C.red2, C.blue2, C.neonPink, C.ink4][i]!, C.grey5);
-      // a face on a poster: hair, cheek, mouth
-      rect(ctx, x + 8, 12, 12, 13, i % 2 ? C.wood1 : C.brass1);
-      rect(ctx, x + 10, 14, 8, 10, C.skin0);
-      rect(ctx, x + 11, 17, 2, 1, C.ink2);
-      rect(ctx, x + 15, 17, 2, 1, C.ink2);
-      rect(ctx, x + 12, 21, 4, 1, C.red4);
-      rect(ctx, x + 6, 25, 16, 6, C.grey5);
-      rect(ctx, 0, 35, W, 2, C.grey5);
-    }
-    pane(ctx, 2, 38, W - 4, H - 38, C.skin1);
-    for (let x = 14; x < W - 6; x += 14) rect(ctx, x, 39, 1, H - 39, C.grey2);
-    for (let x = 6; x < W - 16; x += 23) figure(ctx, x, H - 22, x % 2 ? C.dusk0 : C.ink4);
-  });
-}
-
-/**
- * The bowed glass corner: `w` along the curve, `h` up. Two warm floors at the
- * foot, a dark curtain wall with a frame for the screen, white light at the top.
- */
+/** The bowed glass: two lit floors of a cafe at the foot, the wall over them, white light at the top. */
 export function glassFront(w: number, h: number) {
   return front("glass", w, h, (ctx, W, H, r) => {
     rect(ctx, 0, 0, W, H, C.ink2);
-    for (let y = 14; y < H - 44; y += 8)
-      for (let x = 1; x < W - 3; x += 7) {
+    for (let y = 26; y < H - 52; y += 11)
+      for (let x = 0; x < W; x += 9) {
         const t = r();
-        rect(ctx, x, y, 6, 7, t < 0.05 ? C.brass1 : t < 0.12 ? C.blue2 : t < 0.5 ? C.blue0 : C.ink4);
-        rect(ctx, x, y, 6, 1, C.blue1);
+        rect(ctx, x, y, 8, 10, t < 0.05 ? C.brass1 : t < 0.12 ? C.blue2 : t < 0.55 ? C.blue0 : C.ink4);
+        rect(ctx, x, y, 8, 1, C.blue1);
       }
-    // an open steel crown with the night showing through, lit from inside
-    rect(ctx, 0, 0, W, 14, C.ink3);
-    for (let x = 1; x < W; x += 7) rect(ctx, x, 1, 1, 12, C.blue3);
-    for (const y of [1, 7, 13]) rect(ctx, 0, y, W, 1, C.blue4);
-    // the advert over the screen
-    rect(ctx, 22, 34, W - 44, 30, C.ink1);
-    ctx.save();
-    ctx.translate(Math.round(W / 2) - 36, 37);
-    ctx.scale(2, 2);
-    drawJp(ctx, "夏祭り", 0, 0, C.light);
-    ctx.restore();
+    // an open steel crown, lit from inside
+    rect(ctx, 0, 0, W, 26, C.ink3);
+    for (let x = 1; x < W; x += 9) rect(ctx, x, 1, 2, 24, C.blue3);
+    for (const y of [1, 12, 24]) rect(ctx, 0, y, W, 2, C.blue4);
     // two floors of people looking down
-    rect(ctx, 0, H - 44, W, 44, C.brass2);
-    for (const y of [H - 44, H - 23]) {
-      rect(ctx, 0, y, W, 3, C.grey5);
-      rect(ctx, 0, y + 3, W, 4, C.brass3);
-      for (let x = 5; x < W - 8; x += 9 + Math.floor(r() * 7)) figure(ctx, x, y + 11, r() < 0.5 ? C.wood1 : C.ink4);
+    rect(ctx, 0, H - 52, W, 52, C.brass2);
+    for (const y of [H - 52, H - 26]) {
+      rect(ctx, 0, y, W, 4, C.grey6);
+      rect(ctx, 0, y + 4, W, 6, C.brass3);
+      rect(ctx, 0, y + 22, W, 3, C.wood5);
+      for (let x = 5; x < W - 8; x += 8 + Math.floor(r() * 9)) {
+        const c = r() < 0.5 ? C.wood1 : C.ink4;
+        rect(ctx, x + 1, y + 8, 4, 4, c);
+        rect(ctx, x, y + 12, 6, 11, c);
+      }
     }
-    for (let x = 0; x < W; x += 15) rect(ctx, x, H - 44, 2, 44, C.ink3);
+    for (let x = 0; x < W; x += 22) rect(ctx, x, H - 52, 2, 52, C.ink3);
   });
 }
 
-/** The round white corner over the paper shop: slit windows, one long hoarding. */
+/** White tile round the cylinder at the fork; "109" in red at the top, a tall lit hoarding. */
+export function cylinder(w: number, h: number) {
+  return front("cylinder", w, h, (ctx, W, H) => {
+    rect(ctx, 0, 0, W, H, C.grey5);
+    for (let x = 0; x < W; x += 13) rect(ctx, x, 0, 1, H, C.grey4);
+    for (let y = 0; y < H; y += 11) rect(ctx, 0, y, W, 1, C.grey4);
+    const mid = Math.round(W / 2);
+    numerals(ctx, mid - 35, 8, 4);
+    rect(ctx, 0, 42, W, 3, C.grey2);
+    // the hoarding down the face of it, white, with one red dress on it
+    const top = 56;
+    const tall = H - top - 34;
+    rect(ctx, mid - 26, top, 52, tall, C.grey6);
+    rect(ctx, mid - 10, top + 12, 20, 20, C.wood1);
+    rect(ctx, mid - 6, top + 16, 12, 15, C.skin0);
+    rect(ctx, mid - 11, top + 32, 22, 34, C.red3);
+    rect(ctx, mid - 16, top + 60, 32, 22, C.red3);
+    for (const x of [-8, 4]) rect(ctx, mid + x, top + 82, 4, 22, C.skin0);
+    ctx.save();
+    ctx.translate(mid - 18, top + 112);
+    ctx.scale(3, 3);
+    drawJp(ctx, "夏", 0, 0, C.red4);
+    ctx.restore();
+    for (let y = H - 26; y < H - 4; y += 11) rect(ctx, 0, y, W, 5, C.ink3);
+  });
+}
+
+/** 109, five dots by seven, `s` texels to the dot. */
+export function numerals(ctx: Ctx, x: number, y: number, s: number, c: string = C.red4) {
+  const digits = [
+    "..#../.##../..#../..#../..#../..#../.###.",
+    ".###./#...#/#...#/#...#/#...#/#...#/.###.",
+    ".###./#...#/#...#/.####/....#/#...#./.##..",
+  ];
+  for (const [i, d] of digits.entries())
+    for (const [dy, row] of d.split("/").entries())
+      for (const [dx, on] of [...row].entries()) if (on === "#") rect(ctx, x + (i * 6 + dx) * s, y + dy * s, s, s, c);
+}
+
+/** The numerals alone on a pale board, with "-2" after them if asked. */
+export function numberBoard(second: boolean) {
+  return cached(`tky-109-${second}`, () => {
+    const { canvas, ctx } = makeCanvas(second ? 60 : 46, 22);
+    rect(ctx, 0, 0, canvas.width, 22, C.ink2);
+    rect(ctx, 1, 1, canvas.width - 2, 20, C.grey6);
+    numerals(ctx, 6, 4, 2);
+    if (second) {
+      ctx.save();
+      ctx.scale(2, 2);
+      drawSignText(ctx, "-2", 21, 4, C.red4);
+      ctx.restore();
+    }
+    return toTexture(canvas, false);
+  });
+}
+
+/** The round white corner of 109-2: slit windows, one long blue hoarding. */
 export function roundCorner(w: number, h: number) {
   return front("round", w, h, (ctx, W, H) => {
     rect(ctx, 0, 0, W, H, C.grey5);
-    for (let y = 0; y < H; y += 8) rect(ctx, 0, y, W, 1, C.grey4);
-    for (let y = 30; y < H - 6; y += 16) for (let x = 0; x < W; x += 20) rect(ctx, x, y, 15, 4, C.ink3);
+    for (let y = 0; y < H; y += 11) rect(ctx, 0, y, W, 1, C.grey4);
+    for (let y = 40; y < H - 6; y += 22) for (let x = 0; x < W; x += 26) rect(ctx, x, y, 20, 6, C.ink3);
     const mid = Math.round(W / 2);
-    // its name, two texels to the dot
-    rect(ctx, mid - 23, 4, 46, 17, C.grey6);
-    ctx.save();
-    ctx.scale(2, 2);
-    drawSignText(ctx, "109-2", Math.round((mid - signTextWidth("109-2")) / 2), 4, C.red4);
-    ctx.restore();
-    // a blue hoarding with a bottle on it
-    rect(ctx, mid - 14, 25, 28, H - 34, C.blue3);
-    rect(ctx, mid - 14, 25, 28, 2, C.blue5);
-    rect(ctx, mid - 6, 46, 12, 34, C.wood5);
-    rect(ctx, mid - 3, 38, 6, 9, C.grey6);
-    rect(ctx, mid - 6, 58, 12, 11, C.light);
-    rect(ctx, mid - 3, 61, 6, 5, C.red4);
-    for (const y of [88, 94]) rect(ctx, mid - 9, y, 18, 3, C.light);
+    const top = 34;
+    const foot = H - 74;
+    rect(ctx, mid - 20, top, 40, foot - top, C.blue3);
+    rect(ctx, mid - 20, top, 40, 3, C.blue5);
+    rect(ctx, mid - 9, top + 34, 18, 70, C.wood5);
+    rect(ctx, mid - 4, top + 18, 8, 17, C.grey6);
+    rect(ctx, mid - 9, top + 58, 18, 22, C.light);
+    rect(ctx, mid - 5, top + 63, 10, 11, C.red4);
+    for (const y of [116, 126]) rect(ctx, mid - 13, top + y, 26, 4, C.light);
   });
 }
 
@@ -481,13 +567,183 @@ export function signColumn() {
       rect(ctx, 2, i * 13 + 3, 10, 2, fg);
       rect(ctx, 3, i * 13 + 7, 8, 2, fg);
     }
+    return toTexture(canvas);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Inside the shops, at sixteen texels: he stands in front of these
+// ---------------------------------------------------------------------------
+
+function indoors(
+  key: string,
+  wu: number,
+  hu: number,
+  paint: (ctx: Ctx, W: number, H: number, r: () => number) => void,
+) {
+  return cached(`tky-in-${key}`, () => {
+    const { canvas, ctx } = makeCanvas(Math.round(wu * U), Math.round(hu * U));
+    paint(ctx, canvas.width, canvas.height, rng(key.length * 41));
     return toTexture(canvas, false);
+  });
+}
+
+/** Behind the noodle counter: tiles, pots under a hood, bowls, a row of paper menus. */
+export function kitchenWall(w: number, h: number) {
+  return indoors("kitchen", w, h, (ctx, W, H, r) => {
+    rect(ctx, 0, 0, W, H, C.skin0);
+    for (let y = 0; y < H; y += 8) rect(ctx, 0, y, W, 1, C.wood7);
+    for (let x = 0; x < W; x += 8) rect(ctx, x, 0, 1, H, C.wood7);
+    rect(ctx, 0, 0, W, 6, C.wood3);
+    for (let x = 6; x < W - 14; x += 16) {
+      rect(ctx, x, 9, 11, 22, C.grey6);
+      for (let y = 12; y < 28; y += 4) rect(ctx, x + 4, y, 3 + Math.floor(r() * 3), 2, r() < 0.4 ? C.red4 : C.ink3);
+    }
+    rect(ctx, 0, 40, W, 3, C.wood4);
+    for (let x = 4; x < W - 8; x += 11) {
+      rect(ctx, x, 34, 8, 6, r() < 0.5 ? C.grey6 : C.red3);
+      rect(ctx, x + 1, 38, 6, 2, C.grey3);
+    }
+    rect(ctx, W - 66, 46, 58, 8, C.grey3);
+    rect(ctx, 0, H - 34, W, 34, C.grey2);
+    rect(ctx, 0, H - 34, W, 2, C.grey4);
+    for (const x of [W - 60, W - 34]) {
+      rect(ctx, x, H - 52, 20, 18, C.grey4);
+      rect(ctx, x, H - 52, 20, 2, C.grey6);
+      rect(ctx, x + 3, H - 32, 14, 3, C.red5);
+    }
+    // the cook, towel round his head
+    figure(ctx, 26, H - 72, C.grey6, C.skin0, 40);
+    rect(ctx, 31, H - 74, 12, 4, C.blue2);
+  });
+}
+
+/** Head, shoulders and body, front on, for a painted wall. */
+function figure(ctx: Ctx, x: number, y: number, coat: string, skin: string, tall: number) {
+  rect(ctx, x + 6, y, 10, 13, skin);
+  rect(ctx, x + 6, y, 10, 4, C.ink2);
+  rect(ctx, x, y + 14, 22, tall, coat);
+  rect(ctx, x + 10, y + 14, 2, tall, C.grey4);
+}
+
+/** Books to the ceiling, with a dark gap where the aisle goes back. */
+export function shelfWall(w: number, h: number) {
+  return indoors("shelves", w, h, (ctx, W, H, r) => {
+    rect(ctx, 0, 0, W, H, C.wood1);
+    const spines = [C.red3, C.green3, C.blue2, C.brass1, C.wood5, C.grey5, C.grey3, C.red2, C.brass2];
+    for (let y = 4; y < H - 8; y += 15) {
+      for (let x = 2; x < W - 4;) {
+        const t = 2 + Math.floor(r() * 4);
+        const tall = 8 + Math.floor(r() * 5);
+        const c = spines[Math.floor(r() * spines.length)]!;
+        rect(ctx, x, y + 13 - tall, t, tall, c);
+        if (t > 2 && r() < 0.6) rect(ctx, x + 1, y + 15 - tall, t - 2, 2, C.grey6);
+        x += t + (r() < 0.1 ? 4 : 0);
+      }
+      rect(ctx, 0, y + 13, W, 2, C.wood4);
+    }
+    for (let x = 0; x < W; x += 44) rect(ctx, x, 0, 3, H, C.wood3);
+    rect(ctx, W - 58, 14, 34, H, C.ink2);
+    rect(ctx, W - 50, 26, 18, 10, C.brass3);
+    rect(ctx, W - 46, 40, 10, H - 40, C.wood2);
+  });
+}
+
+/** Rolls and sheets of paper in pigeonholes, a chest of flat drawers under them. */
+export function paperWall(w: number, h: number) {
+  return indoors("paper", w, h, (ctx, W, H, r) => {
+    rect(ctx, 0, 0, W, H, C.wood5);
+    const tones = [C.grey6, C.light, C.grey5, C.skin1, C.blue5, C.neonPinkLt, C.green5];
+    for (let y = 5; y < 62; y += 19)
+      for (let x = 5; x < W - 18; x += 21) {
+        rect(ctx, x, y, 18, 16, C.wood2);
+        for (let i = 0; i < 3; i++) {
+          const c = tones[Math.floor(r() * tones.length)]!;
+          rect(ctx, x + 1 + i * 6, y + 6 + (i % 2) * 3, 5, 5, c);
+          rect(ctx, x + 3 + i * 6, y + 8 + (i % 2) * 3, 1, 1, C.wood3);
+        }
+      }
+    for (let y = 66; y < H - 4; y += 9) {
+      rect(ctx, 5, y, W - 10, 7, C.wood6);
+      rect(ctx, 5, y + 6, W - 10, 1, C.wood3);
+      for (let x = 20; x < W - 14; x += 34) rect(ctx, x, y + 2, 8, 2, C.brass1);
+    }
+  });
+}
+
+/** Rows of machines under strip light, and the backs of people who do not look up. */
+export function pachinkoWall(w: number, h: number) {
+  return indoors("pachinko", w, h, (ctx, W, H, r) => {
+    rect(ctx, 0, 0, W, H, C.blue5);
+    rect(ctx, 0, 0, W, 8, C.light);
+    for (const y of [10, 20]) {
+      rect(ctx, 0, y, W, 7, C.red3);
+      for (let x = 2; x < W; x += 6) rect(ctx, x, y + 2, 3, 3, (x / 6) % 2 < 1 ? C.brass3 : C.neonPinkLt);
+    }
+    for (let x = 4; x < W - 14; x += 19) {
+      rect(ctx, x, 32, 16, H - 32, C.grey3);
+      rect(ctx, x + 1, 34, 14, 26, [C.neonPink, C.brass3, C.neonTeal, C.red4][Math.floor(r() * 4)]!);
+      rect(ctx, x + 4, 38, 8, 10, C.light);
+      rect(ctx, x + 5, 50, 6, 6, C.blue2);
+      rect(ctx, x + 2, 63, 12, 4, C.ink3);
+      if (r() < 0.75) {
+        const c = r() < 0.5 ? C.ink4 : C.grey1;
+        rect(ctx, x + 1, 68, 14, 28, c);
+        rect(ctx, x + 4, 56, 8, 12, C.ink2);
+        rect(ctx, x + 6, 96, 4, H - 96, C.red3);
+      }
+    }
+  });
+}
+
+/** Glass doors and a counter with the office light on, for the police box. */
+export function kobanFront(w: number, h: number) {
+  return indoors("koban", w, h, (ctx, W, H) => {
+    rect(ctx, 0, 0, W, H, C.grey5);
+    rect(ctx, 0, 0, W, 5, C.light);
+    // the district on the wall, pins in it, a clock
+    rect(ctx, 8, 16, 44, 30, C.green5);
+    for (const [x, y, rw, rh] of [
+      [8, 28, 44, 2],
+      [22, 16, 2, 30],
+      [38, 16, 2, 14],
+    ] as const)
+      rect(ctx, x, y, rw, rh, C.grey6);
+    for (const [x, y] of [
+      [17, 23],
+      [31, 34],
+      [44, 21],
+      [26, 40],
+    ] as const)
+      rect(ctx, x, y, 2, 2, C.red4);
+    rect(ctx, 64, 14, 10, 10, C.ink3);
+    rect(ctx, 65, 15, 8, 8, C.light);
+    rect(ctx, 69, 16, 1, 4, C.ink2);
+    // desk, chair, filing trays
+    rect(ctx, 6, H - 34, 62, 34, C.grey3);
+    rect(ctx, 6, H - 36, 62, 3, C.grey4);
+    rect(ctx, 12, H - 42, 16, 6, C.blue2);
+    rect(ctx, 40, H - 48, 14, 12, C.ink3);
+    // the other half: a rack of forms, a kettle, an umbrella rack, the inner door
+    rect(ctx, W / 2 + 8, 12, 40, 26, C.grey4);
+    for (let y = 15; y < 36; y += 7)
+      for (let x = 0; x < 5; x++)
+        rect(ctx, W / 2 + 11 + x * 7, y, 5, 5, [C.grey6, C.blue4, C.skin0, C.grey5][(x + y) % 4]!);
+    rect(ctx, W - 40, 18, 26, H - 18, C.grey3);
+    rect(ctx, W - 38, 20, 22, H - 20, C.grey4);
+    rect(ctx, W - 21, 46, 3, 5, C.ink3);
+    rect(ctx, W / 2 + 8, H - 26, 30, 26, C.grey2);
+    rect(ctx, W / 2 + 8, H - 28, 30, 3, C.wood6);
+    rect(ctx, W / 2 + 14, H - 36, 8, 8, C.grey6);
+    // the sliding doors
+    for (const x of [0, Math.floor(W / 2) - 1, W - 3]) rect(ctx, x, 0, 3, H, C.grey3);
+    rect(ctx, W / 2 + 4, 40, 3, 14, C.ink3);
   });
 }
 
 /** The mosaic by the station exit: white dogs on a rainbow between sun and moon. */
 export function mosaic() {
-  return front("mosaic", 5, 2.4, (ctx, W, H, r) => {
+  return front("mosaic", 10, 4.8, (ctx, W, H, r) => {
     rect(ctx, 0, 0, W, H, C.blue1);
     speckle(ctx, W, H, r, [C.blue2, C.blue0], 0.25);
     const bands = [C.red4, C.brass3, C.red3, C.green4, C.green3];
@@ -521,61 +777,6 @@ export function mosaic() {
       dot(11, 3, 1, 1, C.ink2);
       dot(13, 5, 1, 1, C.ink2);
     }
-  });
-}
-
-/** An office block further back: rows of windows, some still at work. */
-export function block(seed: number, wu: number, hu: number, tone: "grey" | "tile" | "dark") {
-  return front(`block-${seed}-${tone}`, wu, hu, (ctx, W, H, r) => {
-    const [base, trim] = { grey: [C.grey1, C.grey2], tile: [C.wood3, C.wood4], dark: [C.ink4, C.ink5] }[tone];
-    rect(ctx, 0, 0, W, H, base!);
-    rect(ctx, 0, 0, W, 2, trim!);
-    const wide = seed % 2 === 0;
-    for (let y = 5; y < H - 8; y += 12) {
-      const floorLit = r() < 0.3;
-      for (let x = 3; x < W - 7; x += wide ? 12 : 8) {
-        const t = r();
-        const lit = floorLit ? t < 0.75 : t < 0.18;
-        rect(ctx, x, y, wide ? 10 : 5, 7, lit ? (t < 0.05 ? C.blue5 : floorLit ? C.grey5 : C.brass2) : C.ink2);
-        rect(ctx, x, y, wide ? 10 : 5, 1, C.ink1);
-      }
-      rect(ctx, 0, y + 9, W, 1, trim!);
-    }
-  });
-}
-
-/** White tile round the cylinder at the fork; "109" in red at the top, a tall lit hoarding. */
-export function cylinder(w: number, h: number) {
-  return front("cylinder", w, h, (ctx, W, H) => {
-    rect(ctx, 0, 0, W, H, C.grey5);
-    for (let x = 0; x < W; x += 10) rect(ctx, x, 0, 1, H, C.grey4);
-    for (let y = 0; y < H; y += 8) rect(ctx, 0, y, W, 1, C.grey4);
-    const mid = Math.round(W / 2);
-    // the numerals, three strokes thick
-    const digits = [
-      "..#../.##../..#../..#../..#../..#../.###.",
-      ".###./#...#/#...#/#...#/#...#/#...#/.###.",
-      ".###./#...#/#...#/.####/....#/#...#./.##..",
-    ];
-    for (const [i, d] of digits.entries())
-      for (const [y, row] of d.split("/").entries())
-        for (const [x, on] of [...row].entries())
-          if (on === "#") rect(ctx, mid - 26 + i * 18 + x * 3, 6 + y * 3, 3, 3, C.red4);
-    rect(ctx, 0, 31, W, 2, C.grey2);
-    // the hoarding down the face of it, white, with one dark dress on it
-    const top = 40;
-    rect(ctx, mid - 17, top, 34, 112, C.grey6);
-    rect(ctx, mid - 7, top + 10, 14, 14, C.wood1);
-    rect(ctx, mid - 4, top + 13, 8, 10, C.skin0);
-    rect(ctx, mid - 8, top + 24, 16, 26, C.red3);
-    rect(ctx, mid - 11, top + 46, 22, 14, C.red3);
-    for (const x of [-6, 3]) rect(ctx, mid + x, top + 60, 3, 16, C.skin0);
-    ctx.save();
-    ctx.translate(mid - 11, top + 82);
-    ctx.scale(2, 2);
-    drawJp(ctx, "夏", 0, 0, C.red4);
-    ctx.restore();
-    for (let y = top + 122; y < H - 6; y += 14) rect(ctx, 0, y, W, 5, C.ink3);
   });
 }
 
@@ -621,8 +822,9 @@ export function hoarding(kind: "beer" | "face" | "drug") {
 // The sky over the north of the city
 // ---------------------------------------------------------------------------
 
-export const SKY = { w: 96, h: 38, y0: -2 } as const;
-const SKY_T = 8;
+/** The backdrop, far behind everything: `w` x `h` units with its foot at y0, bent round the place at a distance of `r`. */
+export const SKY = { w: 500, h: 170, y0: -10, r: 238 } as const;
+const SKY_T = 2;
 
 /** Where the aircraft lamps blink, in world units on the sky panel: x, height. */
 export const BEACONS: [number, number][] = [];
@@ -636,61 +838,63 @@ export function sky() {
     const row = (y: number) => H - Math.round((y - SKY.y0) * SKY_T);
     const col = (x: number) => Math.round((x + SKY.w / 2) * SKY_T);
     // cloud lit orange and violet from below
-    for (const [y, c] of [
-      [36, C.ink2],
-      [24, C.ink3],
-      [20, C.ink4],
-      [17, C.ink5],
-      [14, C.dusk0],
-      [8, C.dusk1],
-    ] as const)
-      rect(ctx, 0, row(y), W, H - row(y), c);
-    for (let i = 0; i < 260; i++) {
-      const y = 12 + r() * 14;
-      const c = y > 22 ? C.ink4 : y > 18 ? C.ink5 : y > 15 ? C.dusk0 : C.dusk1;
+    const bands = [
+      [160, C.ink2],
+      [104, C.ink3],
+      [78, C.ink4],
+      [58, C.ink5],
+      [40, C.dusk0],
+      [22, C.dusk1],
+    ] as const;
+    for (const [y, c] of bands) rect(ctx, 0, row(y), W, H - row(y), c);
+    for (let i = 0; i < 520; i++) {
+      const y = 24 + r() * 100;
+      const c = y > 92 ? C.ink4 : y > 68 ? C.ink5 : y > 48 ? C.dusk0 : C.dusk1;
       const x = Math.floor(r() * W);
-      const w = 14 + Math.floor(r() * 50);
-      rect(ctx, x, row(y), w, 2, c);
-      rect(ctx, x + 6, row(y) - 2, Math.max(4, w - 16), 2, c);
+      const w = 24 + Math.floor(r() * 90);
+      rect(ctx, x, row(y), w, 3, c);
+      rect(ctx, x + 8, row(y) - 3, Math.max(4, w - 24), 3, c);
     }
-
     const tower = (x: number, w: number, top: number, body: string, lit: number) => {
       const x0 = col(x - w / 2);
       const ww = Math.round(w * SKY_T);
       rect(ctx, x0, row(top), ww, H - row(top), body);
-      rect(ctx, x0, row(top), ww, 1, C.blue2);
-      for (let y = row(top) + 3; y < H; y += 3)
-        for (let px = x0 + 2; px < x0 + ww - 2; px += 3)
-          if (r() < lit) rect(ctx, px, y, 1, 1, r() < 0.5 ? C.brass2 : r() < 0.6 ? C.grey5 : C.blue3);
+      rect(ctx, x0, row(top), ww, 1, C.blue1);
+      for (let y = row(top) + 4; y < H; y += 4)
+        for (let px = x0 + 2; px < x0 + ww - 2; px += 4)
+          if (r() < lit) rect(ctx, px, y, 2, 1, r() < 0.5 ? C.brass2 : r() < 0.6 ? C.grey5 : C.blue3);
     };
     // the far roofline
-    for (let x = -47; x < 48; x += 2.5 + r() * 2) tower(x, 2 + r() * 2.5, 9 + r() * 4, C.ink4, 0.16);
+    for (let x = -248; x < 248; x += 9 + r() * 8)
+      tower(x, 9 + r() * 12, 13 + r() * 13, r() < 0.5 ? C.ink4 : C.ink3, 0.2);
     // the towers of Shinjuku
     BEACONS.length = 0;
     for (const [x, w, top] of [
-      [7, 3.2, 16.5],
-      [10.6, 2.6, 18],
-      [13.8, 2.6, 18],
-      [17.4, 3, 15.5],
-      [-30, 3.4, 16],
-      [-11, 2.4, 14],
+      [52, 13, 46],
+      [68, 10, 52],
+      [82, 10, 52],
+      [98, 12, 43],
+      [-120, 14, 44],
+      [-52, 11, 38],
+      [-8, 9, 34],
+      [150, 14, 41],
     ] as const) {
-      tower(x, w, top, C.ink3, 0.3);
-      BEACONS.push([x, top + 0.2]);
+      tower(x, w, top, C.ink3, 0.34);
+      BEACONS.push([x, top + 0.8]);
     }
     // the Yoyogi telephone tower: stepped shoulders, a clock and a needle
     for (const [w, top] of [
-      [3.6, 14],
-      [2.6, 16.6],
-      [1.8, 18.2],
-      [1, 19.4],
+      [14, 40],
+      [10, 48],
+      [7, 54],
+      [4, 58],
     ] as const)
-      tower(23, w, top, C.ink3, 0.2);
-    line(ctx, col(23), row(19.4), col(23), row(21), C.grey2);
-    rect(ctx, col(23) - 3, row(17.8), 6, 6, C.blue5);
-    rect(ctx, col(23), row(17.8) + 1, 1, 3, C.ink2);
-    rect(ctx, col(23), row(17.8) + 3, 3, 1, C.ink2);
-    BEACONS.push([23, 21.1]);
+      tower(28, w, top, C.ink3, 0.24);
+    rect(ctx, col(28), row(64), 2, 12, C.grey2);
+    rect(ctx, col(28) - 5, row(52), 11, 11, C.blue5);
+    rect(ctx, col(28), row(52) + 2, 1, 4, C.ink2);
+    rect(ctx, col(28), row(52) + 5, 4, 1, C.ink2);
+    BEACONS.push([28.5, 64.6]);
     return toTexture(canvas, false);
   });
 }
