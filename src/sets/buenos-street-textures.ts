@@ -68,20 +68,168 @@ export function tileTexture() {
   });
 }
 
-export function asphaltTexture() {
-  return surface("asphalt", 4, 4, true, (ctx, W, H) => {
+/** The pink pavement of the café corner, square tiles gone grey at the joints. */
+export function pinkTiles() {
+  return surface("pink", 4, 4, true, (ctx, W, H) => {
+    const r = rng(1930);
+    for (let ty = 0; ty < H / 8; ty++)
+      for (let tx = 0; tx < W / 8; tx++) {
+        rect(ctx, tx * 8, ty * 8, 8, 8, pick(r, [C.grey3, C.grey4, C.dusk1, C.grey3, C.grey4, C.grey3]));
+        rect(ctx, tx * 8, ty * 8 + 7, 8, 1, C.grey2);
+        rect(ctx, tx * 8 + 7, ty * 8, 1, 8, C.grey2);
+      }
+    speckle(ctx, W, H, r, [C.grey3, C.wood6, C.grey2], 0.1);
+  });
+}
+
+/**
+ * The street, 16 × 16u, of which only the top 3u show: a gutter of granite setts
+ * along the kerb, asphalt laid over the old cobbles and worn through to them, one
+ * tram rail nobody took up, a tarred trench and what is left of the lane paint.
+ */
+export function roadTexture() {
+  return surface("road", 16, 16, true, (ctx, W, H) => {
     const r = rng(60);
-    rect(ctx, 0, 0, W, H, C.ink4);
-    speckle(ctx, W, H, r, [C.ink3, C.grey0, C.ink5], 0.22);
+    const D = 64;
+    const sett = (x: number, y: number) => {
+      const tone = pick(r, [C.grey1, C.grey2, C.ink5, C.grey1, C.grey0]);
+      rect(ctx, x, y, 4, 3, tone);
+      rect(ctx, x, y, 4, 1, tone === C.grey2 ? C.grey3 : C.grey2);
+    };
+    rect(ctx, 0, 0, W, H, C.grey0);
+    for (let row = 0; row < D / 4; row++) for (let x = row % 2 ? -2 : 0; x < W; x += 5) sett(x, row * 4);
+    // the asphalt, with a ragged edge at the gutter and holes in it
+    const holes = Array.from({ length: 9 }, () => [r() * W, 18 + r() * 34, 9 + r() * 17, 3 + r() * 6]);
+    for (let y = 0; y < D; y++)
+      for (let x = 0; x < W; x++) {
+        const edge = 9 + 2.5 * Math.sin(x * 0.11) + 1.5 * Math.sin(x * 0.37);
+        if (y < edge) continue;
+        const open = holes.some(([hx, hy, w, h]) => {
+          const dx = Math.min(Math.abs(x - hx), W - Math.abs(x - hx));
+          return (dx / w) ** 2 + ((y - hy) / h) ** 2 < 1 + 0.35 * Math.sin(x * 0.9 + y * 1.7);
+        });
+        if (open) continue;
+        const c = r();
+        rect(ctx, x, y, 1, 1, c < 0.1 ? C.ink3 : c < 0.2 ? C.grey0 : c < 0.25 ? C.ink5 : C.ink4);
+      }
+    rect(ctx, 150, 11, 58, 7, C.ink3);
+    rect(ctx, 150, 11, 58, 1, C.ink2);
+    for (let x = 0; x < W; x++) {
+      if (Math.sin(x * 0.045 + 1) > -0.35) {
+        rect(ctx, x, 40, 1, 1, C.grey3);
+        rect(ctx, x, 41, 1, 1, C.ink2);
+      }
+      if (x % 64 < 30 && r() < 0.62) rect(ctx, x, 26 + (r() < 0.5 ? 0 : 1), 1, 1, C.grey3);
+    }
+  });
+}
+
+/** Shade on the ground: black that lets the paving through. */
+const SHADE = "rgba(19, 16, 25, 0.58)";
+
+/** What the sun leaves of the rubber tree's crown on the paving: shade full of holes. 17 × 7u. */
+export function dappleTexture() {
+  return surface("dapple", 17, 7, false, (ctx, W, H) => {
+    const r = rng(1878);
+    const lumps = Array.from({ length: 34 }, () => {
+      const a = r() * Math.PI * 2;
+      const d = Math.sqrt(r()) * 0.86;
+      return [W / 2 + (Math.cos(a) * d * W) / 2, H / 2 + (Math.sin(a) * d * H) / 2, 13 + r() * 20, 7 + r() * 9];
+    });
+    ctx.fillStyle = SHADE;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++)
+        if (
+          lumps.some(([lx, ly, w, h]) => ((x - lx) / w) ** 2 + ((y - ly) / h) ** 2 < 1 + 0.25 * Math.sin(x * 1.3 + y))
+        )
+          ctx.fillRect(x, y, 1, 1);
+    // suns: small slanting patches, in families
+    for (let i = 0; i < 78; i++) {
+      const [x, y] = [Math.floor(r() * W), Math.floor(r() * H)];
+      for (let j = 0; j < 4; j++) {
+        const w = 2 + Math.floor(r() * 5);
+        ctx.clearRect(x + Math.floor(r() * 16) - 8, y + Math.floor(r() * 8) - 4, w, 1 + Math.floor(r() * 2));
+      }
+    }
+  });
+}
+
+/** Shadows of the bare planes on the near side of the street, falling up and to the left. 56 × 7u. */
+export function planeShadows() {
+  return surface("planes", 56, 7, false, (ctx, W, H) => {
+    const r = rng(1910);
+    ctx.fillStyle = SHADE;
+    const seen = new Set<number>();
+    const dot = (x: number, y: number) => {
+      const key = Math.round(y) * W + Math.round(x);
+      if (seen.has(key) || x < 0 || x >= W || y < 0 || y >= H) return;
+      seen.add(key);
+      ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+    };
+    const grow = (x: number, y: number, a: number, len: number, w: number) => {
+      for (let i = 0; i < len; i++) {
+        const [px, py] = [x + Math.cos(a) * i, y - Math.sin(a) * i];
+        const half = (w * (1 - (i / len) * 0.4)) / 2;
+        for (let d = -half; d <= half; d += 0.7) dot(px + Math.sin(a) * d, py + Math.cos(a) * d);
+      }
+      if (w < 1.1) return;
+      const [ex, ey] = [x + Math.cos(a) * len, y - Math.sin(a) * len];
+      for (const s of [-1, 1]) grow(ex, ey, a + s * (0.25 + r() * 0.4), len * (0.62 + r() * 0.2), w * 0.6);
+      if (r() < 0.6) grow(ex, ey, a + (r() - 0.5) * 0.3, len * 0.7, w * 0.55);
+    };
+    for (const x of [130, 330, 560, 770]) grow(x, H + 4, Math.PI - 0.72 + r() * 0.12, 44, 7);
+  });
+}
+
+/** The rubber tree's bark: brown gone violet, corded with roots that run along the stem. */
+export function barkTexture(tone: 0 | 1) {
+  return surface(`bark-${tone}`, 2, 2, true, (ctx, W, H) => {
+    const r = rng(1790 + tone);
+    const [base, ridge, groove] = tone ? [C.wood3, C.wood4, C.wood1] : [C.grey1, C.wood5, C.ink4];
+    rect(ctx, 0, 0, W, H, base);
+    speckle(ctx, W, H, r, [tone ? C.grey1 : C.grey2, tone ? C.wood2 : C.ink5], 0.12);
+    for (let x = 0; x < W; x += 5 + Math.floor(r() * 3)) {
+      let at = x;
+      for (let y = 0; y < H; y++) {
+        if (r() < 0.16) at += r() < 0.5 ? 1 : -1;
+        const px = (at + W) % W;
+        rect(ctx, px, y, 1, 1, groove);
+        rect(ctx, (px + 1) % W, y, 1, 1, ridge);
+        if (r() < 0.6) rect(ctx, (px + 2) % W, y, 1, 1, ridge);
+      }
+    }
   });
 }
 
 export function lawnTexture() {
   return surface("lawn", 4, 4, true, (ctx, W, H) => {
     const r = rng(7);
-    rect(ctx, 0, 0, W, H, C.green2);
-    speckle(ctx, W, H, r, [C.green3, C.green1, C.green3], 0.3);
+    rect(ctx, 0, 0, W, H, C.green3);
+    speckle(ctx, W, H, r, [C.green4, C.green2, C.green4], 0.3);
     for (let i = 0; i < 40; i++) rect(ctx, Math.floor(r() * W), Math.floor(r() * H), 1, 2, C.green4);
+  });
+}
+
+/** Leathery evergreen leaves, from the shade inside a crown (0) to its lit top (3). 2u. */
+export function leavesTexture(light: 0 | 1 | 2 | 3) {
+  return surface(`leaves-${light}`, 2, 2, true, (ctx, W, H) => {
+    const r = rng(1791 + light);
+    const [base, dark, lit] = [
+      [C.green1, C.green0, C.green2],
+      [C.green2, C.green1, C.green3],
+      [C.green3, C.green2, C.green4],
+      [C.green4, C.green3, C.green5],
+    ][light];
+    rect(ctx, 0, 0, W, H, base);
+    for (let i = 0; i < 130; i++) {
+      const x = Math.floor(r() * W);
+      const y = Math.floor(r() * H);
+      const c = r() < 0.5 ? dark : lit;
+      const lean = r() < 0.5 ? 1 : -1;
+      // a leaf is three texels on the slant
+      for (let j = 0; j < 3; j++) rect(ctx, (x + j * lean + W) % W, (y + j) % H, 1, 1, c);
+      if (c === lit) rect(ctx, (x + 1) % W, y, 1, 1, dark);
+    }
   });
 }
 
@@ -224,6 +372,40 @@ export function cloisterTexture(night: boolean) {
   });
 }
 
+/** The café's front: tall timber windows with looped curtains, and the door. 8 × 5.2u. */
+export function cafeFront(night: boolean) {
+  return surface(`cafe-${night}`, 8, 5.2, false, (ctx, W, H) => {
+    const r = rng(1850);
+    rect(ctx, 0, 0, W, H, C.grey1);
+    speckle(ctx, W, H, r, [C.grey0, C.grey2], 0.06);
+    for (let y = 4; y < 20; y += 5) rect(ctx, 0, y, W, 1, C.grey0);
+    const pane = (x: number, w: number) => {
+      rect(ctx, x - 2, 32, w + 4, 42, C.wood4);
+      rect(ctx, x, 34, w, 38, night ? C.brass2 : C.ink4);
+      if (night) rect(ctx, x, 34, w, 12, C.brass3);
+      // curtains drawn to the sides, heads at the tables
+      for (let i = 0; i < 6; i++) {
+        rect(ctx, x + i, 34, 1, 22 - i * 3, C.grey5);
+        rect(ctx, x + w - 1 - i, 34, 1, 22 - i * 3, C.grey5);
+      }
+      for (let hx = x + 6; hx < x + w - 5; hx += 9) {
+        rect(ctx, hx, 60, 3, 3, night ? C.wood3 : C.skin0);
+        rect(ctx, hx - 1, 63, 5, 9, pick(r, [C.ink3, C.wood3, C.blue1]));
+      }
+      rect(ctx, x + Math.floor(w / 2), 34, 1, 38, C.wood5);
+    };
+    pane(7, 34);
+    pane(92, 28);
+    rect(ctx, 56, 32, 28, H - 32, C.wood3);
+    for (const x of [59, 71]) {
+      rect(ctx, x, 35, 10, 32, night ? C.brass2 : C.ink4);
+      rect(ctx, x, 35, 3, 32, C.grey5);
+      rect(ctx, x + 1, 70, 8, 8, C.wood4);
+    }
+    rect(ctx, 0, H - 8, W, 8, C.ink3);
+  });
+}
+
 /** The blue and white Calais tiles on the Pilar's cupola. 1u. */
 export function azulejoTexture() {
   return surface("azulejo", 1, 1, true, (ctx, W, H) => {
@@ -274,8 +456,11 @@ export function magazinesTexture() {
 // ---------------------------------------------------------------------------
 
 /**
- * 80 × 30u of winter sky over the roofs of Recoleta: apartment blocks with
- * their water tanks, mansards, and the tops of the park's bare trees.
+ * 80 × 30u of winter sky behind the square, eight texels to the unit, and what
+ * stands against it: from the left a white tower that steps down floor by floor,
+ * an ochre palace with a mansard, two slabs gone blue with distance; over the
+ * gate only trees and the odd roof; behind the rubber tree a brick block. The
+ * places of the buildings are arranged, their kinds are from the photographs.
  */
 export function skyTexture(night: boolean) {
   return surface(
@@ -287,72 +472,93 @@ export function skyTexture(night: boolean) {
       const r = rng(1580);
       const bands = night
         ? [C.ink2, C.ink3, C.blue0, C.blue0, C.blue1, C.ink5, C.dusk0, C.dusk1]
-        : [C.blue2, C.blue2, C.blue3, C.blue3, C.blue4, C.blue4, C.blue5, C.skin1];
-      // the horizon sits about two thirds of the way down
-      const horizon = Math.floor(H * 0.78);
+        : [C.blue2, C.blue3, C.blue3, C.blue4, C.blue4, C.blue5, C.blue5, C.skin1];
+      const horizon = Math.floor(H * 0.8);
       for (let y = 0; y < H; y++) {
         const t = Math.min(0.999, y / horizon) * bands.length;
         const i = Math.floor(t);
         rect(ctx, 0, y, W, 1, bands[i]);
         if (t - i > 0.6 && i < bands.length - 1) for (let x = y % 2; x < W; x += 2) rect(ctx, x, y, 1, 1, bands[i + 1]);
       }
-      // high winter cloud, drawn out thin
-      for (let i = 0; i < 34; i++) {
-        const x = Math.floor(r() * W);
-        const y = 30 + Math.floor(r() * (horizon - 70));
-        const c = night ? (r() < 0.5 ? C.ink4 : C.blue0) : r() < 0.5 ? C.blue5 : C.grey6;
-        for (let j = 0; j < 3; j++) rect(ctx, x + j * 7 - 8, y + j, 10 + Math.floor(r() * 26), 1, c);
+      // a broken bank of cloud: long flat bellies, small lit heads
+      for (let i = 0; i < 15; i++) {
+        const cx = Math.floor(r() * W);
+        const cy = 40 + Math.floor(r() * 90);
+        const len = 30 + Math.floor(r() * 70);
+        for (let j = 0; j < 5; j++) {
+          const w = Math.floor(len * (1 - j * 0.17));
+          const c = night ? (j < 2 ? C.ink4 : C.blue0) : j < 2 ? C.blue5 : j === 2 ? C.grey6 : C.grey5;
+          const x = cx - Math.floor(w / 2) + Math.floor(r() * 12);
+          rect(ctx, x, cy + j - 5, w, 1, c);
+          if (j < 2) rect(ctx, x + Math.floor(w * r()), cy + j - 6, Math.floor(w * 0.3), 1, c);
+        }
       }
       if (night) {
         for (let i = 0; i < 70; i++)
           rect(ctx, Math.floor(r() * W), Math.floor(r() * horizon * 0.5), 1, 1, r() < 0.2 ? C.blue5 : C.blue3);
       }
-      // two rows of buildings, the farther one paler
-      const row = (seed: number, base: number, lo: number, hi: number, tones: string[], near: boolean) => {
-        const q = rng(seed);
-        let x = -4;
-        while (x < W) {
-          const w = 16 + Math.floor(q() * 26);
-          const h = lo + Math.floor(q() * (hi - lo));
-          const top = base - h;
-          const tone = pick(q, tones);
-          rect(ctx, x, top, w, H - top, tone);
-          rect(ctx, x, top, w, 1, night ? C.ink4 : C.grey6);
-          rect(ctx, x + w - 3, top + 1, 3, H - top, night ? C.ink1 : C.grey3);
-          if (q() < 0.35) {
-            // a French roof
-            rect(ctx, x + 2, top - 5, w - 4, 5, night ? C.ink2 : C.ink5);
-            rect(ctx, x + 4, top - 7, w - 8, 2, night ? C.ink2 : C.ink5);
-            for (let dx = x + 5; dx < x + w - 6; dx += 7) rect(ctx, dx, top - 4, 2, 3, night ? C.brass1 : C.grey5);
-          } else if (near) {
-            // the water tank on its legs, and an aerial
-            const tx = x + 3 + Math.floor(q() * Math.max(1, w - 12));
-            rect(ctx, tx, top - 7, 7, 4, night ? C.ink3 : C.grey2);
-            rect(ctx, tx + 1, top - 3, 1, 3, C.ink4);
-            rect(ctx, tx + 5, top - 3, 1, 3, C.ink4);
-            rect(ctx, x + w - 5, top - 9, 1, 9, C.ink4);
-          }
-          for (let wy = top + 4; wy < base - 3; wy += 6) {
-            for (let wx = x + 3; wx < x + w - 5; wx += 5) {
-              const lit = night && q() < 0.2;
-              rect(ctx, wx, wy, 2, 3, lit ? (q() < 0.8 ? C.brass2 : C.blue4) : night ? C.ink1 : C.blue2);
-            }
-            // long balconies every few floors
-            if (near && wy % 12 < 6) rect(ctx, x + 1, wy + 4, w - 4, 1, night ? C.ink3 : C.grey2);
-          }
-          x += w + Math.floor(q() * 3);
+      /** World coordinates to texels: the sheet hangs from y = -2 to 28, x = -39.5 to 40.5. */
+      const X = (x: number) => Math.round((x + 39.5) * 8);
+      const Y = (y: number) => Math.round((28 - y) * 8);
+      const lamp = () => (r() < 0.75 ? C.brass2 : C.brass1);
+
+      /** A modern slab: every floor a long balcony, its glass in shadow under it. */
+      const slab = (x0: number, x1: number, top: number, face: string, shade: string, glass: string, step = 5) => {
+        const [a, b, t] = [X(x0), X(x1), Y(top)];
+        rect(ctx, a, t, b - a, H - t, face);
+        for (let y = t + 3; y < H; y += step) {
+          rect(ctx, a + 1, y, b - a - 5, 2, glass);
+          for (let x = a + 5; x < b - 5; x += 7) rect(ctx, x, y, 1, 2, face);
+          if (night) for (let x = a + 2; x < b - 7; x += 4) if (r() < 0.2) rect(ctx, x, y, 2, 2, lamp());
         }
+        rect(ctx, b - 4, t, 4, H - t, shade);
+        // the lift house and the tank, set back
+        rect(ctx, a + 4, t - 4, 9, 4, shade);
       };
-      row(5, horizon - 6, 14, 52, night ? [C.ink3, C.blue0, C.ink4] : [C.blue3, C.blue4, C.grey3], false);
-      row(11, horizon + 18, 20, 66, night ? [C.ink2, C.ink3, C.ink4] : [C.grey5, C.grey4, C.skin0, C.grey6], true);
-      // park trees along the bottom
-      for (let i = 0; i < 180; i++) {
-        const x = Math.floor(r() * W);
-        const y = horizon + 8 + Math.floor(r() * 16);
-        const c = night ? C.ink1 : pick(r, [C.wood2, C.wood3, C.green1, C.green2]);
-        for (let j = 0; j < 9; j++) rect(ctx, x + Math.floor(r() * 9) - 4, y + Math.floor(r() * 7), 2, 2, c);
+      const far = night ? [C.blue0, C.ink4, C.ink3] : [C.blue4, C.blue3, C.blue3];
+      slab(-13.5, -9.4, 10.4, far[0], far[1], far[2]);
+      slab(-8.6, -5.6, 8.2, far[0], far[1], far[2]);
+      slab(16.5, 20, 9.4, far[0], far[1], far[2]);
+      slab(1.2, 3.4, 7.2, far[0], far[1], far[2]);
+
+      // the stepped white tower
+      const white = night ? [C.ink5, C.ink4, C.ink2] : [C.grey6, C.grey4, C.blue2];
+      for (let i = 0; i < 6; i++) slab(-31, -22.5 + i * 1.15, 15.4 - i * 1.25, white[0], white[1], white[2], 6);
+      // the palace: courses of tall windows, cornice, slate mansard with dormers
+      {
+        const [a, b, t] = [X(-21.5), X(-14.2), Y(7.6)];
+        const [face, dark, slate] = night ? [C.ink4, C.ink2, C.ink3] : [C.skin0, C.wood5, C.ink5];
+        rect(ctx, a, t, b - a, H - t, face);
+        rect(ctx, a - 1, t, b - a + 2, 2, night ? C.ink5 : C.grey6);
+        for (let y = t + 6; y < H; y += 10)
+          for (let x = a + 4; x < b - 4; x += 7) {
+            rect(ctx, x, y, 3, 6, night && r() < 0.3 ? lamp() : dark);
+            rect(ctx, x - 1, y + 6, 5, 1, night ? C.ink5 : C.grey6);
+          }
+        for (let j = 0; j < 9; j++)
+          rect(ctx, a + 1 + Math.floor(j / 2), t - 1 - j, b - a - 2 - Math.floor(j / 2) * 2, 1, slate);
+        for (let x = a + 7; x < b - 8; x += 10) rect(ctx, x, t - 6, 4, 5, night && r() < 0.4 ? C.brass2 : C.grey4);
       }
-      rect(ctx, 0, horizon + 22, W, H - horizon - 22, night ? C.ink1 : C.ink3);
+      // the brick block with its concrete cap, behind the tree
+      {
+        const [a, b, t] = [X(24.5), X(36), Y(13.6)];
+        const [brick, joint, capc] = night ? [C.red0, C.ink2, C.ink4] : [C.wood5, C.red3, C.grey5];
+        rect(ctx, a, t, b - a, H - t, brick);
+        rect(ctx, a, t, b - a, 6, capc);
+        for (let y = t + 12; y < H; y += 9) {
+          rect(ctx, a, y - 4, b - a, 1, joint);
+          for (let x = a + 6; x < b - 6; x += 13) rect(ctx, x, y, 7, 2, night && r() < 0.25 ? lamp() : C.ink3);
+        }
+      }
+      // the cemetery's trees and the square's, one soft dark edge along the bottom
+      for (let i = 0; i < 520; i++) {
+        const x = Math.floor(r() * W);
+        const swell = 5 * Math.sin(x * 0.021) + 4 * Math.sin(x * 0.057 + 2);
+        const y = Y(4.6) - Math.floor(r() * r() * 15 + swell) + 6;
+        const c = night ? (r() < 0.5 ? C.ink1 : C.ink2) : pick(r, [C.green1, C.green2, C.green2, C.wood2, C.green3]);
+        for (let j = 0; j < 7; j++) rect(ctx, x + Math.floor(r() * 10) - 5, y + Math.floor(r() * 8), 3, 2, c);
+      }
+      rect(ctx, 0, Y(4.0), W, H, night ? C.ink1 : C.green1);
     },
     8,
   );

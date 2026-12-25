@@ -336,7 +336,7 @@ export const ch11: Chapter = {
       id: "ch11.accused",
       set: "court",
       at: "accused",
-      label: "A vádlott padja",
+      label: "A vádlott helye",
       when: during("ch11_built", "ch11_verdict"),
       steps: [
         "Baráth nem néz a felépített boltra. Aztán mégis odanéz, a polcra, ahol az üres hely van.",
@@ -406,7 +406,7 @@ export const ch11: Chapter = {
     built: [
       "A teremőr hátralép. A terem közepén ott a bolt: létra, polcsor, két ajtó helye, a földön fehér vonalak.",
       "Az ajtók szöge, kréta a padlón.",
-      "Baráth előrehajol a padon. Nyolc éve látta utoljára.",
+      "Baráth előrehajol a széken. Nyolc éve látta utoljára.",
       { flag: "ch11_built" },
     ],
     second_day: [

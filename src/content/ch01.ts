@@ -322,7 +322,7 @@ export const ch01: Chapter = {
       label: "A kirakat",
       steps: [
         "A kirakat üvegén belülről tükörírással a bolt neve. Mögötte a tér, vizes, sárgás kőlapokkal.",
-        "Szemközt a sárga Elefántos ház, meredek piros tetővel. A sarkán, vaskonzolon, a kis bádogelefánt.",
+        "Szemközt a sárga Elefántos ház, meredek piros tetővel. A sarkán, kőkonzolon, a kis bádogelefánt.",
         "Balra fehér ház nagy, íves kapuval. Középen a millenniumi szökőkút töredezett mészkősziklái.",
         "Az étterem székei összeláncolva. A térre néző ablakok közül egyetlenben sem ég villany.",
         "Éjjel ez a tér üres. Legföljebb egy álmatlan ember látja, ki vág át rajta.",

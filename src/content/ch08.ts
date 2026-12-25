@@ -364,7 +364,7 @@ export const ch08: Chapter = {
               "„Itt a meghatalmazás, ha kérne valamit a letétjéből” – nyújtja át. „Vele kell aláíratni.”",
               { flag: "ch08_visit" },
               { move: { set: "prison" } },
-              "A beszélő hosszú pult, rajta sárgaréz korlát. Neoncső, radiátor, a falon házirend.",
+              "A beszélő egyetlen hosszú, U alakú pult, rajta sárgaréz korlát. Neoncső, radiátor, a falon házirend.",
               "Az őr kinyitja a vasajtót. Baráth Tibor jön be, behúzott vállal, és leül a túloldalon.",
               "Mind a nyolc év látszik rajta: ami haja maradt, fehér, a nyaka vékony, a szemüvege szárát ragasztószalag tartja.",
             ],

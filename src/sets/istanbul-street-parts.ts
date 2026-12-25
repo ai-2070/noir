@@ -209,7 +209,11 @@ function railing(k: Kit, x0: number, x1: number) {
   }
 }
 
-export const TOWER_X = 10.2;
+/** The Galata Tower on the crown of its hill, well behind the landing. */
+export const TOWER = { x: 13.6, z: -27.2, scale: 0.64 };
+/** How far up the slope the ground stands at x: 1 under the tower, falling away to both sides. */
+const slope = (x: number) => 0.28 + 0.72 * Math.exp(-(((x - TOWER.x) / 9.5) ** 2));
+export const TOWER_FOOT = 2.25 + 5.1;
 
 /**
  * The north bank at the far end of the bridge: Karaköy's quay at deck height,
@@ -227,29 +231,63 @@ export function karakoy(k: Kit, x0: number, x1: number) {
   strip(k, T.diningTexture(), 8, w, 1.5, cx, 1.0, -11.58);
   railing(k, x0 + 0.1, x1);
   const h = rng(1348);
-  const tones = [C.grey5, C.wood6, C.skin0, C.wood7, C.red2, C.grey4];
-  const roofs = [C.red3, C.red3, C.wood4, C.red2];
-  for (const [z, base, lo, hi] of [
-    [-17.2, DECK_Y, 0.9, 1.7],
-    [-20.4, DECK_Y + 0.4, 1.2, 2.6],
-    [-24.4, DECK_Y + 1.0, 1.6, 3.4],
-    [-28.4, DECK_Y + 1.6, 2.0, 4.0],
-  ] as const) {
+  const near = [C.grey5, C.grey4, C.skin0, C.grey6, C.grey4, C.grey3, C.grey4, C.blue4, C.grey5];
+  const far = [C.grey4, C.grey5, C.grey4, C.blue4, C.grey3];
+  // six streets one above the other, each standing higher and paler than the last
+  for (const [row, [z, lift]] of (
+    [
+      [-16.8, 0],
+      [-19.1, 0.9],
+      [-21.4, 1.9],
+      [-23.7, 3.0],
+      [-26.0, 4.0],
+      [-28.6, 4.7],
+    ] as const
+  ).entries()) {
+    const hazy = row > 2;
+    const tones = hazy ? far : near;
+    const pane = toon(hazy ? C.blue3 : C.blue1);
     for (let x = x0 + 0.2; x < x1 - 1;) {
-      const hw = 1.4 + h() * 1.6;
-      // kept low round the tower, so that it stands clear of the roofs
-      const clear = Math.abs(x + hw / 2 - TOWER_X) < 3.4 ? 0.45 : 1;
-      const tall = (lo + h() * (hi - lo) + base - DECK_Y) * clear;
-      k.box(hw, tall, 2.2, x + hw / 2, DECK_Y, z, toon(tones[Math.floor(h() * tones.length)]!));
-      // a pitched roof of two slopes, seen from above
-      const roof = toon(roofs[Math.floor(h() * roofs.length)]!);
-      for (const s of [-1, 1])
-        k.box(hw + 0.16, 0.14, 1.35, x + hw / 2, DECK_Y + tall + 0.16, z + s * 0.58, roof, { rot: [s * 0.38, 0, 0] });
-      for (let i = 0.3; i < hw - 0.25; i += 0.5)
-        for (let y = 0.35; y < tall - 0.3; y += 0.7)
-          k.box(0.2, 0.32, 0.04, x + i, DECK_Y + y, z + 1.11, toon(C.blue1), { cast: false });
-      x += hw + 0.14;
+      const hw = 1.1 + h() * 1.3;
+      const mid = x + hw / 2;
+      // the crown runs down to the water at its near end too
+      const ground = lift * slope(mid) * Math.min(1, 0.12 + (mid - x0) / 5.5);
+      const beside = row > 3 && Math.abs(mid - TOWER.x) < 1.7;
+      const tall = ground + (beside ? 0.7 : 0.8 + h() * Math.min(1.1, 0.35 + (mid - x0) * 0.2));
+      k.box(hw, tall, 1.9, mid, DECK_Y, z, toon(tones[Math.floor(h() * tones.length)]!));
+      if (h() < 0.25) {
+        // a pitched roof of two slopes
+        const roof = toon(hazy ? C.wood5 : h() < 0.6 ? C.red3 : C.wood4);
+        for (const s of [-1, 1])
+          k.box(hw + 0.12, 0.12, 1.15, mid, DECK_Y + tall + 0.14, z + s * 0.5, roof, { rot: [s * 0.38, 0, 0] });
+      } else {
+        // mostly they end flat: a parapet, a stair head, a water tank
+        k.box(hw + 0.06, 0.1, 1.96, mid, DECK_Y + tall, z, toon(C.grey3));
+        k.box(0.42, 0.32, 0.5, x + 0.4 + h() * (hw - 0.8), DECK_Y + tall + 0.1, z - 0.3, toon(C.grey5));
+      }
+      for (let i = 0.26; i < hw - 0.2; i += 0.42)
+        for (let y = ground + 0.3; y < tall - 0.2; y += 0.55)
+          k.box(0.17, 0.28, 0.04, x + i, DECK_Y + y, z + 0.96, pane, { cast: false });
+      // gardens and planes between the houses
+      if (h() < 0.3)
+        k.sphere(0.4, x + hw, DECK_Y + ground + 0.7, z + 0.7, toon(hazy ? C.green5 : C.green4), {
+          squash: [1.3, 0.8, 0.8],
+          cast: false,
+        });
+      x += hw + 0.1;
     }
+  }
+  // the planes along the landing
+  for (let x = x0 + 1.4; x < x1; x += 2.1 + h()) {
+    for (let i = 0; i < 7; i++)
+      k.sphere(
+        0.24 + h() * 0.16,
+        x + (h() - 0.5) * 0.8,
+        DECK_Y + 0.75 + h() * 0.5,
+        -15.5 + (h() - 0.5) * 0.4,
+        toon(h() < 0.5 ? C.green3 : C.green4),
+        { cast: false },
+      );
   }
 }
 
@@ -258,9 +296,10 @@ export function karakoy(k: Kit, x0: number, x1: number) {
  * gallery, the narrower storey above it and the dark cone. Origin at its foot.
  */
 export function galataTower(k: Kit, x: number, y: number, z: number) {
-  const stone = toon(C.grey5);
-  const dark = toon(C.blue0);
-  const ring = toon(C.grey6);
+  // seen through a mile of morning haze: nothing darker than slate
+  const stone = toon(C.grey4);
+  const dark = toon(C.blue2);
+  const ring = toon(C.grey5);
   k.cyl(1.0, 1.12, 2.4, x, y, z, stone, 16);
   k.cyl(1.16, 1.16, 0.14, x, y + 0.95, z, ring, 16);
   const windows = (r: number, wy: number, h: number, n: number, ww: number) => {
@@ -278,16 +317,16 @@ export function galataTower(k: Kit, x: number, y: number, z: number) {
   k.cyl(1.34, 1.34, 0.08, x, y + 3.04, z, toon(C.grey3), 16);
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * Math.PI * 2;
-    k.box(0.06, 0.34, 0.06, x + Math.sin(a) * 1.27, y + 3.12, z + Math.cos(a) * 1.27, toon(C.ink3), { cast: false });
+    k.box(0.06, 0.34, 0.06, x + Math.sin(a) * 1.27, y + 3.12, z + Math.cos(a) * 1.27, toon(C.blue1), { cast: false });
   }
-  k.add(new THREE.TorusGeometry(1.27, 0.045, 4, 24), x, y + 3.46, z, toon(C.ink3), {
+  k.add(new THREE.TorusGeometry(1.27, 0.045, 4, 24), x, y + 3.46, z, toon(C.blue1), {
     rot: [Math.PI / 2, 0, 0],
     cast: false,
   });
   k.cyl(0.9, 0.9, 0.62, x, y + 3.12, z, stone, 16);
   windows(0.9, 3.2, 0.44, 7, 0.24);
   k.cyl(1.06, 1.06, 0.12, x, y + 3.74, z, ring, 16);
-  k.cyl(0.06, 1.0, 1.5, x, y + 3.86, z, toon(C.ink4), 16);
+  k.cyl(0.06, 1.0, 1.5, x, y + 3.86, z, toon(C.blue1), 16);
   k.cyl(0.04, 0.04, 0.4, x, y + 5.3, z, toon(C.brass2), 4);
   k.sphere(0.09, x, y + 5.72, z, toon(C.brass3));
 }
@@ -453,35 +492,49 @@ export function chainFence(k: Kit, x0: number, x1: number, z: number) {
   }
 }
 
-/** The red glazed cart of a simit seller, rings stacked behind the glass. */
+/** Spoked cart wheel standing in the XY plane. */
+function wheel(k: Kit, x: number, y: number, z: number, r: number) {
+  const rim = toon(C.brass2);
+  k.add(new THREE.TorusGeometry(r, 0.05, 5, 14), x, y, z, rim);
+  k.add(new THREE.TorusGeometry(r + 0.045, 0.035, 4, 14), x, y, z, toon(C.ink2));
+  for (let i = 0; i < 4; i++)
+    k.box(r * 2, 0.04, 0.04, x, y - 0.02, z, rim, { rot: [0, 0, (i * Math.PI) / 4], cast: false });
+  k.cyl(0.08, 0.08, 0.12, x, y - 0.06, z, toon(C.brass3), 7, { rot: [Math.PI / 2, 0, 0] });
+}
+
+/**
+ * A simit seller's cart: red panels below, a brass-framed glass case with the
+ * rings threaded on rods and heaped behind the pane, more on the roof, and two
+ * big spoked wheels.
+ */
 export function simitCart(k: Kit, sign: THREE.Texture) {
   const red = toon(C.red4);
-  k.box(1.8, 0.55, 0.95, 0, 0.5, 0, red);
-  k.box(1.84, 0.1, 0.99, 0, 1.05, 0, toon(C.grey5));
-  for (const x of [-0.86, 0.86]) for (const z of [-0.42, 0.42]) k.box(0.07, 0.95, 0.07, x, 1.15, z, red);
-  k.box(1.9, 0.12, 1.05, 0, 2.1, 0, red);
+  const brass = toon(C.brass2);
+  const ring = (x: number, y: number, z: number, rot: [number, number, number], c: string) =>
+    k.add(new THREE.TorusGeometry(0.13, 0.048, 5, 10), x, y, z, toon(c), { rot });
+  k.box(1.9, 0.62, 1.0, 0, 0.48, 0, red);
+  for (const x of [-0.95, 0, 0.95]) k.box(0.07, 0.62, 1.04, x, 0.48, 0, brass);
+  k.box(2.0, 0.09, 1.1, 0, 1.08, 0, brass);
+  k.box(1.8, 0.02, 0.9, 0, 1.17, 0, toon(C.grey6));
+  for (const x of [-0.93, 0.93]) for (const z of [-0.48, 0.48]) k.box(0.07, 0.95, 0.07, x, 1.17, z, brass);
+  k.box(2.0, 0.07, 1.1, 0, 2.1, 0, brass);
+  k.box(1.86, 0.03, 0.96, 0, 2.15, 0, toon(C.blue5));
   const r = rng(61);
+  const crust = () => (r() < 0.45 ? C.wood6 : r() < 0.6 ? C.wood5 : C.wood7);
   for (let row = 0; row < 3; row++)
-    for (let i = 0; i < 5 - row; i++) {
-      const x = -0.62 + i * 0.31 + row * 0.15;
-      k.add(
-        new THREE.TorusGeometry(0.12, 0.045, 5, 10),
-        x,
-        1.22 + row * 0.17,
-        0.1 - row * 0.07 + r() * 0.04,
-        toon(r() < 0.5 ? C.wood6 : C.wood5),
-        { rot: [-1.0, 0, 0] },
-      );
-    }
-  for (const x of [-0.65, 0.65]) {
-    k.cyl(0.34, 0.34, 0.12, x, 0.04, 0.5, toon(C.ink2), 12, { rot: [Math.PI / 2, 0, 0] });
-    k.cyl(0.1, 0.1, 0.14, x, 0.3, 0.52, toon(C.grey4), 6, { rot: [Math.PI / 2, 0, 0] });
-  }
-  k.box(0.6, 0.06, 0.06, 1.18, 0.95, 0.4, toon(C.grey4));
-  k.push(0, 2.2, 0.35);
+    for (let i = 0; i < 6 - row; i++)
+      ring(-0.72 + i * 0.29 + row * 0.14, 1.26 + row * 0.15, 0.16 - row * 0.08, [-1.0, 0, 0], crust());
+  for (let i = 0; i < 9; i++) ring(-0.68 + i * 0.17, 1.84, -0.25, [0, 1.35, 0], crust());
+  // the ones that would not fit
+  for (let i = 0; i < 12; i++)
+    ring(-0.62 + (i % 5) * 0.29, 2.23 + Math.floor(i / 5) * 0.08, -0.26 + (i % 2) * 0.24, [-1.45, 0, i], crust());
+  for (const x of [-0.98, 0.98]) wheel(k, x, 0.46, 0.6, 0.4);
+  k.box(0.7, 0.06, 0.06, 1.28, 1.0, 0.35, toon(C.grey4));
+  k.box(0.7, 0.06, 0.06, 1.28, 1.0, -0.35, toon(C.grey4));
+  k.push(0, 0.34, 0.72);
   signPlate(k, sign, { scale: 1 / 1.04, tilt: BOTH_VIEWS });
   k.pop();
-  k.collide(0, 0, 2.0, 1.2);
+  k.collide(0, 0, 2.1, 1.3);
 }
 
 /** A charcoal grill under a striped umbrella, mackerel on the rack. */
@@ -633,4 +686,174 @@ export function gull() {
     return g;
   });
   return { root, flap: (a: number) => wings.forEach((w, i) => (w.rotation.x = (i ? -1 : 1) * a)) };
+}
+
+// ---------------------------------------------------------------------------
+// The quay's own furniture
+// ---------------------------------------------------------------------------
+
+/** The quay's railing of 2006: a low flared kerb, square iron posts, a flat rail and a wavy line below it. */
+export function quayRailing(k: Kit, x0: number, x1: number, z: number) {
+  const iron = toon(C.ink4);
+  const w = x1 - x0;
+  const cx = (x0 + x1) / 2;
+  k.box(w, 0.42, 0.42, cx, 0, z, toon(C.grey4));
+  k.box(w, 0.06, 0.5, cx, 0.4, z, toon(C.grey5));
+  k.box(w, 0.09, 0.1, cx, 1.32, z, iron);
+  k.box(w, 0.05, 0.06, cx, 0.62, z, iron, { cast: false });
+  const n = Math.round(w / 2.4);
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + (w * i) / n;
+    for (const s of [-0.09, 0.09]) k.box(0.09, 1.02, 0.12, x + s, 0.42, z, iron);
+    if (i === n) break;
+    const step = w / n;
+    for (let j = 0; j < 4; j++)
+      k.box(step / 4 + 0.03, 0.045, 0.045, x + (step * (j + 0.5)) / 4, 0.95, z, toon(C.ink5), {
+        rot: [0, 0, j % 2 ? 0.35 : -0.35],
+        cast: false,
+      });
+  }
+}
+
+/** The disc-headed lamp post of the waterfront. */
+export function discLamp(k: Kit, x: number, z: number) {
+  const iron = toon(C.ink4);
+  k.cyl(0.13, 0.26, 0.5, x, 0, z, iron, 8);
+  k.cyl(0.07, 0.1, 4.6, x, 0.5, z, iron, 7);
+  k.cyl(0.18, 0.08, 0.6, x, 4.7, z, iron, 8);
+  for (const a of [0.5, 2.6, 4.7])
+    k.box(0.04, 0.95, 0.04, x + Math.sin(a) * 0.28, 5.1, z + Math.cos(a) * 0.28, iron, {
+      rot: [Math.cos(a) * 0.4, 0, -Math.sin(a) * 0.4],
+      cast: false,
+    });
+  k.cyl(0.46, 0.46, 0.08, x, 6.0, z, toon(C.grey1), 12);
+  k.cyl(0.3, 0.3, 0.04, x, 5.96, z, toon(C.grey6), 10, { cast: false });
+  k.collide(x, z, 0.4, 0.4);
+}
+
+/**
+ * Stairs down to the Eminönü underpass, cut into the quay: open toward the
+ * camera, tiled walls, treads falling away to the left. The caller leaves the
+ * hole x0..x1, z0..z1 out of the paving.
+ */
+export function underpass(k: Kit, x0: number, x1: number, z0: number, z1: number, sign: THREE.Texture) {
+  const w = x1 - x0;
+  const d = z1 - z0;
+  const cx = (x0 + x1) / 2;
+  const cz = (z0 + z1) / 2;
+  const tiles = flat(T.tileTexture());
+  const deep = 3.0;
+  k.box(w, deep, 0.2, cx, -deep, z0 - 0.1, tiles, { worldUV: [2, 3], cast: false });
+  k.box(0.2, deep, d, x1 + 0.1, -deep, cz, tiles, { worldUV: [2, 3], cast: false });
+  k.box(w, deep, 0.2, cx, -deep, z1 + 0.1, tiles, { worldUV: [2, 3], cast: false });
+  k.decal(w, d, cx, -deep, cz, toon(C.ink3));
+  const n = 9;
+  const run = (w - 0.4) / n;
+  for (let i = 0; i < n; i++) {
+    const top = -0.3 * (i + 1);
+    const x = x1 - run * (i + 0.5);
+    k.box(run, 0.3, d, x, top - 0.3, cz, toon(i % 2 ? C.grey3 : C.grey2));
+    k.box(0.07, 0.02, d, x - run / 2 + 0.04, top, cz, toon(C.brass2), { cast: false });
+  }
+  // the passage at the bottom is lit by its shops
+  k.box(0.1, 1.5, d - 0.3, x0 + 0.08, -deep, cz, glow(C.brass3, 0.8), { cast: false });
+  // kerb and pickets on three sides, open where the stairs begin
+  const white = toon(C.grey5);
+  const iron = toon(C.ink3);
+  k.box(w + 0.3, 0.36, 0.2, cx - 0.1, 0, z0 - 0.1, white);
+  k.box(0.2, 0.36, d + 0.4, x0 - 0.1, 0, cz, white);
+  k.box(w + 0.3, 0.2, 0.16, cx - 0.1, 0, z1 + 0.08, white);
+  for (let x = x0; x < x1 - 0.1; x += 0.3) k.box(0.05, 0.75, 0.05, x, 0.36, z0 - 0.1, iron, { cast: false });
+  k.box(w, 0.07, 0.09, cx, 1.1, z0 - 0.1, iron);
+  for (let z = z0; z <= z1; z += 0.3) k.box(0.05, 0.75, 0.05, x0 - 0.1, 0.36, z, iron, { cast: false });
+  k.box(0.09, 0.07, d + 0.2, x0 - 0.1, 1.1, cz, iron);
+  k.box(0.1, 2.0, 0.1, x0 - 0.1, 0, z0 - 0.1, iron);
+  // out to the left of its post, where it hides neither the stairs nor the grill
+  k.push(x0 - 1.1, 1.25, z0 - 0.05);
+  signPlate(k, sign, { lit: true, scale: 1 / 1.04 });
+  k.pop();
+  k.collide(cx - 0.05, cz, w + 0.5, d + 0.5);
+}
+
+/** The tram's bed along the front: kerb in warning colours, ballast, sleepers, two rails. */
+export function tramBed(k: Kit, x0: number, x1: number, z0: number, z1: number) {
+  const w = x1 - x0;
+  const cx = (x0 + x1) / 2;
+  const cz = (z0 + z1) / 2;
+  k.box(w, 0.66, z1 - z0, cx, -0.8, cz, flat(T.ballastTexture()), { worldUV: [4, 4], cast: false });
+  for (let x = x0; x < x1; x += 0.8)
+    k.box(0.34, 0.06, z1 - z0 - 0.3, x + 0.4, -0.14, cz + 0.12, toon(C.grey2), { cast: false });
+  for (const z of [cz - 0.28, cz + 0.5]) {
+    k.box(w, 0.08, 0.09, cx, -0.1, z, toon(C.grey5), { cast: false });
+    k.box(w, 0.05, 0.05, cx, -0.12, z - 0.08, toon(C.wood3), { cast: false });
+  }
+  for (let x = x0, i = 0; x < x1; x += 0.9, i++)
+    k.box(0.9, 0.24, 0.24, x + 0.45, -0.02, z0, toon(i % 2 ? C.brass3 : C.ink3));
+  k.collide(cx, cz, w, z1 - z0 + 0.3);
+}
+
+/** A cloth spread on the paving with small wares in rows. */
+export function mat(k: Kit, x: number, z: number, seed: number, cloth: string, turn = 0) {
+  k.push(x, 0, z, turn);
+  k.box(2.75, 0.03, 1.25, 0, 0, 0, toon(C.ink2), { cast: false });
+  k.decal(2.75, 1.25, 0, 0.035, 0, flat(T.matTexture(seed, cloth), C.ink2));
+  k.collide(0, 0, 2.7, 1.2);
+  k.pop();
+}
+
+/** A market parasol in two colours, foot at the origin. */
+export function parasol(k: Kit, x: number, z: number, a: string, b: string, r = 1.15) {
+  k.box(0.08, 2.9, 0.08, x, 0, z, toon(C.grey4));
+  for (let i = 0; i < 10; i++) {
+    const wedge = new THREE.ConeGeometry(r, 0.45, 2, 1, true, (i / 10) * Math.PI * 2, Math.PI / 5);
+    k.add(wedge, x, 2.85, z, toon(i % 2 ? a : b, { side: THREE.DoubleSide }));
+  }
+  k.sphere(0.08, x, 3.12, z, toon(C.brass2));
+}
+
+/** The shoeshine man's box: brass domes over the bottles, a foot rest, and the customer's stool. */
+export function shoeshine(k: Kit) {
+  k.box(1.1, 0.5, 0.5, 0, 0, 0, toon(C.brass1));
+  k.box(1.16, 0.06, 0.56, 0, 0.5, 0, toon(C.brass3));
+  for (let i = 0; i < 5; i++) {
+    k.cyl(0.08, 0.09, 0.14, -0.42 + i * 0.21, 0.56, -0.08, toon([C.red3, C.ink3, C.wood5, C.blue1, C.wood3][i]!), 7);
+    k.sphere(0.08, -0.42 + i * 0.21, 0.73, -0.08, toon(C.brass3));
+  }
+  k.box(0.3, 0.12, 0.18, 0, 0.56, 0.16, toon(C.brass2), { rot: [0.3, 0, 0] });
+  for (let i = 0; i < 4; i++) k.box(0.14, 0.24, 0.03, -0.4 + i * 0.27, 0.12, 0.26, toon(C.brass3), { cast: false });
+  k.collide(0, 0, 1.2, 0.6);
+}
+
+/**
+ * The nose of a T1 tram as it ran in 2006, white with a blue roof, `len` of it,
+ * front toward -X with its nose at the origin. As high as the set's cut walls.
+ */
+export function tramCar(len: number) {
+  const k = new Kit();
+  const white = toon(C.grey6, { emissive: C.ink2 });
+  const blue = toon(C.blue3);
+  const pane = toon(C.ink4);
+  const W = 1.5;
+  k.box(len - 0.5, 0.3, W - 0.2, len / 2 + 0.25, 0, 0, toon(C.ink2));
+  k.box(len - 0.7, 1.15, W, len / 2 + 0.35, 0.22, 0, white);
+  k.box(len - 0.9, 1.45, W - 0.04, len / 2 + 0.45, 1.37, 0, pane);
+  k.box(len - 0.8, 0.5, W, len / 2 + 0.4, 2.82, 0, white);
+  k.box(len - 0.8, 0.42, W - 0.06, len / 2 + 0.4, 3.3, 0, blue);
+  k.box(len - 2.4, 0.3, W - 0.6, len / 2 + 1.2, 3.72, 0, toon(C.grey3));
+  // the raked front: bumper, dark screen, the lit board with the line's end on it
+  k.taper(0.9, 1.15, W, [0.62, W, 0.14], 0.45, 0.22, 0, white);
+  k.taper(0.62, 1.45, W - 0.06, [0.4, W - 0.16, 0.12], 0.6, 1.37, 0, toon(C.blue0));
+  k.box(0.3, 0.42, W - 0.2, 0.75, 2.84, 0, toon(C.ink2));
+  k.box(0.04, 0.2, 0.9, 0.59, 2.95, 0, glow(C.red5, 1.2), { cast: false });
+  for (const z of [-0.5, 0.5]) k.sphere(0.12, 0.05, 0.78, z, glow(C.light, 1.4), { cast: false });
+  k.box(0.05, 0.28, 0.28, 0.02, 0.5, 0, toon(C.red4), { rot: [0.78, 0, 0], cast: false });
+  // window posts, doors, the blue line along the side facing us and the far one
+  for (const s of [-1, 1]) {
+    k.box(len - 0.8, 0.1, 0.03, len / 2 + 0.4, 1.1, (s * W) / 2, toon(C.blue2), { cast: false });
+    for (let x = 1.7; x < len; x += 1.15) k.box(0.1, 1.45, 0.04, x, 1.37, (s * (W - 0.02)) / 2, white, { cast: false });
+    k.box(1.5, 2.3, 0.05, 3.6, 0.4, (s * W) / 2, toon(C.grey3));
+    k.box(1.3, 1.3, 0.06, 3.6, 1.3, (s * W) / 2, pane);
+    k.box(0.05, 2.3, 0.07, 3.6, 0.4, (s * W) / 2, toon(C.grey5));
+  }
+  return k.build();
 }

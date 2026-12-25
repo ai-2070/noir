@@ -1,9 +1,11 @@
 /**
- * ch04 out of doors — Alfi Bey Street, downtown Cairo, a June day in 2006. The
- * street is closed to cars: the Hotel Windsor's iron-and-glass canopy and green
- * doors, a coffee house, a juice shop, a kiosk with a telephone, a bookseller
- * and a melon cart. At the right the cross street, with its black-and-white
- * taxis, runs away toward a hazy skyline. See docs/reference/cairo.md.
+ * ch04 out of doors — Alfi Bey Street, downtown Cairo, late on a June afternoon
+ * in 2006, looking south from the middle of the road. The Hotel Windsor stands
+ * where it really does: on the corner of a cross street, which is on the right
+ * (west); a coffee house and a juice shop are its neighbours to the left (east).
+ * The sun comes down the street from the west-north-west, the only hours it ever
+ * touches this front, and the Citadel is small and far off to the left. Closing
+ * this stretch to cars is the story's licence. See docs/reference/cairo.md.
  *
  * Accent: dusty gold, green iron.
  */
@@ -24,9 +26,15 @@ import { shell } from "./shell";
 const FRONT = 3;
 /** The house fronts. */
 const FACE = -7.5;
+/** Where the pavement ends. */
+const KERB = -4.6;
 const WHITE = "#ffffff";
 /** The glass canopy over the hotel door: its height, and the panes of its fan. */
-const MARQUISE = 7.0;
+const MARQUISE = 7.3;
+/** The hotel's front: the axis of its door, and its left and right edges. */
+const DOOR = 4;
+const WEST = 11;
+const EAST_EDGE = WEST - T.HOTEL.w;
 const PANES = 10;
 /** A point on the outer edge of the fan: x from the door's axis, y, z. */
 const rim = (i: number): [number, number, number] => {
@@ -40,12 +48,24 @@ export const buildCairoStreet: SetBuilder = () => {
   const painted = (map: THREE.Texture, emissive?: string) => toon(WHITE, { map, emissive });
   const block = (tone: "cream" | "tan" | "rose") => painted(T.blockTexture(tone));
 
-  /** A lettered board, leant back so the camera reads it square on. */
-  const board = (map: THREE.Texture, x: number, y: number, z: number, scale = 1, tilt = 0.85) => {
+  /**
+   * A lettered board, leant back so the camera reads it square on. Out at the
+   * house fronts a unit is fewer than 16 art pixels, and a row of texels lost can
+   * be the dot that makes the word: hence the scale.
+   */
+  const board = (
+    map: THREE.Texture,
+    x: number,
+    y: number,
+    z: number,
+    scale = 1.16,
+    tilt = 0.85,
+    lift: string = C.wood2,
+  ) => {
     const img = map.image as { width: number; height: number };
     const w = (img.width / 16) * scale;
     const h = (img.height / 16) * 1.12 * scale;
-    k.panel(w, h, x, y, z, painted(map, C.wood2), { rot: [-tilt, 0, 0] });
+    k.panel(w, h, x, y, z, painted(map, lift), { rot: [-tilt, 0, 0] });
   };
 
   const still = (who: Extra["who"], x: number, z: number, yaw: number, opts: Partial<Extra> = {}) => {
@@ -56,21 +76,36 @@ export const buildCairoStreet: SetBuilder = () => {
   // ======================================================================
   // Ground
   // ======================================================================
-  floor(-19, 11, -11, FRONT, painted(T.paverTexture()), 4);
+  floor(-21, 11, -11, KERB, painted(T.paverTexture()), 4);
+  floor(-21, 11, KERB, FRONT, painted(T.oldRoadTexture()), 8);
   floor(11, 18, -30, FRONT, painted(T.asphaltTexture()), 4);
   floor(18, 23, -30, FRONT, painted(T.paverTexture()), 4);
-  floor(-24, 11, -30, -11, toon(C.grey1), 2);
-  floor(-23, -19, -11, FRONT, toon(C.grey1), 2);
-  frontRail(-19, 11, FRONT);
-  // kerbs, a drain band down the middle of the walking street
+  floor(-26, 11, -30, -11, toon(C.grey1), 2);
+  floor(-25, -21, -11, FRONT, toon(C.grey1), 2);
+  frontRail(-21, 11, FRONT);
+  // kerbstones: along the pavement, and at the cross street
+  for (let x = -20.5; x < 11; x += 1.02)
+    k.box(0.98, 0.09, 0.34, x, 0, KERB, toon(Math.round(x) % 5 ? C.grey4 : C.grey5));
   for (const x of [11.05, 18]) k.box(0.3, 0.1, 40, x, 0, -17, toon(C.grey4));
-  k.decal(29.6, 0.5, -4, 0.012, -0.6, toon(C.grey2));
-  k.decal(29.6, 0.08, -4, 0.016, -0.6, toon(C.grey0));
+  // manholes, and a wet track where the juice man empties his bucket
+  for (const [x, z] of [
+    [-1.2, 0.4],
+    [-13.5, -1.4],
+  ]) {
+    k.cyl(0.55, 0.55, 0.02, x!, 0, z!, toon(C.grey1), 14, { cast: false });
+    k.cyl(0.42, 0.42, 0.025, x!, 0, z!, toon(C.grey2), 14, { cast: false });
+  }
+  for (const [x, z, w, d] of [
+    [-15.4, -4.4, 1.5, 0.6],
+    [-14.9, -3.9, 1.1, 0.7],
+    [-14.4, -3.4, 0.7, 0.5],
+  ])
+    k.decal(w!, d!, x!, 0.012, z!, toon(C.grey1));
   for (let z = -24; z < 2; z += 3.4) k.decal(0.14, 1.5, 15.4, 0.012, z, toon(C.grey4));
   // litter and drifted sand
   const r = rng(404);
   for (let i = 0; i < 90; i++) {
-    const x = -18 + r() * 28;
+    const x = -20 + r() * 30;
     const z = -6.8 + r() * 9.4;
     k.decal(
       0.07 + r() * 0.16,
@@ -91,54 +126,103 @@ export const buildCairoStreet: SetBuilder = () => {
     if (z < 2) k.box(0.05, 0.05, 1.5, 10.75, 0.66, z + 0.75, toon(C.ink3), { cast: false });
   }
   k.collide(10.95, -2.5, 0.7, 11);
-  k.collide(-19.3, -3, 0.6, 12);
-  k.collide(-4, FACE - 0.55, 31, 1.1);
+  k.collide(-21.3, -3, 0.6, 12);
+  k.collide(-5, FACE - 0.55, 33, 1.1);
 
   // ======================================================================
   // Hotel Windsor
   // ======================================================================
   {
-    const cx = -4;
-    k.box(12, 10, 3.5, cx, 0, FACE - 1.76, block("tan"), { worldUV: [4, 4] });
-    k.panel(12, 10, cx, 5, FACE, painted(T.hotelFacadeTexture()));
-    k.box(12.2, 0.22, 0.5, cx, 9.86, FACE + 0.1, toon(C.grey5));
-    for (let x = cx - 5.6; x < cx + 6; x += 1) k.box(0.45, 0.34, 0.3, x, 10.08, FACE, toon(C.grey4));
-    k.box(12.1, 0.16, 0.34, cx, 4.22 + 2.6, FACE + 0.1, toon(C.grey5));
-    // sills and hoods of the upper windows
-    for (let i = 0; i < 6; i++) {
-      const x = cx - 5 + i * 2;
-      k.box(1.3, 0.1, 0.3, x, 7.2, FACE + 0.1, toon(C.grey6));
-      k.box(1.2, 0.1, 0.3, x, 4.66, FACE + 0.1, toon(C.grey6));
+    const cx = DOOR;
+    const mid = (EAST_EDGE + WEST) / 2;
+    const { w, h, bay } = T.HOTEL;
+    /** The end wall on the cross street: three bays deep. */
+    const deep = bay * 3;
+    k.box(w - 0.02, h, deep - 0.02, mid, 0, FACE - deep / 2 - 0.01, toon(C.grey3));
+    k.panel(w, h, mid, h / 2, FACE, painted(T.hotelFacadeTexture("front")));
+    k.panel(deep, h, WEST, h / 2, FACE - deep / 2, painted(T.hotelFacadeTexture("side")), {
+      rot: [0, Math.PI / 2, 0],
+    });
+    // the flat roof, its parapet, tanks and dishes
+    k.box(w + 0.3, 0.3, deep + 0.3, mid, h, FACE - deep / 2, toon(C.grey5));
+    k.box(w - 0.4, 0.06, deep - 0.4, mid, h + 0.3, FACE - deep / 2, toon(C.grey2));
+    for (const [x, z] of [
+      [EAST_EDGE + 2.2, FACE - 3],
+      [WEST - 3, FACE - 4.5],
+    ])
+      k.cyl(0.55, 0.55, 1.0, x!, h + 0.5, z!, toon(C.grey4), 10);
+    k.push(WEST - 5.4, h + 0.3, FACE - 2.2);
+    S.dish(k, 0.7);
+    k.pop();
+    // mouldings that catch the low sun
+    k.box(w + 0.12, 0.14, 0.24, mid, 9.38, FACE + 0.08, toon(C.grey5));
+    k.box(w + 0.06, 0.1, 0.16, mid, 4.96, FACE + 0.06, toon(C.grey5));
+
+    /** Three floors of rooms standing forward on dark corbels, as wide as a bay. */
+    const oriel = (x: number, z: number, yaw: number) => {
+      k.push(x, 0, z, yaw);
+      const bw = bay - 0.1;
+      const D = 0.62;
+      const top = 15.0;
+      k.box(bw, top - 9.7, D, 0, 9.7, D / 2, painted(T.orielTexture()));
+      k.box(bw + 0.14, 0.2, D + 0.1, 0, top, D / 2, toon(C.grey5));
+      k.box(bw + 0.1, 0.16, D + 0.08, 0, 9.56, D / 2, toon(C.wood1));
+      for (let i = 0; i < 5; i++) {
+        const bx = (i - 2) * (bw / 4.6);
+        k.box(0.18, 0.3, D, bx, 9.28, D / 2, toon(C.wood2));
+        k.box(0.18, 0.34, D * 0.5, bx, 8.98, D / 4, toon(C.wood1));
+      }
+      // an iron rail before each tall window
+      for (const y of [9.95, 11.75, 13.55]) {
+        k.box(2.1, 0.05, 0.05, 0, y + 0.55, D + 0.1, toon(C.ink3), { cast: false });
+        k.box(2.1, 0.05, 0.05, 0, y, D + 0.1, toon(C.ink3), { cast: false });
+        for (let i = 0; i < 9; i++) k.box(0.035, 0.55, 0.035, -1 + i * 0.25, y, D + 0.1, toon(C.ink3), { cast: false });
+      }
+      k.pop();
+    };
+    oriel(cx - bay, FACE, 0);
+    oriel(cx + bay, FACE, 0);
+    oriel(WEST, FACE - deep / 2, Math.PI / 2);
+    // between them iron balconies over the door
+    for (const y of [9.75, 11.55, 13.35]) {
+      k.push(cx, y, FACE);
+      S.balcony(k, 2.3);
+      k.pop();
     }
-    // two wooden oriels with lattice screens
-    for (const x of [cx - 5, cx + 5]) {
-      k.box(1.5, 0.16, 0.7, x, 7.2, FACE + 0.35, toon(C.wood3));
-      k.box(1.3, 1.6, 0.55, x, 7.36, FACE + 0.28, toon(C.wood2));
-      for (let i = -2; i <= 2; i++)
-        k.box(0.05, 1.5, 0.04, x + i * 0.26, 7.4, FACE + 0.57, toon(C.wood5), { cast: false });
-      for (let j = 0; j < 4; j++)
-        k.box(1.26, 0.05, 0.04, x, 7.6 + j * 0.36, FACE + 0.58, toon(C.wood4), { cast: false });
-      k.box(1.56, 0.18, 0.74, x, 8.96, FACE + 0.37, toon(C.wood4));
-      k.box(0.14, 0.5, 0.4, x - 0.5, 6.72, FACE + 0.22, toon(C.wood2), { rot: [0.5, 0, 0] });
-      k.box(0.14, 0.5, 0.4, x + 0.5, 6.72, FACE + 0.22, toon(C.wood2), { rot: [0.5, 0, 0] });
+    // what forty summers have hung on the wall
+    for (const [x, y] of [
+      [EAST_EDGE + 0.8, 11.0],
+      [EAST_EDGE + 2.1, 12.8],
+      [WEST - 0.8, 11.0],
+      [EAST_EDGE + 1.4, 6.0],
+    ]) {
+      k.push(x!, y!, FACE);
+      S.airConditioner(k);
+      k.pop();
     }
-    // ground-floor grilles
-    for (const x of [-8.75, 0.75]) {
-      for (let i = -2; i <= 2; i++)
-        k.box(0.05, 2.1, 0.05, x + i * 0.22, 1.05, FACE + 0.1, toon(C.green1), { cast: false });
-      for (const y of [1.1, 2.1, 3.0]) k.box(1.15, 0.06, 0.07, x, y, FACE + 0.11, toon(C.green2), { cast: false });
-      k.box(1.5, 0.14, 0.34, x, 0.82, FACE + 0.14, toon(C.grey5));
-    }
+    k.box(0.07, 14, 0.07, EAST_EDGE + 2.75, 0.4, FACE + 0.06, toon(C.grey2), { cast: false });
+    k.box(0.07, 14, 0.07, WEST - 0.12, 0.4, FACE + 0.06, toon(C.grey2), { cast: false });
+    // the faded letters at the corner, and the street's blue plate under them
+    k.panel(5.2, 0.98, WEST - 2.85, 7.9, FACE + 0.03, painted(T.latinSign("HOTEL WINDSOR", C.wood2, C.grey4, C.grey4)));
+    board(
+      T.arabicSign("شارع\nالألفي", 41, 32, C.grey6, C.blue2, C.grey5),
+      WEST - 1.6,
+      5.1,
+      FACE + 0.95,
+      1.06,
+      0.85,
+      C.blue0,
+    );
 
     // the door
     k.panel(3.2, 3.1, cx, 1.55, FACE + 0.05, painted(T.hotelDoorTexture(), C.ink3));
     for (const s of [-1, 1]) {
       k.box(0.2, 3.2, 0.22, cx + s * 1.7, 0, FACE + 0.08, toon(C.green2));
       // caps and brass plaques on the striped piers
-      k.box(1.2, 0.18, 0.34, cx + s * 2.25, 4.06, FACE + 0.12, toon(C.grey5));
-      k.box(0.82, 0.94, 0.08, cx + s * 2.25, 1.55, FACE + 0.06, toon(C.brass0));
+      k.box(1.1, 0.18, 0.3, cx + s * 2.1, 4.9, FACE + 0.12, toon(C.grey5));
+      k.box(0.82, 0.94, 0.08, cx + s * 2.1, 1.55, FACE + 0.06, toon(C.brass0));
       for (let i = 0; i < 5; i++)
-        k.box(0.62 - (i % 2) * 0.16, 0.05, 0.03, cx + s * 2.25, 1.68 + i * 0.16, FACE + 0.12, toon(C.brass2), {
+        k.box(0.62 - (i % 2) * 0.16, 0.05, 0.03, cx + s * 2.1, 1.68 + i * 0.16, FACE + 0.12, toon(C.brass2), {
           cast: false,
         });
     }
@@ -146,13 +230,13 @@ export const buildCairoStreet: SetBuilder = () => {
     k.box(3.6, 0.1, 0.62, cx, 0, FACE + 0.3, toon(C.grey4));
     k.decal(2.6, 0.9, cx, 0.11, FACE + 0.3, toon(C.grey5));
     // large and leaning less than the rest: the name must read from the arrival view
-    board(T.latinSign("WINDSOR HOTEL", C.brass3, C.green2, C.green1), cx, 3.45, FACE + 0.5, 1.5, 0.6);
-    board(T.arabicSign("فندق وندسور", 60, 13, C.ink3, C.grey6, C.grey3, 11), cx, 4.55, FACE + 0.18);
+    board(T.latinSign("WINDSOR HOTEL", C.brass3, C.green2, C.green1), cx, 3.3, FACE + 0.5, 1.5, 0.6);
+    board(T.arabicSign("فندق وندسور", 82, 17, C.ink3, C.grey6, C.grey3), cx, 5.2, FACE + 0.46, 1.14, 0.6);
     // the lantern on its bracket
-    k.box(0.06, 0.06, 0.5, cx + 3.55, 3.66, FACE + 0.25, toon(C.ink2));
-    k.cyl(0.18, 0.12, 0.42, cx + 3.55, 3.14, FACE + 0.48, toon(C.brass3, { emissive: C.brass0 }), 6);
-    k.cyl(0.03, 0.24, 0.16, cx + 3.55, 3.55, FACE + 0.48, toon(C.ink2), 6);
-    k.cyl(0.1, 0.03, 0.12, cx + 3.55, 3.02, FACE + 0.48, toon(C.ink2), 6);
+    k.box(0.06, 0.06, 0.5, cx + 2.95, 3.66, FACE + 0.25, toon(C.ink2));
+    k.cyl(0.18, 0.12, 0.42, cx + 2.95, 3.14, FACE + 0.48, toon(C.brass3, { emissive: C.brass0 }), 6);
+    k.cyl(0.03, 0.24, 0.16, cx + 2.95, 3.55, FACE + 0.48, toon(C.ink2), 6);
+    k.cyl(0.1, 0.03, 0.12, cx + 2.95, 3.02, FACE + 0.48, toon(C.ink2), 6);
 
     // the marquise: iron ribs fanning from one hub over the door; its glass is added below
     const iron = toon(C.ink3);
@@ -179,26 +263,26 @@ export const buildCairoStreet: SetBuilder = () => {
       k.box(0.07, 1.2, 0.07, cx + s * 2.85, MARQUISE - 1.2, FACE + 0.08, iron);
     }
     k.spot("hotel_door", cx, 1.6, FACE + 0.5, { reach: 2.8 });
-    k.spot("plate", cx - 2.3, 2.4, FACE + 0.6, { reach: 2.4 });
+    k.spot("plate", cx + 2.2, 2.4, FACE + 0.6, { reach: 2.2 });
 
     // the electrical cabinet, and the street's cat on it
-    k.box(1.15, 1.25, 0.4, -9.7, 0, FACE + 0.2, toon(C.grey4));
-    k.box(1.2, 0.08, 0.46, -9.7, 1.25, FACE + 0.2, toon(C.grey5));
-    k.box(0.04, 1.1, 0.02, -9.7, 0.08, FACE + 0.41, toon(C.grey2), { cast: false });
-    k.box(0.3, 0.08, 0.02, -9.42, 0.9, FACE + 0.41, toon(C.red4), { cast: false });
-    S.cat(k, -9.9, 1.33, FACE + 0.22, C.wood5);
+    k.box(1.15, 1.25, 0.4, -1.9, 0, FACE + 0.2, toon(C.grey4));
+    k.box(1.2, 0.08, 0.46, -1.9, 1.25, FACE + 0.2, toon(C.grey5));
+    k.box(0.04, 1.1, 0.02, -1.9, 0.08, FACE + 0.41, toon(C.grey2), { cast: false });
+    k.box(0.3, 0.08, 0.02, -1.62, 0.9, FACE + 0.41, toon(C.red4), { cast: false });
+    S.cat(k, -2.1, 1.33, FACE + 0.22, C.wood5);
     // a tourist policeman in summer white, on a brown plastic chair
     const plastic = toon(C.wood3);
-    k.box(0.72, 0.1, 0.62, -8.4, 0.9, -6.95, plastic);
-    k.box(0.72, 0.8, 0.08, -8.4, 1.0, -7.26, plastic);
+    k.box(0.72, 0.1, 0.62, 7.7, 0.9, -6.95, plastic);
+    k.box(0.72, 0.8, 0.08, 7.7, 1.0, -7.26, plastic);
     for (const [dx, dz] of [
       [-0.3, -0.25],
       [0.3, -0.25],
       [-0.3, 0.25],
       [0.3, 0.25],
     ])
-      k.box(0.08, 0.92, 0.08, -8.4 + dx, 0, -6.95 + dz, plastic);
-    still("officer", -8.4, -6.9, 0.25, {
+      k.box(0.08, 0.92, 0.08, 7.7 + dx, 0, -6.95 + dz, plastic);
+    still("officer", 7.7, -6.9, -0.25, {
       pose: "sit",
       head: 0.35,
       recolor: [
@@ -210,37 +294,39 @@ export const buildCairoStreet: SetBuilder = () => {
     });
 
     for (const [x, z, seed, lush] of [
-      [-8.3, -5.2, 8, 0.6],
-      [0.7, -5.5, 12, 0.6],
+      [-0.5, -5.4, 8, 1.1],
+      [9.7, -5.5, 12, 1.0],
     ]) {
       k.push(x, 0, z);
       S.streetTree(k, seed, lush);
       k.pop();
     }
 
+    const SX = 1.05;
     // the shoe shiner: stool, box with brass studs, footrest, brushes, tins
-    k.box(0.7, 0.98, 0.6, -1.1, 0, -6.65, toon(C.wood2));
-    k.box(0.9, 0.5, 0.56, -1.1, 0, -5.75, toon(C.wood4));
-    k.box(0.96, 0.07, 0.62, -1.1, 0.5, -5.75, toon(C.brass1));
-    for (let i = 0; i < 5; i++) k.sphere(0.045, -1.46 + i * 0.18, 0.3, -5.46, toon(C.brass3));
-    k.box(0.2, 0.22, 0.4, -1.1, 0.57, -5.72, toon(C.brass2), { rot: [-0.25, 0, 0] });
+    k.box(0.7, 0.98, 0.6, SX, 0, -6.65, toon(C.wood2));
+    k.box(0.9, 0.5, 0.56, SX, 0, -5.75, toon(C.wood4));
+    k.box(0.96, 0.07, 0.62, SX, 0.5, -5.75, toon(C.brass1));
+    for (let i = 0; i < 5; i++) k.sphere(0.045, SX - 0.36 + i * 0.18, 0.3, -5.46, toon(C.brass3));
+    k.box(0.2, 0.22, 0.4, SX, 0.57, -5.72, toon(C.brass2), { rot: [-0.25, 0, 0] });
     for (const [x, c] of [
-      [-1.45, C.ink2],
-      [-0.75, C.wood3],
+      [SX - 0.35, C.ink2],
+      [SX + 0.35, C.wood3],
     ] as const) {
       k.box(0.26, 0.12, 0.12, x, 0.57, -5.8, toon(c));
       k.cyl(0.09, 0.09, 0.07, x, 0.57, -5.55, toon(C.grey5), 8);
     }
-    k.collide(-1.1, -5.75, 0.95, 0.6);
-    k.spot("shine", -1.1, 0, -6.55, { face: 0.2, reach: 2.8 });
+    k.collide(SX, -5.75, 0.95, 0.6);
+    k.spot("shine", SX, 0, -6.55, { face: 0.2, reach: 2.8 });
   }
 
   // ======================================================================
-  // The coffee house
+  // The coffee house, next door
   // ======================================================================
   {
+    k.push(7, 0, 0);
     const cx = -14.5;
-    k.box(9, 8.4, 3.5, cx, 0, FACE - 1.76, block("rose"), { worldUV: [4, 4] });
+    k.box(9, 8.4, 3.5, cx, 0, FACE - 1.76, block("tan"), { worldUV: [4, 4] });
     k.panel(9, 8.4, cx, 4.2, FACE, painted(T.cafeFacadeTexture()));
     k.box(9.2, 0.2, 0.5, cx, 8.26, FACE + 0.1, toon(C.grey5));
     k.box(9, 0.14, 0.3, cx, 5.5, FACE + 0.08, toon(C.wood6));
@@ -262,32 +348,40 @@ export const buildCairoStreet: SetBuilder = () => {
       S.airConditioner(k);
       k.pop();
     }
-    board(T.arabicSign("قهوة", 44, 17, C.grey6, C.green2, C.brass2, 13), cx, 4.35, FACE + 0.45);
+    board(T.arabicSign("قهوة", 48, 21, C.grey6, C.green2, C.brass2, 18), cx, 4.35, FACE + 0.5, 1.16, 0.85, C.green1);
+    board(T.arabicSign("خياط", 38, 18, C.grey6, C.red3, C.grey4), -11.45, 4.4, FACE + 0.55);
     k.spot("cafe", -12.3, 1.5, -2.5, { reach: 2.7 });
     S.tinTable(k, -12.3, -2.8);
     S.backgammon(k, -12.3, 1.18, -2.8);
     teaGlass(k, -12.62, 1.18, -2.6);
-    S.caneSeat(k, -13.35, -2.8, Math.PI / 2);
-    S.caneSeat(k, -11.2, -2.8, -Math.PI / 2 - 0.4);
-    S.tinTable(k, -15.8, -3.9);
+    S.plasticChair(k, -13.35, -2.8, Math.PI / 2, C.green4);
+    S.plasticChair(k, -11.2, -2.8, -Math.PI / 2 - 0.4, C.blue3);
+    S.tinTable(k, -15.8, -3.9, C.brass3);
     teaGlass(k, -15.6, 1.18, -3.8);
     teaGlass(k, -16.05, 1.18, -4.05);
-    S.caneSeat(k, -16.85, -3.9, Math.PI / 2);
-    S.caneSeat(k, -14.75, -3.9, -Math.PI / 2);
-    S.tinTable(k, -15.0, -0.6);
+    S.plasticChair(k, -16.85, -3.9, Math.PI / 2, C.green4);
+    S.plasticChair(k, -14.75, -3.9, -Math.PI / 2, C.green4);
+    S.tinTable(k, -15.0, -0.6, C.brass3);
     teaGlass(k, -15.2, 1.18, -0.5);
-    S.caneSeat(k, -16.05, -0.6, Math.PI / 2 + 0.3);
-    S.caneSeat(k, -13.95, -0.6, -Math.PI / 2 + 0.2);
+    S.plasticChair(k, -16.05, -0.6, Math.PI / 2 + 0.3, C.blue3);
+    S.plasticChair(k, -13.95, -0.6, -Math.PI / 2 + 0.2, C.grey6);
     S.waterPipe(k, -17.3, -3.0);
     still("oldman", -16.85, -3.9, Math.PI / 2, { pose: "sit" });
     still("cabbie", -14.75, -3.9, -Math.PI / 2, { pose: "sit", recolor: [[C.wood3, C.blue2]] });
     still("teaboy", -13.6, -5.9, 0.35);
+    // two drinks fridges, humming in the sun
+    S.fridge(k, -18.2, FACE + 0.5, C.red4, C.grey6);
+    S.fridge(k, -11.1, FACE + 0.5, C.blue2, C.grey6);
+    k.collide(-18.2, FACE + 0.6, 1, 0.8);
+    k.collide(-11.1, FACE + 0.6, 1, 0.8);
+    k.pop();
   }
 
   // ======================================================================
-  // The juice shop
+  // The juice shop, one house further
   // ======================================================================
   {
+    k.push(-23, 0, 0);
     const cx = 6.5;
     k.box(9, 7.4, 3.5, cx, 0, FACE - 1.76, block("cream"), { worldUV: [4, 4] });
     k.panel(9, 7.4, cx, 3.7, FACE, painted(T.juiceFacadeTexture()));
@@ -305,7 +399,7 @@ export const buildCairoStreet: SetBuilder = () => {
       S.airConditioner(k);
       k.pop();
     }
-    board(T.arabicSign("عصير قصب", 58, 16, C.grey6, C.red3, C.brass2, 12), 5.8, 3.95, FACE + 0.45);
+    board(T.arabicSign("عصير قصب", 76, 18, C.grey6, C.red3, C.brass2), 4.95, 3.95, FACE + 0.45);
     // counter, press, glasses
     k.box(4.6, 1.35, 0.6, 5.8, 0, FACE + 0.65, toon(C.blue2));
     for (let x = 3.7; x < 8.1; x += 0.42) k.box(0.28, 0.28, 0.03, x, 0.7, FACE + 0.96, toon(C.grey6), { cast: false });
@@ -356,14 +450,17 @@ export const buildCairoStreet: SetBuilder = () => {
         [C.grey5, C.ink3],
       ],
     });
+    // whoever rents a room upstairs hangs his trade on the wall
+    board(T.arabicSign("تصوير", 44, 18, C.brass3, C.blue1, C.grey4), 9.4, 3.95, FACE + 0.55, 1.16, 0.85, C.blue0);
+    k.pop();
   }
 
   // ======================================================================
   // The kiosk with the telephone
   // ======================================================================
   {
-    const x = -8.6;
-    const z = -2.6;
+    const x = 8.1;
+    const z = -3.0;
     k.push(x, 0, z);
     const green = toon(C.green3);
     const dark = toon(C.green2);
@@ -420,7 +517,8 @@ export const buildCairoStreet: SetBuilder = () => {
         });
       }
     k.pop();
-    board(T.arabicSign("سجائر", 36, 14, C.grey6, C.blue1, C.grey4, 11), x, 3.98, z - 0.5);
+    board(T.arabicSign("سجائر", 46, 18, C.grey6, C.red3, C.grey4), x, 3.98, z - 0.5, 1.04);
+    board(T.arabicSign("تليفون", 44, 18, C.ink3, C.grey6, C.brass2), x, 0.72, z + 1.42, 1.04);
     // its front leaves room to stand and talk from the pavement side
     k.collide(x, z + 0.15, 3.1, 2.0);
     for (const s of [-1.82, 1.82]) k.collide(x + s, z + 0.95, 0.66, 0.4);
@@ -454,7 +552,7 @@ export const buildCairoStreet: SetBuilder = () => {
   // The bookseller's trestle
   // ======================================================================
   {
-    const x = 5.2;
+    const x = -1.4;
     const z = -2.5;
     const wood = toon(C.wood4);
     k.push(x, 0, z);
@@ -541,35 +639,34 @@ export const buildCairoStreet: SetBuilder = () => {
     k.spot("taxi", 11.3, 1.6, -2.6, { reach: 3.0 });
 
     for (const [x, z] of [
-      [-11.0, -6.2],
-      [2.3, -6.4],
-      [10.0, -5.6],
-      [-17.8, 1.6],
+      [-3.3, -5.4],
+      [-12.4, -5.6],
+      [-20.2, 1.8],
     ]) {
       k.push(x, 0, z);
       S.lampPost(k);
       k.pop();
     }
     for (const [x, z, seed, lush] of [
-      [-10.9, 1.3, 21, 0.8],
-      [-3.9, 1.6, 33, 1],
+      [-9.4, 1.5, 21, 1],
+      [-16.2, 1.5, 33, 1],
     ]) {
       k.push(x, 0, z);
       S.streetTree(k, seed, lush);
       k.pop();
     }
-    for (const x of [-1.5, -6.6]) {
+    for (const x of [-12.7, -6.2]) {
       k.push(x, 0, 1.7);
       P.bench(k, 2.3);
       k.pop();
     }
     for (const [x, z, turn] of [
-      [1.2, -1.4, 0.5],
-      [1.9, -0.9, 2.4],
-      [0.6, -0.5, 4.2],
-      [2.4, -1.8, 5.6],
-      [-4.6, -3.0, 1.3],
-      [-5.3, -2.5, 3.4],
+      [3.2, -1.4, 0.5],
+      [3.9, -0.9, 2.4],
+      [2.6, -0.5, 4.2],
+      [4.4, -1.8, 5.6],
+      [-3.2, 0.6, 1.3],
+      [-3.9, 1.2, 3.4],
     ]) {
       S.pigeon(k, x!, z!, turn!);
     }
@@ -634,15 +731,13 @@ export const buildCairoStreet: SetBuilder = () => {
         }
       }
     };
-    house(-21, -10, -18, -12.5, 7.6, "cream", 1);
-    house(-10, -2, -20, -13, 6.4, "rose", 2);
-    house(-2, 5, -17, -12, 7.0, "tan", 3);
-    house(5, 10.4, -23, -13, 5.6, "cream", 4);
-    house(-18, -6, -28, -23, 6.0, "tan", 5);
-    house(-4, 6, -28, -22, 5.2, "rose", 6);
-    house(19, 25, -13, -8, 6.2, "rose", 7);
-    house(19.4, 26, -23, -15, 7.4, "cream", 8);
-    house(19, 24, -29, -25, 5.0, "tan", 9);
+    house(-23, -12.5, -18, -12.5, 6.8, "cream", 1);
+    house(-12, -3.4, -20, -12.2, 7.2, "rose", 2);
+    house(-20, -9, -28, -22, 6.0, "tan", 5);
+    house(1, 10.4, -29, -19, 9.5, "tan", 3);
+    house(19, 25, -13, -8, 6.2, "tan", 7);
+    house(19.4, 26, -24, -15, 11, "cream", 8);
+    house(19, 24, -30, -26, 8, "rose", 9);
     // the low cut corner across the road
     k.box(3.4, 1.25, 8, 21.4, 0, -2.0, block("tan"), { worldUV: [4, 4] });
     k.box(3.5, 0.09, 8.1, 21.4, 1.25, -2.0, toon(C.ink3));
@@ -652,25 +747,25 @@ export const buildCairoStreet: SetBuilder = () => {
   }
 
   // ======================================================================
-  // Light: a high, hard early-afternoon sun from the left
+  // Light: a low western sun, raking along the front from the right
   // ======================================================================
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  const aim = v(0, 0, -4);
+  const aim = v(-3, 0, -4);
   k.lights.push({
     kind: "spot",
-    pos: aim.clone().addScaledVector(v(-0.52, 0.72, 0.46).normalize(), 42),
+    pos: aim.clone().addScaledVector(v(0.64, 0.6, 0.48).normalize(), 44),
     target: aim,
-    color: "#ffd9a0",
-    intensity: 3.1,
+    color: "#ffdcb0",
+    intensity: 2.7,
     distance: 0,
     decay: 0,
     angle: 0.58,
     shadow: true,
   });
-  k.lights.push({ kind: "point", pos: v(-4, 2.6, -6.6), color: "#ffc27a", intensity: 4, distance: 5, decay: 1.5 });
-  k.lights.push({ kind: "point", pos: v(-14.5, 2.2, -6.6), color: "#ffcf8a", intensity: 5, distance: 6, decay: 1.5 });
-  k.lights.push({ kind: "point", pos: v(5.8, 3.0, -6.2), color: "#ffd59a", intensity: 3.5, distance: 5, decay: 1.5 });
-  k.lights.push({ kind: "point", pos: v(-8.6, 2.9, -2.4), color: "#ffdca0", intensity: 2.5, distance: 4, decay: 1.5 });
+  k.lights.push({ kind: "point", pos: v(DOOR, 2.6, -6.6), color: "#ffc27a", intensity: 4, distance: 5, decay: 1.5 });
+  k.lights.push({ kind: "point", pos: v(-7.5, 2.2, -6.6), color: "#ffcf8a", intensity: 5, distance: 6, decay: 1.5 });
+  k.lights.push({ kind: "point", pos: v(-17.2, 3.0, -6.2), color: "#ffd59a", intensity: 3.5, distance: 5, decay: 1.5 });
+  k.lights.push({ kind: "point", pos: v(8.1, 2.9, -2.8), color: "#ffdca0", intensity: 2.5, distance: 4, decay: 1.5 });
 
   const group = k.build();
 
@@ -682,8 +777,14 @@ export const buildCairoStreet: SetBuilder = () => {
     new THREE.PlaneGeometry(T.SKY_W / 9, 22),
     new THREE.MeshBasicMaterial({ map: T.skylineTexture(), color: new THREE.Color(1.12, 1.12, 1.12) }),
   );
-  sky.position.set(2, 9, -31);
+  sky.position.set(-9.9, 7.7, -31);
   group.add(sky);
+  const zenith = new THREE.Mesh(
+    new THREE.PlaneGeometry(T.SKY_W / 9, 8),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(C.blue3).multiplyScalar(1.12) }),
+  );
+  zenith.position.set(-9.9, 22.6, -31.02);
+  group.add(zenith);
 
   // the marquise's dirty glass, paler and yellower pane by pane
   const panes = [C.blue4, C.grey6].map(
@@ -704,7 +805,7 @@ export const buildCairoStreet: SetBuilder = () => {
       new THREE.Float32BufferAttribute([0, MARQUISE, FACE + 0.08, ax, ay, az, bx, by, bz], 3),
     );
     const pane = new THREE.Mesh(shape, panes[i % 2]!);
-    pane.position.x = -4;
+    pane.position.x = DOOR;
     pane.layers.set(NO_OUTLINE);
     group.add(pane);
   }
@@ -719,16 +820,16 @@ export const buildCairoStreet: SetBuilder = () => {
     return part;
   };
   const awnings = [
-    hung(-14.5, 3.2, FACE, (a) => S.awning(a, 8.4, 0.85, C.green3, C.grey5)),
-    hung(5.8, 3.0, FACE, (a) => S.awning(a, 5.2, 0.45, C.red3, C.grey6)),
+    hung(-7.5, 3.2, FACE, (a) => S.awning(a, 8.4, 0.85, C.green3, C.grey5)),
+    hung(-17.2, 3.0, FACE, (a) => S.awning(a, 5.2, 0.45, C.red3, C.grey6)),
   ];
   const washing = (
     [
-      [3.2, 0.55, 0.75, C.grey6],
-      [3.85, 0.5, 0.6, C.blue4],
-      [6.2, 0.75, 0.9, C.grey5],
-      [7.0, 0.45, 0.55, C.red4],
-      [9.3, 0.6, 0.8, C.green5],
+      [-19.8, 0.55, 0.75, C.grey6],
+      [-19.15, 0.5, 0.6, C.blue4],
+      [-16.8, 0.75, 0.9, C.grey5],
+      [-16.0, 0.45, 0.55, C.red4],
+      [-13.7, 0.6, 0.8, C.green5],
     ] as const
   ).map(([x, w, h, hue]) => hung(x, 5.82, FACE + 0.68, (a) => a.box(w, h * 0.7, 0.04, 0, -h * 0.7, 0, toon(hue))));
 
@@ -790,17 +891,17 @@ export const buildCairoStreet: SetBuilder = () => {
     lights: k.lights,
     windows: [],
     spawns: {
-      default: { x: 8.4, z: -4.2, yaw: -Math.PI / 2 },
-      door: { x: -4, z: -5.9, yaw: 0 },
+      default: { x: 9.6, z: -0.8, yaw: -Math.PI / 2 },
+      door: { x: DOOR, z: -5.9, yaw: 0 },
     },
-    cameraBounds: { minX: -7.5, maxX: 5, minZ: -5.6, maxZ: -3.6 },
+    cameraBounds: { minX: -9.5, maxX: 5, minZ: -5.6, maxZ: -3.6 },
     ambience: "cairo_street",
     fill: { sky: "#948cb4", ground: "#80583e", intensity: 2.7 },
     views: {
-      arrival: { pos: v(-4.5, 12.5, 28), target: v(1, 5.4, -10), fov: 32.5 },
+      arrival: { pos: v(6, 9, 27), target: v(-0.95, 5.85, -12.4), fov: 33 },
     },
-    dust: [{ min: v(-14, 0.3, -6.5), max: v(9, 3.6, 1.5), count: 70, color: C.skin1 }],
-    smoke: [v(-17.3, 1.65, -3.0), v(-12.62, 1.4, -2.6)],
+    dust: [{ min: v(-18, 0.3, -6.5), max: v(10, 3.6, 1.5), count: 70, color: C.skin1 }],
+    smoke: [v(-10.3, 1.65, -3.0), v(-5.62, 1.4, -2.6)],
     animate: (t) => {
       awnings.forEach((a, i) => (a.rotation.x = Math.sin(t * 1.3 + i * 2) * 0.025 + Math.sin(t * 3.1 + i) * 0.008));
       washing.forEach((w, i) => (w.rotation.x = Math.sin(t * 1.1 + i * 1.7) * 0.12));

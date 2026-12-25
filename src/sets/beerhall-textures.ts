@@ -20,47 +20,139 @@ function surface(key: string, w: number, h: number, repeat: boolean, paint: (ctx
   });
 }
 
-/** Two decades of cigarette smoke above, brown panelling below. 4u wide. */
+/** Mustard distemper browned by smoke, a painted line, and tongue-and-groove boards to the chest. 4u wide. */
 export function hallWallTexture() {
   return surface("bh-wall", 4, WALL_H, true, (ctx, W, H) => {
     const r = rng(404);
-    rect(ctx, 0, 0, W, H, C.wood6);
-    speckle(ctx, W, H, r, [C.wood5, C.wood7], 0.08);
-    // the yellow-brown bloom under where the ceiling would be
-    for (let y = 0; y < 16; y++)
-      for (let x = 0; x < W; x++) if ((x * 3 + y * 5) % 16 > y) rect(ctx, x, y, 1, 1, C.wood5);
-    const rail = H - 38;
-    rect(ctx, 0, rail, W, 3, C.wood4);
-    rect(ctx, 0, rail + 3, W, 1, C.wood1);
-    rect(ctx, 0, rail + 4, W, H - rail - 4, C.wood2);
-    for (let x = 0; x < W; x += 16) {
-      rect(ctx, x + 2, rail + 7, 12, 26, C.wood3);
-      rect(ctx, x + 2, rail + 7, 12, 1, C.wood4);
-      rect(ctx, x + 13, rail + 7, 1, 26, C.wood1);
-      for (let i = 0; i < 8; i++)
-        rect(ctx, x + 3 + Math.floor(r() * 9), rail + 9 + Math.floor(r() * 20), 1, 2 + Math.floor(r() * 3), C.wood2);
-    }
-    rect(ctx, 0, H - 3, W, 3, C.wood1);
+    rect(ctx, 0, 0, W, H, C.brass2);
+    speckle(ctx, W, H, r, [C.wood6, C.wood6, C.brass1], 0.07);
+    // two decades of cigarettes, thickest under the ceiling
+    for (let y = 0; y < 26; y++)
+      for (let x = 0; x < W; x++) if ((x * 3 + y * 5) % 16 > y - 10) rect(ctx, x, y, 1, 1, y < 12 ? C.wood5 : C.wood6);
+    const rail = H - 37;
+    rect(ctx, 0, rail - 3, W, 2, C.red3);
+    rect(ctx, 0, rail, W, 2, C.wood4);
+    rect(ctx, 0, rail + 2, W, 1, C.wood0);
+    boards(ctx, W, rail + 3, H - rail - 3, r);
+    rect(ctx, 0, H - 3, W, 3, C.wood0);
   });
 }
 
-/** Chequered linoleum, scuffed to the backing along the bar. 4u. */
-export function linoTexture() {
-  return surface("bh-lino", 4, 4, true, (ctx, W, H) => {
+/** Varnished softwood boards, four texels wide, a dark groove between them. */
+function boards(ctx: Ctx, W: number, y0: number, h: number, r: () => number) {
+  for (let x = 0; x < W; x += 4) {
+    const tone = pick(r, [C.wood2, C.wood3, C.wood3]);
+    rect(ctx, x, y0, 4, h, tone);
+    rect(ctx, x, y0, 1, h, C.wood1);
+    if (r() < 0.6) rect(ctx, x + 2, y0 + Math.floor(r() * h * 0.8), 1, 3 + Math.floor(r() * 6), C.wood4);
+    if (r() < 0.35) rect(ctx, x + 2, y0 + Math.floor(r() * (h - 2)), 1, 2, C.wood1);
+  }
+}
+
+/** The same boards on the counter and the stalls. 2u. */
+export function boardTexture() {
+  return surface("bh-boards", 2, 2, true, (ctx, W, H) => boards(ctx, W, 0, H, rng(812)));
+}
+
+/** Chequered stoneware, dark brown and a grey that was once cream; a few tiles replaced from another box. 4u. */
+export function floorTexture() {
+  return surface("bh-floor", 4, 4, true, (ctx, W, H) => {
     const r = rng(1958);
     for (let y = 0; y < H / 8; y++) {
       for (let x = 0; x < W / 8; x++) {
-        const dark = (x + y) % 2 === 0;
-        rect(ctx, x * 8, y * 8, 8, 8, dark ? C.wood3 : C.wood4);
-        for (let i = 0; i < 5; i++)
-          rect(ctx, x * 8 + Math.floor(r() * 8), y * 8 + Math.floor(r() * 8), 1, 1, dark ? C.wood4 : C.wood5);
+        const odd = r() < 0.05;
+        const tone = (x + y) % 2 ? (odd ? C.wood3 : C.wood1) : odd ? C.grey0 : C.grey1;
+        rect(ctx, x * 8, y * 8, 8, 8, tone);
+        // a chipped corner, a scuff
+        if (r() < 0.1) rect(ctx, x * 8 + (r() < 0.5 ? 0 : 6), y * 8 + (r() < 0.5 ? 0 : 6), 2, 2, C.wood2);
       }
     }
-    for (let i = 0; i < 24; i++) {
-      const x = Math.floor(r() * W);
-      const y = Math.floor(r() * H);
-      line(ctx, x, y, x + 2 + r() * 6, y + r() * 3 - 1, pick(r, [C.wood2, C.grey2, C.wood6]));
+  });
+}
+
+/** Checked oilcloth, ringed by eight years of glasses. */
+export function oilclothTexture(w: number, d: number, tone: "green" | "red" | "blue") {
+  return surface(`bh-cloth-${tone}-${w}x${d}`, w, d, false, (ctx, W, H) => {
+    const [dark, mid] = { green: [C.green2, C.green4], red: [C.red2, C.red4], blue: [C.blue1, C.blue3] }[tone];
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const a = x % 6 < 3;
+        const b = y % 6 < 3;
+        rect(ctx, x, y, 1, 1, a && b ? dark : a || b ? mid : C.grey5);
+      }
     }
+    const r = rng(W * 3 + H);
+    for (let i = 0; i < 4; i++) {
+      const cx = 4 + Math.floor(r() * (W - 8));
+      const cy = 4 + Math.floor(r() * (H - 8));
+      for (const [x, y] of [
+        [-1, -2],
+        [0, -2],
+        [1, -1],
+        [2, 0],
+        [-2, 0],
+        [-2, 1],
+        [0, 2],
+      ])
+        rect(ctx, cx + x, cy + y, 1, 1, C.wood4);
+    }
+  });
+}
+
+/** The red ring over a cigarette, as on every pub door since 2012. */
+export function noSmokingTexture() {
+  return surface("bh-nosmoke", 1.125, 1.375, false, (ctx, W, H) => {
+    rect(ctx, 0, 0, W, H, C.grey6);
+    const c = 8.5;
+    rect(ctx, 5, 8, 7, 2, C.ink2);
+    rect(ctx, 11, 8, 1, 2, C.wood6);
+    for (let y = 0; y < 18; y++) {
+      for (let x = 0; x < W; x++) {
+        const d = Math.hypot(x - c, y - c);
+        if ((d < 7.6 && d > 5.4) || (d < 6 && Math.abs(x - y) < 1.4)) rect(ctx, x, y, 1, 1, C.red4);
+      }
+    }
+    rect(ctx, 3, 19, W - 6, 1, C.grey2);
+  });
+}
+
+/** Scarf in the town club's red and black, no name on it. */
+export function scarfTexture(w: number) {
+  return surface(`bh-scarf-${w}`, w, 0.375, false, (ctx, W, H) => {
+    rect(ctx, 0, 0, W, H, C.red4);
+    for (let x = 2; x < W; x += 8) rect(ctx, x, 0, 4, H, C.ink2);
+    rect(ctx, 0, 0, 2, H, C.grey5);
+    rect(ctx, W - 2, 0, 2, H, C.grey5);
+    rect(ctx, 0, H - 1, W, 1, C.red2);
+  });
+}
+
+/** Eleven men in two rows, a different season in every frame. */
+export function teamTexture(seed: number) {
+  return surface(`bh-team-${seed}`, 0.9375, 0.6875, false, (ctx, W, H) => {
+    rect(ctx, 0, 0, W, H, seed % 2 ? C.grey4 : C.green5);
+    rect(ctx, 0, H - 3, W, 3, C.green3);
+    for (const [y, n, shift] of [
+      [2, 5, 2],
+      [5, 6, 1],
+    ])
+      for (let i = 0; i < n!; i++) {
+        rect(ctx, shift! + i * 2, y!, 1, 1, C.skin0);
+        rect(ctx, shift! + i * 2, y! + 1, 1, 2, seed % 2 ? C.ink3 : C.red4);
+      }
+  });
+}
+
+/** Table football seen from above: pitch, lines and goals. */
+export function pitchTexture(w: number, d: number) {
+  return surface(`bh-pitch-${w}x${d}`, w, d, false, (ctx, W, H) => {
+    rect(ctx, 0, 0, W, H, C.green3);
+    for (let x = 0; x < W; x += 8) rect(ctx, x, 0, 4, H, C.green4);
+    rect(ctx, 0, 0, W, 1, C.grey5);
+    rect(ctx, 0, H - 1, W, 1, C.grey5);
+    rect(ctx, W >> 1, 0, 1, H, C.grey5);
+    for (const x of [0, W - 1]) rect(ctx, x, 0, 1, H, C.grey5);
+    for (const x of [4, W - 5]) rect(ctx, x, 4, 1, H - 8, C.grey5);
   });
 }
 
@@ -126,16 +218,6 @@ export function barClockTexture() {
     line(ctx, c, c, c + Math.sin(hour) * 5, c - Math.cos(hour) * 5, C.ink1);
     line(ctx, c, c, c + Math.sin(minute) * 8, c - Math.cos(minute) * 8, C.ink1);
     rect(ctx, c - 1, c - 1, 2, 2, C.red3);
-  });
-}
-
-/** A wall calendar with a landscape. */
-export function calendarTexture() {
-  return surface("bh-calendar", 1.4, 2, false, (ctx, W, H) => {
-    rect(ctx, 0, 0, W, H, C.grey6);
-    rect(ctx, 1, 1, W - 2, 12, C.blue4);
-    for (let x = 1; x < W - 1; x++) rect(ctx, x, 9 + Math.round(Math.sin(x * 0.4) * 2), 1, 5, C.green3);
-    for (let y = 23; y < H - 2; y += 3) for (let x = 2; x < W - 2; x += 3) rect(ctx, x, y, 2, 1, C.grey2);
   });
 }
 

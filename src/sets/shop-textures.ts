@@ -6,6 +6,7 @@
  * its channel runs right (south) to a basin. There is no statue on the square.
  */
 import * as THREE from "three";
+import { toonGradient } from "../engine/materials";
 import { C } from "../engine/palette";
 import { drawPixelText, textWidth } from "../engine/pixelFont";
 import { cached, line, makeCanvas, rect, rng, speckle, toTexture, WALL_H } from "../engine/textures";
@@ -388,6 +389,80 @@ export function mapTexture() {
     rect(ctx, 0, 0, W, 1, C.brass1);
     return toTexture(canvas, false);
   });
+}
+
+/** A steel engraving in its pale mount: a church, a castle on its hill, or a botanical plate. */
+export function engravingTexture(w: number, h: number, seed: number) {
+  return cached(`shop-engraving-${w}x${h}-${seed}`, () => {
+    const W = Math.max(6, Math.round(w * 16));
+    const H = Math.max(6, Math.round(h * 16));
+    const { canvas, ctx } = makeCanvas(W, H);
+    const r = rng(seed * 97 + 3);
+    rect(ctx, 0, 0, W, H, C.grey5);
+    rect(ctx, 1, 1, W - 2, H - 2, C.skin1);
+    const ground = Math.round(H * 0.68);
+    if (seed % 3 === 0) {
+      // a stem and its leaves
+      line(ctx, W / 2, 2, W / 2, H - 3, C.green2);
+      for (let y = 3; y < H - 4; y += 2) {
+        const reach = 1 + Math.floor(r() * (W / 2 - 2));
+        rect(ctx, y % 4 ? W / 2 - reach : W / 2 + 1, y, reach, 1, y % 3 ? C.green3 : C.green4);
+      }
+      rect(ctx, W / 2 - 1, 2, 3, 2, C.red4);
+    } else {
+      rect(ctx, 2, 2, W - 4, H - 4, C.grey4);
+      for (let x = 2; x < W - 2; x++) {
+        const top = Math.round(ground - 2 - Math.sin((x / W) * Math.PI) * H * 0.16);
+        rect(ctx, x, top, 1, H - 2 - top, C.grey2);
+      }
+      const tx = Math.floor(W * 0.4);
+      rect(ctx, tx, Math.round(H * 0.28), 3, ground - Math.round(H * 0.28), C.grey0);
+      rect(ctx, tx + 1, Math.round(H * 0.16), 1, 3, C.grey0);
+      if (seed % 3 === 1) rect(ctx, tx + 3, Math.round(H * 0.45), Math.round(W * 0.25), 4, C.grey1);
+      speckle(ctx, W - 2, H - 2, r, [C.grey3, C.grey1], 0.08);
+    }
+    rect(ctx, 0, 0, W, 1, C.grey6);
+    return toTexture(canvas, false);
+  });
+}
+
+const wornCache = new Map<string, THREE.MeshToonMaterial>();
+
+/**
+ * Where thirty years of customers walked: whole staves of the parquet trodden
+ * pale, thickest in the middle of the lane. Drawn in step with parquetTexture(),
+ * so it has to be told where on the floor (its middle, in units) it will lie.
+ */
+export function wornMaterial(w: number, d: number, cx: number, cz: number) {
+  const key = `worn-${w}x${d}@${cx},${cz}`;
+  let m = wornCache.get(key);
+  if (!m) {
+    const W = Math.round(w * 16);
+    const H = Math.round(d * 16);
+    const { canvas, ctx } = makeCanvas(W, H);
+    const x0 = Math.round((cx - w / 2) * 16) + 3200;
+    const y0 = Math.round((cz - d / 2) * 16) + 3200;
+    for (let j = 0; j < H; j++) {
+      for (let i = 0; i < W; i++) {
+        const x = x0 + i;
+        const y = y0 + j;
+        const col = Math.floor(x / 8);
+        const lx = x % 8;
+        const run = y + (col % 2 ? 8 - lx : lx);
+        if (lx === 0 || run % 4 === 0) continue;
+        // one answer for the whole stave, taken at its own middle
+        const stave = Math.floor(run / 4);
+        const mx = (col * 8 + 4 - x0) / W - 0.5;
+        const my = (stave * 4 - 2 - y0) / H - 0.5;
+        const wear = 1.05 - Math.max((Math.abs(mx) * 2) ** 2, (Math.abs(my) * 2) ** 5);
+        const luck = rng(col * 977 + stave * 13)();
+        if (luck < wear * 0.8) rect(ctx, i, j, 1, 1, luck < wear * 0.18 ? C.wood5 : C.wood4);
+      }
+    }
+    m = new THREE.MeshToonMaterial({ map: toTexture(canvas, false), gradientMap: toonGradient(), alphaTest: 0.5 });
+    wornCache.set(key, m);
+  }
+  return m;
 }
 
 /** White enamel plate with the word for the courtyard and an arrow. */

@@ -61,8 +61,8 @@ function seen({ view, camera }: ReturnType<typeof shoot>, min: Corner, max: Corn
 export const SHOP_PHOTO_TARGETS: (Patch & { also?: Patch[] })[] = [
   { ...seen(overview, [2.4, 0, -4.8], [3.7, 4.2, -3.6]), also: [seen(overview, [3.9, 3.3, -5.1], [4.5, 4.2, -4.3])] },
   seen(overview, [-1.4, 0, -5.2], [0.2, 0.7, -4.3]),
-  seen(overview, [-5.7, 1.6, -5.9], [-4.4, 1.9, -5.0]),
-  seen(detail, [5.9, 1.7, -10], [7.1, 2.4, -9.85]),
+  seen(overview, [-5.35, 1.6, -5.9], [-4.05, 1.9, -5.0]),
+  seen(detail, [5.8, 1.7, -10], [7, 2.4, -9.85]),
   seen(detail, [6.3, 0, -7.4], [8.1, 0.2, -5.8]),
 ];
 

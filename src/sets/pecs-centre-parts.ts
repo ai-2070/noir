@@ -423,103 +423,163 @@ export function mecsek(
 }
 
 /**
- * Hunyadi on horseback, in profile to the square: the horse faces west with one
- * foreleg raised, the rider upright with a hand on the reins. Heights are
- * stretched, because the high camera squashes them. Origin at the middle of the
- * plinth's top.
+ * Hunyadi on horseback (Pátzay, 1956), in profile: the horse walks west with its
+ * head bowed to its chest and a foreleg lifted; the rider sits bolt upright in
+ * plate, cloak down his back, the mace held straight out before him. Heights
+ * are stretched, because the high camera squashes them. Origin at the middle of
+ * the plinth's top.
  */
 export function horseman(k: Kit, snow: boolean) {
-  // all one bronze in the square; here the horse keeps its dark patina and the
-  // rider is rubbed pale, with a black saddle cloth between, or they read as one lump
+  // all one bronze in the square. Here the horse keeps the dark of it and the
+  // rider the verdigris, or from above they read as one lump
   const horse = toon(C.green1, { emissive: C.green0 });
+  const mane = toon(C.ink3);
   const man = toon(C.green5, { emissive: C.green1 });
-  const armour = toon(C.blue4, { emissive: C.green1 });
-  const dk = toon(C.ink3);
+  const cloak = toon(C.green4, { emissive: C.green1 });
+  const dk = toon(C.ink2);
   const S = 1.3;
   /** A limb from one point to another, in the horse's side view. */
-  const limb = (x0: number, y0: number, x1: number, y1: number, z: number, t: number, m: THREE.Material) => {
-    const dy = (y1 - y0) * S;
-    const len = Math.hypot(x1 - x0, dy);
-    k.add(new THREE.CylinderGeometry(t * 0.8, t, len + t, 6), (x0 + x1) / 2, ((y0 + y1) / 2) * S, z, m, {
-      rot: [0, 0, Math.atan2(x0 - x1, dy)],
-    });
+  const limb = (
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    z: number,
+    t: number,
+    m: THREE.Material,
+    z1 = z,
+    thin = 0.8,
+  ) => {
+    const a = new THREE.Vector3(x0, y0 * S, z);
+    const b = new THREE.Vector3(x1, y1 * S, z1);
+    const dir = b.clone().sub(a);
+    const len = dir.length();
+    const g = new THREE.CylinderGeometry(t * thin, t, len + t * 0.6, 7);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()));
+    k.add(g, (a.x + b.x) / 2, (a.y + b.y) / 2, (z + z1) / 2, m);
   };
-  const ball = (r: number, x: number, y: number, m: THREE.Material) => k.sphere(r, x, y * S, 0, m);
-  // legs: one foreleg lifted and folded, the rest planted
-  limb(0.6, 0, 0.52, 0.62, -0.24, 0.1, horse);
-  limb(0.52, 0.62, 0.66, 1.3, -0.24, 0.13, horse);
-  limb(0.56, 0, 0.5, 0.62, 0.24, 0.1, horse);
-  limb(0.5, 0.62, 0.62, 1.3, 0.24, 0.13, horse);
-  limb(-0.58, 1.3, -0.5, 0.65, -0.24, 0.13, horse);
-  limb(-0.5, 0.65, -0.66, 0.02, -0.24, 0.1, horse);
-  limb(-0.62, 1.35, -1.18, 1.05, 0.28, 0.13, horse);
-  limb(-1.18, 1.05, -0.98, 0.55, 0.28, 0.1, horse);
+  const ball = (r: number, x: number, y: number, m: THREE.Material, z = 0) => k.sphere(r, x, y * S, z, m);
+  // hind legs in mid stride, one foreleg straight, the other lifted and folded
+  limb(0.72, 1.35, 0.9, 0.66, -0.24, 0.17, horse);
+  limb(0.9, 0.66, 0.78, 0.02, -0.24, 0.1, horse);
+  limb(0.6, 1.35, 0.42, 0.7, 0.24, 0.17, horse);
+  limb(0.42, 0.7, 0.62, 0.04, 0.24, 0.1, horse);
+  limb(-0.62, 1.3, -0.68, 0.65, -0.24, 0.14, horse);
+  limb(-0.68, 0.65, -0.82, 0.02, -0.24, 0.1, horse);
+  limb(-0.66, 1.35, -1.12, 0.98, 0.28, 0.14, horse);
+  limb(-1.12, 0.98, -0.86, 0.52, 0.28, 0.1, horse);
+  for (const [x, z] of [
+    [0.76, -0.24],
+    [0.6, 0.24],
+    [-0.86, -0.24],
+  ] as const)
+    k.box(0.3, 0.14, 0.24, x - 0.05, 0, z, dk);
   // barrel, chest and rump
-  k.add(new THREE.CylinderGeometry(0.4, 0.4, 1.3, 10), 0, 1.45 * S, 0, horse, { rot: [0, 0, Math.PI / 2] });
-  ball(0.45, -0.6, 1.47, horse);
-  ball(0.47, 0.6, 1.49, horse);
-  // arched neck, a solid head tucked toward the chest, ears and mane
-  limb(-0.72, 1.55, -1.24, 2.34, 0, 0.3, horse);
-  limb(-1.2, 2.4, -1.72, 1.94, 0, 0.24, horse);
-  k.sphere(0.18, -1.74, 1.9 * S, 0, dk);
-  for (const z of [-0.14, 0.14]) k.box(0.12, 0.3, 0.1, -1.14, 2.52 * S, z, horse, { rot: [0, 0, 0.2] });
-  limb(-0.66, 1.98, -1.1, 2.56, 0, 0.12, dk);
-  // the tail sweeping out and down
-  limb(0.98, 1.66, 1.45, 1.4, 0, 0.17, dk);
-  limb(1.45, 1.4, 1.55, 0.6, 0, 0.19, dk);
-  // saddle cloth, then the rider: legs, body, both arms forward to the reins, helmet
-  k.box(0.85, 0.55, 0.92, 0.1, 1.32 * S, 0, dk);
+  k.add(new THREE.CylinderGeometry(0.42, 0.46, 1.3, 10), 0, 1.48 * S, 0, horse, { rot: [0, 0, Math.PI / 2] });
+  ball(0.48, -0.58, 1.52, horse);
+  ball(0.52, 0.62, 1.52, horse);
+  // the neck arched high and the head drawn in to the chest
+  limb(-0.62, 1.66, -1.1, 2.28, 0, 0.36, horse, 0, 0.74);
+  ball(0.29, -1.16, 2.3, horse);
+  limb(-1.2, 2.32, -1.62, 1.72, 0, 0.24, horse, 0, 0.66);
+  for (const z of [-0.13, 0.13]) k.box(0.09, 0.26, 0.09, -1.24, 2.46 * S, z, horse, { rot: [0, 0, 0.35] });
+  limb(-0.5, 2.0, -1.02, 2.58, 0, 0.13, mane);
+  limb(-1.02, 2.58, -1.3, 2.42, 0, 0.11, mane);
+  // the tail
+  limb(1.02, 1.74, 1.34, 1.35, 0, 0.17, mane);
+  limb(1.34, 1.35, 1.42, 0.62, 0, 0.2, mane, 0, 0.5);
+  // saddle cloth, then the rider: legs long in the stirrups, breastplate, shoulders
+  k.box(0.78, 0.5, 0.98, 0.1, 1.4 * S, 0, dk);
   for (const z of [-0.5, 0.5]) {
-    limb(0.14, 1.92, -0.32, 1.6, z, 0.14, man);
-    limb(-0.32, 1.6, -0.14, 1.0, z, 0.12, man);
-    k.box(0.32, 0.16, 0.2, -0.22, 0.86 * S, z, dk);
-    limb(0.14, 2.6, -0.24, 2.22, z * 0.7, 0.12, man);
-    limb(-0.24, 2.22, -0.64, 2.3, z * 0.4, 0.1, man);
+    limb(0.12, 1.98, -0.18, 1.5, z, 0.16, man);
+    limb(-0.18, 1.5, -0.12, 0.92, z, 0.12, man);
+    k.box(0.4, 0.14, 0.2, -0.24, 0.8 * S, z, man);
   }
-  k.box(0.46, 0.95, 0.56, 0.18, 1.86 * S, 0, man);
-  k.box(0.56, 0.22, 0.76, 0.17, 2.5 * S, 0, armour);
-  k.sphere(0.28, 0.12, 3.0 * S, 0, man);
-  k.cyl(0.04, 0.33, 0.34, 0.12, 3.09 * S, 0, armour, 8);
-  k.box(0.16, 1.2, 0.72, 0.62, 1.66 * S, 0, dk, { rot: [0, 0, 0.42] });
-  // the reins
-  limb(-0.64, 2.3, -1.6, 2.0, 0.22, 0.03, man);
+  k.taper(0.5, 0.92, 0.6, [0.58, 0.78], 0.12, 1.88 * S, 0, man);
+  for (const z of [-0.42, 0.42]) ball(0.19, 0.1, 2.56, man, z);
+  // the near hand low on the reins; the far arm straight out, and the mace in it
+  limb(0.06, 2.5, -0.2, 2.12, 0.46, 0.12, man);
+  limb(-0.2, 2.12, -0.56, 2.14, 0.4, 0.1, man);
+  limb(-0.56, 2.14, -1.5, 1.86, 0.3, 0.03, dk);
+  limb(0.06, 2.56, -0.86, 2.62, -0.42, 0.13, man);
+  limb(-0.8, 2.62, -1.42, 2.7, -0.42, 0.055, man);
+  k.sphere(0.17, -1.56, 2.72 * S, -0.42, man, { squash: [1.5, 1, 1] });
+  // head, moustache dark under it, the hair and the round cap
+  k.sphere(0.25, 0.08, 2.98 * S, 0, man);
+  k.box(0.12, 0.08, 0.24, -0.16, 2.88 * S, 0, dk);
+  k.cyl(0.14, 0.28, 0.2, 0.12, 3.06 * S, 0, cloak, 8);
+  // the cloak, falling from the shoulders over the horse's back
+  k.box(0.14, 0.9, 0.96, 0.44, 1.95 * S, 0, cloak, { rot: [0, 0, 0.3] });
+  k.box(0.14, 0.72, 1.12, 0.72, 1.62 * S, 0, cloak, { rot: [0, 0, 0.75] });
   if (snow) {
-    k.box(0.46, 0.08, 0.76, 0.17, 2.68 * S, 0, toon(C.grey6));
-    k.box(0.42, 0.08, 0.66, 0.82, 1.86 * S, 0, toon(C.grey6));
+    k.box(0.4, 0.07, 0.7, 0.12, 2.64 * S, 0, toon(C.grey6));
+    k.box(0.5, 0.07, 0.9, 0.86, 1.94 * S, 0, toon(C.grey6), { rot: [0, 0, -0.5] });
+    k.box(0.5, 0.07, 0.3, -1.0, 2.66 * S, 0, toon(C.grey6), { rot: [0, 0, 0.6] });
   }
 }
 
 /**
- * The Zsolnay fountain: an octagonal basin, a stem glazed in green eosin and
- * four gilded ox heads on it, one to each side, with nothing wide above to hide
- * them from a high camera.
+ * The Zsolnay fountain (1912, set up 1930): nothing like a basin with a spout.
+ * A dark stem on round steps carries a wide octagonal bowl; out of it stands a
+ * block as tall as a man with an ox head on each side, and on that a little
+ * open lantern under a scaled cap. All of it green-black eosin that catches
+ * gold and blue. It stands in a round bed that keeps people off.
  */
 export function oxFountain(k: Kit, x: number, z: number, winter: boolean) {
-  const stone = toon(C.grey5);
-  const eosin = toon(C.green3, { emissive: C.green0 });
+  const stone = toon(C.grey4);
+  const eosin = toon(C.green1, { emissive: C.green0 });
+  const sheen = toon(C.green3, { emissive: C.green0 });
   const gold = toon(C.brass2, { emissive: C.wood2 });
-  const horn = toon(C.brass3, { emissive: C.brass1 });
-  k.cyl(1.55, 1.65, 0.3, x, 0, z, toon(C.grey4), 8);
-  k.cyl(1.36, 1.42, 0.3, x, 0.3, z, stone, 8);
-  k.cyl(1.2, 1.2, 0.06, x, 0.58, z, winter ? toon(C.grey6) : toon(C.blue2), 8);
-  k.add(new THREE.TorusGeometry(1.3, 0.12, 4, 8), x, 0.64, z, toon(C.grey6), { rot: [Math.PI / 2, 0, 0] });
-  k.cyl(0.26, 0.42, 1.2, x, 0.6, z, eosin, 8);
-  k.cyl(0.46, 0.46, 0.14, x, 1.72, z, horn, 8);
-  for (let i = 0; i < 4; i++) {
-    const a = (i * Math.PI) / 2;
-    k.push(x, 0, z, a);
-    // skull, muzzle, eyes, and the horns sweeping out and up
-    k.box(0.46, 0.42, 0.34, 0, 1.82, 0.5, gold);
-    k.box(0.3, 0.26, 0.24, 0, 1.64, 0.7, toon(C.wood6));
-    for (const s of [-1, 1]) {
-      k.box(0.08, 0.08, 0.03, s * 0.13, 2.04, 0.68, toon(C.ink2), { cast: false });
-      k.box(0.3, 0.11, 0.11, s * 0.34, 2.14, 0.5, horn);
-      k.box(0.11, 0.36, 0.11, s * 0.5, 2.18, 0.5, horn, { rot: [0, 0, s * -0.25] });
+  const ox = toon(C.green5, { emissive: C.green1 });
+  const snow = toon(C.grey6);
+  const r = rng(1912);
+  k.cyl(2.15, 2.2, 0.3, x, 0, z, stone, 22);
+  k.cyl(1.98, 1.98, 0.06, x, 0.27, z, winter ? snow : toon(C.wood1), 22);
+  if (!winter)
+    for (let i = 0; i < 230; i++) {
+      const a = r() * Math.PI * 2;
+      const d = 1.2 + r() * 0.72;
+      const px = x + Math.cos(a) * d;
+      const pz = z + Math.sin(a) * d;
+      // a gravel gap at the front, where the gardener gets in
+      if (Math.abs(px - x) < 0.24 && pz > z) continue;
+      const hue = i % 5 < 2 ? C.green3 : i % 5 === 2 ? C.dusk1 : i % 5 === 3 ? C.brass3 : C.red4;
+      k.box(0.13, 0.16 + r() * 0.1, 0.13, px, 0.32, pz, toon(hue), { cast: false });
     }
-    if (!winter) k.box(0.07, 0.95, 0.07, 0, 0.66, 0.92, toon(C.blue4), { rot: [-0.18, 0, 0], cast: false });
+  k.cyl(1.1, 1.16, 0.2, x, 0.3, z, stone, 18);
+  k.cyl(0.92, 0.96, 0.16, x, 0.5, z, toon(C.grey5), 18);
+  // stem and bowl
+  k.cyl(0.66, 0.74, 0.9, x, 0.62, z, eosin, 8);
+  for (let i = 0; i < 8; i++) {
+    const a = ((i + 0.5) / 8) * Math.PI * 2;
+    k.box(0.14, 0.84, 0.14, x + Math.sin(a) * 0.68, 0.64, z + Math.cos(a) * 0.68, sheen, { rot: [0, a, 0] });
+  }
+  k.cyl(1.22, 0.8, 0.34, x, 1.5, z, eosin, 8);
+  k.cyl(1.28, 1.24, 0.12, x, 1.84, z, sheen, 8);
+  k.cyl(1.1, 1.1, 0.03, x, 1.95, z, winter ? snow : toon(C.blue2), 8);
+  // the block with the four heads
+  k.cyl(0.5, 0.62, 1.3, x, 1.9, z, eosin, 8);
+  k.cyl(0.54, 0.54, 0.1, x, 3.0, z, sheen, 8);
+  for (let i = 0; i < 4; i++) {
+    k.push(x, 0, z, (i * Math.PI) / 2);
+    k.box(0.36, 0.34, 0.3, 0, 2.3, 0.62, ox);
+    k.box(0.24, 0.22, 0.2, 0, 2.14, 0.8, gold);
+    for (const s of [-1, 1]) {
+      k.box(0.07, 0.07, 0.03, s * 0.11, 2.48, 0.78, toon(C.ink1), { cast: false });
+      k.box(0.24, 0.09, 0.09, s * 0.28, 2.56, 0.62, gold);
+      k.box(0.09, 0.24, 0.09, s * 0.4, 2.58, 0.62, gold, { rot: [0, 0, s * -0.25] });
+    }
+    if (!winter) k.box(0.06, 0.3, 0.06, 0, 1.95, 0.92, toon(C.blue4), { cast: false });
+    // shield of the town
+    k.box(0.2, 0.24, 0.04, 0, 2.76, 0.5, gold, { cast: false });
     k.pop();
   }
-  k.cyl(0.2, 0.3, 0.45, x, 2.2, z, eosin, 8);
-  k.cyl(0.02, 0.2, 0.5, x, 2.65, z, gold, 8);
-  if (winter) k.cyl(0.04, 0.16, 0.14, x, 3.05, z, toon(C.grey6), 8);
+  // the lantern and its cap of scales
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    k.cyl(0.06, 0.06, 0.42, x + Math.sin(a) * 0.3, 3.18, z + Math.cos(a) * 0.3, sheen, 5);
+  }
+  k.cyl(0.46, 0.4, 0.14, x, 3.6, z, gold, 8);
+  k.cyl(0.26, 0.42, 0.34, x, 3.74, z, winter ? snow : toon(C.grey3), 8);
+  k.cyl(0.04, 0.26, 0.42, x, 4.08, z, winter ? snow : toon(C.grey2), 8);
 }

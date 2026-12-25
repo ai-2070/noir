@@ -92,17 +92,16 @@ pachinko hall and a vending machine.
 
 ### Real, invented, and simplified
 
-- **Real landmarks:** the crossing, Hachiko's statue, the 109 tower (name and
-  numerals only), Center-gai, the JR station bridge, the Yoyogi telephone tower
-  and the Shinjuku towers on the skyline.
+- **Real landmarks:** the crossing, Hachiko's statue, the 109 and 109-2 buildings
+  (names only), Center-gai, the JR station bridge, the mosaic by the exit, the
+  Yoyogi telephone tower and the Shinjuku towers on the skyline.
 - **Invented:** every shop (noodle counter, second-hand bookshop, paper shop,
   pachinko hall), every hoarding, what the screen shows, all the people, the log
   entry at the police box and everything about the tall man there.
-- **Simplified:** the real square, streets and buildings are pushed together and
-  turned to face one camera; the glass building carries no name or coffee chain;
-  the police box and the telephone box are placed for play. The green railway car
-  that stood in the square from 2006 is left out, as the month it arrived could
-  not be confirmed.
+- **Simplified:** the order of the corners is the real one, the distances are not:
+  109 stands a hundred and fifty metres further off, and the scene is turned to face
+  one camera. The glass building carries no name or coffee chain. The green
+  railway car that stood in the square from October 2006 is rightly absent in August.
 
 ### Not verified
 
@@ -110,3 +109,152 @@ pachinko hall and a vending machine.
   green bands.
 - Whether this police box kept a log that a visitor could be read from. The
   visitor is a policeman, with Interpol's man on the telephone.
+
+## Reference pass
+
+Every set of ch06 compared with photographs, layout first. The photographs were
+looked at only; none is copied, traced into a texture or shipped. Flickr pictures
+were found through Openverse and Flickr's own search; `flickr:ID` opens as
+`https://www.flickr.com/photo.gne?id=ID`.
+
+### Shibuya, what the photographs and the map show
+
+| Source                                                     | Date, licence               | What it decided                                                                                                                               |
+| ---------------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| OpenStreetMap (Overpass, 200 m round the crossing)         | today's map, ODbL           | Order of the corners, four side crossings and **one** diagonal, the dog, the exit and the police box all on the station's (east) side         |
+| flickr:319461039 "Shibuya crossing 22mm", kirainet         | end of 2006, BY-NC-SA       | From the square: stacked hoardings, Center-gai at the glass building's **left** foot, its bowed front with the screen, 109-2 on the **right** |
+| flickr:182385230 "The scramble crossing in shibuya", tarop | 5 July 2006, BY-NC-SA       | The 109 cylinder down the road on the left, a tall white lit hoarding on it, the curved second screen over the bookshop                       |
+| flickr:249931265 "a lot of umbrella", tarop                | 20 September 2006, BY-NC-SA | Rain by day: pale umbrellas, red-coated asphalt at the corners, white railings, green, orange and white taxis                                 |
+| flickr:228367871, 228366105 "06-08-27 Shibuya 1, 2", z058  | 27 August 2006, BY-NC       | From above: the broad diagonal with a solid line down each edge, bars across the way people walk                                              |
+| flickr:228150481, 228151212 "06-08-22 Shibuya 1, 2", z058  | 22 August 2006, BY-NC       | The round corner of 109-2 with its blue hoarding and zigzag light, red asphalt before the square, stone posts with a chain                    |
+| flickr:154016278 "Shibuya", airbus777                      | 26 May 2006, BY-NC-ND       | The bookshop at the mouth of Center-gai, a tower of adverts over it                                                                           |
+| flickr:2076292119 "Shibuya, 109-2 and Marui", nicolacassa  | 2007, BY-NC-ND              | The slit windows and wire crown of the round corner, dark glass beside it, a column of small coloured signs                                   |
+| flickr:345279355                                           | 27 December 2006, BY-NC-SA  | The pale green railway girder lettered "JR 渋谷駅", over the road to the right of the square                                                  |
+| flickr:115894821 "Hachiko statue", meknits                 | uploaded 2006, BY           | Dark bronze, a neck as thick as the chest, a short level muzzle, facing right to the station with the glass building behind him               |
+| flickr:3484988675 "hachiko exit shibuya", monkichichan     | April 2009, BY-NC-SA        | The mosaic wall by the exit (put up in 1990): white dogs on a rainbow, a sun and a moon                                                       |
+
+**What ours got wrong,** by what a visitor would notice first:
+
+1. From where the player walks, no building shows above its doorstep: stripes and
+   umbrellas, nothing that says Shibuya.
+2. The mouth of Center-gai is on the wrong side of the glass building.
+3. There is no 109-2 at all, and the railway runs behind the shops as a backdrop.
+   It crosses the road on the station's side.
+4. The scramble is painted as an X with a frame. It is four crossings and one wide
+   diagonal, from the square to the glass building, on asphalt partly coated red.
+5. The dog is a yellow fox on a pedestal.
+6. The exit sign stands on the far side of the square from the station.
+7. The news ticker reads "noodles, Shibuya station, karaoke".
+
+**Changes.** The far row is re-ordered (109 at its fork, noodles, bookshop, Center-gai,
+the bowed glass front, a road going north, 109-2, the shops under the railway) and
+brought nearer; the play camera looks further up, so the screen and the shop
+floors are in the picture from the square; a road leaves the front left corner,
+with the taxi at its kerb; the station exit with its mosaic stands on the right.
+
+### The office, what the photographs show
+
+| Source                                                                  | What it decided                                                                                                                                    |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| flickr:127158519 (an office, black and white), 180522903 (a staff room) | Desks pushed face to face into one island, heaped along the seam; steel cabinets round the walls; a leather set and a low table in the same room   |
+| flickr:178214274 (an empty office floor)                                | Pale grey steel desks, low screens, dark chairs, grey carpet, strip lights, a green exit sign over the way out                                     |
+| flickr:14918705306 (a mayor's desk)                                     | A dark glazed cabinet by the desk, files in trays, a plant, the window behind the chair                                                            |
+| flickr:15079012514 (a mayor's room)                                     | A heavy panelled desk, a patterned red carpet, square armchairs in facing pairs, framed certificates                                               |
+| flickr:1512153624 (a president's room)                                  | Dark panelling to shoulder height, pale plaster over it, bookcases behind the desk                                                                 |
+| flickr:4855981121, 1176168619                                           | The white door plate 社長室, on a wood door with a pane of figured glass                                                                           |
+| flickr:149287171, 190760659, 192594048 (Tokyo Station at night, 2006)   | Brick floodlit orange, **steep eight-sided slate roofs with flat tops** and lit round dormers, pale corner turrets, a white-lit canopy at the foot |
+
+**What ours got wrong:** one blue checkerboard hall with furniture floating on it;
+no staff desks, no partition, no door; a lift standing at the cut edge with a Latin
+sign; two chrome chairs instead of a reception set; three equal red gables for the
+station. The case is brown (the story: olive leather) and shares its desk with a lamp
+and a glass (the story: "a single object").
+
+**Changes.** Two rooms: on the left the lift hall and the staff's island of desks with
+the secretary's place by the door; on the right, behind a glazed partition, the
+president's room with panelling, the desk before the window, the glass cabinet, and
+the reception set ranked by the door: the long sofa furthest from it for the
+guests, two armchairs opposite, a low table between, white covers on the backs.
+
+### The tea room, what the photographs show
+
+| Source                                                                                                       | What it decided                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| https://intojapanwaraku.com/tea/2545/ (a city tea room: garden, bench, crawl-in door, mats, ceiling, pantry) | Nearly dark, olive clay walls with a paper skirt, light only through paper; black gravel and stepping stones; a cut-bamboo fence with a wicket; a waiting bench against an indigo skirt; the crawl-in door under a reed blind |
+| https://mai-ko.com/travel/culture-in-japan/tea-ceremony/traditional-japanese-tea-room/                       | The summer brazier: a black bowl on a black board, the kettle in it, water jar, caddy and bowl beside it, a low two-leaf screen behind                                                                                        |
+| flickr:2334636064 (a small room in a garden)                                                                 | A low black table with bowed legs standing before the alcove; the bare post; scroll and one vase                                                                                                                              |
+| https://projects.mcah.columbia.edu/jaanus/record/yojohan (plan)                                              | The names and places of the four and a half mats; **in the brazier season the half mat moves from the middle to the host's door**                                                                                             |
+| flickr:53559362553 (a basin with a lantern)                                                                  | Low basin, ladle across a bamboo rest, lantern close behind, bamboo and evergreen                                                                                                                                             |
+| flickr:14858496998, 28917582365 (lanes at night)                                                             | Board walls, a bicycle, indigo door curtains, one lamp                                                                                                                                                                        |
+
+**What ours got wrong:** a golden hall of about eighty square metres with a table,
+stools, potted palms and an open hearth in August; an alley with a shrine gate
+turned sideways, a shop lantern and red pub lanterns.
+
+**Changes.** A room of four and a half mats, laid for summer, seen over its cut front
+wall; a tea garden before it with stones, basin, lantern, fence and waiting bench;
+the house front with its curtain beside it, and the lane at the far left.
+
+### Second round
+
+- **Tea garden.** Cut back at the front and the right and moved toward the middle of
+  the picture. Its floor is one painting: set pebbles and moss in islands with an edge
+  (te 2545, garden). Woven bamboo closes it; a trained pine leans over the gate, as the
+  policeman's directions in ch06 say. The room's light falls out over the shoe stone,
+  and the lantern lights the wet stones by the basin.
+- **Márta kneels.** The engine only has a chair pose, so the set hides its shins under
+  the floor and lays folded ones, with white socks, on her cushion. She is turned to the
+  brazier, where the host works, and turns to the detective when they talk.
+- **The junction.** Twenty-eight people cross instead of eighteen. While they stand, a
+  bus and a taxi from the head of each queue drive over, stop for the detective, and
+  others take their place. The screen's moving picture and four of the signs are
+  mirrored in the wet road, broken into ripples. The bus's livery is invented.
+
+### Every Japanese sign, and what it says
+
+The letters come from the Shinonome bitmap fonts (public domain, from the Debian
+source package `xfonts-shinonome`), in `src/sets/tokyo-street-glyphs.ts`: no kanji is
+drawn by hand any more.
+
+| Where          | Sign                                          | Meaning                                                                                                                 |
+| -------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Street         | ラーメン                                      | ramen                                                                                                                   |
+|                | 居酒屋, 寿司, 喫茶, カラオケ                  | pub, sushi, coffee house, karaoke (the floors over the noodle counter)                                                  |
+|                | 古本                                          | second-hand books                                                                                                       |
+|                | お茶, ビール, くすり                          | tea, beer, medicine (roof adverts, no brand)                                                                            |
+|                | センター街                                    | Center-gai, as on the arch                                                                                              |
+|                | 占い                                          | fortune-telling                                                                                                         |
+|                | 夏祭り, 夏                                    | summer festival, summer                                                                                                 |
+|                | 和紙                                          | Japanese paper                                                                                                          |
+|                | パチンコ                                      | pachinko                                                                                                                |
+|                | ＪＲ 渋谷駅                                   | JR Shibuya Station                                                                                                      |
+|                | ハチ公口                                      | Hachiko exit                                                                                                            |
+|                | 交番, KOBAN                                   | police box                                                                                                              |
+|                | 電話                                          | telephone                                                                                                               |
+| The big screen | ３１℃                                         | 31 °C                                                                                                                   |
+|                | お盆の高速道路　渋滞４０キロ・東京　雨　３１℃ | "Obon: motorways, 40 km of jams. Tokyo: rain, 31 °C" (what ch06 says it shows)                                          |
+| Office         | 社長室                                        | president's office                                                                                                      |
+|                | 予定表                                        | schedule (over the whiteboard)                                                                                          |
+|                | ８月                                          | August (2006: the first was a Tuesday)                                                                                  |
+|                | 故温, read from the right: 温故               | "cherish the old", half of the saying 温故知新, "learn the new by studying the old"; right to left as framed writing is |
+| Tea house      | 茶                                            | tea                                                                                                                     |
+|                | 松風                                          | Matsukaze                                                                                                               |
+
+### Invented, or not verified
+
+- Ito's firm, its floor plan and everything in it. No photograph of a company
+  reception room with white seat covers could be opened: the covers, the cut-glass
+  ashtray with its lighter, and the seating by rank (long sofa, furthest from the door,
+  for the guests) are from general knowledge, not from a picture.
+- Commons was rate-limited during the pass, so most of this comes from Flickr and two
+  tea sites. The tea site https://intojapanwaraku.com/tea/2545/ does not name the
+  house in what was read.
+- The tea room is drawn a quarter over life size, and its front wall is cut at the
+  hip. A crawl-in door and tall screens side by side do occur; here they are so that a
+  man can walk in. The low table is for guests who cannot kneel (flickr:2334636064 has
+  one in such a room); at a formal tea there is none. It stays because ch06 puts
+  letters and paper "on the table".
+- The brazier's place on the host's mat differs between schools.
+- The pantry behind the paper screens is only a shadow.
+- Whether the mosaic could be seen from this angle: it faces the square further along.
+- The map used is today's; the station side has been rebuilt since 2006.

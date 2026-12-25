@@ -24,7 +24,7 @@ Visual bones
 
 Could not verify
 
-- Which door is the shop's, its signboard, interior, ladder or counter. The picture on the shop's website is stock-style art, not the shop: do not use it.
+- Which door is the shop's, its ladder or counter. (Its lettering in 2005 and one interior photograph were found later: see "Reference pass: shop and beer hall" and "Reference pass: the squares". Weisz's shop stays invented.)
 - A courtyard or back door belonging to the shop, any courtyard gate, any pension behind it. Treat all of these as invented.
 - Present facade colour, listed-building status, building date.
 
@@ -104,7 +104,7 @@ Source: https://routing.openstreetmap.de/ (routed-foot, routed-car), data © Ope
 **Police.** Homicide was investigated by the county headquarters, not the city station (2005 amendment to 15/1994. BM rendelet, seen only as a search summary). Current addresses: Baranya Megyei Rendőr-főkapitányság, Vargha Damján u. 1; Pécsi Rendőrkapitányság, No. 3. The detective is a county man. A 2013 photo of No. 1: mustard-yellow block, ground plus two and an attic with a row of triangular dormers, deep eaves on dark brackets, red tile roof, pale stone plinth, stone-clad end tower, iron gate. About 1.3 km walk from the shop. Could not verify: the 2006 address, interiors.
 https://en.mandadb.hu/tetel/391278/Baranya_Megyei_Rendor_Fokapitanysag
 
-**Court.** **Baranya Megyei Bíróság in 2006; Pécsi Törvényszék from 1 January 2012.** So ch07 uses the first name and ch11 the second. Seat: Rákóczi út 34, shared with the Pécsi Ítélőtábla, about 550 m from the shop; a 2005 extension by Koller József (separate block-like volumes) stands beside a taller office wing. Could not verify: the facade, the courtroom, where this trial would have sat.
+**Court.** **Baranya Megyei Bíróság in 2006; Pécsi Törvényszék from 1 January 2012.** So ch07 uses the first name and ch11 the second. Seat: Rákóczi út 34, shared with the Pécsi Ítélőtábla, about 550 m from the shop; a 2005 extension by Koller József (separate block-like volumes) stands beside a taller office wing. The large courtroom and the foyer were found later in photographs: `pecs-court-office.md`. Could not verify: in which room this trial would have sat.
 https://www.pecsma.hu/pecsi-torvenyszek-lett-a-megyei-birosagbol/ · https://net.jogtar.hu/getpdf?docid=A12K1409.MKA&targetdate=&printTitle=P%C3%A9csi+T%C3%B6rv%C3%A9nysz%C3%A9k&getdoc=1 · https://www.archdaily.com/151326/the-high-court-of-justice-and-the-law-courts-koller-studio
 
 **Prison.** Baranya Megyei Büntetés-végrehajtási Intézet, Papnövelde u. 7 (built 1884): mainly remand. Baráth would be held there before the final judgment, then serve his sentence **in a national börtön elsewhere** (convicts stay in Pécs only for special reasons). Visual: ochre-yellow, high ground floor plus two, rows of barred white-framed windows, a low gate wall capped with tiles, arched dark wooden gate with a wicket, a small tiled porch, sloping street.
@@ -129,7 +129,7 @@ Section numbers are from the final consolidated text of the old Be.: https://jog
 
 **State confidently:** the shop's address and that it opens from Jókai tér; Elefántos ház, its elephant, the fountain and channel; cream limestone paving in 2006 and 2014; no jury, two ülnökök; the two court names and the date; the legal terms above.
 
-**Leave vague or clearly invent:** the shop's interior, signboard, back door, courtyard, gate hour, pension; the beer hall's name and street; where Baráth serves; court and police interiors. No real business, owner, officer, lawyer or plaque text.
+**Leave vague or clearly invent:** the shop's interior, signboard, back door, courtyard, gate hour, pension; the beer hall's name and street; where Baráth serves; the police interior (the courtroom is drawn from photographs: `pecs-court-office.md`). No real business, owner, officer, lawyer or plaque text.
 
 **Wrong or broken in the draft, with a suggested correction**
 
@@ -204,3 +204,170 @@ Invented: the whole street and courtyard (no real street is meant, no line numbe
 - Was the Nádor's lettering still up in April 2006, and was there a café on the county hall's ground floor then?
 - Where the taxis stood, and whether anyone sold flowers or newspapers there in 2006, is unknown to us.
 - The stencil, shelter and bus livery come from 2004–2022 photos, not from 2014 specifically.
+
+## Reference pass: shop and beer hall
+
+Done 2026-12-25. Photographs were opened and compared with the sets; none is committed.
+
+### Shop: what the photographs show
+
+The real shop's own site carries one interior photograph (undated). Section 1 above says the interior could not be verified: this photograph now shows it. It is used for the _kind_ of room only. Weisz's shop stays invented, and nothing particular to the living owner or his room is copied.
+
+Ranked by what one would notice first:
+
+1. **Books on every wall to well above head height, running round the corners without a break.** Doorways are cut through the shelving. More volumes stand on top of the cases (Pécs, Atticus, Krisztina).
+2. **The middle of the room is full.** Waist-high double-sided cases stand in rows with piles lying along their tops. What is left is a lane one person wide (Atticus, Krisztina, Szőnyi).
+3. **The counter is by the door, pushed into the shelving and heaped**, with a map or notices hung on its front (Pécs, Szőnyi).
+4. **Most spines are pale**: cream, ochre, grey and washed-out cloth, with a run of dark red or blue sets here and there.
+5. Shelf ends are hung from top to bottom with framed engravings (Szőnyi). Shelves carry small white handwritten subject cards.
+6. Crates and carrier bags of unsorted books on the floor beside the counter.
+7. Bare hard floor, no carpets: terrazzo in Pécs, tile, or boards with a worn brown strip along the lane (Atticus).
+8. Structure showing over the shelves: beams, the underside of a loft, in Pécs old town segmental vaults (the carriage passage at Király utca 15).
+
+What the set got wrong: an 18 by 13 unit open rectangle, books on two sides only, the middle bare, two large oriental rugs as if in a villa, a counter floating clear of the walls, jewel-coloured spines, no structure.
+
+What changes: both side walls come in; shelving goes round the left side without a break, with books on top; the counter is pushed into it; three waist-high cases with piles on top fill the front half and leave lanes; the rugs go, and a pale worn lane in the parquet takes their place; crates and piles at the shelf feet; pale bindings; engravings on the end of the dividing bookcase; a vault springing from a masonry pier on the left and the end of a barrel vault over the yard door, both cut open at the top.
+
+What does not change: street door, courtyard door, dividing bookcase, ladder, sign, body, low shelf, lamp. The whole story rests on them.
+
+### Beer hall: what the photographs show
+
+1. **Small and low.** Counter, tables and window are all within a few steps of each other.
+2. **Tongue-and-groove boarding to chest height or higher**, plain mustard or green paint above, brown with smoke.
+3. **The counter is a boarded box with a dark top, with a crowded back wall**: bottles on boards, glasses, notes and photographs pinned up, a refrigerator, and football cups in a row along the top.
+4. **Boarded partitions between the tables**, chest high, so that each table is a stall (Budapest, still in use).
+5. Mixed chairs, small oblong tables, tablecloth or bare laminate, a holder of beer mats on each.
+6. **Hard small-patterned floor**: dark and pale chequer or terrazzo.
+7. Globe wall lamps, or orange and red plastic globes on long flexes (Ibolya espresso, 2014).
+8. A television, a price list, a no-smoking plate, team photographs in a row, scarves, table football or billiards, crates and kegs left standing about.
+
+What the set got wrong: a 20 by 11 unit hall with four round tables adrift in it; brown on brown throughout; a brass antique cash register, although the text calls the till old and yellowed with a lit display; no door in the room at all; and **a slot machine, although slot machines were banned from Hungarian pubs in October 2012** (general knowledge, not checked in the statute).
+
+What changes: about half the floor area; boarded stalls down the right-hand side; standing shelf along the left wall; a real door; chequered floor; cups, scarves, team photographs; orange globe lamps low over the tables; a yellowed electric till; table football in place of the slot machine.
+
+### Sources
+
+| Source                                                                                                           | What it shows                                                                  |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| https://www.jokaiantikvarium.hu/rolunk-51                                                                        | the shop's interior (undated)                                                  |
+| https://www.pecsma.hu/abszolut-pecs/ezert-szeretik-a-belvarost-jokai-teri-antikvarium/                           | shelving behind the counter, 2017                                              |
+| https://welovebudapest.com/en/toplist/9-of-the-most-spellbinding-secondhand-bookshops-in-budapest                | Atticus, Szőnyi, Krisztina, Tordai, Kárpáti, Amicus, Honterus, Nyugat: 2016    |
+| https://commons.wikimedia.org/wiki/File:Kir%C3%A1lystrasse_15,_Durchgang,_2022_P%C3%A9cs.jpg                     | vaulted passage in the old town, CC BY-SA 3.0                                  |
+| https://telex.hu/foto/2025/04/19/falusi-kocsma-palyazat-tamogatas-bezaras-nyitas-1000-fo-alatti-kistelepules     | village pubs, 2025: counters, boarding, cups, floors                           |
+| https://welovebudapest.com/toplista/ejszakai-elet-gasztro-budapesti-kocsmak-kiskocsmak-sorozok-olcso-hangulatos/ | small Budapest pubs: stalls, photograph wall, coats, crates                    |
+| https://welovebudapest.com/hely/ibolya-espresso-2/                                                               | orange globe lamps, 2014                                                       |
+| https://en.mandadb.hu/tetel/427565/Sarok_Borozo_Budapest                                                         | wine bar with boarded counter and chequered floor, undated archive photographs |
+| https://bu.hu.museum-digital.org/object/30567                                                                    | Nádor Söröző, Pécs, 1980: dark herringbone boarding and stalls                 |
+
+No photograph of a pub in Uránváros, and no dated photograph of a Pécs pub in 2014, was found.
+
+## Reference pass: Uránváros, station, prison
+
+Written 2026-12-25, before rebuilding. Photographs were looked at for layout, shape and colour; none is committed or shipped. Map positions are OpenStreetMap, data © OpenStreetMap contributors.
+
+### Uránváros: what the sources show
+
+- **The centre has one layout and it can be drawn.** Esztergár Lajos utca runs east–west. On its south side stand five seven-storey slabs ("a hétemeletesek", Esztergár L. u. 1–9), end on to the street and about 63 m apart, with brick gables, cream fronts full of small balconies, and a low shopping pavilion between two of them. On its north side, from west to east: the **Mecsek Áruház** (1969: a windowless cream stone box, a tall glazed panel, a canopy, big letters MECSEK on the roof), Uránbányász tér with plane trees, a five-storey khaki block with a **row of shops along its whole ground floor** and brown or orange balcony panels, and the 17-storey tower (grey, white slabs, a blind lift shaft up the middle, a **red band round the top**). The Mecsek is behind them. Our camera looks north, so this is the view we can be true to.
+- On the square stands "37 m²" (Makra Zoltán, Palatinus Dóra; designed 2010, **put up 31 August 2011**): a miner's flat at 1:1 as a tilted steel frame with coloured glass walls. Nothing else in Pécs looks like it.
+- The first houses, round Hajnóczy and Páfrány utca: pastel render (pink, mauve, green) with a **white grid of bands**, white window frames, small white balconies, **steep tiled roofs with rows of chimneys**, rubble plinths, a carved animal over each stairwell door.
+- Green strips everywhere: trodden asphalt paths between lawns, clipped brown hedges along the kerb, big bare trees, conical lamps.
+- Tenants said the pavement by the road was wide and pointless (design brief, 2007): 11 m of it.
+
+What the set got wrong, worst first: (1) in the walking view the road filled the middle of the frame and every house was cut off at the first floor; (2) nothing in it was a building one could name; (3) the beer hall and the shop stood in a free-standing hut, although the text says the ground floor of a block of flats; (4) the red scale pattern at the right belonged to another estate; (5) block 12 was an anonymous Eastern-bloc slab.
+
+Changed: the houses come forward to a narrower road; beer hall, grocery and tobacconist are the shop row under a khaki five-storey block; MECSEK stands on the department store to the west; the glass flat is on the green between; block 12 is an early pastel house (green, after a house standing today) with white bands, tiles, chimneys and a carved panel of birds over the door; the tower has its seventeen storeys, its shaft and red crown, about twice the height of the blocks beside it; the seven-storey slabs stand unseen behind the camera. The scale-pattern gable is gone.
+
+The story's label and line follow the real tower: "a tizenhét emeletes". The lit poster, the parked cars and the reflections on the wet road are ours.
+
+| Source                                                                                                                                         | Used for                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| https://telex.hu/belfold/2026/03/21/pecs-uranvaros-epiteszet-helyi-kozosseg-uranbanya-banyasz-helyben (Bődey János, 2025; VÁTI/Fortepan, 1958) | slabs, pavilion, khaki block with shops, "37 m²", early houses, paths |
+| https://lechnerkozpont.hu/cikk/50-eves-a-pecsi-mecsek-aruhaz                                                                                   | department store, tower, 1960s streets                                |
+| https://epiteszforum.hu/uploads/files/2007/12/muszaki-leiras-1.pdf and https://epiteszforum.hu/uploads/files/2010/09/37-nm-muleiras.pdf        | the square before 2010; the glass flat's size and colours             |
+| https://commons.wikimedia.org/wiki/File:P%C3%A9cs_1968,_el%C5%91t%C3%A9rben_a_Berze_Nagy_J%C3%A1nos_utca._Fortepan_84651.jpg (CC BY-SA 3.0)    | the blocks with the Mecsek behind                                     |
+| https://commons.wikimedia.org/wiki/File:Uranvaros.jpg (CC BY-SA 3.0)                                                                           | stencil: the name is written over the bus                             |
+| https://commons.wikimedia.org/wiki/File:P%C3%A9csi_2A_busz_(BPV-090).jpg (CC BY-SA 4.0)                                                        | bus livery                                                            |
+| https://www.kozterkep.hu/15699/37-negyzetmeter                                                                                                 | date of the glass flat                                                |
+| OpenStreetMap, Overpass extract round 46.065 N 18.1935 E                                                                                       | widths, distances, storeys                                            |
+
+This replaces "Uránváros, as drawn" above where the two differ. Still invented or free: the beer hall, the grocery, the tobacconist's place in the row, the transformer house and the place of the stencil, house No. 12 itself, all people. The early houses are really north and south-west of the square, not beside the tower. The glass flat did stand there in February 2014: Köztérkép gives 31 August 2011 as the day it was put up, with photographs added in September 2011 and April 2014.
+
+### Police headquarters: what the sources show
+
+- No interior photograph of the Pécs building was found, by any route. The room is therefore put together from other Hungarian police and government offices, and stays invented.
+- A police office (Fortepan / Magyar Rendőr): a veneer desk with a second one pushed against it, a **three-door veneer wall cabinet with a glazed middle**, a stack of trays, a monstera on a string, patterned wallpaper. A commander's room: a wall solid with pennants, low table, ashtray, column radiator under a curtained window. A 2020s county detectives' room still has a **door padded in buttoned brown leather**.
+- Ordinary offices, 1950s–1990: desks stand end-on to the window, people work across from each other in side light; plants crowd the sill; the wall map hangs from a black batten; a glass or a tin pot of coffee stands beside the typewriter; in the 1990s a beige CRT on its case beside a red telephone.
+
+What the set got wrong: (1) one wide hall with a rug, a red swivel throne and a desk in the middle; (2) no corridor, though the cleaner speaks "a folyosón"; (3) two desks nowhere near each other; (4) a water cooler, magazines and plants as in a private clinic; (5) half the interview room empty.
+
+Changed: three rooms on a corridor. The corridor has the witnesses' bench, the wanted notices and the stairwell door with its wired glass; room 2 is a small interview room with the statement typed at a side table; room 3 has two veneer desks pushed together at the window, sheet-steel and veneer cabinets, lever-arch files, a map on battens; and the old chief stands in his own padded door, his pennants behind him.
+
+Sources: https://index.hu/fortepan/2016/01/24/mit_adott_nekunk_a_magyar_rendor/ · https://www.police.hu/hu/hirek-es-informaciok/legfrissebb-hireink/zsaru-magazin/vidam-csapat-nagy-kihivasokkal · https://www.police.hu/hirek-es-informaciok/legfrissebb-hireink/zsaru-magazin/megujult-kapitanysag · https://tudas.hu/nem-is-olyan-regen-meg-ilyen-volt-az-irodakban-dolgozni-csodas-fortepan-fotok/ (Fortepan 142333, 149105, 193613, 197134, 268492)
+
+### Prison visiting room: what the sources show
+
+- **The Pécs prison itself, in words** (Magyar Helsinki Bizottság, visit of 12–13 August 2013): one visiting room, for ten inmates at a time, at most four visitors each, one hour. Inmates sit **across a table** from their visitors; working inmates may sit round tables drawn apart. No food may be brought in, but there is a **drinks and sweets vending machine**. An embrace on arriving and leaving, no touching between. No glass wall: plexiglass came to Hungarian prisons in 2017.
+- **The one photograph of a Hungarian visiting room near the period** (Budapest, Kozma utca, 2001): an unbroken pale laminate counter bent into a ring, inmates' plywood chairs inside it, a knee-high clear strip in a pale frame along its middle, the guard at a panelled desk on the axis, small high windows, cream walls, a big plant. Márianosztra 1987 shows the same: a long counter, a low glass strip, everyone shoulder to shoulder.
+- Corridors (Márianosztra 2014, others): cream paint over a **tiled dado of white and ochre squares set at random**, column radiators, strip lights, blue-grey door frames, **grilles painted yellow**; guards in dark blue with BÜNTETÉS-VÉGREHAJTÁS across the back.
+
+What the set got wrong: (1) brown floor, brown walls and a hanging lamp like a billiard hall; (2) a bar in the middle with railings to left and right, where inmates would have to be let round; (3) three stools for a room of ten inmates; (4) the guard's table out of sight of the inmates; (5) nothing that says prison except the word on the door.
+
+Changed: the counter becomes a U closed against the back wall, so the iron door opens only into the inmates' side; plywood chairs in and out; the brass rail stays (the story names it) with the clear strip under it; the guard's panelled desk on a step looks down the whole counter; cream walls, tiled dado, yellow grille to the visitors' way in, strip light, vending machine.
+
+Sources: https://helsinki.hu/wp-content/uploads/MHB_jelentes_Baranya_Megyei_Bv_Intezet_2013_vegleges.pdf (pp. 16–17) · https://index.hu/belfold/beszelo/ (2001) · https://maimanohaz.blog.hu/2018/02/11/urban_tamas_kepei_a_marianosztrai_fegyhaz_es_bortonbol (1987) · https://www.origo.hu/itthon/20141219-ilyen-a-karacsony-a-marianosztrai-fegyhaz-es-bortonben.html (2014) · https://qubit.hu/2023/06/16/nyomaszto-fotokon-a-hazai-bortonelet-szaz-eve
+
+Not found: any photograph of the Pécs visiting room or of the inside of the county police headquarters.
+
+## Reference pass: the squares
+
+Done 2026-12-25. About thirty photographs of 1968–2020 were opened, and the plan was drawn from OpenStreetMap (data © OpenStreetMap contributors). None is committed. Where this differs from "Széchenyi tér, as drawn" or from section 2 above, this holds.
+
+### Széchenyi tér: what map and photographs show
+
+From the south end to the north, about 190 m, climbing 4 to 10 per cent (design brief, 2008):
+
+1. **The Zsolnay fountain is at the foot of the square**, on the forecourt of the Irgalmasok's church, south of the town hall; about 115 m from Hunyadi. Dark green-black eosin: stepped base, stem, wide octagonal bowl, a tall block with an ox head on each side, a small open lantern with a scaled cap, all inside a round flower bed that kept people away from it.
+2. The square is a neck about 25 m wide between the **town hall** (east) and the **House of Arts** (west, yellow, two storeys). South of that house the passage to **Jókai tér** opens; so from the foot of the square one leaves for Jókai tér and Ferencesek utcája at the left.
+3. **Town hall**: mustard and white, corner pavilions with bowed gables, three great arched windows under a gable, an onion dome behind it. The **clock tower is on the Király utca side**. Then the mouth of Király utca, a **pink house**, cream houses, and the **Nádor** at the top: red-orange middle with two tiers of three loggias, yellow wings, NÁDOR SZÁLLÓ on the gable (2004, 2010, 2015; its front was under netting in June 2005).
+4. **County hall** (west, opposite Király utca): white to the ground, gilded ceramic panels between the top windows, gable in the middle, turret with a red-scaled dome **at the south-east corner**, and under it the coffee house: KÁVÉH… and a white awning are in a photograph of June 2005.
+5. **The Trinity column stands on the axis of the mosque**, with four arches on its pedestal and steps to the south; **Hunyadi is about 20 m east and 15 m south of it**, on a plinth taller than a man, horse walking south-west with its head bowed, the rider with a cloak and **a mace held straight out in his right hand**.
+6. **The mosque stands corner-on to the square** (it faces Mecca, not the town): two walls and the copper downpipe between them. Brown rubble and brick, not pale stone. Windows in rows of one, four and four under brick arches, white frames, dark lattices; two of the lowest are doors. Low mint-green dome on an eight-sided drum. The curved church of the 1940s behind its west side.
+7. **Before 2008**: a garden behind a low wall of rough white blocks, rough stone flags, white benches, a wide stair up to **a row of parked cars at the mosque's foot**, retaining walls with bronze reliefs at both ends of the stair, shrubs run wild. Roadway round it, cars along both halls, a TAXI sign and taxis on the garden's south side (2004, 2005), two newspaper kiosks (brief), a bus stop before the town hall, tall posts with hanging lamps and red geraniums.
+8. **After 2010**: the garden is gone; stone from wall to wall, the wide stair, slabs of names and a pylon before the mosque, young trees, big clay pots, a shallow pool before the town hall. Column, statue and fountain did not move.
+
+What the set got wrong, worst first: the fountain stood by the county hall, on the wrong side and at the wrong end; the mosque faced us square and was pale; a square of three parts had been squeezed into one; the fountain was gilt; car and column hid the way north; the statue's rider had no outline of his own; the county hall had a red ground floor.
+
+Changed: the plan is the map's, in order and bearing, at about a third of the length (walkable depth 20 units instead of 13). The ground now really climbs one unit to the car park, and the detective climbs with it. Both variants share the plan; the advent one has the snow trodden into paths.
+
+Still not true: fronts are turned toward the camera like the wings of a stage; the neck of the square is not narrower than its top; the school, the grey corner house and the houses beyond Király utca are only types; the 2010 pool beside the stair is left out. Invented: the flower seller, the kiosk's lettering and exact place, the plate at the House of Arts, all people, everything about Advent 2014 except that the city's wreath and market are on this square (press, later years).
+
+### Jókai tér: what map and photographs show
+
+1. **Three fronts make the square.** West: Ferencesek utcája 1, with the shop. North, running aslant: No. 2, white, five small brown windows, lanterns on scrolled brackets, two awnings, the arched coffered gate, a red hydrant; next to it up Ferencesek utcája a low mint-green house. East: the **Elephant House**, its long yellow front facing the shop. Ferencesek utcája opens between No. 1 and No. 2, the way to Széchenyi tér between No. 2 and the Elephant House, Jókai utca at the south-west corner past the shop.
+2. **Shop front**: pale cream, banded ground floor, moulded window heads, panels with a rosette under the upper windows; **ANTIKVÁRIUM in dark letters straight on the wall** over the window (press photograph, October 2005).
+3. **The fountain is knee high and lies down**: two sheets of pale stone curling up like paper on a field of broken flags. From the slit between them the channel, with a kerb of pale blocks each side, runs south **at an angle to the grid** into a square basin at the foot of the broad steps of the Elephant House's terrace.
+4. **Paving**: bays about 3 m wide edged with three rows of split cubes, filled with sawn cream and yellow slabs in courses.
+5. A tall conical **linden** in a ring of white stone rays between channel and terrace; small globe-clipped trees in the same rings; **a wedge of pale stone pierced with square holes** by the shop's corner; big clay pots; benches of wood and iron. **No lamp posts on the square**: the lanterns are on the houses.
+6. **The elephant stands on a pale stone console** at the string course of the north-west corner, dark grey, with white tusks. Not an iron bracket.
+
+What the set got wrong, worst first: empty grid paving with one real house; No. 2 square to the camera; a heap of rock for the fountain; lamp posts; a memorial column that in fact stands in the passage to Széchenyi tér; an ochre shop that competed with the yellow house opposite; the Elephant House reduced to a stump on the wrong side of its own corner.
+
+Changed: all of these. The terrace steps and the cut wall of the Elephant House now close the near side, with chairs stacked for the winter. `views.arrival` turns round and shows the house whole, as the photographs do.
+
+Invented: courtyard, gate, pension, café, the shops in No. 2; the place of the two clipped trees in Jókai utca. The tram rail is real, its exact place is not. Night lighting of the fountain (sunk spots in the design text) is left off, since the story has a single lamp burning.
+
+### Sources
+
+| Source                                                                                                                                                                                                                        | Licence or owner   | Used for                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------- |
+| https://commons.wikimedia.org/wiki/File:2004_05_07_P%C3%A9cs_025_(51051751911).jpg                                                                                                                                            | CC BY-SA 2.0       | garden, wall, taxi sign, cars, mosque corner-on, Nádor  |
+| Commons: `Hungary Pecs 2005 June 036`, `038`, `039`, `County Hall, Hungary Pecs 2005 June 035`                                                                                                                                | CC BY-SA 3.0       | stair, column, town hall, mosque wall, coffee house     |
+| Commons: `Hungary-Pecs Main Place.jpg`, `Hungary pecs - hunyadi janos.jpg`                                                                                                                                                    | CC BY-SA 3.0       | column and statue together, the mace                    |
+| Commons: `Pécs-Zsolnay fountain.jpg` (1975)                                                                                                                                                                                   | CC BY 3.0          | the fountain's shape, place and bed                     |
+| Commons: `Szechenyi ter - panoramio` (3), (5), (6), (7), (10), `County Hall - panoramio (2)`, `Pécs új Széchenyi tér - panoramio`, `Széchenyi tér (Nádor hotel)`, `(dzsámi)`, `Széchenyi tér - panoramio (5)` (2010 and 2015) | CC BY / BY-SA 3.0  | the square after rebuilding                             |
+| https://epiteszforum.hu/uploads/files/2008/07/muszaki-leiras-4.pdf                                                                                                                                                            | design brief, 2008 | slope, cars, kiosks, bus stop, lamps before rebuilding  |
+| Commons: `Jokai ter Pecs.jpg`, `Jokai square Pecs.jpg`, `Elefantos haz.jpg` (2008)                                                                                                                                            | CC BY-SA 2.0       | the square from the shop, channel and basin, elephant   |
+| Commons: `Pécs Jókai-Platz.JPG` (2013), `Pecs jokai ter.jpg` (2010), `Pecs,2020.jpg`, `Jokai ter fesztival.jpg` (2007)                                                                                                        | CC BY-SA 2.0–4.0   | fountain, linden, memorial column's place, south side   |
+| https://epiteszforum.hu/jokai-ter-pecs-ezredeves-emlekmu-es-terrekonstrukcio                                                                                                                                                  | Építészfórum, 2001 | overview photograph, what each part is called           |
+| https://index.hu/belfold/pecs1019/ (October 2005)                                                                                                                                                                             | Index              | the shop's lettering, the wedge stone, No. 2 and beyond |
+| Commons: `Pécs 1968, Ferencesek utcája a Jókai tér sarkánál. Fortepan 32535.jpg`                                                                                                                                              | CC BY-SA 3.0       | No. 1's window heads and panels                         |

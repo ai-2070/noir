@@ -43,7 +43,7 @@ export const ch04: Chapter = {
     "A nyár eleji hőség ólmos.",
     { view: "arrival" },
     "Por, dudaszó, parabolaantennák a tetőkön. A sárga párában minaretek állnak, fölöttük a Citadella mecsetjének kupolája.",
-    "A fekete-fehér taxi az Alfi Bej utca sarkán teszi le: innen beljebb autó nem járhat.",
+    "A fekete-fehér taxi az Alfi Bej utca sarkán teszi le: beljebb ma nem engednek autót.",
     "Néhány lépés gyalog, és ott a porszínű ház: üvegezett vas előtető, zöld rácsos kapu. Fölötte: Hotel Windsor.",
     "Márta hat héttel korábban járt itt. Osman annyit mondott: a portán üzenet várta Pécsről.",
     "A magas úrnak Osman csak a várost mondta meg, a szállót nem. Kérdés, elég volt-e neki ennyi.",
@@ -461,7 +461,7 @@ export const ch04: Chapter = {
       at: "bed",
       label: "Az ágy",
       steps: [
-        "Vaságy, fehér takaró, a matrac közepén régi horpadás. A párna alatt semmi.",
+        "Vaságy, fehér takaró, a lábánál félrehúzott piros damaszt, a matrac közepén régi horpadás. A párna alatt semmi.",
         "Valaki alaposan átnézte: a matrac sarkát azóta sem hajtották vissza.",
       ],
     },

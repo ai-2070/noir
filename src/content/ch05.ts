@@ -23,7 +23,7 @@ const enter: Step[] = [
     then: [],
     else: [
       "A ház előcsarnokában régi papír, bőr és narancshéj szaga. A falakon keretben hajójegyek, egy sem Aldana nevére szól.",
-      "A házigazda ősz, vékony, sötétzöld bársonyzakóban. A mellényzsebéből egy nagyító nyele kandikál ki.",
+      "A házigazda ősz, vékony, bordó bársonyzakóban. A mellényzsebéből egy nagyító nyele kandikál ki.",
       { say: "Jöjjön be. Kint tél van, bent pedig Verne.", who: "aldana" },
       {
         say: "Maga az a magyar nyomozó. A cipője elárulta: gyűjtők nem hordanak ilyen praktikus cipőt.",
@@ -608,7 +608,7 @@ export const ch05: Chapter = {
       id: "ch05.exit",
       set: "villa",
       at: "exit",
-      label: "A vaskapu",
+      label: "A kovácsoltvas ajtó",
       steps: [
         {
           if: flag("ch05_truth"),
@@ -621,7 +621,7 @@ export const ch05: Chapter = {
             },
           ],
           else: [
-            "A kapu nyitva. De a könyvtárban és a bárpultnál még maradtak megválaszolatlan kérdések.",
+            "Az ajtó nyitva. De a könyvtárban és a bárpultnál még maradtak megválaszolatlan kérdések.",
             {
               choice: [
                 { label: "Kimegyek egy percre a térre.", steps: [leaveHouse("")] },

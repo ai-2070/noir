@@ -40,8 +40,8 @@ owner, the bartender and the teahouse are invented. No real address is used.
   draft; no source with the original title page was found.
 - Nothing about the physical book (binding, illustrations, page count, print
   run, price) is stated in ch05.
-- Specific bars, houses and interiors: none is copied; the villa is a generic
-  composition of the elements above.
+- Specific bars, houses and interiors: none is copied; the villa is
+  composed from the photographs under "Reference pass".
 
 ## Outdoor place
 
@@ -91,16 +91,125 @@ repository or the build.
 
 - Aldana's house, garden gate and nameplate; Café El Gomero; the stalls, the
   newsstand, the peanut cart and everyone in the square.
-- The layout is compressed: the house does not exist, and the café stands under
-  the tree rather than across the street from it (La Biela, the real café there,
-  is a private business and is not shown or named).
-- The flags still hanging after the World Cup, the dog walker, the telephone
-  box's place, the taxi and the flight that leaves before midnight.
-- The "London style" of the telephone box and the reading of the street clock.
+- The layout is compressed and turned out into one line: the house does not
+  exist, the church is closer to the gate than its 85 m, the rubber tree stands
+  to the right of the church instead of out in front of the gate, and the café
+  corner is beside the tree instead of across the street (La Biela, the real café
+  there, is a private business and is not shown or named).
+- The flags still hanging after the World Cup, the dog walker, the taxi and the flight that leaves before midnight.
+- The reading of the street clock. (The British-pattern telephone box is real: see
+  "Reference pass".)
 
 ### Not verified
 
 - Where exactly the number 60 stops by the square.
 - Whether the church's railing and atrium gate looked as drawn in 2006.
-- The skyline painted behind the square is generic Recoleta, not a view from a
-  real spot.
+- The buildings painted behind the square are of kinds photographed around it, but
+  not where they really stand.
+
+## Reference pass
+
+Photographs opened and compared with the sets as they were. Wikimedia Commons;
+reference only, none is shipped. Distances in the square are from OpenStreetMap
+(ODbL).
+
+### The house (`villa`)
+
+| Photograph                                                                                                                                                                                                                                   | Licence, date                 | What it shows                                                                                                                                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Jockey Club, Biblioteca](https://commons.wikimedia.org/wiki/File:Jockey_Club._Biblioteca._Buenos_Aires..jpg)                                                                                                                                | public domain, Witcomb, 1916  | two storeys of dark bookcases, a gallery with a turned balustrade on brackets, a stair up to it at the end, tall white-curtained windows between the cases, wide herringbone parquet, one long runner, long tables on patterned rugs |
+| [Palacio Paz, interior 3](https://commons.wikimedia.org/wiki/File:Palacio_Paz_Interior3.JPG)                                                                                                                                                 | CC BY-SA 4.0, 2010            | carved walnut to above a man's head, ochre silk over it, the chimneypiece in the middle of the end wall and rising to the cornice, one great chandelier                                                                              |
+| [Palacio Paz, interior 1](https://commons.wikimedia.org/wiki/File:Palacio_Paz_Interior1.JPG) and [5](https://commons.wikimedia.org/wiki/File:Palacio_Paz_Interior5.JPG)                                                                      | CC BY-SA 4.0, 2010            | white and gilt panels, tall double doors, a balustraded gallery, bare waxed parquet                                                                                                                                                  |
+| [Biblioteca Nacional Militar, Palacio Paz](https://commons.wikimedia.org/wiki/File:Biblioteca_Nacional_Militar_en_el_Palacio_Paz.jpg), also [2](https://commons.wikimedia.org/wiki/File:Biblioteca_Nacional_Militar_en_el_Palacio_Paz_2.jpg) | CC BY 4.0, 2024               | leather-topped tables, a bust on a column, glazed double doors from room to room, small brass lamps                                                                                                                                  |
+| [Museo de Arte Decorativo, great hall](https://commons.wikimedia.org/wiki/File:Museo_Nacional_de_Arte_Decorativo_03_interior.jpg) and [a mantel](https://commons.wikimedia.org/wiki/File:Museo_Nacional_de_Arte_Decorativo_18.jpg)           | CC BY 4.0, 2025               | boiserie below, plain ochre wall above, red-brown marble mantel, pairs of ornaments on it                                                                                                                                            |
+| [Museo Mitre, the shelves](https://commons.wikimedia.org/wiki/File:Colecci%C3%B3n_de_la_biblioteca_del_Museo_Mitre.jpg)                                                                                                                      | CC BY-SA 2.0, 2024            | long runs of one binding, brown, black and parchment, hardly any bright colour                                                                                                                                                       |
+| [Bar El Federal](https://commons.wikimedia.org/wiki/File:Bar_El_Federal_1200.jpg)                                                                                                                                                            | CC BY-SA 2.5, before 2022     | the carved wooden arch over the bar, filled with green and amber glass; a long counter crowded with siphons and bottles, stools, tables along the other side, tiled floor                                                            |
+| [Las Violetas, the bar](https://commons.wikimedia.org/wiki/File:Las_Violetas_-_Barra.JPG)                                                                                                                                                    | CC BY 3.0, 2012               | mirror and bottles between columns, stained glass in the arch heads, a pale marble counter with a wooden edge, glasses upside down in rows                                                                                           |
+| [El Federal, the back room](https://commons.wikimedia.org/wiki/File:Post_safari_fotografico_en_el_Bar_el_Federal.jpg), [Café Iberia](https://commons.wikimedia.org/wiki/File:Caf%C3%A9_Iberia_Avenida_de_Mayo_interior.jpg)                  | CC0, 2017; CC BY-SA 4.0, 2015 | dark partition of wood and engraved glass, posters in a row high on the wall, small tables close together                                                                                                                            |
+
+What was wrong, in the order a visitor would notice it:
+
+1. One large rectangle with a blue rug and two armchairs askew in the middle. A
+   town palace has a hall, then rooms in a row with their doors in one line, and
+   its furniture stands in groups: at the hearth, at the window, down the middle.
+2. No gallery and no second storey of books, though the draft promises a library
+   "a small town would fit into".
+3. A garden gate with stone pillars standing on the parquet. The iron door of
+   such a house is the _puerta cancel_ between the vestibule and the rooms.
+4. Fireplace squeezed between shelves; here it is the middle of the wall.
+5. Neon outside the library window. The house stands beside the cemetery.
+6. The bar was a counter in an empty hall: no marble, no arch, no crowd of
+   tables, a rug on a café floor.
+
+What changes: hall, library and bar in a row with their double doors on one
+axis; a marble hall with the stair; the chimneypiece to the cornice; a gallery
+on brackets with a spiral stair; the window with the cemetery's domes in it;
+ochre silk, not green; a shorter, fuller bar with the carved and glazed arch.
+
+### The square (`buenos_street`)
+
+Looking west at the cemetery gate: the wall runs away to the left, the Pilar
+stands about 85 m to the right of the gate and set back, the rubber tree about
+75 m out in front of the gate, the café corner with its terrace 45 m beyond the
+tree (OpenStreetMap).
+
+| Photograph                                                                                                                                                                                                                                                                                | Licence, date                                      | What it shows                                                                                                                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Entrada Cementerio](https://commons.wikimedia.org/wiki/File:Buenos_Aires_-_Recoleta_-_Entrada_Cementerio.jpg), [Cementerio](https://commons.wikimedia.org/wiki/File:Cementerio_de_la_Recoleta.jpg)                                                                                       | public domain, 2006; CC BY-SA 3.0, 2006            | square-headed iron gates between the columns, a row of round gilt emblems, gilt letters, two urns on top of the attic and scrolls at its ends; a lawn with hoops round it before the gate; a dark tree on the right with the church's lantern over it |
+| [Plaza Intendente Alvear 4](https://commons.wikimedia.org/wiki/File:Plaza_Intendente_Alvear4.jpg)                                                                                                                                                                                         | public domain, August 2008                         | the church small and white beyond lawns, low red-tiled roofs beside it, lamps with two lanterns, hoop fences, blue and white pansies in winter                                                                                                        |
+| [Rubber tree](https://commons.wikimedia.org/wiki/File:Rubber_Tree_in_Recoleta.jpg), [El Gomero](https://commons.wikimedia.org/wiki/File:El_Gomero,_Buenos_Aires.jpg), [1994](https://commons.wikimedia.org/wiki/File:Buenos_Aires,_varios_1994_09.jpg)                                    | CC BY 2.0, December 2006 and 2008; CC BY-SA 4.0    | one dome of leaves as big as a block of flats, down to head height; people under it are specks; brick slab behind                                                                                                                                     |
+| [Under the tree](<https://commons.wikimedia.org/wiki/File:A_tree_near_Necropolis_(Recoleta).jpg>), [its trunk](https://commons.wikimedia.org/wiki/File:Buenos_Aires_-_Recoleta_-_panoramio.jpg)                                                                                           | CC BY 3.0, 2012; 2008                              | a trunk like a curtain of roots inside a railed stone ring, setts laid round it, a level bough on a post, the café's tables behind                                                                                                                    |
+| [La Biela](https://commons.wikimedia.org/wiki/File:La_biela.JPG)                                                                                                                                                                                                                          | CC BY-SA 3.0, October 2006                         | the red telephone box with TELECOM on it, beside the lantern clock and in front of the café; pink paving, iron bollards, planters, green and white awnings, a yellow stop sign on a white post                                                        |
+| [Junín](https://commons.wikimedia.org/wiki/File:Buenos_Aires_-_Recoleta_-_Jun%C3%ADn.jpg)                                                                                                                                                                                                 | public domain, 2006                                | the 60: black above, cream below, a red and yellow flash, white number board; large pale paving slabs; brick planters                                                                                                                                 |
+| [Late afternoon](https://commons.wikimedia.org/wiki/File:Recoleta_Late_Afternoon.jpg), [the palms](https://commons.wikimedia.org/wiki/File:Buenos_Aires_-_Recoleta_-_Plaza_Intendente_Alvear.jpg), [the fair](https://commons.wikimedia.org/wiki/File:Buenos_Aires-Recoleta-P2090049.JPG) | CC BY 2.0, 2007; public domain, 2006; CC BY-SA 3.0 | a stepped white tower, ochre palaces with mansards, date palms; picture stands with white tops along a hoop fence                                                                                                                                     |
+
+What was wrong, in the same order:
+
+1. The rubber tree was a bush off the right edge, not in the arrival view.
+2. The square was one paved strip. The real one is lawns with hooped edges.
+3. The skyline was a comb of equal towers with dotted windows.
+4. The gate had round arches and brown letters.
+5. The telephone box does belong (October 2006), but at the café corner beside
+   the clock, not by the house. The café had no building.
+6. The church stood in line with the wall; it is set back.
+7. The 60 lacked its white number board and the black and red lines along its side
+   ([December 2006](https://commons.wikimedia.org/wiki/File:Buenos_Aires_-_Colectivo_60_-_20061207a.jpg),
+   CC BY-SA 3.0).
+
+### After the rebuild
+
+- The house: hall, library and bar stand in a row with the doorways on one line;
+  the partitions are cut open at the doorways, so the line shows from above. The
+  library has its second storey of books, gallery and spiral stair, the chimney
+  breast to the cornice with Fogg's route where a mirror would hang, the window on
+  the cemetery, and the hearth group, desk and cabinets each in their place. The
+  bar has the glazed arch, marble counter and five tables.
+- The square: the oval lawn, the gate with square-headed grilles and gilt
+  emblems, the dark tree, the church set back behind lawns and pansies, the
+  rubber tree in its railed ring, the café corner with the clock and the red box.
+- The dome of the rubber tree over the square is drawn only in the arrival view.
+  The play camera would look down on nothing but leaves; it sees the trunk, the
+  boughs on their posts and the leaves beyond them, as rooms are seen without
+  ceilings.
+- The tree is about nine metres tall to the real one's twenty; the square would
+  not fit under it otherwise.
+
+Invented here: the plan of the house (no floor plan of a private house was
+found), its stair and bust, the arch over Aldana's bar, the café's name.
+Not verified: whether the red telephone box still had a working telephone in
+July 2006, and which trees round the square are bare in that month (bare ones are
+in the August photographs).
+
+Also opened: [Biblioteca Nacional de Maestros](https://commons.wikimedia.org/wiki/File:CABA_-_Biblioteca_Nacional_de_Maestros_01.JPG)
+(CC BY-SA 4.0, 2015), Café Tortoni in
+[2006](<https://commons.wikimedia.org/wiki/File:Buenos_Aires_-_Argentina_(9145721291).jpg>)
+(CC BY-SA 2.0): round marble tables, walls hung with frames, opal lamps on the
+bar. A [Télam report](https://www.ellitoral.com/informacion-general/telefonos-publicos-no-se-usan-atraccion-turistica-vendenmweb-coleccionistas_0_OCubddA9DO.html),
+seen only as a search summary, places the red box at Ortiz and Quintana.
+
+### Second round
+
+The rubber tree has a braided root curtain and five crooked, forking boughs with props; the 60
+stops, waits and leaves; taxis stand at the rank; the plane trees are bare, as in July. Invented
+or arranged: the dog walker, the strollers, the flower stand's place beside the gate and the
+background traffic.

@@ -416,3 +416,20 @@ it exports `canonChanges`.
   the same hand wrote out the name Keller.
 - **What Baráth told the police in 2006:** first that he was at home, then that he
   went for a walk, and only at the trial the beer hall.
+
+## Facts added by the reference pass (they bind like the rulings above)
+
+- **The court.** Both trials are in the large courtroom of the county court at
+  Rákóczi út 34 (the 2004–05 extension), not on Széchenyi tér. The public and the
+  accused sit on chairs; the accused sits right behind the oak rail and holds it
+  at the verdict. Witnesses stand where the rail steps forward.
+- **Uránváros.** The tower has seventeen storeys. The coloured glass flat
+  "37 m²" has stood on the square since 2011.
+- **The prison's visiting room** is one U-shaped counter without a glass wall.
+- **Cairo.** The hotel is on the open, eastern part of Alfi Bey street; the taxi
+  stops at the corner because no cars are let further in that day.
+- **Istanbul.** The bookbinder works next door to Osman.
+- **Buenos Aires.** The wrought-iron door is the inner door of Aldana's hall.
+  Aldana's velvet jacket is dark red.
+- **Tokyo.** Keller's invoices lie on the low table of the reception set; Sato has
+  no desk in the president's room.

@@ -20,6 +20,7 @@ bun run build      # dist/az-utolso-peldany.html — one offline file, runs from
 bun check          # types        bun lint --no-script    bun fmt
 bun test           # story integrity, playability, reachability, canonical text
 bun tools/shot.ts --ch ch03 --out x.png [--at x,z] [--keys "d:800,e"]   # screenshot
+bun tools/tour.ts --as ch05 --out dir "villa" "villa@-3,1" "shop:2014-bare#ladder_top"   # many at once
 ```
 
 Open the build with `#dev` for `window.__noir` (`#dev=ch05` starts a chapter).

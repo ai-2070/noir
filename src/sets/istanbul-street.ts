@@ -14,6 +14,7 @@ import { NO_OUTLINE } from "../engine/layers";
 import { rng } from "../engine/textures";
 import { flagTexture } from "./bazaar-textures";
 import { extra } from "./court-people";
+import { passer, type Look } from "./bazaar-parts";
 import * as S from "./istanbul-street-parts";
 import * as T from "./istanbul-street-textures";
 import { shell } from "./shell";
@@ -26,13 +27,37 @@ const KARAKOY = 6.8;
 /** The quay's edge: water beyond it. */
 const EDGE = -5.7;
 const WATER = -0.35;
+/** The tram's track runs along the front of the set from here. */
+const TRACK = 1.55;
+/** The stairs to the underpass, a hole in the paving. */
+const HOLE = { x0: 2.0, x1: 6.9, z0: -0.55, z1: 1.2 };
 const WHITE = "#ffffff";
 /** signPlate draws 4% large; this puts its letters back on whole art pixels. */
 const ONE_TO_ONE = 1 / 1.04;
 
+/** Anglers' shirts and jackets, so that five bodies make a dozen men. */
+const ANGLERS: [string, string][][] = [
+  [],
+  [
+    [C.blue1, C.grey5],
+    [C.green3, C.grey4],
+    [C.wood3, C.blue2],
+  ],
+  [
+    [C.blue1, C.wood5],
+    [C.green3, C.red3],
+    [C.wood3, C.grey2],
+  ],
+  [
+    [C.blue1, C.green3],
+    [C.green3, C.blue3],
+    [C.wood3, C.green2],
+  ],
+];
+
 export const buildIstanbulStreet: SetBuilder = () => {
   const k = new Kit();
-  const { floor, frontRail } = shell(k);
+  const { cap, floor, frontRail } = shell(k);
   const flat = (map: THREE.Texture, emissive?: string) => toon(WHITE, { map, emissive });
   const quay = flat(T.quayTexture());
   const water = flat(T.waterTexture(), C.ink3);
@@ -41,13 +66,23 @@ export const buildIstanbulStreet: SetBuilder = () => {
   // ======================================================================
   // Ground and water
   // ======================================================================
-  floor(-28, 26, EDGE, FRONT, quay, 8);
+  // paving, left open where the stairs go down to the underpass
+  floor(-28, HOLE.x0, EDGE, TRACK, quay, 8);
+  floor(HOLE.x1, 26, EDGE, TRACK, quay, 8);
+  floor(HOLE.x0, HOLE.x1, EDGE, HOLE.z0, quay, 8);
+  floor(HOLE.x0, HOLE.x1, HOLE.z1, TRACK, quay, 8);
+  S.underpass(k, HOLE.x0, HOLE.x1, HOLE.z0, HOLE.z1, T.turkishSign("ALT GEÇİT", C.grey6, C.blue1));
+  S.figure(k, "youth", 4.9, -1.2, 0.55, 1.4, 1);
+  S.figure(k, "townwoman", 3.1, -2.1, 0.35, -1.7, 1);
+  S.tramBed(k, -28, 26, TRACK, FRONT);
   floor(-28, -10.4, -30.4, EDGE, quay, 8);
   k.decal(46, EDGE + 31, 12.6, WATER, (EDGE - 31) / 2, water, { worldUV: [8, 8] });
   // granite coping down to the water
   k.box(32, 0.44, 0.34, 5.6, WATER, EDGE + 0.1, toon(C.grey4));
   k.box(0.34, 0.44, 20.7, -10.5, WATER, -16.05, toon(C.grey4));
-  S.chainFence(k, -10.2, 14.4, EDGE + 0.12);
+  S.quayRailing(k, -10.2, 9.0, EDGE + 0.12);
+  S.chainFence(k, 9.6, 14.4, EDGE + 0.12);
+  for (const x of [-7.3, 9.6]) S.discLamp(k, x, -4.95);
   frontRail(-28, 26, FRONT);
   k.collide(6.3, EDGE - 0.5, 33.4, 0.9);
   k.collide(-10.1, -7.6, 0.6, 3.4);
@@ -93,7 +128,7 @@ export const buildIstanbulStreet: SetBuilder = () => {
       k.box(0.4, 0.07, 1.0, x0 + 0.5 + i * 0.4, 2.0, -3.3, toon(i % 2 ? C.green3 : C.grey5), { rot: [0.4, 0, 0] });
     // the near corner, cut low so the street stays in sight
     k.box(3.9, 1.25, 3.3, -21.55, 0, 1.35, stone, { worldUV: [4, 4] });
-    k.box(4.0, 0.09, 3.4, -21.55, 1.25, 1.35, toon(C.grey3));
+    cap(-23.5, -19.6, -0.3, FRONT, 1.25);
     k.collide(-21.55, 1.35, 3.9, 3.3);
     // steps climbing away between the two
     for (let i = 0; i < 6; i++)
@@ -122,9 +157,8 @@ export const buildIstanbulStreet: SetBuilder = () => {
   k.box(1.0, S.DECK_Y + 0.45, 3.4, -10.2, WATER, -13.05, stone, { worldUV: [4, 4] });
   S.galataBridge(k, -9.8, KARAKOY);
   S.karakoy(k, KARAKOY, 34);
-  // half as big again as its footing would suggest: it is the one thing on the far
-  // bank that has to be named at a glance
-  k.push(S.TOWER_X, S.DECK_Y, -14.9, 0, 1.55);
+  // small, high and pale: it stands on the crown of the hill, not on the landing
+  k.push(S.TOWER.x, S.TOWER_FOOT, S.TOWER.z, 0, S.TOWER.scale);
   S.galataTower(k, 0, 0, 0);
   k.pop();
   S.bridgeTowers(k, -3.0);
@@ -144,8 +178,6 @@ export const buildIstanbulStreet: SetBuilder = () => {
     [-8.6, "oldman", C.wood6],
     [-6.3, "townman", C.grey6],
     [-4.9, "cabbie", C.wood6],
-    [-1.4, "youth", C.grey5],
-    [0.1, "oldman", C.wood7],
     [5.2, "cabbie", C.grey6],
     [6.6, "townman", C.wood6],
     [8.0, "oldman", C.grey5],
@@ -156,7 +188,7 @@ export const buildIstanbulStreet: SetBuilder = () => {
   const r = rng(503);
   for (const [x, who, hue] of anglers) {
     const turn = (r() - 0.5) * 0.7;
-    S.figure(k, who, x, S.DECK_Y, -12.05, turn, 0.8, 0.9);
+    S.figure(k, who, x, S.DECK_Y, -12.05, turn, 0.78 + r() * 0.05, 0.9, ANGLERS[Math.floor(r() * ANGLERS.length)]);
     S.rod(k, lines, x + 0.25, hue);
     // a bucket and a carrier bag at his feet
     k.cyl(0.16, 0.12, 0.26, x - 0.5, S.DECK_Y, -11.9, toon(r() < 0.5 ? C.grey5 : C.blue3), 8);
@@ -230,8 +262,8 @@ export const buildIstanbulStreet: SetBuilder = () => {
   S.grillCart(k, T.turkishSign("BALIK EKMEK", C.ink1, C.brass3));
   k.pop();
   for (const [x, z, seed] of [
-    [7.6, -1.2, 4],
-    [2.8, 1.3, 9],
+    [8.1, -3.2, 4],
+    [8.6, 0.5, 9],
   ]) {
     k.push(x!, 0, z!);
     S.lowTable(k, seed!);
@@ -264,10 +296,10 @@ export const buildIstanbulStreet: SetBuilder = () => {
   k.pop();
   k.collide(11.8, -1.85, 0.3, 0.3);
   // the taxi rank
-  k.push(-13.6, 0, 1.3);
+  k.push(-13.9, 0, 0.35);
   S.taxi(k);
   k.pop();
-  k.push(17.0, 0, 1.6, Math.PI);
+  k.push(15.9, 0, 0.45, Math.PI);
   S.taxi(k);
   k.pop();
 
@@ -300,7 +332,7 @@ export const buildIstanbulStreet: SetBuilder = () => {
     k.collide(x, z, 1.3, 1.3);
   };
   judasTree(-9.3, -4.3, 31);
-  judasTree(12.8, 1.5, 32);
+  judasTree(12.4, 0.7, 32);
   judasTree(-18.3, -7.2, 33);
   for (const [x, z] of [
     [-1.6, -4.9],
@@ -312,12 +344,22 @@ export const buildIstanbulStreet: SetBuilder = () => {
   }
   // the flagstaff at the bridge head
   k.box(0.09, 5.4 - S.DECK_Y, 0.09, -10.15, S.DECK_Y, -14.3, toon(C.grey5));
-  // tram rails of the line that turns onto the bridge, set into the paving
-  for (const z of [2.25, 2.65]) k.box(45, 0.015, 0.08, -1, 0, z, toon(C.grey4), { cast: false });
+  // what the pavement sellers have spread out, and the shoeshine man
+  S.mat(k, -0.6, 0.6, 5, C.red2);
+  S.mat(k, -9.6, 0.75, 9, C.blue1, 0.08);
+  S.parasol(k, 13.9, -0.9, C.wood7, C.red5);
+  k.collide(13.9, -0.9, 0.3, 0.3);
+  k.push(-5.6, 0, 0.2);
+  S.shoeshine(k);
+  k.pop();
+  k.box(0.6, 0.5, 0.6, -5.6, 0, 1.0, toon(C.wood4));
+  // the poster of that spring between the towers of the bridge
+  k.box(2.7, 0.1, 0.16, 0.2, S.DECK_Y + 1.0, -11.86, toon(C.grey3));
+  k.panel(2.5, 1.9, 0.2, S.DECK_Y + 2.0, -11.8, flat(T.tulipTexture(), C.ink3));
 
   // pigeons in front of the mosque, and a few that stray
   const birds = rng(71);
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 78; i++) {
     const x = -17.8 + birds() * 7.2;
     const z = -8.0 + birds() * 3.6;
     if (Math.hypot(x + 12.3, z + 6.2) < 1.3) continue;
@@ -343,19 +385,76 @@ export const buildIstanbulStreet: SetBuilder = () => {
   // ======================================================================
   // People about
   // ======================================================================
-  const stroll = (who: Parameters<typeof extra>[1]["who"], x: number, z: number, yaw: number, head = 0) => {
-    extra(k, { who, x, z, yaw, head, pose: "stand" });
+  type Who = Parameters<typeof extra>[1]["who"];
+  const stroll = (who: Who, x: number, z: number, yaw: number, look: Look = {}, head = 0, scale = 1) => {
+    passer(k, { who, x, z, yaw, head, scale }, look);
     k.collide(x, z, 0.7, 0.7);
   };
-  stroll("townman", -15.2, -4.6, 2.6);
-  stroll("youth", -10.6, -0.3, -0.5, 0.4);
-  stroll("townwoman", -0.6, -3.7, -2.7);
-  stroll("oldman", 6.1, -3.4, -0.9);
-  stroll("cabbie", 8.9, 1.6, -1.9);
-  stroll("florist", 15.6, -1.0, 2.9);
-  stroll("townman", 4.1, -4.2, 0.2);
+  const [shirt, sand, slate]: [string, string][][] = [
+    [
+      [C.blue1, C.grey6],
+      [C.blue0, C.grey5],
+    ],
+    [
+      [C.blue1, C.wood6],
+      [C.blue0, C.wood4],
+    ],
+    [
+      [C.blue1, C.grey3],
+      [C.blue0, C.grey2],
+    ],
+  ];
+  stroll("townman", -15.2, -4.6, 2.6, { recolor: sand });
+  stroll("youth", -10.6, -0.3, -0.5, {}, 0.4);
+  stroll(
+    "townwoman",
+    -0.6,
+    -3.7,
+    -2.7,
+    {
+      recolor: [
+        [C.red2, C.blue3],
+        [C.red1, C.blue2],
+      ],
+      scarf: C.grey6,
+      bag: C.wood5,
+    },
+    0,
+    0.95,
+  );
+  stroll("oldman", 6.1, -3.4, -0.9, { cap: C.ink4 });
+  stroll("townman", 7.9, 0.6, 1.3, { recolor: shirt }, 0.3);
+  stroll("florist", 16.7, -1.5, 2.9, { recolor: [[C.green3, C.grey4]], scarf: C.red4 }, 0, 0.94);
+  stroll("townwoman", -7.4, -3.4, 1.4, { bag: C.blue4 });
+  stroll("oldman", -6.4, -4.3, 3.0, {}, 0.5, 0.97);
+  stroll("youth", -11.9, -2.6, 0.9, {
+    recolor: [
+      [C.green3, C.red4],
+      [C.green2, C.red3],
+    ],
+    pack: C.ink4,
+  });
+  // two at the railing, looking out; one has turned to the other
+  stroll("townman", 10.6, -4.2, 2.9, { recolor: slate });
+  stroll("townwoman", 11.6, -4.1, -2.0, {
+    recolor: [
+      [C.red2, C.brass2],
+      [C.red1, C.brass1],
+    ],
+  });
+  stroll("florist", -6.7, -1.5, 1.2, { recolor: [[C.green3, C.dusk0]], scarf: C.dusk1, bag: C.grey6 }, 0, 0.94);
+  // sellers sitting behind their cloths, the shoeshine man at his box
+  for (const [who, x, z, yaw] of [
+    ["cabbie", -0.6, 1.2, 3.14],
+    ["townman", -5.6, 1.0, 3.14],
+  ] as const)
+    extra(k, { who, x, z, yaw, pose: "sit", y: -0.6 });
+  k.collide(-5.6, 0.8, 0.9, 0.9);
+  extra(k, { who: "oldman", x: -10.2, z: 0.0, yaw: 0.2, pose: "sit", y: -0.6 });
+  k.collide(-10.2, 0.0, 0.8, 0.8);
+  stroll("townman", 4.1, -4.2, 0.2, { cap: C.grey5 });
   // somebody eating a fish sandwich at the low table
-  extra(k, { who: "youth", x: 8.45, z: -1.25, yaw: -Math.PI / 2 + 0.2, pose: "sit", y: -0.55 });
+  extra(k, { who: "youth", x: 8.95, z: -3.25, yaw: -Math.PI / 2 + 0.2, pose: "sit", y: -0.55 });
   extra(k, { who: "oldman", x: -9.0, z: -0.7, yaw: Math.PI / 2 - 0.2, pose: "sit", y: -0.55 });
   // people sitting on the mosque steps, the pigeons at their feet. Turned well
   // aside: head-on, a seated figure reads as a short standing one
@@ -416,7 +515,7 @@ export const buildIstanbulStreet: SetBuilder = () => {
   k.spot("tower", 9.2, 2.2, -5.5, { reach: 2.8 });
   k.spot("rabbit", 10.9, 1.7, -1.1, { reach: 2.7 });
   k.spot("iskele", 14.3, 2.0, -3.1, { reach: 2.9 });
-  k.spot("taxi", -13.6, 1.9, 1.3, { reach: 3.4 });
+  k.spot("taxi", -13.9, 1.9, 0.35, { reach: 3.4 });
 
   // ======================================================================
   // Light
@@ -455,7 +554,15 @@ export const buildIstanbulStreet: SetBuilder = () => {
 
   const tram = S.tram();
   tram.position.set(20, S.DECK_Y, -13.35);
+  // no lower than the people walking beside it
+  tram.scale.set(1.15, 1.55, 1.05);
   group.add(tram);
+
+  // and one at the end of the front track. It stops where only the pier's far
+  // corner is behind it: a tram at its true height would hide half the quay
+  const waiting = S.tramCar(9);
+  group.add(waiting);
+  k.collide(20.2, 0.6, 2.6, 2.6);
 
   const ferry = S.ferry();
   ferry.position.set(16.2, 0, -8.3);
@@ -534,6 +641,10 @@ export const buildIstanbulStreet: SetBuilder = () => {
     const p = (t / 13) % 2;
     const run = THREE.MathUtils.smoothstep((p % 1) * 2 - 1, 0, 1);
     tram.position.x = p < 1 ? -4.6 + 22 * run : 17.4 - 22 * run;
+    // it runs in from the right, stands a while, and goes back the way it came
+    const q = (t % 34) / 34;
+    const away = q < 0.2 ? 1 - THREE.MathUtils.smoothstep(q, 0, 0.2) : THREE.MathUtils.smoothstep(q, 0.75, 0.95);
+    waiting.position.set(18.9 + away * 12, 0, 2.42);
     ferry.position.y = Math.sin(t * 0.9) * 0.05;
     ferry.rotation.x = Math.sin(t * 0.7) * 0.012;
     boats.forEach((b, i) => {
@@ -582,7 +693,11 @@ export const buildIstanbulStreet: SetBuilder = () => {
       default: { x: -0.8, z: -1.2, yaw: Math.PI },
       bazaar_way: { x: -17.6, z: -1.7, yaw: Math.PI / 2 },
     },
-    views: { arrival: { pos: v(-1.5, 9, 19), target: v(-1.5, 3.4, -16), fov: 41 } },
+    views: {
+      arrival: { pos: v(-1.5, 9, 19), target: v(-1.5, 3.4, -16), fov: 41 },
+      // from the railing across to the hill, for whoever stops to look at it
+      tower: { pos: v(11.4, 7.4, -3.5), target: v(13.0, 7.5, -27), fov: 27 },
+    },
     ambience: "istanbul_street",
     fill: { sky: "#8c9ccc", ground: "#5c4450", intensity: 2.5 },
     smoke: [v(3.7, 1.45, -2.9), v(4.3, 1.45, -2.8), v(16.9, 4.45, -8.3), v(2.0, 2.0, -11.7)],

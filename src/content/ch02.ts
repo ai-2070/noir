@@ -175,7 +175,9 @@ export const ch02: Chapter = {
       set: "pecs_centre",
       at: "statue",
       label: "Hunyadi lovasszobra",
-      steps: ["Hunyadi János lóháton, a keze a gyeplőn. A téren ő az egyetlen, aki biztosan itt volt péntek este."],
+      steps: [
+        "Hunyadi János lóháton, kinyújtott kezében buzogány. A téren ő az egyetlen, aki biztosan itt volt péntek este.",
+      ],
     },
     {
       id: "ch02.sq_news",

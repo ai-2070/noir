@@ -128,8 +128,10 @@ export const ch03: Chapter = {
       at: "tower",
       label: "A torony a túlparton",
       steps: [
+        { view: "tower" },
         "A Galata-torony. Genovaiak rakták hatszáz évnél is régebben, a tetejéről sokáig tűzőrök lesték a várost.",
         "Onnan az egész öböl belátható. A nyomozónak elég volna egyetlen asszony.",
+        { view: null },
       ],
     },
     {
@@ -344,7 +346,7 @@ export const ch03: Chapter = {
       at: "fountain",
       label: "A csorgókút",
       steps: [
-        "Márványtál, vékony vízsugár. A boltosok itt öblítik a teáspoharakat, ha a teás nem figyel.",
+        "Márványoszlop ólomsüveg alatt, oldalán rézcsap, vékony vízsugár. A boltosok itt öblítik a teáspoharakat, ha a teás nem figyel.",
         "A nyomozó megmossa a kezét. A víz hideg, és egy percre a nedves Jókai téri kövek szagát hozza vissza.",
       ],
     },
@@ -989,7 +991,7 @@ export const ch03: Chapter = {
 
     // ------------------------------------------------------------------ binder
     binder_first: [
-      "Két pulttal arrébb, egy keskeny műhelyben Selim mester dolgozik. Bőr, cérna, enyv, és a prés csavarja.",
+      "A szomszédban, egy keskeny műhelyben Selim mester dolgozik. Bőr, cérna, enyv, és a prés csavarja.",
       { say: "Rendőr? Nálam csak régi könyv van. Azt meg nem lehet letartóztatni.", who: "binder" },
       "A mester ujjai barnák a ragasztótól. A prés alatt valami vörös lapul, barna papírral letakarva.",
       { flag: "ch03_binder" },

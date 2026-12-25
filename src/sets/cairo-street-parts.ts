@@ -146,15 +146,16 @@ export function lampPost(k: Kit) {
   k.collide(0, 0, 0.5, 0.5);
 }
 
-/** A thin pruned street tree in a square brick planter, with a yellow tie. */
+/** A ficus in a square brick planter: whitewashed foot, yellow tie, dense dark crown. */
 export function streetTree(k: Kit, seed: number, lush = 1) {
   const r = rng(seed);
   k.box(1.1, 0.42, 1.1, 0, 0, 0, toon(C.red2));
   for (let i = 0; i < 4; i++) k.box(1.12, 0.03, 1.12, 0, 0.08 + i * 0.1, 0, toon(C.grey3));
   k.box(0.9, 0.04, 0.9, 0, 0.41, 0, toon(C.wood1));
   const bark = toon(C.grey2);
-  k.cyl(0.1, 0.17, 2.2, 0, 0.42, 0, bark, 7);
-  k.cyl(0.185, 0.185, 0.07, 0, 1.3, 0, toon(C.brass3), 7);
+  k.cyl(0.13, 0.2, 2.2, 0, 0.42, 0, bark, 7);
+  k.cyl(0.19, 0.205, 0.95, 0, 0.42, 0, toon(C.grey6), 7);
+  k.cyl(0.185, 0.185, 0.07, 0, 1.55, 0, toon(C.brass3), 7);
   for (const [x, lean, h] of [
     [-0.25, 0.5, 1.1],
     [0.28, -0.6, 1.0],
@@ -163,8 +164,8 @@ export function streetTree(k: Kit, seed: number, lush = 1) {
     k.cyl(0.05, 0.09, h, x, 2.45, 0, bark, 5, { rot: [0, 0, lean] });
     for (let i = 0; i < 9 * lush; i++)
       k.sphere(
-        0.17 + r() * 0.14,
-        x * 2.6 + (r() - 0.5) * 0.7,
+        0.2 + r() * 0.17,
+        x * 2.6 + (r() - 0.5) * 1.0,
         3.45 + h - 1.1 + (r() - 0.4) * 0.55,
         (r() - 0.5) * 0.7,
         toon(r() < 0.5 ? C.green4 : r() < 0.5 ? C.green5 : C.green3),
@@ -213,25 +214,53 @@ export function awning(k: Kit, w: number, depth: number, a: string, b: string) {
 }
 
 /** Round tin-topped coffee-house table. */
-export function tinTable(k: Kit, x: number, z: number) {
+export function tinTable(k: Kit, x: number, z: number, top: string = C.grey5) {
   k.cyl(0.56, 0.56, 0.06, x, 1.1, z, toon(C.grey4), 12);
-  k.cyl(0.52, 0.52, 0.02, x, 1.16, z, toon(C.grey5), 12);
+  k.cyl(0.52, 0.52, 0.02, x, 1.16, z, toon(top), 12);
   k.cyl(0.06, 0.06, 1.1, x, 0, z, toon(C.ink4), 6);
   k.cyl(0.32, 0.36, 0.06, x, 0, z, toon(C.ink4), 10);
   k.collide(x, z, 0.9, 0.9);
 }
 
-/** A straight-backed cane chair; faces +z before turning. */
-export function caneSeat(k: Kit, x: number, z: number, turn: number) {
-  const wood = toon(C.wood4);
+/** The stackable plastic armchair of every Cairo pavement; faces +z before turning. */
+export function plasticChair(k: Kit, x: number, z: number, turn: number, color: string) {
+  const m = toon(color);
   k.push(x, 0, z, turn);
-  k.box(0.7, 0.09, 0.66, 0, 0.88, 0, toon(C.wood6));
-  for (const sx of [-0.3, 0.3]) {
-    k.box(0.08, 0.9, 0.08, sx, 0, 0.27, wood);
-    k.box(0.08, 1.9, 0.08, sx, 0, -0.28, wood);
+  k.box(0.76, 0.08, 0.7, 0, 0.84, 0, m);
+  for (const sx of [-0.35, 0.35]) {
+    k.box(0.1, 0.86, 0.1, sx, 0, 0.3, m, { rot: [0.06, 0, 0] });
+    k.box(0.1, 0.86, 0.1, sx, 0, -0.3, m, { rot: [-0.06, 0, 0] });
+    k.box(0.12, 0.06, 0.66, sx * 1.1, 1.26, 0, m);
+    k.box(0.08, 0.42, 0.1, sx * 1.1, 0.88, 0.28, m);
   }
-  for (const y of [1.45, 1.8]) k.box(0.66, 0.12, 0.05, 0, y, -0.29, wood);
+  for (const sx of [-0.27, -0.09, 0.09, 0.27]) k.box(0.12, 0.8, 0.05, sx, 0.9, -0.36, m, { rot: [-0.12, 0, 0] });
+  k.box(0.8, 0.16, 0.06, 0, 1.66, -0.45, m, { rot: [-0.12, 0, 0] });
   k.pop();
+}
+
+/** A glass-doored drinks fridge with a lit sign on top, front toward +z. */
+export function fridge(k: Kit, x: number, z: number, body: string, trim: string) {
+  k.box(0.95, 2.5, 0.8, x, 0, z, toon(body));
+  k.box(0.76, 1.6, 0.03, x, 0.4, z + 0.41, toon(C.blue0));
+  const r = rng(Math.round(x * 13));
+  for (let row = 0; row < 3; row++) {
+    k.box(0.74, 0.04, 0.03, x, 0.46 + row * 0.52, z + 0.43, toon(C.grey4), { cast: false });
+    for (let i = 0; i < 6; i++)
+      k.box(
+        0.08,
+        0.3,
+        0.03,
+        x - 0.3 + i * 0.12,
+        0.5 + row * 0.52,
+        z + 0.43,
+        toon([C.red4, C.green5, C.brass2, C.grey6][Math.floor(r() * 4)]!),
+        {
+          cast: false,
+        },
+      );
+  }
+  k.box(0.8, 0.28, 0.03, x, 2.12, z + 0.41, toon(trim, { emissive: C.ink4 }));
+  k.box(0.5, 0.07, 0.02, x, 2.23, z + 0.43, toon(body), { cast: false });
 }
 
 /** A water pipe: brass base, glass belly, stem, clay bowl and the hose. */

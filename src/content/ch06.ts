@@ -1540,7 +1540,7 @@ export const ch06: Chapter = {
     { text: "Kérdezze meg Mártát, volt-e még valami a kötet mellett.", when: told, done: flag("ch06_letter_read") },
     { text: "Kérdezze Ito urat az előlegről.", when: itoMet, done: { ev: "ito_advance" } },
     { text: "Nézze meg a hívásnaplót a titkárság asztalán.", when: itoMet, done: { ev: "ch06_call" } },
-    { text: "Vizsgálja át Keller számlamásolatait Sato asztalán.", when: itoMet, done: { an: "a4" } },
+    { text: "Vizsgálja át Keller számlamásolatait az alacsony tárgyalóasztalon.", when: itoMet, done: { an: "a4" } },
     {
       text: "Nézzen körül a sibujai téren: kereste-e itt valaki Mártát.",
       when: { all: [itoMet, { not: routeKnown }] },

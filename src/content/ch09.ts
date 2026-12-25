@@ -45,7 +45,9 @@ export const ch09: Chapter = {
 
   intro: [
     { card: { title: "Nyolc év pora", sub: "Pécs, 2014 — a Jókai tér" } },
+    { view: "arrival" },
     "Februári nap süt. A téren a sárga mészkőlapok azóta megrepedeztek. A sziklakutat télre elzárták, a csatornájában tavalyi falevelek.",
+    { view: null },
     "A sarkon a Jókai Antikvárium. Az ajtaján megsárgult kártya: ZÁRVA. Mellette kávézó. Akkor még nem volt.",
     "A zsebében Baráth kulcsa. Még nem használja. A boltot este nyitja ki, amikor olyan sötét lesz, mint akkor.",
     "A kocsiban a 2006-os akta másolata, négy kötet. Benne van minden, amit akkor valaki megkérdezett.",
@@ -193,7 +195,7 @@ export const ch09: Chapter = {
       at: "elephant",
       label: "A bádogelefánt",
       steps: [
-        "Az Elefántos ház sarkán, vaskaron a kis elefánt. Egy rég bezárt fűszerbolt cégére.",
+        "Az Elefántos ház sarkán, kőkonzolon a kis elefánt. Egy rég bezárt fűszerbolt cégére.",
         "A hetvenes években fehérre mázolták. Azóta visszakapta a szürkéjét, mintha semmi sem történt volna vele.",
       ],
     },
@@ -410,9 +412,9 @@ export const ch09: Chapter = {
       id: "ch09.ura_tower",
       set: "uranvaros",
       at: "tower",
-      label: "A tízemeletes",
+      label: "A tizenhét emeletes",
       steps: [
-        "Sötétszürke toronyház, fehér erkélyekkel. A tetejéről ellátni a tévétoronyig.",
+        "Sötétszürke toronyház, fehér erkélysávokkal, a tetején piros koszorúval. A tetejéről ellátni a tévétoronyig.",
         "A 2006-os aktában egyetlen uránvárosi tanú sincs. Ennyi lakás, és senki nem kopogott be egyikbe sem.",
       ],
     },

@@ -1,7 +1,15 @@
 /**
- * The visiting room of a prison outside Pécs, 2014: a long counter with a rail,
- * two high barred windows, a steel door the inmates come through. Cold daylight
- * from above, one hanging lamp over the middle station. OWNER: lane C6.
+ * The visiting room of the Pécs prison, February 2014, outside visiting hours.
+ * Laid out after a monitoring report on this prison and photographs of other
+ * Hungarian ones (docs/reference/pecs.md, "Reference pass"): one unbroken
+ * counter bent into a U against the back wall, inmates inside it, visitors
+ * round the outside, a low clear strip between them under a brass rail, and
+ * the guard's desk on a step where it looks down the whole length.
+ *
+ *   visitors' gate | window   iron door   window | rules
+ *                  |        inmates' side        | guard's desk
+ *   lockers        +--------- counter ----------+
+ *   bench                  visitors                drinks machine
  */
 import * as THREE from "three";
 import type { SetBuilder } from "../core/types";
@@ -9,48 +17,64 @@ import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
 import { grainTexture } from "../engine/textures";
-import { linoTexture, prisonWallTexture, rulesTexture } from "./prison-textures";
+import { machineTexture, prisonWallTexture, rulesTexture, terrazzoTexture } from "./prison-textures";
 import * as P from "./props";
 import { plateTexture, signPlate } from "./signs";
 import { shell, T } from "./shell";
 
 const X = 9; // half width
 const BACK = -8;
-const WINDOW = { x: 3.6, w: 2.3, y0: 2.45, y1: 4.4 };
+const WINDOW = { x: 2.9, w: 2.3, y0: 2.5, y1: 4.35 };
+/** The visitors' way in, a grille in the back wall left of the counter. */
+const GATE = { x: -6.95, w: 2.1, h: 3.5 };
+/** The counter: its long side toward the visitors, its two arms running back to the wall. */
+const FRONT_Z = -3.2;
+const DEEP = 1.5;
+const ARM = 4.95;
+const TOP = 1.42;
 
 export const buildPrison: SetBuilder = () => {
   const k = new Kit();
-  const { backWall, sideWall, floor, frontRail } = shell(k);
+  const { backWall, sideWall, floor, frontRail, wall: solid, cap } = shell(k);
   const flat = (map: THREE.Texture) => toon("#ffffff", { map });
   const wall = flat(prisonWallTexture());
-  const steel = toon(C.grey1);
+  const steel = toon(C.blue1);
   const steelLt = toon(C.grey2);
   const iron = toon(C.ink3);
-  const wood = flat(grainTexture("mid"));
+  const yellow = toon(C.brass3);
+  const laminate = toon(C.grey6);
+  const frame = toon(C.skin0);
 
-  floor(-X, X, BACK - T, 3, flat(linoTexture()), 4);
+  floor(-X, X, BACK - T, 3, flat(terrazzoTexture()), 4);
+  // left of the counter the wall is broken by the gate, the rest by two windows
+  const gate = { a: GATE.x - GATE.w / 2, b: GATE.x + GATE.w / 2 };
+  solid(-X, gate.a, BACK - T, BACK, wall);
+  solid(gate.a, gate.b, BACK - T, BACK, wall, GATE.h, undefined, false);
+  k.collide(GATE.x, BACK - T / 2, GATE.w, T);
+  cap(-X, gate.b, BACK - T, BACK);
   for (const s of [-1, 1]) {
     const hole = { a: s * WINDOW.x - WINDOW.w / 2, b: s * WINDOW.x + WINDOW.w / 2, y0: WINDOW.y0, y1: WINDOW.y1 };
-    backWall(Math.min(0, s * X), Math.max(0, s * X), BACK, wall, hole);
+    backWall(s < 0 ? gate.b : 0, s < 0 ? 0 : X, BACK, wall, hole);
   }
   sideWall(-X - T / 2, BACK - T, 3, wall);
   sideWall(X + T / 2, BACK - T, 3, wall);
   frontRail(-X, X, 3);
 
-  // ---- the two high windows: real openings, pale winter sky behind iron
-  for (const x of [-3.6, 3.6]) {
+  // ---- the two high windows: pale winter sky behind six bars each
+  for (const x of [-WINDOW.x, WINDOW.x]) {
     const h = WINDOW.y1 - WINDOW.y0;
-    k.box(2.6, 0.14, 0.34, x, WINDOW.y0 - 0.14, BACK + 0.14, steelLt);
-    k.box(2.6, 0.12, 0.2, x, WINDOW.y1, BACK + 0.05, steelLt);
-    for (const s of [-1.21, 1.21]) k.box(0.14, h, 0.2, x + s, WINDOW.y0, BACK + 0.05, steelLt);
+    // a sloping sill, as deep as the old wall
+    k.box(2.5, 0.12, 0.5, x, WINDOW.y0 - 0.12, BACK + 0.16, toon(C.grey5));
+    k.box(2.5, 0.12, 0.2, x, WINDOW.y1, BACK + 0.05, toon(C.grey5));
     k.panel(2.3, h, x, WINDOW.y0 + h / 2, BACK - 0.45, glow(C.blue4, 0.85));
-    k.panel(2.3, 0.5, x, WINDOW.y0 + 0.25, BACK - 0.44, glow(C.blue3, 0.8));
-    for (let i = 0; i < 3; i++) k.box(0.13, h, 0.09, x - 0.56 + i * 0.56, WINDOW.y0, BACK + 0.04, iron);
+    k.panel(2.3, 0.5, x, WINDOW.y0 + 0.25, BACK - 0.44, glow(C.blue5, 0.75));
+    for (let i = 0; i < 6; i++) k.box(0.09, h, 0.09, x - 0.95 + i * 0.38, WINDOW.y0, BACK + 0.04, iron);
+    k.box(2.3, 0.08, 0.08, x, WINDOW.y0 + h / 2, BACK + 0.06, iron);
     k.push(x, 0, BACK + 0.3);
     P.radiator(k, 2.2);
     k.pop();
   }
-  // the low winter sun, through both sets of bars and across the room
+  // the low winter sun, through both sets of bars and across the counter
   {
     const dir = new THREE.Vector3(0.24, -0.34, 0.91).normalize();
     const through = new THREE.Vector3(0, 3.5, BACK);
@@ -59,166 +83,231 @@ export const buildPrison: SetBuilder = () => {
       pos: through.clone().addScaledVector(dir, -22),
       target: through.clone().addScaledVector(dir, 8),
       color: "#a8c4ff",
-      intensity: 30,
+      intensity: 26,
       distance: 0,
       decay: 0,
-      angle: 0.24,
+      angle: 0.22,
       shadow: true,
     });
   }
 
-  // ---- the steel door the inmates come through
+  // ---- the iron door: it opens into the inmates' side and nowhere else
   k.box(2.3, 3.5, 0.1, 0, 0, BACK + 0.02, iron);
   k.box(2.0, 3.36, 0.1, 0, 0, BACK + 0.08, steel);
+  k.box(1.7, 0.08, 0.05, 0, 1.55, BACK + 0.14, toon(C.blue2));
   k.box(0.7, 0.6, 0.06, 0, 2.2, BACK + 0.14, iron);
   k.panel(0.52, 0.42, 0, 2.5, BACK + 0.175, glow(C.brass2, 0.9));
   for (const x of [-0.13, 0.13]) k.box(0.05, 0.6, 0.04, x, 2.2, BACK + 0.19, iron);
-  for (const y of [0.5, 1.3, 2.95]) {
-    for (const x of [-0.82, 0.82]) k.sphere(0.05, x, y, BACK + 0.15, steelLt);
-  }
+  for (const y of [0.5, 1.3, 2.95]) for (const x of [-0.82, 0.82]) k.sphere(0.05, x, y, BACK + 0.15, steelLt);
   k.box(0.14, 0.4, 0.1, 0.72, 1.35, BACK + 0.16, toon(C.brass1));
-  k.push(0, 3.55, BACK + 0.1);
+  k.push(0, 3.6, BACK + 0.1);
   signPlate(k, plateTexture("BESZÉLŐ", C.ink1, C.grey5, C.ink2));
   k.pop();
 
-  // ---- wall furniture: rules, clock, strip light, camera, intercom
-  k.push(6.6, 1.75, BACK + 0.06);
+  // ---- the visitors' gate: a yellow grille, and the lit passage behind it
+  k.panel(GATE.w, GATE.h, GATE.x, GATE.h / 2, BACK - T - 0.5, glow(C.wood7, 0.62));
+  k.panel(GATE.w, 1.5, GATE.x, 0.75, BACK - T - 0.49, glow(C.wood5, 0.6));
+  k.decal(GATE.w, 1.3, GATE.x, 0.01, BACK - 0.6, glow(C.wood4, 0.7));
+  for (const s of [-1, 1]) k.box(0.14, GATE.h, 0.3, GATE.x + (s * GATE.w) / 2, 0, BACK, toon(C.blue2));
+  k.box(GATE.w + 0.14, 0.14, 0.3, GATE.x, GATE.h - 0.07, BACK, toon(C.blue2));
+  for (let i = 0; i < 8; i++) k.box(0.07, GATE.h - 0.1, 0.07, GATE.x - 0.92 + i * 0.263, 0, BACK - 0.12, yellow);
+  for (const y of [0.1, 0.85, 1.7, 2.55, 3.2]) k.box(GATE.w - 0.1, 0.07, 0.09, GATE.x, y, BACK - 0.12, yellow);
+  k.box(0.34, 0.5, 0.16, GATE.x + 0.72, 1.5, BACK - 0.08, iron);
+  k.light({
+    kind: "point",
+    pos: [GATE.x, 2.2, BACK + 0.9],
+    color: "#ffc25a",
+    intensity: 7,
+    distance: 6,
+    decay: 1.6,
+  });
+
+  // ---- the walls: rules, clock, camera, intercom, the tube over the door
+  k.push(7.1, 1.75, BACK + 0.06);
   P.framed(k, rulesTexture(), 2.5, 2.5);
   k.pop();
-  k.push(6.6, 3.45, BACK + 0.12);
+  k.push(7.0, 3.45, BACK + 0.12);
   signPlate(k, plateTexture("HÁZIREND", C.red2, C.grey6, C.wood3));
   k.pop();
-  k.push(-6.2, 3.6, BACK + 0.02);
+  k.push(-5.15, 3.6, BACK + 0.02);
   P.wallClock(k);
   k.pop();
-  for (const x of [-1.85, 1.85]) {
-    k.box(0.9, 0.1, 0.14, x, 4.2, BACK + 0.1, steelLt);
-    k.box(0.8, 0.07, 0.08, x, 4.13, BACK + 0.13, glow(C.blue5, 1.5), { cast: false });
-  }
-  k.light({ kind: "point", pos: [1.85, 3.9, BACK + 0.8], color: "#c9dbe6", intensity: 3, distance: 5, decay: 1.5 });
-  k.box(0.34, 0.24, 0.4, 8.4, 3.9, BACK + 0.24, iron, { rot: [0.35, -0.5, 0] });
-  k.box(0.06, 0.06, 0.02, 8.3, 3.96, BACK + 0.48, glow(C.red5, 2.4), { cast: false });
-  k.box(0.42, 0.6, 0.12, 1.75, 1.7, BACK + 0.08, steelLt);
-  for (let i = 0; i < 4; i++) k.box(0.26, 0.04, 0.02, 1.75, 2.0 + i * 0.07, BACK + 0.15, iron, { cast: false });
+  k.box(0.34, 0.24, 0.4, 5.15, 3.95, BACK + 0.24, iron, { rot: [0.35, 0.5, 0] });
+  k.box(0.06, 0.06, 0.02, 5.25, 4.0, BACK + 0.48, glow(C.red5, 2.4), { cast: false });
+  k.box(0.42, 0.6, 0.12, 1.45, 1.7, BACK + 0.08, steelLt);
+  for (let i = 0; i < 4; i++) k.box(0.26, 0.04, 0.02, 1.45, 2.0 + i * 0.07, BACK + 0.15, iron, { cast: false });
 
-  // ---- the counter: three stations, a brass rail where the glass would be
-  const cz = -3.4;
-  k.box(10.8, 1.3, 1.0, 0, 0, cz, toon(C.grey1));
-  k.box(10.8, 0.12, 0.06, 0, 0.9, cz + 0.52, toon(C.ink4));
-  k.box(10.8, 0.14, 1.02, 0, 0, cz, toon(C.ink3));
-  k.box(11.0, 0.14, 1.4, 0, 1.3, cz, wood, { worldUV: [1.5, 1.5] });
-  for (let x = -5.4; x <= 5.41; x += 1.8) k.box(0.07, 0.4, 0.07, x, 1.44, cz - 0.1, toon(C.brass1));
-  k.box(10.9, 0.07, 0.09, 0, 1.82, cz - 0.1, toon(C.brass2));
-  for (const x of [-5.45, -1.85, 1.85, 5.45]) {
-    k.box(0.12, 1.0, 1.5, x, 1.42, cz, toon(C.grey2));
-    k.box(0.16, 0.06, 1.54, x, 2.42, cz, iron);
+  // ---- the strip lights hang over the counter on wires, out of the sight lines
+  for (const [x, on] of [
+    [-3.4, false],
+    [2.6, true],
+  ] as const) {
+    k.box(2.6, 0.1, 0.24, x, 4.35, FRONT_Z - 0.9, toon(C.grey4), { cast: false });
+    for (const s of [-0.09, 0.09])
+      k.box(2.5, 0.07, 0.06, x, 4.29, FRONT_Z - 0.9 + s * 1.9, on ? glow(C.light, 1.8) : toon(C.grey6), {
+        cast: false,
+      });
   }
-  k.collide(0, cz, 11.0, 1.4);
-  // railings close the ends: visitors stay on this side
-  for (const s of [-1, 1]) {
-    for (let i = 0; i <= 5; i++) k.box(0.08, 1.8, 0.08, s * (5.5 + i * 0.7), 0, cz, iron);
-    k.box(3.6, 0.08, 0.1, s * 7.25, 1.8, cz, steelLt);
-    k.box(3.6, 0.06, 0.06, s * 7.25, 0.9, cz, steelLt);
-    k.collide(s * 7.25, cz, 3.6, 0.5);
+
+  // ---- the counter: one pale board bent into a U
+  {
+    const back = BACK + 0.1;
+    const panel = flat(grainTexture("light"));
+    const inner = FRONT_Z - DEEP / 2;
+    const armLen = inner - back;
+    k.box(ARM * 2 + DEEP, 0.1, DEEP, 0, TOP - 0.1, FRONT_Z, laminate);
+    k.box(ARM * 2 + DEEP + 0.04, 0.07, DEEP + 0.04, 0, TOP - 0.16, FRONT_Z, toon(C.wood4));
+    k.box(ARM * 2 + DEEP - 0.5, TOP - 0.16, 0.12, 0, 0, FRONT_Z, panel, { worldUV: [1.5, 1.5] });
+    k.collide(0, FRONT_Z, ARM * 2 + DEEP, DEEP);
+    for (const s of [-1, 1]) {
+      k.box(DEEP, 0.1, armLen, s * ARM, TOP - 0.1, (inner + back) / 2, laminate);
+      k.box(DEEP + 0.04, 0.07, armLen, s * ARM, TOP - 0.16, (inner + back) / 2, toon(C.wood4));
+      k.box(0.12, TOP - 0.16, armLen, s * ARM, 0, (inner + back) / 2, panel, { worldUV: [1.5, 1.5] });
+      k.collide(s * ARM, (inner + back) / 2, DEEP, armLen);
+    }
+    // the strip of clear plastic, knee-high to a coffee cup, and the brass rail on it
+    const clear = toon(C.blue5, { transparent: true, opacity: 0.3 });
+    const strip = (x: number, z: number, len: number, along: "x" | "z") => {
+      const [w, d] = along === "x" ? [len, 0.03] : [0.03, len];
+      k.box(w, 0.42, d, x, TOP, z, clear, { cast: false });
+      const [rw, rd] = along === "x" ? [len + 0.1, 0.13] : [0.13, len + 0.1];
+      k.box(rw, 0.08, rd, x, TOP + 0.42, z, toon(C.brass3, { emissive: C.brass0 }));
+      const n = Math.round(len / 1.8);
+      for (let i = 0; i <= n; i++) {
+        const t = -len / 2 + (i * len) / n;
+        k.box(0.08, 0.42, 0.08, along === "x" ? x + t : x, TOP, along === "x" ? z : z + t, frame);
+      }
+    };
+    strip(0, FRONT_Z, ARM * 2, "x");
+    for (const s of [-1, 1]) strip(s * ARM, (FRONT_Z + back) / 2, FRONT_Z - back, "z");
   }
-  // stools behind the counter and the two side stations in front of it
-  const stool = (x: number, z: number) => {
-    k.cyl(0.34, 0.34, 0.12, x, 0.88, z, toon(C.wood3), 10);
-    k.cyl(0.07, 0.07, 0.88, x, 0, z, iron, 6);
-    k.cyl(0.3, 0.34, 0.07, x, 0, z, iron, 10);
-  };
-  for (const x of [-3.65, 0, 3.65]) stool(x, -4.75);
-  for (const x of [-3.65, 3.65]) stool(x, -1.9);
-  // the line one does not cross, and the station numbers
-  k.decal(11, 0.14, 0, 0.012, -1.0, toon(C.brass2));
-  [-3.65, 0, 3.65].forEach((x, i) => {
-    k.push(x, 0.75, cz + 0.52);
-    signPlate(k, plateTexture(String(i + 1), C.ink1, C.grey5));
+  const SEATS = [-3.4, -1.7, 0, 1.7, 3.4];
+  for (const [i, x] of SEATS.entries()) {
+    // the number stands on the board like a name at a conference
+    k.push(x + 0.62, TOP, FRONT_Z + 0.2);
+    signPlate(k, plateTexture(String(i + 1), C.ink1, C.brass3), { scale: 0.9 });
     k.pop();
-  });
+  }
+
+  // ---- plywood chairs on green tube, the ones every school and office had
+  const chair = (x: number, z: number, yaw: number, blocks = true) => {
+    k.push(x, 0, z, yaw);
+    const tube = toon(C.green3);
+    for (const sx of [-0.36, 0.36]) {
+      k.box(0.06, 0.9, 0.06, sx, 0, 0.32, tube);
+      k.box(0.06, 1.75, 0.06, sx, 0, -0.36, tube, { rot: [-0.06, 0, 0] });
+      k.box(0.05, 0.05, 0.7, sx, 0.82, -0.02, tube);
+    }
+    k.box(0.8, 0.06, 0.76, 0, 0.9, 0, toon(C.wood6));
+    k.box(0.8, 0.42, 0.06, 0, 1.36, -0.42, toon(C.wood6), { rot: [-0.12, 0, 0] });
+    if (blocks) k.collide(0, 0, 0.8, 0.8);
+    k.pop();
+  };
+  for (const [i, x] of SEATS.entries()) chair(x, FRONT_Z - 1.45, ((i * 5) % 3) * 0.06 - 0.05, false);
+  for (const z of [-5.75, -7.0]) {
+    chair(-ARM + 1.45, z, -Math.PI / 2, false);
+    chair(ARM - 1.45, z, Math.PI / 2, false);
+  }
+  // on the visitors' side; the middle place is pulled out for him
+  for (const [x, z, yaw] of [
+    [-3.35, -1.55, Math.PI + 0.1],
+    [-1.75, -1.6, Math.PI - 0.05],
+    [1.05, -0.95, Math.PI - 0.7],
+    [3.4, -1.6, Math.PI],
+  ] as const)
+    chair(x, z, yaw);
+  chair(-6.35, -5.2, Math.PI / 2 + 0.1);
+
+  // the line one does not cross while waiting to be called
+  k.decal(11.4, 0.14, 0, 0.012, 0.0, toon(C.brass2));
   // what people leave on the counter
-  k.box(0.5, 0.04, 0.36, -3.4, 1.44, -3.0, toon(C.grey5), { rot: [0, 0.3, 0] });
-  k.box(0.04, 0.03, 0.34, -3.0, 1.45, -3.0, toon(C.blue2), { rot: [0, -0.4, 0] });
-  k.cyl(0.09, 0.08, 0.2, 3.2, 1.44, -3.05, toon(C.grey6), 8);
-  k.box(0.34, 0.03, 0.26, 0.55, 1.44, -3.0, toon(C.grey6), { rot: [0, -0.15, 0] });
+  k.box(0.5, 0.04, 0.36, -3.2, TOP, -2.75, toon(C.grey4), { rot: [0, 0.3, 0] });
+  k.box(0.04, 0.03, 0.34, -2.8, TOP, -2.75, toon(C.blue2), { rot: [0, -0.4, 0] });
+  k.cyl(0.09, 0.07, 0.2, 3.2, TOP, -2.8, toon(C.wood5), 8);
+  k.cyl(0.09, 0.07, 0.2, 3.5, TOP, -3.55, toon(C.wood5), 8);
+  k.box(0.34, 0.03, 0.26, 0.55, TOP, -2.75, toon(C.grey4), { rot: [0, -0.15, 0] });
+
+  // ---- the guard: a panelled desk on a step, looking down the counter
+  k.box(3.1, 0.24, 2.7, 7.4, 0, -6.55, toon(C.wood3));
+  k.box(3.14, 0.06, 2.74, 7.4, 0.2, -6.55, toon(C.wood5));
+  k.push(7.4, 0.26, -5.85, -0.12);
+  k.box(2.3, 0.1, 1.1, 0, 1.35, 0, flat(grainTexture("light")), { worldUV: [1.5, 1.5] });
+  k.box(2.2, 1.35, 0.1, 0, 0, 0.42, flat(grainTexture("mid")), { worldUV: [1.5, 1.5] });
+  for (let i = 0; i < 6; i++) k.box(0.05, 1.2, 0.04, -0.95 + i * 0.38, 0.06, 0.49, toon(C.wood3), { cast: false });
+  for (const s of [-1.05, 1.05]) k.box(0.1, 1.35, 1.0, s, 0, 0, flat(grainTexture("mid")), { worldUV: [1.5, 1.5] });
+  k.prop("ledger", -0.25, 1.45, 0.1, 0.1);
+  k.box(0.04, 0.03, 0.4, 0.26, 1.46, 0.15, toon(C.red3), { rot: [0, 0.5, 0] });
+  k.push(0.8, 1.45, -0.1);
+  const bulb = P.deskLamp(k);
+  k.light({ kind: "point", pos: [bulb.x, bulb.y, bulb.z], color: "#ffcf8a", intensity: 7, distance: 6, decay: 1.6 });
+  k.pop();
+  k.box(0.5, 0.14, 0.4, -0.85, 1.45, -0.1, toon(C.grey5));
+  k.box(0.56, 0.08, 0.14, -0.85, 1.6, -0.1, toon(C.grey6));
+  k.box(0.1, 0.04, 0.24, 0.42, 1.45, 0.32, toon(C.brass2), { rot: [0, 0.8, 0] });
+  k.pop();
+  k.collide(7.4, -6.55, 3.1, 2.7);
+  chair(7.4, -6.95, 0.1, false);
 
   // ---- visitors' lockers on the left, a bench, a coat
   for (let i = 0; i < 4; i++) {
-    const z = -1.5 + i * 0.86;
-    k.box(0.8, 2.6, 0.82, -X + 0.42, 0, z, toon(C.green2));
-    k.box(0.05, 2.4, 0.74, -X + 0.84, 0.1, z, toon(C.green3));
+    const z = -2.6 + i * 0.86;
+    k.box(0.8, 2.6, 0.82, -X + 0.42, 0, z, toon(C.grey3));
+    k.box(0.05, 2.4, 0.74, -X + 0.84, 0.1, z, toon(C.blue3));
     k.box(0.06, 0.2, 0.08, -X + 0.88, 1.3, z + 0.24, toon(C.brass2));
     // the number stands on top, where the camera can read it
     k.push(-X + 0.55, 2.6, z - 0.2);
     signPlate(k, plateTexture(String(i + 4), C.ink1, C.grey4));
     k.pop();
   }
-  k.collide(-X + 0.45, -0.2, 0.9, 3.6);
-  k.push(-6.1, 0, 1.6);
+  k.collide(-X + 0.45, -1.3, 0.9, 3.6);
+  k.push(-6.9, 0, 2.1);
   P.bench(k, 2.6);
   k.pop();
-  k.box(0.9, 0.2, 0.7, -6.6, 1.0, 1.6, toon(C.blue1), { rot: [0, 0.3, 0] });
-  k.box(0.5, 0.34, 0.4, -5.4, 0.98, 1.65, toon(C.red2), { rot: [0, -0.2, 0] });
+  k.box(0.9, 0.2, 0.7, -7.4, 1.0, 2.1, toon(C.blue1), { rot: [0, 0.3, 0] });
+  k.box(0.5, 0.34, 0.4, -6.2, 0.98, 2.15, toon(C.red2), { rot: [0, -0.2, 0] });
 
-  // ---- the guard's table: log book, lamp, keys
-  k.push(7.55, 0, -0.5, -0.2);
-  k.box(1.9, 0.12, 1.1, 0, 1.3, 0, wood, { worldUV: [1.5, 1.5] });
-  for (const [x, z] of [
-    [-0.85, -0.45],
-    [0.85, -0.45],
-    [-0.85, 0.45],
-    [0.85, 0.45],
-  ])
-    k.box(0.12, 1.3, 0.12, x, 0, z, iron);
-  k.prop("ledger", -0.15, 1.42, 0.05, 0.1);
-  k.box(0.04, 0.03, 0.4, 0.34, 1.43, 0.1, toon(C.red3), { rot: [0, 0.5, 0] });
-  k.push(0.62, 1.42, -0.2);
-  const bulb = P.deskLamp(k);
-  k.light({ kind: "point", pos: [bulb.x, bulb.y, bulb.z], color: "#ffcf8a", intensity: 6, distance: 6, decay: 1.6 });
+  // ---- the drinks machine, the only cheerful thing in the building
+  k.push(X - 1.05, 0, -0.9, -0.75);
+  k.box(1.7, 3.2, 1.15, 0, 0, 0, toon(C.blue1));
+  k.box(1.75, 0.08, 1.2, 0, 3.2, 0, toon(C.grey2));
+  k.panel(1.625, 3.125, 0, 1.62, 0.59, new THREE.MeshBasicMaterial({ map: machineTexture() }));
   k.pop();
-  k.box(0.22, 0.05, 0.14, -0.7, 1.43, 0.25, toon(C.brass2));
-  k.box(0.1, 0.04, 0.24, -0.55, 1.43, 0.3, toon(C.brass1), { rot: [0, 0.8, 0] });
-  k.collide(0, 0, 1.9, 1.1);
-  k.pop();
-
-  k.push(8.2, 0, 2.2);
+  k.collide(X - 1.0, -0.9, 1.9, 1.7);
+  k.light({ kind: "point", pos: [X - 2.2, 1.9, 0.4], color: "#a9d4ff", intensity: 7, distance: 5.5, decay: 1.5 });
+  k.cyl(0.32, 0.26, 0.8, 8.4, 0, 0.95, toon(C.grey1), 9);
+  k.collide(8.4, 0.95, 0.6, 0.6);
+  k.push(8.1, 0, 2.2);
   P.pottedPlant(k, 7);
   k.pop();
 
-  // ---- the hanging lamp over the middle station
-  k.box(0.03, 0.7, 0.03, 0, 3.9, -3.2, iron, { cast: false });
-  k.cyl(0.14, 0.5, 0.34, 0, 3.58, -3.2, toon(C.green2), 10, { cast: false });
-  k.sphere(0.1, 0, 3.56, -3.2, glow(C.light, 2.6), { cast: false });
-  // its pool is the one warm place in the room, and it is his
+  // ---- light: the one tube that works, over the places in the middle
   k.light({
     kind: "point",
-    pos: [0, 3.3, -3.6],
-    color: "#ffc070",
-    intensity: 22,
-    distance: 9,
+    pos: [0.7, 4.0, FRONT_Z - 0.3],
+    color: "#ffe3b4",
+    intensity: 20,
+    distance: 10,
     decay: 1.6,
     shadow: true,
-    flicker: "bulb",
+    flicker: "neon",
+    seed: 4,
   });
+  k.light({ kind: "point", pos: [0.6, 3.8, 0.8], color: "#8fa0d8", intensity: 4, distance: 8, decay: 1.5 });
+  // a cold spill over the lockers, or they vanish into the wall
+  k.light({ kind: "point", pos: [-7.0, 3.3, -1.0], color: "#9fbde0", intensity: 5, distance: 6, decay: 1.5 });
 
-  // warm spill on the visitors' side, so the two halves of the room part company
-  k.light({ kind: "point", pos: [0.6, 3.8, 0.4], color: "#7f8fd0", intensity: 3, distance: 7, decay: 1.5 });
-
-  // a cold strip over the lockers, or they vanish into the wall
-  k.light({ kind: "point", pos: [-7.4, 3.3, 0.2], color: "#9fbde0", intensity: 4, distance: 5, decay: 1.5 });
-
-  k.spot("barath", 0, 0, -4.75);
-  k.spot("lawyer", -3.65, 0, -1.9, { face: Math.PI });
-  k.spot("guard", 5.7, 0, -1.7, { face: -1.1 });
-  k.spot("table", 3.3, 1.8, -3.0);
-  k.spot("logbook", 7.4, 2.0, -0.5);
-  k.spot("lockers", -8.1, 2.2, -0.2);
-  k.spot("bench", -6.1, 1.6, 1.4);
-  k.spot("rules", 6.4, 3.0, BACK + 0.3, { reach: 7 });
-  k.spot("window", -3.6, 3.3, BACK + 0.3, { reach: 6.5 });
+  k.spot("barath", 0, 0, FRONT_Z - 1.45, { reach: 3.3 });
+  k.spot("lawyer", -3.35, 0, -1.55, { face: Math.PI });
+  k.spot("guard", 6.7, 0, -3.6, { face: -1.1 });
+  k.spot("table", 3.3, 1.8, -2.9);
+  k.spot("logbook", 7.2, 2.2, -5.5);
+  k.spot("lockers", -8.1, 2.2, -1.3);
+  k.spot("bench", -6.9, 1.6, 1.9);
+  k.spot("rules", 7.1, 3.0, BACK + 0.3, { reach: 7 });
+  k.spot("window", -WINDOW.x, 3.3, BACK + 0.3, { reach: 6.5 });
   k.spot("door", 0, 2.6, BACK + 0.3, { reach: 6.5 });
-  k.spot("clock", -6.2, 3.5, BACK + 0.3, { reach: 7 });
-  k.spot("exit", -1.6, 1.6, 2.3);
+  k.spot("clock", -5.15, 3.5, BACK + 0.3, { reach: 7 });
+  k.spot("exit", GATE.x, 1.8, BACK + 0.5);
 
   return {
     group: k.build(),
@@ -226,11 +315,12 @@ export const buildPrison: SetBuilder = () => {
     spots: k.spots,
     lights: k.lights,
     windows: [],
-    spawns: { default: { x: 1.8, z: 1.2, yaw: Math.PI } },
-    cameraBounds: { minX: -1.2, maxX: 1.2, minZ: -4.6, maxZ: -3.2 },
+    spawns: { default: { x: -0.2, z: 0.6, yaw: Math.PI } },
+    // a little to the left, so that the gate is clear of the case file on screen
+    cameraBounds: { minX: -2.6, maxX: -1.2, minZ: -4.6, maxZ: -3.2 },
     occluders: [{ pos: new THREE.Vector3(0, 10, BACK - 0.35), size: new THREE.Vector3(2 * X + 1.5, 10.8, 0.7) }],
     ambience: "prison",
-    fill: { sky: "#5a70ac", ground: "#3a2430", intensity: 3.1 },
-    dust: [{ min: new THREE.Vector3(-5, 0.8, -7.4), max: new THREE.Vector3(5, 3.6, -3.8), count: 26, color: C.blue3 }],
+    fill: { sky: "#6a7fb4", ground: "#3a2a34", intensity: 3.0 },
+    dust: [{ min: new THREE.Vector3(-4, 0.8, -7.4), max: new THREE.Vector3(4, 3.6, -3.8), count: 26, color: C.blue3 }],
   };
 };

@@ -1,7 +1,7 @@
 /**
  * What stands on ch05's square: the cemetery portico and the vaults behind its
- * wall, the Pilar church, the great rubber tree on its crutches, the stalls,
- * the kiosk and the traffic. Every part is built at the origin of the kit's
+ * wall, the Pilar church, the great rubber tree in its railed ring, the lawns,
+ * the café corner, the stalls and the traffic. Every part is built at the origin of the kit's
  * current frame, front toward +Z. References: docs/reference/buenosaires.md.
  */
 import * as THREE from "three";
@@ -28,12 +28,12 @@ export function board(
   x: number,
   y: number,
   z: number,
-  opts: { scale?: number; tilt?: number; edge?: string } = {},
+  opts: { scale?: number; tilt?: number; edge?: string; tall?: number } = {},
 ) {
   const map = plateTexture(text, fg, bg, opts.edge);
   const img = map.image as { width: number; height: number };
   const s = opts.scale ?? 1;
-  k.panel((img.width / 16) * s, (img.height / 16) * 1.12 * s, x, y, z, painted(map, true), {
+  k.panel((img.width / 16) * s, (img.height / 16) * (opts.tall ?? 1.12) * s, x, y, z, painted(map, true), {
     rot: [-(opts.tilt ?? BOTH_VIEWS), 0, 0],
   });
 }
@@ -109,40 +109,42 @@ export function portico(k: Kit) {
     k.box(1.05, 0.14, 1.05, x, 4.38, 0, white);
     k.collide(x, 0, 0.9, 0.9);
   }
-  // the gates in the three bays
+  // the gates in the three bays, square-headed and as tall as the columns
+  k.box(8.5, 4.36, 0.1, 0, 0.14, -1.36, toon(C.ink2), { cast: false });
   for (const x of [-2.8, 0, 2.8]) {
-    arch(k, 1.9, 2.9, x, 0.14, -1.29, toon(C.ink2));
-    for (let i = 0; i <= 8; i++) k.box(0.06, 2.9, 0.06, x - 0.9 + i * 0.225, 0.14, -1.2, iron);
-    for (const y of [0.4, 2.1, 3.0]) k.box(1.9, 0.07, 0.07, x, y, -1.19, iron);
-    for (let i = 1; i < 6; i++) {
-      const a = (i / 6) * Math.PI;
-      limb(k, [x, 3.05, -1.2], [x - Math.cos(a) * 0.9, 3.05 + Math.sin(a) * 0.9, -1.2], 0.03, 0.03, iron, 4);
-    }
-    k.add(new THREE.TorusGeometry(0.95, 0.09, 5, 14, Math.PI), x, 3.04, -1.18, white, { cast: false });
+    for (let i = 0; i <= 8; i++) k.box(0.06, 4.3, 0.06, x - 0.92 + i * 0.23, 0.14, -1.2, iron);
+    for (const y of [0.4, 2.0, 2.95, 4.2]) k.box(1.9, 0.08, 0.07, x, y, -1.19, iron);
+    for (const dx of [-0.62, 0, 0.62])
+      k.add(new THREE.TorusGeometry(0.24, 0.035, 4, 10), x + dx, 3.6, -1.18, iron, { cast: false });
+    for (const s of [-1, 1]) k.box(0.36, 4.36, 0.2, x + s * 1.14, 0.14, -1.24, white);
   }
-  // architrave, the frieze with its gilt emblems, the cornice
-  k.box(10.0, 0.42, 1.7, 0, 4.52, -0.55, white);
-  k.box(9.8, 0.42, 1.6, 0, 4.94, -0.58, toon(C.grey5));
-  for (let i = -4; i <= 4; i++) {
-    k.box(0.2, 0.34, 0.05, i * 1.1, 4.98, 0.24, toon(C.brass1), { cast: false });
-    k.box(0.08, 0.14, 0.06, i * 1.1, 5.08, 0.26, toon(C.brass2), { cast: false });
+  // the pavilion's own ends, scored like the wall
+  for (const s of [-1, 1]) k.box(0.95, 4.4, 1.3, s * 4.75, 0.14, -0.75, wallStone(), { worldUV: [4, 4] });
+  // architrave, the frieze with its row of round gilt emblems, the cornice
+  k.box(10.4, 0.42, 1.7, 0, 4.52, -0.55, white);
+  k.box(10.2, 0.5, 1.6, 0, 4.94, -0.58, toon(C.grey5));
+  for (let i = -5; i <= 5; i++) {
+    k.cyl(0.17, 0.17, 0.05, i * 0.86, 5.17, 0.24, toon(C.brass2), 10, { rot: [Math.PI / 2, 0, 0], cast: false });
+    k.box(0.09, 0.09, 0.05, i * 0.86, 5.14, 0.28, toon(C.wood5), { cast: false });
   }
-  k.box(10.5, 0.2, 2.0, 0, 5.36, -0.45, white);
-  // the attic
-  k.box(8.4, 1.1, 1.0, 0, 5.56, -0.75, white);
-  k.box(8.8, 0.16, 1.2, 0, 6.66, -0.72, white);
-  board(k, "REQUIESCANT IN PACE", C.ink3, C.grey5, 0, 6.1, -0.02, { scale: 1.5, tilt: 0.55, edge: C.grey3 });
-  for (const x of [-4.6, 4.6]) {
-    k.box(0.5, 0.3, 0.5, x, 5.56, -0.3, toon(C.grey5));
-    k.cyl(0.34, 0.12, 0.5, x, 5.86, -0.3, toon(C.ink4), 10);
-    k.sphere(0.32, x, 6.4, -0.3, toon(C.ink4), { squash: [1, 0.55, 1] });
-    k.cyl(0.04, 0.12, 0.28, x, 6.52, -0.3, toon(C.ink4), 6);
+  k.box(10.9, 0.2, 2.0, 0, 5.44, -0.45, white);
+  // the attic, its gilt words, two urns standing on it and a scroll at each end
+  k.box(8.7, 1.45, 1.0, 0, 5.64, -0.75, white);
+  k.box(9.0, 0.16, 1.2, 0, 7.09, -0.72, white);
+  board(k, "REQUIESCANT IN PACE", C.wood5, C.grey6, 0, 6.36, 0.06, {
+    scale: 1.62,
+    tall: 1.34,
+    tilt: 0.55,
+    edge: C.grey4,
+  });
+  for (const s of [-1, 1]) {
+    k.box(0.5, 0.2, 0.5, s * 3.3, 7.25, -0.7, toon(C.grey5));
+    k.cyl(0.34, 0.12, 0.5, s * 3.3, 7.45, -0.7, toon(C.ink4), 10);
+    k.sphere(0.32, s * 3.3, 7.98, -0.7, toon(C.ink4), { squash: [1, 0.55, 1] });
+    k.cyl(0.04, 0.12, 0.28, s * 3.3, 8.1, -0.7, toon(C.ink4), 6);
+    k.box(0.55, 0.7, 0.7, s * 5.0, 5.64, -0.6, white);
+    k.cyl(0.3, 0.3, 0.72, s * 4.95, 5.95, -0.6, toon(C.grey5), 10, { rot: [Math.PI / 2, 0, 0] });
   }
-  // the palmette over the middle
-  for (let i = -3; i <= 3; i++) {
-    limb(k, [i * 0.14, 6.82, -0.7], [i * 0.34, 7.45 - Math.abs(i) * 0.09, -0.7], 0.09, 0.05, toon(C.grey6), 5);
-  }
-  k.sphere(0.2, 0, 6.9, -0.65, toon(C.grey6));
 }
 
 /** A leg of the white wall, `w` long, with its coping. Face at z = 0. */
@@ -152,11 +154,77 @@ export function wall(k: Kit, w: number, h: number) {
   k.box(w + 0.1, 0.2, 1.0, 0, h, -0.4, toon(C.grey6));
 }
 
-/** The low iron hoops that edge the grass at the foot of the wall. */
-export function hoops(k: Kit, x0: number, x1: number) {
+/** The knee-high iron fence round every lawn: pickets with a hoop over each pair. */
+export function hoopFence(k: Kit, points: [number, number][]) {
   const iron = toon(C.ink4);
-  for (let x = x0 + 0.3; x < x1 - 0.2; x += 0.5)
-    k.add(new THREE.TorusGeometry(0.28, 0.03, 4, 8, Math.PI), x, 0.06, 0, iron);
+  for (let p = 1; p < points.length; p++) {
+    const [ax, az] = points[p - 1];
+    const [bx, bz] = points[p];
+    const len = Math.hypot(bx - ax, bz - az);
+    const n = Math.max(1, Math.round(len / 0.62));
+    k.push((ax + bx) / 2, 0, (az + bz) / 2, -Math.atan2(bz - az, bx - ax));
+    for (const y of [0.18, 0.42]) k.box(len, 0.035, 0.035, 0, y, 0, iron, { cast: false });
+    for (let i = 0; i < n; i++) {
+      const x = -len / 2 + (len * (i + 0.5)) / n;
+      k.box(0.04, 0.5, 0.04, x - 0.13, 0, 0, iron);
+      k.add(new THREE.TorusGeometry(0.13, 0.025, 4, 6, Math.PI), x, 0.5, 0, iron, { cast: false });
+      k.box(0.04, 0.5, 0.04, x + 0.13, 0, 0, iron);
+    }
+    k.pop();
+  }
+}
+
+/** A clump of agapanthus: strap leaves falling every way. */
+export function agapanthus(k: Kit, x: number, z: number, size: number, seed: number) {
+  const r = rng(seed);
+  for (let i = 0; i < 12; i++) {
+    const a = r() * Math.PI * 2;
+    const reach = (0.35 + r() * 0.3) * size;
+    const m = toon([C.green4, C.green5, C.green3][i % 3]);
+    const mid: [number, number, number] = [x + Math.cos(a) * reach * 0.5, 0.42 * size, z + Math.sin(a) * reach * 0.5];
+    limb(k, [x, 0, z], mid, 0.05, 0.05, m, 3);
+    limb(k, mid, [x + Math.cos(a) * reach, 0.2 * size, z + Math.sin(a) * reach], 0.05, 0.015, m, 3);
+  }
+}
+
+/** Winter pansies, blue and white, scattered along a bed. */
+export function pansies(k: Kit, x: number, z: number, w: number, d: number, seed: number) {
+  const r = rng(seed);
+  k.decal(w, d, x, 0.03, z, toon(C.green1));
+  for (let i = 0; i < w * d * 26; i++) {
+    const c = r();
+    k.box(
+      0.11,
+      0.06,
+      0.11,
+      x + (r() - 0.5) * w,
+      0.08 + r() * 0.08,
+      z + (r() - 0.5) * d,
+      toon(c < 0.45 ? C.blue3 : c < 0.75 ? C.blue5 : c < 0.9 ? C.grey6 : C.dusk0),
+      { cast: false },
+    );
+  }
+}
+
+/** An oval lawn with a stone kerb and its fence, radii `rx` and `rz`. */
+export function lawn(k: Kit, rx: number, rz: number) {
+  const N = 26;
+  const oval = (f: number, y: number, mat: THREE.Material) => {
+    const g = new THREE.CircleGeometry(1, 30);
+    g.scale(rx * f, rz * f, 1);
+    g.rotateX(-Math.PI / 2);
+    k.add(g, 0, y, 0, mat, { cast: false, worldUV: [4, 4] });
+  };
+  oval(1, 0.02, toon(C.grey3));
+  oval(0.965, 0.035, toon(WHITE, { map: T.lawnTexture() }));
+  const ring: [number, number][] = [];
+  for (let i = 0; i <= N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    ring.push([Math.cos(a) * rx * 0.96, Math.sin(a) * rz * 0.94]);
+  }
+  hoopFence(k, ring);
+  k.collide(0, 0, rx * 1.5, rz * 1.95);
+  k.collide(0, 0, rx * 1.95, rz * 1.1);
 }
 
 /** One family vault: a little chapel with a dome or a gable, and its cross. */
@@ -244,7 +312,7 @@ export function pilar(k: Kit, night: boolean) {
     [0.2, 1.62],
     [0.12, 1.9],
   ].map(([x, y]) => new THREE.Vector2(x, y));
-  k.add(new THREE.LatheGeometry(profile, 12), tx, 9.66, -1.3, tile);
+  k.add(new THREE.LatheGeometry(profile, 12), tx, 9.66, -1.3, tile, { worldUV: [1, 1] });
   k.sphere(0.2, tx, 11.66, -1.3, toon(C.brass2));
   cross(k, tx, 11.8, -1.3, 0.8, dark);
 
@@ -263,6 +331,10 @@ export function pilar(k: Kit, night: boolean) {
     k.cyl(0.06, 0.22, 0.75, nx + s * 2.65, 6.5, 0.02, trim, 6);
   }
   cross(k, nx, 8.4, -0.3, 0.9, dark);
+  for (const dx of [-1.45, 1.45]) {
+    k.cyl(0.05, 0.17, 0.5, nx + dx, 7.45, -0.1, trim, 6);
+    k.sphere(0.1, nx + dx, 8.0, -0.1, trim);
+  }
   // the portal under its little pediment, and the arched window above
   k.box(2.3, 2.9, 0.24, nx, 0, 0.1, trim);
   arch(k, 1.5, 2.0, nx, 0, 0.23, night ? glow(C.brass1, 1.1) : wood);
@@ -315,94 +387,336 @@ export function churchRail(k: Kit, x0: number, x1: number, gap: [number, number]
 // The gran gomero
 // ---------------------------------------------------------------------------
 
+/** The ring the trunk stands in: [half width, half depth]. */
+export const RING = [2.9, 2.0] as const;
+
+type V3 = [number, number, number];
+
 /**
- * The great rubber tree: a fluted trunk on buttress roots, boughs that run
- * nearly level and rest on wooden crutches, a crown of dark leathery leaves.
- * The crown is thrown back and to the right, so it never hides who stands
- * under it.
+ * A stem through `points`, `r0` thick at the root and `r1` at the tip, corded:
+ * `lobes` ridges run along it and wind a little as they go.
  */
-export function gomero(k: Kit) {
-  const bark = toon(C.wood3);
-  const barkLight = toon(C.grey1);
-  const prop = toon(C.wood5);
+function stem(k: Kit, points: V3[], r0: number, r1: number, mat: THREE.Material, lobes = 5, ridge = 0.14, deep = 1) {
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
+  const length = curve.getLength();
+  const n = Math.max(4, Math.round(length * 1.7));
+  const seg = lobes * 3;
+  const { normals, binormals } = curve.computeFrenetFrames(n, false);
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const c = curve.getPointAt(t);
+    const thick = r0 + (r1 - r0) * Math.sqrt(t);
+    for (let j = 0; j <= seg; j++) {
+      const a = (j / seg) * Math.PI * 2;
+      const d = thick * (1 + ridge * Math.cos(a * lobes + t * length * 0.55));
+      const q = c
+        .clone()
+        .addScaledVector(normals[i], Math.cos(a) * d)
+        .addScaledVector(binormals[i], Math.sin(a) * d);
+      pos.push(q.x, q.y, q.z * deep);
+      uv.push((j / seg) * Math.max(1, Math.round(thick * 3)), (t * length) / 2);
+    }
+  }
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < seg; j++) {
+      const a = i * (seg + 1) + j;
+      const b = a + seg + 1;
+      index.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  k.add(g, 0, 0, 0, mat);
+}
+
+/**
+ * The great rubber tree: a curtain of grown-together roots inside a railed stone
+ * ring, and five heavy boughs that snake out nearly level and fork, the longest
+ * of them on posts. `crown` takes the dome of leaves that hangs over the square;
+ * the play camera looks down from inside it, so the set shows it only in the
+ * arrival view, the way its rooms have no ceilings. The leaves over and between
+ * the boughs and all that grows beyond the trunk stay in `k` and are always there;
+ * toward the camera they thin out, clear of the places where people stand.
+ */
+export function gomero(k: Kit, crown: Kit) {
+  const bark = toon(WHITE, { map: T.barkTexture(0) });
+  const warm = toon(WHITE, { map: T.barkTexture(1) });
   const r = rng(1794);
-  // roots on the front and sides, no two alike
-  for (const [a, reach] of [
-    [0.2, 2.1],
-    [0.9, 1.2],
-    [1.5, 1.7],
-    [2.5, 1.1],
-    [3.0, 2.3],
-    [4.1, 1.3],
-    [5.3, 1.5],
-  ]) {
+  const [RX, RZ] = RING;
+
+  // the ring: a stone kerb to sit on, packed earth, the railing
+  const oval = (f: number, y: number, h: number, mat: THREE.Material) => {
+    const g = new THREE.CylinderGeometry(1, 1, h, 26);
+    g.scale(RX * f, 1, RZ * f);
+    k.add(g, 0, y + h / 2, 0, mat);
+  };
+  oval(1, 0, 0.42, toon(C.grey3));
+  oval(1.04, 0.4, 0.1, toon(C.grey4));
+  oval(0.9, 0.5, 0.02, toon(C.wood2));
+  const iron = toon(C.ink4);
+  for (let i = 0; i < 52; i++) {
+    const a = (i / 52) * Math.PI * 2;
+    const [x, z] = [Math.cos(a) * RX * 0.94, Math.sin(a) * RZ * 0.94];
+    // open to the camera, or the bars would cover the roots
+    if (z > RZ * 0.3) continue;
+    k.box(0.05, 1.0, 0.05, x, 0.5, z, iron, { cast: false });
+  }
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 2;
+    const b = ((i + 1) / 26) * Math.PI * 2;
+    if (Math.sin(a) > 0.3 || Math.sin(b) > 0.3) continue;
     limb(
       k,
-      [Math.cos(a) * reach, 0, Math.sin(a) * reach * 0.65],
-      [Math.cos(a) * 0.5, 1.0 + r() * 0.8, Math.sin(a) * 0.4],
-      0.1,
-      0.45,
-      r() < 0.5 ? bark : barkLight,
+      [Math.cos(a) * RX * 0.94, 1.45, Math.sin(a) * RZ * 0.94],
+      [Math.cos(b) * RX * 0.94, 1.45, Math.sin(b) * RZ * 0.94],
+      0.035,
+      0.035,
+      iron,
+      4,
     );
   }
-  // the trunk is a bundle of stems grown together
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2 + 0.3;
-    limb(
+  k.collide(0, 0, RX * 2.05, RZ * 1.5);
+  k.collide(0, 0, RX * 1.4, RZ * 2.05);
+
+  // the trunk, as wide as it is high under the first fork, and the curtain of roots
+  // braided down over it, each running out as a buttress to the kerb
+  stem(
+    k,
+    [
+      [0, 0.4, 0],
+      [0.05, 1.8, 0],
+      [-0.05, 3.1, -0.05],
+      [0.1, 4.2, -0.3],
+    ],
+    1.95,
+    1.05,
+    warm,
+    9,
+    0.13,
+    0.74,
+  );
+  for (let i = 0; i < 19; i++) {
+    const a = (i / 19) * Math.PI * 2 + (r() - 0.5) * 0.2;
+    const reach = 2.0 + r() * 0.6;
+    const twist = (i % 2 ? 1 : -1) * (0.16 + r() * 0.3);
+    const on = (turn: number, d: number, y: number): V3 => [Math.cos(a + turn) * d, y, Math.sin(a + turn) * d * 0.7];
+    stem(
       k,
-      [Math.cos(a) * 0.68, 0, Math.sin(a) * 0.6],
-      [Math.cos(a + 0.4) * 0.44, 3.6, Math.sin(a + 0.4) * 0.4],
-      0.34,
-      0.26,
-      i % 2 ? barkLight : bark,
+      [
+        on(0, reach, 0.48),
+        on(0.05, reach * 0.8, 0.78),
+        on(twist * 0.4, 1.62, 1.6),
+        on(twist, 1.34, 2.7),
+        on(twist * 1.5, 1.05, 3.7),
+      ],
+      0.17,
+      0.2 + r() * 0.1,
+      i % 3 === 1 ? bark : warm,
+      3,
+      0.16,
     );
   }
-  k.cyl(0.75, 1.0, 3.2, 0, 0, 0, bark, 10);
-  k.collide(0, 0, 3.0, 2.4);
-  // (short on the west side, or it hides the church clock)
-  const boughs: [number, number, number][] = [
-    [-3.3, 4.1, 0.2],
-    [-1.9, 5.4, -3.6],
-    [0.2, 6.4, -4.0],
-    [3.6, 5.2, -2.6],
-    [4.8, 4.2, 0.2],
-    [-1.6, 6.2, -1.4],
-    [1.8, 6.6, -0.8],
+  // clumps of leaves, dark below and inside, catching the light on top
+  const greens = ([0, 1, 2, 3] as const).map((n) => toon(WHITE, { map: T.leavesTexture(n) }));
+  const leaf = (kit: Kit, x: number, y: number, z: number, size: number, light: number) => {
+    const g = new THREE.IcosahedronGeometry(size, 1);
+    g.scale(1.2, 0.6, 1);
+    kit.add(g, x, y, z, greens[light > 0.66 ? 3 : light > 0.38 ? 2 : light > 0.14 ? 1 : 0], {
+      worldUV: [2, 2],
+      rot: [(r() - 0.5) * 0.7, r() * 3, (r() - 0.5) * 0.7],
+    });
+  };
+  // the boughs: [points, thickness at the trunk and at the tip]; a fork starts on its parent
+  const boughs: [V3[], number, number][] = [
+    // the long low one on the left, that dips, climbs and dips again
+    [
+      [
+        [-0.5, 2.7, 0.2],
+        [-1.7, 3.6, 0.9],
+        [-3.1, 3.4, 1.5],
+        [-4.4, 4.2, 1.0],
+        [-5.5, 4.0, 1.5],
+        [-6.7, 4.5, 1.1],
+      ],
+      0.68,
+      0.2,
+    ],
+    [
+      [
+        [-3.0, 3.4, 1.4],
+        [-3.9, 4.4, 0.5],
+        [-5.0, 4.8, -0.9],
+        [-6.2, 5.5, -1.3],
+      ],
+      0.36,
+      0.13,
+    ],
+    // its fellow on the right, thinner, kinked upward
+    [
+      [
+        [0.6, 2.5, 0.2],
+        [1.8, 3.0, 1.1],
+        [3.2, 3.9, 1.0],
+        [4.5, 3.6, 1.6],
+        [6.3, 4.4, 1.0],
+      ],
+      0.56,
+      0.18,
+    ],
+    [
+      [
+        [3.1, 3.85, 1.0],
+        [3.8, 4.8, -0.2],
+        [5.0, 5.0, -1.4],
+      ],
+      0.32,
+      0.13,
+    ],
+    // two that lean back over the convent garden
+    [
+      [
+        [-0.5, 3.1, -0.3],
+        [-1.5, 4.5, -0.9],
+        [-3.1, 4.6, -2.0],
+        [-3.9, 5.8, -2.9],
+        [-5.4, 6.0, -3.6],
+      ],
+      0.6,
+      0.18,
+    ],
+    [
+      [
+        [-3.0, 4.6, -2.0],
+        [-2.4, 5.8, -2.9],
+        [-2.9, 6.9, -3.8],
+      ],
+      0.3,
+      0.12,
+    ],
+    [
+      [
+        [0.5, 3.2, -0.3],
+        [1.0, 4.7, -1.2],
+        [2.8, 5.0, -1.9],
+        [3.5, 6.3, -2.9],
+        [5.2, 6.6, -3.6],
+      ],
+      0.58,
+      0.18,
+    ],
+    // the leader, that lost its way
+    [
+      [
+        [0.1, 3.8, -0.2],
+        [0.5, 5.0, -0.8],
+        [-0.5, 6.1, -1.7],
+        [0.2, 7.4, -3.0],
+      ],
+      0.55,
+      0.2,
+    ],
+    [
+      [
+        [-0.4, 6.0, -1.6],
+        [0.9, 6.9, -2.4],
+        [1.8, 7.8, -3.4],
+      ],
+      0.28,
+      0.12,
+    ],
   ];
-  for (const [i, [x, y, z]] of boughs.entries()) {
-    const elbow: [number, number, number] = [x * 0.45, 3.4 + (y - 3.4) * 0.35 + 0.5, z * 0.45];
-    limb(k, [0, 2.8, 0], elbow, 0.55, 0.3, i % 2 ? bark : barkLight);
-    limb(k, elbow, [x, y, z], 0.3, 0.12, i % 2 ? bark : barkLight);
-  }
-  // the crutches under the two longest boughs
+  for (const [i, [points, r0, r1]] of boughs.entries()) stem(k, points, r0, r1, i % 3 === 1 ? warm : bark, 4, 0.12);
+  // hanging roots that never reached the ground
+  for (const [x, y, z, len] of [
+    [-2.6, 3.3, 1.3, 1.3],
+    [-3.6, 3.7, 1.4, 0.9],
+    [2.5, 3.2, 1.2, 1.1],
+    [-2.3, 4.2, -1.4, 1.2],
+  ])
+    limb(k, [x, y, z], [x + 0.1, y - len, z + 0.05], 0.05, 0.02, warm, 4);
+  // timber posts under the two longest
   for (const [x, y, z] of [
-    [-2.4, 3.9, 0.15],
-    [3.4, 3.85, 0.15],
+    [-4.4, 3.85, 1.0],
+    [4.5, 3.3, 1.6],
   ]) {
-    for (const s of [-0.45, 0.45]) limb(k, [x + s, 0, z + 0.5], [x, y - 0.2, z], 0.11, 0.09, prop);
-    k.box(0.75, 0.14, 0.28, x, y - 0.28, z, prop);
-    k.collide(x, z + 0.4, 1.0, 0.5);
+    k.box(0.24, y, 0.24, x, 0, z, toon(C.wood3));
+    k.box(0.9, 0.2, 0.36, x, y - 0.12, z, toon(C.wood4));
+    k.collide(x, z, 0.4, 0.4);
   }
-  const leaves = [C.green2, C.green2, C.green3, C.green1, C.green3, C.green4];
-  const clump = (x: number, y: number, z: number, radius: number, n: number) => {
-    for (let i = 0; i < n; i++) {
+
+  // leaves over and between the boughs: [x, y, z, half width, half depth, how many]
+  for (const [x, y, z, w, d, n] of [
+    [-5.7, 5.7, -1.5, 1.7, 0.9, 34],
+    [-3.4, 6.2, -2.7, 1.7, 1.0, 36],
+    [-1.4, 5.6, -1.9, 1.2, 0.6, 18],
+    [-0.4, 7.4, -3.0, 1.9, 1.0, 40],
+    [1.6, 5.9, -2.0, 1.1, 0.6, 16],
+    [3.0, 6.7, -2.9, 1.7, 1.0, 36],
+    [4.7, 5.8, -2.0, 1.3, 0.8, 24],
+    // thinner toward the camera
+    [-5.5, 5.1, 0.3, 0.7, 0.4, 9],
+    [-4.6, 5.0, 0.9, 0.8, 0.4, 8],
+    [-2.2, 4.7, 0.3, 0.9, 0.4, 8],
+    [2.2, 4.8, 0.2, 0.9, 0.4, 8],
+    [5.6, 4.9, 0.6, 0.8, 0.4, 9],
+  ]) {
+    for (let i = 0; i < n!; i++) {
       const a = r() * Math.PI * 2;
-      const d = Math.sqrt(r()) * radius;
+      const f = Math.sqrt(r());
       const up = r();
-      k.sphere(
-        0.34 + r() * 0.34,
-        x + Math.cos(a) * d,
-        y + (up - 0.5) * radius * 0.7,
-        z + Math.sin(a) * d * 0.7,
-        toon(up > 0.8 ? C.green4 : leaves[Math.floor(r() * leaves.length)]),
-        { squash: [1.15, 0.62, 1] },
+      leaf(
+        k,
+        x! + Math.cos(a) * f * w!,
+        y! + (up - 0.4) * 1.1,
+        z! + Math.sin(a) * f * d!,
+        0.28 + r() * 0.34,
+        up * 0.95,
       );
     }
-  };
-  for (const [x, y, z] of boughs) clump(x, y + 0.4, z, 1.7, 26);
-  clump(0, 6.6, -2.4, 2.8, 50);
-  clump(-1.2, 5.8, -2.4, 1.8, 26);
-  clump(2.6, 6.0, -1.8, 2.0, 26);
+  }
+
+  // the dome: leaves in shelves, the skirt of it hanging to head height at the sides
+  const back = (y: number, z: number) => z < -3.4 && y > 5.4;
+  for (let tier = 0; tier < 10; tier++) {
+    const t = tier / 9;
+    const y = 5.0 + tier * 1.18;
+    const round = Math.sqrt(1 - t * t * 0.9);
+    const n = Math.round(135 * (1 - t * 0.55));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + r() * 0.1;
+      const west = Math.cos(a) < 0;
+      const f = 0.74 + r() * 0.26 + 0.07 * Math.sin(a * 5 + tier * 1.3);
+      const x = Math.cos(a) * (west ? 8.4 : 10) * round * f;
+      const z = Math.sin(a) * 6.0 * round * f - 0.6;
+      const up = r();
+      const py = y + (up - 0.5) * 1.1 + 0.4 * Math.sin(a * 3 + tier);
+      const light = t * 0.34 + up * 0.44 + (west ? -0.04 : 0.1) - (tier < 2 ? 0.2 : 0);
+      leaf(back(py, z) ? k : crown, x, py, z, 0.42 + r() * 0.42, light);
+    }
+  }
+  // the lid, and the shade inside that keeps the sky from showing through
+  for (let i = 0; i < 110; i++) {
+    const a = r() * Math.PI * 2;
+    const d = Math.sqrt(r());
+    leaf(
+      crown,
+      Math.cos(a) * d * 4.4,
+      15.4 + (1 - d) * 1.1,
+      Math.sin(a) * d * 3 - 0.6,
+      0.5 + r() * 0.35,
+      0.4 + r() * 0.5,
+    );
+  }
+  for (let i = 0; i < 110; i++) {
+    const a = r() * Math.PI * 2;
+    const d = Math.sqrt(r());
+    leaf(crown, Math.cos(a) * d * 6.4, 6.6 + r() * 7, Math.sin(a) * 1.4 - 1.6, 1.1, 0);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -573,7 +887,7 @@ export function streetClock(k: Kit, night: boolean) {
   k.collide(0, 0, 0.55, 0.55);
 }
 
-/** The red telephone box. */
+/** The red telephone box, British by pattern, as one stood here in 2006. */
 export function phoneBox(k: Kit, night: boolean) {
   const red = toon(C.red3);
   const dark = toon(C.red2);
@@ -608,7 +922,7 @@ export function phoneBox(k: Kit, night: boolean) {
     });
   k.box(1.4, 0.05, 1.2, 0, 3.46, 0, toon(C.grey5), { cast: false });
   k.sphere(0.11, 0, 3.98, 0, toon(C.brass3));
-  // the lit sign under the cornice; only the short form can be read at this width
+  // the sign under the cornice said TELECOM in 2006; only this much can be read at this width
   board(k, "TEL", C.ink1, C.grey6, 0, 2.9, 0.74, { scale: 1, tilt: 0.85 });
   if (night) k.box(0.9, 0.06, 0.4, 0, 3.06, 0.6, glow(C.skin1, 1.6), { cast: false });
   k.collide(0, 0, 1.7, 1.5);
@@ -647,6 +961,127 @@ export function dog(k: Kit, coat: string, size: number) {
   for (const z of [-0.13, 0.13]) k.box(0.08 * s, 0.2 * s, 0.07 * s, 0.4 * s, 0.9 * s, z * s, toon(C.wood2));
   for (const x of [-0.29, 0.29]) for (const z of [-0.09, 0.09]) k.box(0.09 * s, 0.36 * s, 0.09 * s, x * s, 0, z * s, m);
   limb(k, [-0.37 * s, 0.6 * s, 0], [-0.62 * s, 0.95 * s, 0], 0.06 * s, 0.03 * s, m, 4);
+}
+
+/** The café on the corner: grey-green front, tall windows, striped awnings. 8u wide. */
+export function cafeCorner(k: Kit, night: boolean) {
+  const wall = toon(C.grey1);
+  const trim = toon(C.ink4);
+  k.box(8, 5.2, 4, 0, 0, -2, wall);
+  k.panel(8, 5.2, 0, 2.6, 0.01, painted(T.cafeFront(night), true));
+  k.box(8.3, 0.28, 0.5, 0, 5.0, -0.05, trim);
+  k.box(8.2, 0.16, 0.36, 0, 4.0, 0.05, trim);
+  k.box(8, 0.5, 0.12, 0, 0, 0.05, toon(C.ink3));
+  // awnings, green and white, over the two bays and the door
+  for (const [x, w] of [
+    [-2.55, 2.6],
+    [0.35, 1.8],
+    [2.85, 2.2],
+  ]) {
+    const n = Math.round(w / 0.2);
+    for (let i = 0; i < n; i++)
+      k.box(w / n, 0.06, 1.15, x - w / 2 + (w * (i + 0.5)) / n, 3.12, 0.5, toon(i % 2 ? C.green5 : C.grey6), {
+        rot: [0.42, 0, 0],
+      });
+  }
+  board(k, "EL GOMERO", C.light, C.ink3, 0, 4.55, 0.32, { scale: 1.6 });
+  // white globes in pairs beside the door
+  for (const x of [-0.95, 1.6])
+    k.sphere(0.15, x, 2.75, 0.3, night ? glow(C.skin1, 1.6) : toon(C.grey6), { cast: false });
+}
+
+/** The red iron pillar box of the Correo Argentino, British in pattern like the telephone box. */
+export function buzon(k: Kit) {
+  const red = toon(C.red3);
+  k.cyl(0.42, 0.46, 0.2, 0, 0, 0, toon(C.ink3), 12);
+  k.cyl(0.36, 0.38, 1.9, 0, 0.2, 0, red, 12);
+  k.cyl(0.46, 0.46, 0.14, 0, 2.05, 0, toon(C.red4), 12);
+  k.sphere(0.44, 0, 2.18, 0, red, { squash: [1, 0.45, 1] });
+  k.box(0.4, 0.09, 0.05, 0, 1.75, 0.35, toon(C.ink1), { cast: false });
+  k.box(0.3, 0.34, 0.04, 0, 1.2, 0.37, toon(C.grey6), { cast: false });
+  k.collide(0, 0, 0.9, 0.9);
+}
+
+/** A painted iron bollard with a ball on it. */
+export function bollard(k: Kit, x: number, z: number) {
+  const iron = toon(C.ink4);
+  k.cyl(0.12, 0.15, 0.8, x, 0, z, iron, 7);
+  k.cyl(0.16, 0.16, 0.08, x, 0.6, z, toon(C.ink5), 7);
+  k.sphere(0.13, x, 0.9, z, iron);
+}
+
+/** A planter box of flowering shrubs, along local X. */
+export function planter(k: Kit, w: number, seed: number) {
+  const r = rng(seed);
+  k.box(w, 0.5, 0.5, 0, 0.12, 0, toon(C.green5));
+  k.box(w + 0.06, 0.07, 0.56, 0, 0.6, 0, toon(C.grey4));
+  for (let i = 0; i < w * 9; i++) {
+    const s = 0.18 + r() * 0.12;
+    k.sphere(
+      s,
+      (r() - 0.5) * (w - 0.2),
+      0.78 + r() * 0.5,
+      (r() - 0.5) * 0.4,
+      toon([C.green3, C.green4, C.green2][i % 3]),
+    );
+  }
+  for (let i = 0; i < w * 5; i++)
+    k.box(
+      0.07,
+      0.07,
+      0.07,
+      (r() - 0.5) * (w - 0.2),
+      0.95 + r() * 0.45,
+      0.12 + r() * 0.14,
+      toon(i % 3 ? C.red4 : C.brass3),
+      {
+        cast: false,
+      },
+    );
+  k.collide(0, 0, w, 0.6);
+}
+
+/** A tall date palm with its skirt of dead fronds. */
+export function datePalm(k: Kit, h: number, seed: number) {
+  const r = rng(seed);
+  for (let i = 0; i < 12; i++) {
+    const t = i / 12;
+    k.cyl(0.34 - t * 0.08, 0.38 - t * 0.08, h / 12, 0, t * h, 0, toon(i % 2 ? C.wood2 : C.wood3), 8);
+  }
+  k.sphere(0.55, 0, h, 0, toon(C.wood4), { squash: [1, 1.1, 1] });
+  for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * Math.PI * 2 + r() * 0.25;
+    const low = i % 3 === 0;
+    const reach = low ? 1.7 : 2.5 + r() * 0.5;
+    const rise = low ? 0.1 : 0.9 + r() * 0.7;
+    const mid: [number, number, number] = [Math.cos(a) * reach * 0.55, h + rise, Math.sin(a) * reach * 0.55];
+    const tip: [number, number, number] = [Math.cos(a) * reach, h + rise - 1.3, Math.sin(a) * reach];
+    const m = toon(low ? C.green1 : [C.green2, C.green3, C.green4][i % 3]);
+    limb(k, [0, h + 0.2, 0], mid, 0.1, 0.26, m, 4);
+    limb(k, mid, tip, 0.26, 0.03, m, 4);
+  }
+}
+
+/** A dense dark evergreen, as stands between the gate and the church. */
+export function evergreen(k: Kit, h: number, seed: number) {
+  const r = rng(seed);
+  k.cyl(0.24, 0.34, h * 0.4, 0, 0, 0, toon(C.wood2), 7);
+  const greens = ([0, 1, 2] as const).map((n) => toon(WHITE, { map: T.leavesTexture(n) }));
+  for (let i = 0; i < 150; i++) {
+    const a = r() * Math.PI * 2;
+    const t = r();
+    const d = Math.sqrt(1 - (t * 2 - 1) ** 2) * (0.75 + r() * 0.25);
+    const g = new THREE.IcosahedronGeometry(0.36 + r() * 0.28, 1);
+    g.scale(1.1, 0.7, 1);
+    k.add(
+      g,
+      Math.cos(a) * d * h * 0.34,
+      h * (0.3 + t * 0.68),
+      Math.sin(a) * d * h * 0.26,
+      greens[t > 0.78 ? 2 : t > 0.3 ? 1 : 0],
+      { worldUV: [2, 2] },
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -690,12 +1125,18 @@ export function colectivo(k: Kit, night: boolean) {
   k.box(5.6, 0.34, 1.34, 0, 0.9, 0, yellow);
   k.box(5.5, 0.54, 1.28, 0, 1.24, 0, night ? glow(C.brass2, 1.0) : toon(C.blue2));
   for (let x = -2.75; x <= 2.76; x += 0.69) k.box(0.1, 0.54, 1.33, x, 1.24, 0, yellow);
+  // the black line and the red one under the windows
+  for (const z of [-0.68, 0.68]) {
+    k.box(5.6, 0.08, 0.02, 0, 1.14, z, toon(C.ink2), { cast: false });
+    k.box(5.6, 0.07, 0.02, 0, 1.03, z, toon(C.red4), { cast: false });
+  }
+  k.box(0.12, 0.2, 1.5, -2.88, 0.36, 0, toon(C.grey2));
   // a rounded roof, with its two vents
   k.taper(5.7, 0.24, 1.4, [5.4, 1.06], 0, 1.78, 0, yellow);
   k.box(4.4, 0.07, 0.8, 0, 2.02, 0, toon(C.grey5));
   for (const x of [-1.3, 1.3]) k.box(0.7, 0.07, 0.46, x, 2.09, 0, toon(C.grey3));
   // the route on a board along the roof, where the high camera cannot miss it
-  board(k, "60 CONSTITUCIÓN", C.ink1, C.brass3, -0.4, 2.3, 0.3, { scale: 1.0, tilt: 0.8 });
+  board(k, "60 CONSTITUCIÓN", C.ink1, C.grey6, -0.4, 2.3, 0.3, { scale: 1.0, tilt: 0.8 });
   k.box(0.7, 1.35, 0.04, 2.3, 0.42, 0.68, toon(C.ink4));
   for (const x of [-1.8, 1.7]) for (const z of [-0.6, 0.6]) wheel(k, x, z, 0.42);
   for (const z of [-0.45, 0.45]) k.box(0.06, 0.18, 0.26, -2.83, 0.7, z, night ? glow(C.light, 2.0) : toon(C.grey6));

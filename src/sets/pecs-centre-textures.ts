@@ -1,8 +1,9 @@
 /**
  * Painted surfaces of Széchenyi tér: paving, the mosque's stonework, the
- * fronts of the county and town halls and the Nádor, and the painted sky with
- * the Mecsek behind. 16 texels per unit (the sky 8), palette inks only.
- * References in docs/reference/pecs.md.
+ * fronts round the square, and the painted sky with the Mecsek behind.
+ * 16 texels per unit (the sky 8), palette inks only. The plan the ground is
+ * painted from is here too, since the set and its texture must agree on it.
+ * References in docs/reference/pecs.md, "Reference pass: the squares".
  */
 import { C } from "../engine/palette";
 import { line, pick, rect, rng } from "../engine/textures";
@@ -12,51 +13,67 @@ import { drawSignText, signTextWidth } from "./signs";
 type Ctx = CanvasRenderingContext2D;
 
 // ---------------------------------------------------------------------------
-// Ground
+// Plan
 // ---------------------------------------------------------------------------
 
 /** The whole square is painted in one piece, so that no stain or crack repeats. */
-export const GROUND = { x0: -24, x1: 24, z0: -30, z1: 3 } as const;
+export const GROUND = { x0: -24, x1: 24, z0: -38, z1: 3 } as const;
 
-/** How far a point stands in front of the county hall (west) or the town hall (east). */
-const offWest = (x: number, z: number) => (x + 15.6) * 0.795 + (z + 4.6) * 0.606;
-const offEast = (x: number, z: number) => (16.3 - x) * 0.795 + (z + 2.8) * 0.606;
-const inGarden = (x: number, z: number) => Math.abs(x) < 8.6 && z > -7.6 && z < 1.0 && Math.abs(x) - 7.4 < 1 - z;
+/** The square climbs to the north: the car park under the mosque lies one unit higher. */
+export const RISE = { foot: -10.4, head: -13.4, h: 1 } as const;
+export const climb = (z: number) => Math.min(1, Math.max(0, (RISE.foot - z) / (RISE.foot - RISE.head))) * RISE.h;
 
-/** Crazy paving: which stone a point lies on, and how near it is to a joint. */
-function stoneAt(x: number, y: number, seed: number) {
-  let a = 9;
-  let b = 9;
-  let id = 0;
-  const cx = Math.floor(x);
-  const cy = Math.floor(y);
-  for (let j = cy - 1; j <= cy + 1; j++)
-    for (let i = cx - 1; i <= cx + 1; i++) {
-      const d = Math.hypot(i + 0.15 + hash(i, j, seed) * 0.7 - x, j + 0.15 + hash(i, j, seed + 1) * 0.7 - y);
-      if (d < a) {
-        b = a;
-        a = d;
-        id = hash(i, j, seed + 2);
-      } else if (d < b) b = d;
-    }
-  return { id, joint: b - a };
+/** A front turned `yaw` about its middle: its frame, and how far a point stands before it. */
+export interface Front {
+  x: number;
+  z: number;
+  yaw: number;
+  w: number;
+}
+export const COUNTY: Front = { x: -14.6, z: -11.4, yaw: 1.0, w: 10.5 };
+export const TOWN: Front = { x: 16.2, z: -6.6, yaw: -1.0, w: 10.5 };
+/** Along the front, and out from it. */
+export function before(f: Front, x: number, z: number): [number, number] {
+  const c = Math.cos(f.yaw);
+  const s = Math.sin(f.yaw);
+  return [(x - f.x) * c - (z - f.z) * s, (x - f.x) * s + (z - f.z) * c];
+}
+
+/** The garden's south wall follows a flat curve and turns north at both ends. */
+export const GARDEN = { half: 6.6, south: -4.2, north: -10.3 } as const;
+const inGarden = (x: number, z: number) => {
+  const a = Math.abs(x);
+  return a < GARDEN.half && z > GARDEN.north && z < GARDEN.south - Math.max(0, a - 5.4) * 0.9;
+};
+
+// ---------------------------------------------------------------------------
+// Ground
+// ---------------------------------------------------------------------------
+
+/** Rough flags in courses: which stone a point lies on, and how near it is to a joint. */
+function flagAt(x: number, z: number, seed: number) {
+  const row = Math.floor(z / 0.62);
+  const f = z / 0.62 - row;
+  // three widths of stone, the joints staggered from course to course
+  const u = x / (0.8 + hash(row, 3, seed) * 0.45) + hash(row, 1, seed) * 7;
+  const col = Math.floor(u);
+  const g = u - col;
+  return { id: hash(col, row, seed + 2), joint: Math.min(f, 1 - f, (g < 0.5 ? g : 1 - g) * 1.4) };
 }
 
 /** Where the night's rain still stands: centre and half-axes, in units. */
 const PUDDLES: readonly (readonly [number, number, number, number])[] = [
-  [-10.3, -7.6, 1.5, 0.7],
-  [-9.6, 2.5, 1.2, 0.45],
-  [-12.6, -2.2, 0.8, 0.9],
-  [3.9, 2.1, 2.3, 0.55],
-  [10.3, 1.2, 1.3, 0.8],
-  [12.9, 2.2, 1.1, 0.5],
-  [15.4, 0.7, 0.9, 0.6],
-  [12.3, -7.4, 1.3, 0.6],
-  [-1.6, -8.9, 1.7, 0.55],
-  [6.6, -8.4, 1.0, 0.6],
-  [-0.4, -5.4, 1.2, 0.5],
-  [1.0, -2.6, 1.1, 0.6],
-  [-17.5, 1.6, 1.4, 0.5],
+  [-9.6, -4.6, 1.2, 0.8],
+  [-1.0, 2.5, 1.9, 0.45],
+  [4.8, 1.0, 1.7, 0.5],
+  [6.9, -3.1, 1.1, 0.42],
+  [10.2, -7.0, 1.0, 1.0],
+  [-9.7, -9.6, 1.0, 0.7],
+  [-3.4, -7.0, 0.9, 0.4],
+  [3.2, -9.4, 1.0, 0.4],
+  [0.3, -15.0, 0.8, 0.6],
+  [-9.4, -15.4, 1.2, 0.6],
+  [9.2, -14.6, 0.9, 0.7],
 ];
 
 /** Above 0 inside a puddle, growing to 1 at its middle. */
@@ -70,21 +87,22 @@ function pool(x: number, z: number) {
 
 /**
  * April 2006, the morning's wet not yet off it: patched asphalt with its
- * wheel tracks drying, slabs under the houses, crazy paving in the garden.
+ * wheel tracks drying, slabs under the houses, rough flags in the garden, and
+ * at the left the cream limestone that leads off to Jókai tér.
  */
 export function wetSquareTexture() {
   const { x0, x1, z0, z1 } = GROUND;
   return surface("pc-ground-2006", x1 - x0, z1 - z0, false, (ctx, W, H) => {
     const road = [C.grey0, C.grey1, C.grey1, C.grey2, C.grey2, C.grey3];
     const slab = [C.grey1, C.grey2, C.grey2, C.grey3, C.grey3, C.grey4];
-    const crazy = [C.grey1, C.grey2, C.grey3, C.grey3, C.grey4, C.grey4];
+    const flags = [C.grey1, C.grey2, C.grey3, C.grey3, C.grey4, C.grey4, C.skin0];
+    const cream = [C.grey3, C.grey4, C.grey4, C.grey5, C.skin0, C.grey5, C.grey6];
     // [x, z, w, d]: trenches dug and filled again
     const patches = [
-      [-3.6, 1.7, 2.6, 0.9],
-      [6.8, 1.5, 1.7, 1.2],
-      [-9.0, -5.6, 1.1, 2.4],
-      [9.6, -9.3, 2.6, 1.0],
-      [2.2, -9.6, 1.5, 0.8],
+      [2.4, 1.9, 2.6, 0.9],
+      [-9.6, -7.0, 1.1, 2.4],
+      [9.9, -10.2, 1.3, 1.6],
+      [-4.0, 0.2, 1.7, 0.8],
     ] as const;
     paintTexels(ctx, W, H, (px, py) => {
       const x = x0 + (px + 0.5) / 16;
@@ -96,21 +114,45 @@ export function wetSquareTexture() {
       // round the puddles a film of water that catches a thread of sky
       if (wet && near > -0.1 && hash(px >> 2, py, 6) < 0.04) return C.blue1;
       if (inGarden(x, z)) {
-        const s = stoneAt(x * 1.15, z * 1.5, 31);
-        if (s.joint < 0.09) return grain < 0.12 ? C.green2 : C.ink5;
-        const edge = s.joint < 0.17 ? -0.12 : 0;
-        return step(crazy, 0.24 + s.id * 0.44 + (damp - 0.5) * 0.62 - wet + edge + (grain < 0.07 ? -0.17 : 0));
+        const s = flagAt(x, z, 31);
+        if (s.joint < 0.07) return grain < 0.16 ? C.green2 : C.ink5;
+        return step(flags, 0.26 + s.id * 0.4 + (damp - 0.5) * 0.6 - wet + (grain < 0.07 ? -0.15 : 0));
       }
-      const west = offWest(x, z);
-      const east = offEast(x, z);
-      if (Math.min(west, east) < 2.4) {
-        const off = west < east ? west : east;
-        const along = west < east ? (z + 4.6) * 0.795 - (x + 15.6) * 0.606 : (z + 2.8) * 0.795 - (16.3 - x) * 0.606;
-        if (off > 2.2) return grain < 0.2 ? C.grey2 : C.grey3;
+      // Jókai tér's limestone, a grid of setts round every bay
+      if (x < -8.4 && z > -1.9) {
+        const ix = Math.floor((x + 40) * 16) % 44;
+        const iz = Math.floor((z + 40) * 16) % 44;
+        if (ix < 5 || iz < 5)
+          return px % 2 && py % 2 ? C.ink5 : step(slab, 0.3 + hash(px >> 1, py >> 1, 9) * 0.4 - wet);
+        const row = Math.floor((iz - 5) / 10);
+        const u = Math.floor((ix + row * 6) / 15);
+        if ((iz - 5) % 10 === 0 || (ix + row * 6) % 15 === 0) return C.grey1;
+        return step(
+          cream,
+          0.34 +
+            hash(u + Math.floor(x / 2.75), row + py, 12) * 0.05 +
+            hash(u, row, 14) * 0.3 +
+            (damp - 0.5) * 0.7 -
+            wet,
+        );
+      }
+      // the church's forecourt, at the right in front
+      if (x > 8.4 && z > -2.1) {
+        const s = flagAt(z * 1.2, x, 57);
+        return s.joint < 0.06 ? C.ink4 : step(slab, 0.36 + s.id * 0.34 + (damp - 0.5) * 0.6 - wet);
+      }
+      // pavements: under the county and town halls, and along the house on the left
+      const [aw, ow] = before(COUNTY, x, z);
+      const [ae, oe] = before(TOWN, x, z);
+      const house = z < -1.9 && z > -6 && x < -7.9 ? Math.max(0, x + 9.6) : 99;
+      const off = z > -13.4 ? Math.min(ow, oe, house) : 99;
+      if (off < 2.0) {
+        const along = off === ow ? aw : off === oe ? ae : z;
+        if (off > 1.84) return grain < 0.2 ? C.grey2 : C.grey4;
         const row = Math.floor(off / 0.55);
         const u = along / 1.05 + (row % 2) * 0.5;
         if (off / 0.55 - row < 0.11 || u - Math.floor(u) < 0.06) return C.ink3;
-        return step(slab, 0.3 + hash(Math.floor(u), row, 7) * 0.4 + (damp - 0.5) * 0.6 - wet);
+        return step(slab, 0.34 + hash(Math.floor(u), row, 7) * 0.4 + (damp - 0.5) * 0.6 - wet);
       }
       for (const [cx, cz, w, d] of patches) {
         const dx = Math.abs(x - cx) - w / 2;
@@ -118,21 +160,20 @@ export function wetSquareTexture() {
         if (dx < 0 && dz < 0)
           return dx > -0.07 || dz > -0.07 ? C.ink4 : grain < 0.1 ? C.ink4 : grain > 0.93 ? C.grey1 : C.grey0;
       }
-      // two rows of setts along the garden, where the gutter runs
-      if (inGarden(x * 0.93, (z + 3.3) * 0.93 - 3.3))
-        return px % 4 === 0 || py % 4 === 0 ? C.ink5 : step(slab, 0.2 + hash(px >> 2, py >> 2, 8) * 0.45 - wet);
-      // the worn crossing into the garden
-      if (Math.abs(x) < 2.75 && z > 1.35 && ((x + 40) / 0.95) % 1 < 0.5 && noise(x * 3, z * 3, 21) > 0.4)
-        return grain < 0.25 ? C.grey1 : C.grey3;
+      // the crossing to the garden's steps, worn
+      if (Math.abs(x) < 1.5 && z > -3.9 && z < 0.4 && ((z + 40) / 0.86) % 1 < 0.5 && noise(x * 3, z * 3, 21) > 0.36)
+        return grain < 0.25 ? C.grey2 : C.grey4;
+      // the bays of the car park under the mosque
+      if (z < -13.5 && z > -17.4 && Math.abs(x) > 1.2 && Math.abs(x) < 8 && (x + 45.35) % 2.3 < 0.12)
+        return grain < 0.3 ? C.grey2 : C.grey4;
       // wheel tracks, where the traffic has begun to dry the road
       const lane = (d: number) => Math.max(0, 1 - Math.abs(Math.abs(d) - 0.75) / 0.42);
       const track = Math.max(
-        z > 1 ? lane(z - 2) : 0,
-        z < -7.6 ? lane(z + 9.6) : 0,
-        Math.abs(x) > 8.8 && z < 1 ? lane(Math.abs(x) - 10.4) : 0,
+        z > -3.8 ? lane(z + 1.4) : 0,
+        Math.abs(x) > 6.8 && z < -2 ? lane(Math.abs(x) - 9) : 0,
+        z > -4 ? lane(x - 4.6) * 0.8 : 0,
       );
-      const crack = Math.abs(noise(x * 0.8, z * 0.8, 61) - 0.5) < 0.008;
-      if (crack) return C.ink4;
+      if (Math.abs(noise(x * 0.8, z * 0.8, 61) - 0.5) < 0.008) return C.ink4;
       return step(
         road,
         0.34 + (damp - 0.5) * 0.75 + track * 0.16 - wet + (grain < 0.08 ? -0.17 : grain > 0.95 ? 0.17 : 0),
@@ -140,11 +181,11 @@ export function wetSquareTexture() {
     });
     // iron covers and drains
     for (const [x, z, round] of [
-      [-6.6, 1.9, 1],
-      [8.0, 2.4, 0],
-      [-0.6, -9.9, 1],
-      [-9.0, -1.6, 0],
-      [9.2, -4.4, 0],
+      [1.6, -0.4, 1],
+      [6.4, 2.2, 0],
+      [-8.6, -6.2, 0],
+      [9.0, -8.8, 1],
+      [3.4, -3.9, 0],
     ] as const) {
       const px = Math.round((x - x0) * 16);
       const py = Math.round((z - z0) * 16);
@@ -163,20 +204,16 @@ export function wetSquareTexture() {
 export function mirrorTexture() {
   const { x0, x1, z0, z1 } = GROUND;
   /** A ray off the water climbs this much for each unit it runs north. */
-  const climb = 1.48;
+  const climbs = 1.48;
   // [x0, x1, z, bottom, top, light ink, dark ink]
   const things: readonly (readonly [number, number, number, number, number, string, string])[] = [
-    [-7.4, -6.4, -7.0, 2, 4, C.green2, C.green1],
-    [3.3, 3.9, -4.3, 2.2, 6.8, C.grey5, C.grey3],
-    [2.7, 4.5, -4.3, 0, 2.3, C.grey4, C.grey2],
-    [5.4, 7.6, -2.0, 0, 2.9, C.green2, C.green0],
-    [8.0, 9.4, -6.0, 1.6, 5.6, C.green2, C.green0],
-    [-9.7, -8.7, -7.6, 3.9, 4.7, C.grey6, C.grey5],
-    [-9.4, -9.0, -7.6, 0, 3.9, C.ink2, C.ink2],
-    [8.4, 9.4, 1.55, 3.9, 4.7, C.grey6, C.grey5],
-    [-3.7, 3.7, -15.6, 6.0, 8.6, C.green4, C.green3],
-    [-5.7, 5.7, -12.3, 1.1, 5.1, C.grey4, C.wood5],
-    [-9.5, 9.5, -11.6, 0, 1.1, C.grey5, C.grey4],
+    [0.1, 0.9, -8.2, 3.6, 7.8, C.grey5, C.grey3],
+    [-0.7, 1.7, -8.2, 0, 3.6, C.grey4, C.grey2],
+    [4.1, 5.7, -6.6, 2.2, 6.8, C.green2, C.green0],
+    [3.9, 5.9, -6.6, 0, 2.2, C.grey4, C.grey3],
+    [-19, -9.6, -2.0, 0, 4.6, C.skin0, C.wood6],
+    [-4.5, 2.5, -25, 6.4, 9.8, C.green5, C.green4],
+    [-7, 4, -18.4, 1.4, 6.4, C.grey3, C.wood4],
   ];
   return surface("pc-mirror-2006", x1 - x0, z1 - z0, false, (ctx, W, H) => {
     paintTexels(ctx, W, H, (px, py) => {
@@ -188,13 +225,59 @@ export function mirrorTexture() {
       // ripples shift whole rows of the picture by a texel or two
       const rx = x + (hash(0, py, 71) < 0.3 ? 0.12 : 0);
       for (const [a, b, tz, low, top, light, dark] of things) {
-        const y = (z - tz) * climb;
+        const y = (z - tz) * climbs;
         if (tz < z && rx > a && rx < b && y >= low && y < top)
           return noise(rx * 2.2, y * 1.7, 72) > 0.42 ? light : dark;
       }
       const cloud = noise(rx * 0.5, z * 0.9, 73);
       if (deep > 0.45 && hash(px >> 3, py, 74) < 0.04) return C.blue4;
       return cloud > 0.66 ? C.blue3 : cloud > 0.46 ? C.blue2 : cloud > 0.36 ? C.blue1 : C.blue0;
+    });
+  });
+}
+
+/**
+ * The pedestrian square after 2010, a December evening: slabs in long courses,
+ * pinkish and grey, one dark drain running up the middle, and snow trodden thin
+ * where people walk. In one piece, so the paths lead somewhere.
+ */
+export function snowSquareTexture() {
+  const { x0, x1, z0, z1 } = GROUND;
+  /** The ways people have taken over the snow: segments, and how wide. */
+  const ways: readonly (readonly [number, number, number, number, number])[] = [
+    [-15, 1.0, -3, 0.6, 1.0],
+    [-3, 0.6, 5.5, -1.6, 0.9],
+    [-3, 0.6, -4.2, -11, 0.8],
+    [-4.2, -11, 0, -14.5, 1.1],
+    [5.5, -1.6, 9.4, -10, 0.9],
+    [9.4, -10, 14, -14.5, 0.9],
+    [0.2, -1.2, -9.8, -8.5, 0.6],
+  ];
+  return surface("pc-ground-2014", x1 - x0, z1 - z0, false, (ctx, W, H) => {
+    const stone = [C.grey2, C.grey3, C.grey3, C.skin0, C.grey4, C.grey4];
+    const snow = [C.blue4, C.grey5, C.grey6, C.grey6, C.blue5];
+    paintTexels(ctx, W, H, (px, py) => {
+      const x = x0 + (px + 0.5) / 16;
+      const z = z0 + (py + 0.5) / 16;
+      let near = 9;
+      for (const [ax, az, bx, bz, w] of ways) {
+        const dx = bx - ax;
+        const dz = bz - az;
+        const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+        near = Math.min(near, Math.hypot(x - ax - dx * t, z - az - dz * t) - w);
+      }
+      const drift = noise(x * 0.7, z * 0.9, 15);
+      const grain = hash(px, py, 16);
+      // bare where they walk, a scatter of prints beside, whole snow beyond
+      const cover = near * 0.55 + (drift - 0.5) * 1.5 + 0.28 + (grain - 0.5) * 0.35;
+      const row = Math.floor(z / 0.5);
+      const u = x / 1.15 + hash(row, 2, 17) * 5;
+      const joint = z / 0.5 - row < 0.13 || u - Math.floor(u) < 0.055;
+      if (Math.abs(x - 7.9) < 0.1 && z < -4 && cover < 0.5) return grain < 0.4 ? C.grey1 : C.grey2;
+      if (cover < 0.35) return joint ? C.grey1 : step(stone, 0.2 + hash(Math.floor(u), row, 18) * 0.7);
+      if (cover < 0.62) return joint ? C.grey3 : grain < 0.5 ? C.grey4 : C.grey5;
+      if (joint && grain < 0.45) return C.grey4;
+      return step(snow, 0.1 + drift * 0.75 + (grain > 0.96 ? 0.3 : 0));
     });
   });
 }
@@ -250,19 +333,19 @@ export function lawnTexture(winter = false) {
 }
 
 // ---------------------------------------------------------------------------
-// The mosque: squared stone, two rows of pointed windows with striped arches
+// The mosque: brown rubble and brick, rows of pointed windows under brick arches
 // ---------------------------------------------------------------------------
 
-/** Rough ashlar in the warm sandstone of the walls. Repeats every 4u. */
+/** Rough coursed stone and brick, brown and grey. */
 export function ashlar(ctx: Ctx, x0: number, y0: number, w: number, h: number, seed: number) {
   const r = rng(seed);
-  rect(ctx, x0, y0, w, h, C.grey3);
-  for (let y = 0; y < h; y += 5) {
+  rect(ctx, x0, y0, w, h, C.grey1);
+  for (let y = 0; y < h; y += 3) {
     let x = -Math.floor(r() * 6);
     while (x < w) {
-      const bw = 5 + Math.floor(r() * 9);
-      const tone = pick(r, [C.grey4, C.grey4, C.wood7, C.grey3, C.grey5, C.grey4]);
-      rect(ctx, x0 + Math.max(0, x), y0 + y, Math.min(bw - 1, w - Math.max(0, x)), Math.min(4, h - y), tone);
+      const bw = 3 + Math.floor(r() * 7);
+      const tone = pick(r, [C.grey2, C.grey3, C.grey2, C.grey2, C.grey3, C.wood4, C.grey2, C.grey3]);
+      rect(ctx, x0 + Math.max(0, x), y0 + y, Math.min(bw - 1, w - Math.max(0, x)), Math.min(2, h - y), tone);
       x += bw;
     }
   }
@@ -272,38 +355,44 @@ export function ashlarTexture() {
   return surface("pc-ashlar", 4, 4, true, (ctx, W, H) => ashlar(ctx, 0, 0, W, H, 1579));
 }
 
-/** A window under a pointed arch of red and white voussoirs, grille below. */
-function ottomanWindow(ctx: Ctx, cx: number, top: number, door: boolean, lit: boolean) {
-  // the tympanum: a fine lattice under the arch
-  const arch = [1, 3, 5, 7, 8, 9, 10, 10];
+/** A window under a pointed brick arch: pierced tympanum, white stone frame, a dark lattice. */
+function ottomanWindow(ctx: Ctx, cx: number, top: number, h: number, door: boolean, lit: boolean) {
+  const arch = [1, 3, 5, 6, 7];
   for (const [dy, half] of arch.entries()) {
-    rect(ctx, cx - half, top + dy, half * 2, 1, dy % 2 ? C.wood6 : C.wood5);
-    for (let x = cx - half + 1; x < cx + half; x += 3) rect(ctx, x, top + dy, 1, 1, C.wood3);
-    // voussoirs, alternately red brick and white stone
-    rect(ctx, cx - half - 2, top + dy, 2, 1, dy % 4 < 2 ? C.red4 : C.grey6);
-    rect(ctx, cx + half, top + dy, 2, 1, dy % 4 < 2 ? C.red4 : C.grey6);
+    rect(ctx, cx - half - 2, top + dy, half * 2 + 4, 1, C.red3);
+    rect(ctx, cx - half, top + dy, half * 2, 1, dy % 2 ? C.wood6 : C.wood7);
+    for (let x = cx - half + (dy % 2); x < cx + half; x += 2) rect(ctx, x, top + dy, 1, 1, C.wood3);
   }
-  rect(ctx, cx - 2, top - 1, 4, 1, C.red4);
-  const y = top + 9;
-  const h = door ? 22 : 15;
-  rect(ctx, cx - 8, y, 16, h + 1, C.grey6);
-  rect(ctx, cx - 7, y + 1, 14, h - 1, lit ? C.brass2 : door ? C.wood1 : C.ink3);
-  for (let x = cx - 6; x < cx + 7; x += 3) rect(ctx, x, y + 1, 1, h - 1, lit ? C.wood5 : C.grey2);
-  for (let yy = y + 3; yy < y + h; yy += 4) rect(ctx, cx - 7, yy, 14, 1, lit ? C.wood5 : C.grey2);
+  rect(ctx, cx - 1, top - 1, 2, 1, C.red3);
+  const y = top + arch.length;
+  rect(ctx, cx - 7, y, 14, h + 1, C.grey6);
+  rect(ctx, cx - 5, y + 1, 10, h - (door ? 0 : 1), lit ? C.brass2 : door ? C.wood1 : C.ink2);
+  if (door) {
+    rect(ctx, cx, y + 1, 1, h, lit ? C.wood4 : C.ink2);
+    for (let yy = y + 4; yy < y + h; yy += 4) rect(ctx, cx - 5, yy, 10, 1, C.wood3);
+  } else
+    for (let yy = y + 1; yy < y + h; yy++)
+      for (let x = cx - 5 + ((yy >> 1) % 2 ? 1 : 0); x < cx + 5; x += 3)
+        if (yy % 2) rect(ctx, x, yy, 1, 1, lit ? C.wood5 : C.grey3);
 }
 
-/** The front that faces the square: 9.4u wide, 4u tall. */
-export function mosqueFrontTexture(night: boolean) {
-  return surface(`pc-mosque-${night}`, 9.4, 4, false, (ctx, W, H) => {
-    ashlar(ctx, 0, 0, W, H, 1543);
-    rect(ctx, 0, 0, W, 2, C.grey5);
-    rect(ctx, 0, 2, W, 1, C.grey2);
+export const HALL = { side: 9.4, h: 4.6 } as const;
+
+/** One wall of the hall: a window at the top, four under it, and four at the ground, two of them doors. */
+export function mosqueFrontTexture(night: boolean, doors = true) {
+  return surface(`pc-mosque-${night}-${doors}`, HALL.side, HALL.h, false, (ctx, W, H) => {
+    ashlar(ctx, 0, 0, W, H, doors ? 1543 : 1566);
+    rect(ctx, 0, 0, W, 1, C.green4);
+    rect(ctx, 0, 1, W, 1, C.ink4);
     const mid = Math.floor(W / 2);
-    // one window above a row of four, the middle two of them doors
-    ottomanWindow(ctx, mid, 3, false, night);
-    const xs = [mid - 52, mid - 19, mid + 19, mid + 52];
-    for (const [i, x] of xs.entries()) ottomanWindow(ctx, x, 31, i === 1 || i === 2, night);
-    rect(ctx, 0, H - 2, W, 2, C.grey2);
+    ottomanWindow(ctx, mid + 3, 5, 9, false, night);
+    const xs = [mid - 50, mid - 16, mid + 18, mid + 52];
+    for (const x of xs) ottomanWindow(ctx, x, 23, 10, false, night);
+    for (const [i, x] of xs.entries())
+      ottomanWindow(ctx, x, 45, doors && (i === 1 || i === 2) ? 24 : 15, doors && (i === 1 || i === 2), night);
+    rect(ctx, 0, H - 3, W, 1, C.grey4);
+    rect(ctx, 0, H - 2, W, 2, C.grey3);
+    if (doors) for (const x of [xs[1]!, xs[2]!]) rect(ctx, x - 5, H - 3, 10, 3, night ? C.brass2 : C.wood1);
   });
 }
 
@@ -363,102 +452,139 @@ function sash(ctx: Ctx, x: number, y: number, w: number, h: number, frame: strin
   rect(ctx, x, y + Math.floor(h / 3), w, 1, frame);
 }
 
+/** An arched opening, `w` wide, its crown at `top`, down to `foot`. */
+function arch(ctx: Ctx, x: number, top: number, w: number, foot: number, ink: string) {
+  for (let i = 0; i < w; i++) {
+    const t = (i + 0.5 - w / 2) / (w / 2);
+    const drop = Math.round((1 - Math.sqrt(1 - t * t)) * (w / 2));
+    rect(ctx, x + i, top + drop, 1, foot - top - drop, ink);
+  }
+}
+
 /**
- * The county hall (1897): white, four storeys, red sandstone plinth, bands of
- * coloured Zsolnay ceramic under the eaves. 11u × 8.4u.
+ * The county hall (1897): white, three storeys over a rusticated ground floor,
+ * gilded Zsolnay panels between the top windows, a columned middle under a gable.
  */
 export function countyTexture(night: boolean) {
-  return surface(`pc-county-${night}`, 11, 8.4, false, (ctx, W, H) => {
+  return surface(`pc-county-${night}`, COUNTY.w, 8, false, (ctx, W, H) => {
     const r = rng(1897);
     rect(ctx, 0, 0, W, H, C.grey5);
-    // the ceramic frieze of green, yellow and red tiles
-    rect(ctx, 0, 0, W, 4, C.grey6);
-    for (let x = 2; x < W; x += 3) rect(ctx, x, 4, 2, 6, pick(r, [C.green4, C.brass2, C.red4, C.blue3]));
-    rect(ctx, 0, 10, W, 2, C.grey6);
-    const glass = () => (night && r() < 0.35 ? C.brass2 : C.blue1);
-    for (let i = 0; i < 9; i++) {
-      const x = 6 + i * 19;
-      // top storey: arched
-      sash(ctx, x, 17, 9, 17, C.grey6, glass());
-      rect(ctx, x + 1, 15, 7, 1, C.grey6);
-      rect(ctx, x + 1, 36, 9, 2, C.grey4);
-      // the piano nobile, with little pediments
-      sash(ctx, x, 49, 9, 22, C.grey6, glass());
-      for (let k = 0; k < 4; k++) rect(ctx, x + k - 1 + (k ? 1 : 0), 46 - k, 11 - k * 3, 1, C.grey4);
-      rect(ctx, x - 2, 73, 13, 2, C.grey4);
-      sash(ctx, x, 82, 9, 13, C.grey6, glass());
+    const glass = () => (night && r() < 0.35 ? C.brass2 : C.blue0);
+    rect(ctx, 0, 0, W, 3, C.grey6);
+    rect(ctx, 0, 3, W, 1, C.grey3);
+    const mid = [58, 110] as const;
+    for (let i = 0; i < 11; i++) {
+      const x = 7 + i * 15;
+      const middle = x > mid[0] && x < mid[1];
+      // top storey, with the ceramic panels in the wings
+      sash(ctx, x, 9, 7, 14, C.grey6, glass());
+      if (!middle && i !== 3 && i !== 10) {
+        rect(ctx, x + 9, 9, 5, 14, C.brass2);
+        rect(ctx, x + 10, 10, 3, 12, C.brass1);
+        rect(ctx, x + 11, 12, 1, 7, C.green3);
+      }
+      rect(ctx, x - 1, 24, 9, 1, C.grey3);
+      // round-headed windows, then the piano nobile with its rose panels
+      arch(ctx, x - 1, 32, 9, 48, C.grey6);
+      arch(ctx, x, 33, 7, 47, glass());
+      sash(ctx, x, 55, 7, 17, C.grey6, glass());
+      if (!middle) rect(ctx, x + 9, 56, 5, 16, C.grey4);
+      rect(ctx, x - 1, 73, 9, 1, C.grey3);
     }
-    rect(ctx, 0, 41, W, 3, C.grey6);
-    rect(ctx, 0, 99, W, 3, C.grey6);
-    // the red sandstone ground floor, coursed, with arched openings
-    rect(ctx, 0, 102, W, H - 102, C.red3);
-    for (let y = 106; y < H; y += 6) rect(ctx, 0, y, W, 1, C.red2);
-    for (let i = 0; i < 9; i++) {
-      const x = 5 + i * 19;
-      const gate = i === 4;
-      rect(ctx, x, gate ? 110 : 113, 11, H - (gate ? 110 : 113), C.grey5);
-      rect(ctx, x + 1, gate ? 112 : 115, 9, H - (gate ? 112 : 115) - (gate ? 0 : 5), gate ? C.wood1 : glass());
-      rect(ctx, x + 2, gate ? 108 : 111, 7, 2, C.grey5);
+    rect(ctx, 0, 27, W, 2, C.grey6);
+    rect(ctx, 0, 29, W, 1, C.grey3);
+    // giant pilasters and the balcony of the middle bays
+    for (let x = mid[0]; x <= mid[1]; x += 13) {
+      rect(ctx, x, 30, 3, 47, C.grey6);
+      rect(ctx, x + 3, 30, 1, 47, C.grey3);
+      rect(ctx, x - 1, 30, 5, 3, C.grey6);
     }
+    rect(ctx, mid[0] - 4, 78, mid[1] - mid[0] + 11, 5, C.grey6);
+    for (let x = mid[0] - 2; x < mid[1] + 6; x += 3) rect(ctx, x, 79, 1, 3, C.grey3);
+    rect(ctx, 0, 84, W, 2, C.grey6);
+    // rusticated ground floor on a dark plinth: shop windows, the great door
+    for (let y = 88; y < H; y += 5) rect(ctx, 0, y, W, 1, C.grey4);
+    for (let i = 0; i < 7; i++) {
+      const gate = i === 3;
+      const x = 6 + i * 23;
+      arch(ctx, x, 92, gate ? 18 : 17, H, C.grey6);
+      arch(ctx, x + 1, 93, gate ? 16 : 15, H - (gate ? 0 : 5), gate ? C.wood1 : i < 2 && !night ? C.brass1 : glass());
+      if (!gate) rect(ctx, x + 8, 100, 1, H - 105, C.wood2);
+    }
+    rect(ctx, 0, H - 5, 74, 5, C.red2);
+    rect(ctx, 94, H - 5, W - 94, 5, C.red2);
   });
 }
 
 /**
- * The town hall (1907): ochre and white neo-baroque, three tall arched windows
- * over the arched doorway. 10u × 8u.
+ * The town hall (1907): mustard and white. Corner pavilions, a white wall
+ * between them, three great arched windows in the middle, all standing on two
+ * mustard storeys with shops and the arched door.
  */
 export function townHallTexture(night: boolean) {
-  return surface(`pc-town-${night}`, 10, 8, false, (ctx, W, H) => {
+  return surface(`pc-town-${night}`, TOWN.w, 7.4, false, (ctx, W, H) => {
     const r = rng(1907);
-    rect(ctx, 0, 0, W, H, C.wood7);
+    const gold = C.brass2;
     const white = C.grey6;
-    const glass = () => (night && r() < 0.4 ? C.brass2 : C.blue1);
-    rect(ctx, 0, 0, W, 5, white);
-    rect(ctx, 0, 7, W, 1, C.wood5);
-    for (const x of [2, 44, W - 48, W - 6]) {
-      rect(ctx, x, 8, 4, 72, white);
-      rect(ctx, x + 3, 8, 1, 72, C.grey4);
-      rect(ctx, x - 1, 8, 6, 3, white);
-    }
-    // the middle bay: three great arched windows
-    for (let i = 0; i < 3; i++) {
-      const x = W / 2 - 34 + i * 24;
-      for (const [dy, half] of [3, 5, 7, 8, 9].entries()) {
-        rect(ctx, x + 10 - half - 2, 24 + dy, half * 2 + 4, 1, white);
-        rect(ctx, x + 10 - half, 24 + dy, half * 2, 1, night ? C.brass2 : C.blue1);
-      }
-      rect(ctx, x - 1, 29, 22, 42, white);
-      rect(ctx, x + 1, 29, 18, 40, night ? C.brass2 : C.blue1);
-      rect(ctx, x + 10, 24, 1, 45, white);
-      for (const y of [38, 52]) rect(ctx, x + 1, y, 18, 1, white);
-    }
-    // the wings: two storeys of hooded windows
-    for (const x of [11, 27, W - 36, W - 20]) {
-      for (const y of [18, 46]) {
-        rect(ctx, x - 2, y - 4, 13, 2, white);
-        sash(ctx, x, y, 9, 18, white, glass());
-      }
-    }
-    rect(ctx, 0, 78, W, 4, white);
-    rect(ctx, 0, 82, W, 1, C.wood5);
-    // rusticated ground floor with the arched entrance
-    rect(ctx, 0, 83, W, H - 83, C.grey5);
-    for (let y = 88; y < H; y += 7) rect(ctx, 0, y, W, 1, C.grey4);
-    for (const x of [9, 27, W - 38, W - 20]) {
-      rect(ctx, x + 1, 91, 9, 2, white);
-      rect(ctx, x, 93, 11, 24, white);
-      rect(ctx, x + 1, 94, 9, 22, glass());
-      rect(ctx, x + 5, 94, 1, 22, white);
-    }
+    const glass = () => (night && r() < 0.4 ? C.brass3 : C.blue0);
+    rect(ctx, 0, 0, W, H, gold);
+    rect(ctx, 0, 0, W, 3, white);
+    rect(ctx, 0, 3, W, 1, C.brass1);
     const cx = W / 2;
-    for (const [dy, half] of [5, 9, 11, 13, 14].entries()) {
-      rect(ctx, cx - half - 3, 90 + dy, half * 2 + 6, 1, white);
-      rect(ctx, cx - half, 90 + dy, half * 2, 1, C.wood2);
+    // the white walls between the pavilions and the middle
+    for (const x of [27, cx + 31]) {
+      rect(ctx, x, 4, 26, 52, C.grey5);
+      for (const wx of [x + 3, x + 15]) {
+        sash(ctx, wx, 10, 7, 14, white, glass());
+        rect(ctx, wx - 1, 26, 9, 2, C.grey4);
+        sash(ctx, wx, 33, 7, 16, white, glass());
+        rect(ctx, wx - 1, 30, 9, 1, C.grey4);
+      }
+      rect(ctx, x, 52, 26, 4, white);
+      for (let i = 0; i < 26; i += 3) rect(ctx, x + i, 53, 2, 2, night ? C.green2 : C.red4);
     }
-    rect(ctx, cx - 17, 95, 34, H - 95, white);
-    rect(ctx, cx - 14, 95, 28, H - 95, C.wood2);
-    rect(ctx, cx, 95, 1, H - 95, C.wood0);
-    for (const x of [cx - 8, cx + 7]) rect(ctx, x, 111, 2, 2, C.brass2);
+    // pavilions: one tall pair of windows over the other, white at the head
+    for (const x of [2, W - 24]) {
+      for (const wx of [x + 3, x + 12]) {
+        sash(ctx, wx, 11, 7, 14, white, glass());
+        sash(ctx, wx, 33, 7, 16, white, glass());
+      }
+      arch(ctx, x + 3, 5, 16, 9, white);
+      rect(ctx, x + 1, 28, 20, 2, white);
+      for (const px of [x - 1, x + 21]) rect(ctx, px, 5, 2, 50, C.brass3);
+    }
+    // the hall's three windows, with tracery
+    for (let i = 0; i < 3; i++) {
+      const x = cx - 27 + i * 19;
+      arch(ctx, x - 1, 9, 17, 50, white);
+      arch(ctx, x + 1, 11, 13, 48, night ? C.brass3 : C.blue0);
+      rect(ctx, x + 7, 14, 1, 34, white);
+      for (const y of [22, 34]) rect(ctx, x + 1, y, 13, 1, white);
+      rect(ctx, x + 4, 16, 1, 32, C.grey4);
+      rect(ctx, x + 10, 16, 1, 32, C.grey4);
+    }
+    rect(ctx, 0, 56, W, 3, white);
+    rect(ctx, 0, 59, W, 1, C.brass1);
+    // first floor over the shops
+    for (let i = 0; i < 9; i++) {
+      const x = 7 + i * 18;
+      sash(ctx, x, 63, 7, 13, white, glass());
+      rect(ctx, x + 11, 64, 4, 11, C.brass3);
+    }
+    rect(ctx, 0, 80, W, 3, white);
+    for (let y = 86; y < H; y += 6) rect(ctx, 0, y, W, 1, C.brass1);
+    for (let i = 0; i < 8; i++) {
+      if (i === 3 || i === 4) continue;
+      const x = 5 + i * 21;
+      arch(ctx, x, 88, 14, H, white);
+      arch(ctx, x + 1, 89, 12, H - 3, night && r() < 0.6 ? C.brass2 : C.wood1);
+      rect(ctx, x + 1, 97, 12, 1, white);
+    }
+    // the door
+    arch(ctx, cx - 13, 80, 26, H, white);
+    arch(ctx, cx - 10, 83, 20, H, C.wood1);
+    rect(ctx, cx, 86, 1, H - 86, C.ink1);
+    if (night) for (const x of [cx - 12, cx + 11]) rect(ctx, x, 94, 2, 3, C.light);
   });
 }
 
@@ -485,34 +611,85 @@ export function clockTexture(lit: boolean, hour: number, minute: number) {
   });
 }
 
-/** The Nádor's ochre-orange front with its arched top windows. 8u × 7u. */
+export const NADOR = { w: 8.4, h: 7.2 } as const;
+
+/** The Nádor (closed for years): red-orange middle with two tiers of loggias, yellow wings. */
 export function nadorTexture(night: boolean) {
-  return surface(`pc-nador-${night}`, 8, 7, false, (ctx, W, H) => {
-    const r = rng(1846);
-    rect(ctx, 0, 0, W, H, "#c4793f");
+  return surface(`pc-nador-${night}`, NADOR.w, NADOR.h, false, (ctx, W, H) => {
+    const r = rng(1902);
     const trim = C.wood7;
-    const glass = () => (night && r() < 0.25 ? C.brass2 : C.ink4);
-    rect(ctx, 0, 0, W, 4, trim);
-    for (let i = 0; i < 6; i++) {
-      const x = 7 + i * 20;
-      for (const [dy, half] of [2, 4, 5].entries()) {
-        rect(ctx, x + 5 - half - 1, 9 + dy, half * 2 + 2, 1, trim);
-        rect(ctx, x + 5 - half, 9 + dy, half * 2, 1, C.ink4);
+    const body = "#a8603a";
+    rect(ctx, 0, 0, W, H, trim);
+    const a = 27;
+    const b = W - 27;
+    rect(ctx, a, 0, b - a, H, body);
+    const glass = () => (night && r() < 0.2 ? C.brass2 : C.ink4);
+    rect(ctx, 0, 0, W, 3, C.skin0);
+    for (const x of [4, 15, W - 22, W - 11]) {
+      for (const y of [12, 40]) {
+        sash(ctx, x, y, 7, 17, C.skin0, glass());
+        rect(ctx, x - 1, y + 20, 9, 1, C.wood5);
       }
-      sash(ctx, x, 12, 10, 18, trim, glass());
-      rect(ctx, x - 2, 33, 14, 2, trim);
-      sash(ctx, x, 45, 10, 20, trim, glass());
-      rect(ctx, x - 2, 68, 14, 2, trim);
+      rect(ctx, x - 1, 80, 9, H - 80, C.wood3);
+      rect(ctx, x, 82, 7, H - 84, C.ink3);
     }
-    rect(ctx, 0, 38, W, 2, trim);
-    rect(ctx, 0, 74, W, 4, trim);
-    // the old café front on the ground floor, dark
-    rect(ctx, 0, 78, W, H - 78, C.wood2);
-    for (let i = 0; i < 5; i++) {
-      const x = 4 + i * 25;
-      rect(ctx, x, 82, 20, H - 82, C.wood4);
-      rect(ctx, x + 2, 84, 16, H - 88, night ? C.ink2 : C.blue0);
-      rect(ctx, x + 10, 84, 1, H - 88, C.wood4);
+    for (const y of [11, 39]) {
+      for (let i = 0; i < 3; i++) {
+        const x = W / 2 - 25 + i * 17;
+        arch(ctx, x - 1, y - 1, 18, y + 21, "#dc9a5a");
+        arch(ctx, x + 1, y + 1, 14, y + 21, "#6e3a22");
+        rect(ctx, x + 5, y + 8, 6, 13, glass());
+        rect(ctx, x - 1, y + 17, 18, 1, "#dc9a5a");
+        for (let k = 0; k < 16; k += 2) rect(ctx, x + k, y + 18, 1, 3, "#dc9a5a");
+      }
+      for (const x of [a + 4, b - 11]) sash(ctx, x, y + 2, 7, 17, "#dc9a5a", glass());
+    }
+    rect(ctx, 0, 34, W, 2, C.skin0);
+    rect(ctx, 0, 68, W, 3, C.skin0);
+    for (let i = 0; i < 3; i++) arch(ctx, W / 2 - 25 + i * 17, 76, 16, H, i === 1 ? C.wood1 : C.wood2);
+    for (const x of [a + 4, b - 12]) rect(ctx, x, 80, 9, H - 82, C.ink3);
+  });
+}
+
+/** The gable over the Nádor's middle, with its lettering at two texels to the dot. */
+export function nadorGableTexture() {
+  return surface("pc-nador-gable", 5.2, 1.9, false, (ctx, W, H) => {
+    for (let x = 0; x < W; x++) {
+      const t = (x + 0.5 - W / 2) / (W / 2);
+      const top = Math.round(t * t * 11);
+      rect(ctx, x, top, 1, H - top, "#a8603a");
+      rect(ctx, x, top, 1, 2, "#dc9a5a");
+    }
+    ctx.save();
+    ctx.scale(3, 3);
+    drawSignText(ctx, "NÁDOR", Math.floor((W / 3 - signTextWidth("NÁDOR")) / 2), 4, C.skin1);
+    ctx.restore();
+  });
+}
+
+/**
+ * The House of Arts at the mouth of Jókai tér: yellow, two storeys, white
+ * surrounds. The ground floor is banded, as on its south side.
+ */
+export function artsTexture(night: boolean, w: number) {
+  return surface(`pc-arts-${night}-${w}`, w, 4.6, false, (ctx, W, H) => {
+    const r = rng(1845);
+    rect(ctx, 0, 0, W, H, C.skin0);
+    rect(ctx, 0, 0, W, 3, C.grey6);
+    rect(ctx, 0, 3, W, 1, C.wood6);
+    for (let x = 9; x < W - 8; x += 20) {
+      rect(ctx, x - 2, 9, 12, 2, C.grey6);
+      sash(ctx, x, 12, 8, 17, C.grey6, night && r() < 0.35 ? C.brass2 : C.blue0);
+      rect(ctx, x - 2, 31, 12, 1, C.wood6);
+    }
+    rect(ctx, 0, 35, W, 2, C.grey6);
+    rect(ctx, 0, 37, W, H - 37, C.skin1);
+    for (let y = 41; y < H; y += 6) rect(ctx, 0, y, W, 1, C.wood6);
+    for (let x = 8, i = 0; x < W - 8; x += 20, i++) {
+      const door = i % 4 === 2;
+      rect(ctx, x - 1, 43, 12, H - 43 - (door ? 0 : 7), C.grey6);
+      rect(ctx, x, 44, 10, H - 45 - (door ? 0 : 7), door ? C.wood2 : night && r() < 0.4 ? C.brass2 : C.ink4);
+      rect(ctx, x + 5, 44, 1, H - 45 - (door ? 0 : 7), C.grey5);
     }
   });
 }
@@ -650,4 +827,48 @@ export function skyTexture(night: boolean) {
     },
     8,
   );
+}
+
+/** Grey slates in small courses, a few tiles in another tone; snow slid from most of them. */
+export function slateTexture(snow: boolean) {
+  return surface(`pc-slates-${snow}`, 2, 2, true, (ctx, W, H) => {
+    const r = rng(1907);
+    for (let y = 0; y < H; y += 3)
+      for (let x = (y / 3) % 2 ? -1 : 0; x < W; x += 3) {
+        const white = snow && r() < 0.7;
+        rect(ctx, x, y, 3, 3, white ? C.blue4 : C.grey1);
+        rect(ctx, x, y, 2, 2, white ? pick(r, [C.grey6, C.blue5]) : pick(r, [C.grey3, C.grey2, C.grey3, C.green5]));
+      }
+  });
+}
+
+/** Old brown tiles, for the school's long roof. */
+export function darkTilesTexture() {
+  return surface("pc-tiles-dark", 2, 2, true, (ctx, W, H) => {
+    const r = rng(45);
+    rect(ctx, 0, 0, W, H, C.red1);
+    for (let y = 0; y < H; y += 4)
+      for (let x = (y / 4) % 2 ? -2 : 0; x < W; x += 4) {
+        rect(ctx, x, y, 3, 3, pick(r, [C.wood3, C.red2, C.wood3, C.wood4]));
+        rect(ctx, x, y + 3, 4, 1, C.wood1);
+      }
+  });
+}
+
+/** The pink house on the corner of Király utca, an awning over its shops. */
+export function pinkHouseTexture(night: boolean) {
+  return surface(`pc-pink-${night}`, 4.4, 5.2, false, (ctx, W, H) => {
+    const r = rng(18);
+    rect(ctx, 0, 0, W, H, C.dusk1);
+
+    rect(ctx, 0, 0, W, 3, C.grey6);
+    for (const y of [11, 33])
+      for (let x = 6; x < W - 8; x += 16) {
+        sash(ctx, x, y, 8, 15, C.grey6, night && r() < 0.4 ? C.brass2 : C.ink4);
+        rect(ctx, x - 2, y + 17, 12, 1, C.grey6);
+      }
+    rect(ctx, 0, 54, W, 2, C.grey6);
+    for (let x = 3; x < W - 10; x += 22) arch(ctx, x, 62, 16, H, night ? C.brass1 : C.wood1);
+    for (let x = 0; x < W; x++) rect(ctx, x, 58, 1, 6, x % 4 < 2 ? C.grey6 : C.grey4);
+  });
 }

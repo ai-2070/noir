@@ -1,7 +1,8 @@
 /**
- * Painted surfaces of Alfi Bey Street: the paving, the three house fronts, the
+ * Painted surfaces of Alfi Bey Street: pavement and road, the house fronts, the
  * hotel's green iron door, the signs (Arabic and Latin) and the skyline of the
- * arrival view. 16 texels per unit, palette inks only.
+ * arrival view. After photographs and the map: docs/reference/cairo.md. 16
+ * texels per unit, palette inks only.
  */
 import { C } from "../engine/palette";
 import { cached, line, makeCanvas, pick, rect, rng, speckle, toTexture } from "../engine/textures";
@@ -21,23 +22,56 @@ function surface(key: string, W: number, H: number, repeat: boolean, paint: (ctx
 // Ground
 // ---------------------------------------------------------------------------
 
-/** Small reddish and grey paving blocks laid in pairs. 4u. */
+/** Ribbed cement tiles laid as a chessboard, two dusty colours. 4u. */
 export function paverTexture() {
   return surface("pavers", 64, 64, true, (ctx) => {
     const r = rng(311);
-    rect(ctx, 0, 0, 64, 64, C.grey1);
-    for (let y = 0; y < 64; y += 4) {
-      for (let x = 0; x < 64; x += 8) {
-        const off = (y / 4) % 2 ? 4 : 0;
-        const red = ((x + off) / 16 + y / 16) % 2 < 1;
-        const tone = red
-          ? pick(r, [C.grey3, C.grey3, C.wood5, C.grey2])
-          : pick(r, [C.grey3, C.grey3, C.grey4, C.grey2]);
-        rect(ctx, (x + off) % 64, y, 7, 3, tone);
-        if (x + off + 7 > 64) rect(ctx, 0, y, x + off + 7 - 64, 3, tone);
+    for (let ty = 0; ty < 8; ty++)
+      for (let tx = 0; tx < 8; tx++) {
+        const x = tx * 8;
+        const y = ty * 8;
+        const buff = (tx + ty) % 2 === 0;
+        rect(ctx, x, y, 8, 8, buff ? C.grey4 : C.grey3);
+        const rib = buff ? C.grey3 : C.dusk0;
+        // the ribs turn from one tile to the next
+        for (let i = 1; i < 8; i += 2)
+          if (buff) rect(ctx, x + 1, y + i, 6, 1, rib);
+          else rect(ctx, x + i, y + 1, 1, 6, C.grey2);
+        rect(ctx, x, y, 8, 1, C.grey2);
+        rect(ctx, x, y, 1, 8, C.grey2);
+        if (r() < 0.12) rect(ctx, x + 1, y + 1, 7, 7, pick(r, [C.grey3, C.grey4, C.skin0]));
       }
+    speckle(ctx, 64, 64, r, [C.grey4, C.grey2, C.skin0], 0.04);
+  });
+}
+
+/** The road the cars have lost: pale worn asphalt, patched, dusted with sand. 8u. */
+export function oldRoadTexture() {
+  return surface("old-road", 128, 128, true, (ctx) => {
+    const r = rng(317);
+    rect(ctx, 0, 0, 128, 128, C.grey2);
+    speckle(ctx, 128, 128, r, [C.grey3], 0.16);
+    speckle(ctx, 128, 128, r, [C.grey1], 0.07);
+    for (const [x, y, w, h, c] of [
+      [14, 20, 40, 18, C.grey1],
+      [70, 74, 24, 30, C.grey1],
+      [92, 12, 30, 10, C.grey3],
+      [4, 96, 34, 9, C.grey3],
+    ] as const) {
+      rect(ctx, x, y, w, h, c);
+      for (let i = 0; i < (w * h) / 12; i++)
+        rect(ctx, x + Math.floor(r() * w), y + Math.floor(r() * h), 1, 1, c === C.grey1 ? C.grey2 : C.grey2);
+      rect(ctx, x, y, w, 1, C.grey1);
     }
-    speckle(ctx, 64, 64, r, [C.grey4, C.grey2, C.grey5], 0.035);
+    let x = 0;
+    let y = 58;
+    while (x < 128) {
+      const nx = x + 4 + r() * 6;
+      const ny = y + (r() - 0.5) * 7;
+      line(ctx, x, y, nx, ny, C.grey1);
+      x = nx;
+      y = ny;
+    }
   });
 }
 
@@ -70,23 +104,11 @@ function pointed(ctx: Ctx, cx: number, y: number, w: number, h: number, color: s
   rect(ctx, cx - half, y + rise, w, h - rise, color);
 }
 
-/** An arched window with a stone surround and a lattice screen. */
-function archWindow(ctx: Ctx, cx: number, y: number, w: number, h: number, shutter: boolean) {
-  pointed(ctx, cx, y - 3, w + 6, h + 3, C.grey5);
+/** A small pointed light with a coloured frame, as three of them fill each arch of the hotel. */
+function light(ctx: Ctx, cx: number, y: number, w: number, h: number, inner: string) {
   pointed(ctx, cx, y - 1, w + 2, h + 1, C.grey2);
-  pointed(ctx, cx, y, w, h, C.ink3);
-  const top = y + Math.round(w * 0.6);
-  if (shutter) {
-    rect(ctx, cx - w / 2, top, w, h - (top - y), C.wood3);
-    for (let ly = top + 2; ly < y + h - 1; ly += 3) rect(ctx, cx - w / 2 + 1, ly, w - 2, 1, C.wood2);
-    rect(ctx, cx, top, 1, h - (top - y), C.wood1);
-  } else {
-    for (let ly = top + 3; ly < y + h; ly += 5) rect(ctx, cx - w / 2, ly, w, 1, C.green3);
-    for (let lx = cx - w / 2 + 3; lx < cx + w / 2; lx += 4) rect(ctx, lx, top, 1, y + h - top, C.green3);
-  }
-  rect(ctx, cx - w / 2, top, w, 1, C.green4);
-  rect(ctx, cx - w / 2 - 4, y + h, w + 8, 2, C.grey6);
-  rect(ctx, cx - w / 2 - 4, y + h + 2, w + 8, 1, C.grey2);
+  pointed(ctx, cx, y, w, h, inner);
+  rect(ctx, cx - w / 2 - 1, y + h, w + 2, 1, C.grey5);
 }
 
 /** Courses of weathered brick. */
@@ -119,52 +141,134 @@ function grime(ctx: Ctx, W: number, from: number, len: number, r: () => number, 
   }
 }
 
+/** Width and height of the hotel's front, in units, and the bays it is divided into. */
+export const HOTEL = { w: 14, h: 15.5, bay: 2.8, arch: 7.5, band: 9.4 };
+
+/** One bay of the arcade: a tall pointed arch in brick with three small lights in it. */
+function arcadeBay(ctx: Ctx, cx: number, spring: number, shut: boolean, r: () => number) {
+  // the recess, a shade darker, edged with a ring of upright bricks
+  pointed(ctx, cx, spring - 23, 38, 24, C.grey5);
+  pointed(ctx, cx, spring - 21, 34, 22, C.grey3);
+  for (let i = 0; i < 40; i++)
+    rect(ctx, cx - 14 + Math.floor(r() * 28), spring - 12 + Math.floor(r() * 12), 2, 1, pick(r, [C.grey2, C.grey4]));
+  light(ctx, cx, spring - 18, 8, 17, shut ? C.wood3 : C.ink4);
+  if (!shut) {
+    rect(ctx, cx - 4, spring - 9, 8, 1, C.grey5);
+    rect(ctx, cx, spring - 15, 1, 14, C.grey5);
+  }
+  for (const s of [-1, 1]) light(ctx, cx + s * 11, spring - 11, 6, 10, C.ink4);
+}
+
 /**
- * Hotel Windsor, 12u × 10u: dun brick, pointed windows above, and at street
- * level the striped yellow-and-red piers either side of the door (x = centre).
+ * The Hotel Windsor. "front" faces Alfi Bey Street, five bays, 14u wide; "side"
+ * faces the cross street, three bays, 8.4u. Both 15.5u high: an arcade walled up
+ * in grey render, slit windows, three floors above and a frieze of triangles.
+ * The bays that stand forward are built in cairo-street.ts.
  */
-export function hotelFacadeTexture() {
-  return surface("hotel", 192, 160, false, (ctx) => {
-    const r = rng(19);
-    brickwork(ctx, 0, 0, 192, 160, C.grey4, C.grey3, r);
-    // roof cornice with a crest of merlons
-    rect(ctx, 0, 0, 192, 7, C.grey5);
-    for (let x = 2; x < 192; x += 8) rect(ctx, x, 0, 4, 3, C.grey3);
-    rect(ctx, 0, 7, 192, 2, C.grey2);
-    // two floors of pointed windows
-    for (let i = 0; i < 6; i++) {
-      const cx = 16 + i * 32;
-      archWindow(ctx, cx, 16, 14, 28, i % 3 === 1);
-      archWindow(ctx, cx, 54, 16, 30, i % 4 === 2);
-    }
-    rect(ctx, 0, 48, 192, 2, C.grey6);
-    rect(ctx, 0, 50, 192, 1, C.grey2);
-    grime(ctx, 192, 51, 14, r, 26);
-    // the ground floor sits under its own string course
-    rect(ctx, 0, 90, 192, 3, C.grey6);
-    rect(ctx, 0, 93, 192, 2, C.grey2);
-    rect(ctx, 0, 95, 192, 65, C.grey3);
-    speckle(ctx, 192, 160, r, [C.grey2, C.grey4], 0.03);
-    // windows with iron grilles, far left and right
-    for (const cx of [20, 172]) archWindow(ctx, cx, 104, 18, 38, false);
-    // the piers: yellow brick checked with red
-    for (const x of [52, 123]) {
-      rect(ctx, x, 95, 17, 65, C.wood7);
-      for (let y = 95; y < 160; y += 4) {
-        rect(ctx, x, y + 3, 17, 1, C.wood5);
-        const off = (y / 4) % 2 ? 0 : 3;
-        for (let bx = off; bx < 17; bx += 6) rect(ctx, x + bx, y, Math.min(3, 17 - bx), 3, C.red3);
+export function hotelFacadeTexture(face: "front" | "side") {
+  const bays = face === "front" ? 5 : 3;
+  const W = Math.round(bays * HOTEL.bay * 16);
+  const V = HOTEL.h * 16;
+  return surface(`hotel-${face}`, W, V, false, (ctx) => {
+    const r = rng(face === "front" ? 19 : 23);
+    const row = (y: number) => Math.round(V - y * 16);
+    brickwork(ctx, 0, 0, W, V, C.grey4, C.grey3, r);
+    // the flat top and its frieze
+    rect(ctx, 0, 0, W, 5, C.grey5);
+    rect(ctx, 0, 5, W, 1, C.grey2);
+    for (let x = 0; x < W; x += 8)
+      for (let i = 0; i < 6; i++) rect(ctx, x + i / 2, 8 + i, Math.max(1, 7 - i), 1, i % 2 ? C.wood5 : C.grey2);
+    rect(ctx, 0, 15, W, 1, C.grey2);
+    // the upper floors: segment-headed windows between the bays
+    for (const y of [9.9, 11.7, 13.5])
+      for (let b = 0; b < bays; b++) {
+        const cx = Math.round((b + 0.5) * HOTEL.bay * 16);
+        for (const dx of [-9, 9]) {
+          rect(ctx, cx + dx - 5, row(y + 1.35), 10, 1, C.grey5);
+          rect(ctx, cx + dx - 4, row(y + 1.3), 8, 20, C.ink4);
+          rect(ctx, cx + dx, row(y + 1.3), 1, 20, C.grey4);
+          if (r() < 0.45) {
+            rect(ctx, cx + dx - 4, row(y + 1.3), 8, 20, C.wood3);
+            for (let ly = 2; ly < 20; ly += 2) rect(ctx, cx + dx - 3, row(y + 1.3) + ly, 6, 1, C.wood2);
+          }
+          rect(ctx, cx + dx - 6, row(y), 12, 1, C.grey5);
+        }
       }
-      rect(ctx, x, 95, 1, 65, C.brass1);
-      rect(ctx, x + 16, 95, 1, 65, C.brass1);
+    // slit windows in threes under a moulded string
+    rect(ctx, 0, row(9.45), W, 2, C.grey5);
+    rect(ctx, 0, row(9.45) + 2, W, 1, C.grey2);
+    for (let b = 0; b < bays; b++) {
+      const cx = Math.round((b + 0.5) * HOTEL.bay * 16);
+      for (const dx of [-9, 0, 9]) {
+        rect(ctx, cx + dx - 3, row(9.0), 6, 18, C.grey5);
+        rect(ctx, cx + dx - 2, row(9.0) + 1, 4, 16, r() < 0.3 ? C.wood3 : C.ink4);
+      }
     }
-    // dressed stone below
-    rect(ctx, 0, 148, 192, 12, C.grey4);
-    rect(ctx, 0, 148, 192, 1, C.grey5);
-    for (let x = 12; x < 192; x += 24) rect(ctx, x, 149, 1, 11, C.grey2);
-    // the dark behind the door
-    rect(ctx, 69, 95, 54, 65, C.grey6);
-    rect(ctx, 71, 97, 50, 63, C.ink2);
+    // the arcade
+    for (let b = 0; b < bays; b++) arcadeBay(ctx, Math.round((b + 0.5) * HOTEL.bay * 16), row(5.6), b % 4 === 1, r);
+    grime(ctx, W, row(7.7), 12, r, 22);
+    // walled up below in grey render that has begun to fall
+    rect(ctx, 0, row(5.0), W, 80, C.grey3);
+    rect(ctx, 0, row(5.0), W, 2, C.grey5);
+    rect(ctx, 0, row(5.0) + 2, W, 1, C.grey2);
+    for (let i = 0; i < W * 2.2; i++)
+      rect(ctx, Math.floor(r() * W), row(4.8) + Math.floor(r() * 74), 2, 1, pick(r, [C.grey2, C.grey4, C.grey3]));
+    for (let b = 0; b < bays; b++) {
+      const x = Math.round(b * HOTEL.bay * 16);
+      rect(ctx, x, row(5.0) + 3, 1, 77, C.grey2);
+      rect(ctx, x + 1, row(5.0) + 3, 1, 77, C.grey4);
+    }
+    brickwork(ctx, Math.floor(W * 0.05), row(1.7), 14, 11, C.wood5, C.grey3, r);
+    rect(ctx, 0, V - 12, W, 12, C.grey2);
+    rect(ctx, 0, V - 12, W, 1, C.grey4);
+    // what the arches hold now: a louvre here, a corrugated shutter there
+    for (let b = 0; b < bays; b++) {
+      if (face === "front" && b > 0 && b < 4) continue;
+      const x = Math.round((b + 0.5) * HOTEL.bay * 16);
+      const louvre = (b + (face === "side" ? 1 : 0)) % 2 === 0;
+      if (louvre) {
+        rect(ctx, x - 15, row(4.2), 30, 14, C.wood2);
+        for (let ly = 1; ly < 14; ly += 2) rect(ctx, x - 14, row(4.2) + ly, 28, 1, C.grey2);
+      } else {
+        rect(ctx, x - 16, row(4.2), 32, 34, C.grey2);
+        for (let lx = -15; lx < 16; lx += 3) rect(ctx, x + lx, row(4.2) + 1, 1, 32, C.grey1);
+        rect(ctx, x - 16, row(4.2) + 34, 32, 3, C.ink3);
+      }
+    }
+    if (face === "side") return;
+    // the piers: yellow brick checked with red, and the dark behind the door
+    const cx = W / 2;
+    for (const x of [cx - 41, cx + 26]) {
+      rect(ctx, x, row(4.95), 15, 79, C.wood7);
+      for (let y = row(4.95); y < V - 14; y += 4) {
+        rect(ctx, x, y + 3, 15, 1, C.wood5);
+        for (let bx = (y / 4) % 2 ? 0 : 3; bx < 15; bx += 6) rect(ctx, x + bx, y, Math.min(3, 15 - bx), 3, C.red3);
+      }
+      rect(ctx, x, V - 14, 15, 14, C.grey3);
+      rect(ctx, x, V - 14, 15, 1, C.grey5);
+    }
+    rect(ctx, cx - 26, row(4.95), 52, 79, C.ink2);
+  });
+}
+
+/** One of the hotel's forward bays, 2.7u × 5.3u: three floors of tall windows, some shuttered. */
+export function orielTexture() {
+  return surface("oriel", 43, 85, false, (ctx) => {
+    const r = rng(41);
+    brickwork(ctx, 0, 0, 43, 85, C.grey4, C.grey3, r);
+    rect(ctx, 0, 0, 1, 85, C.grey5);
+    for (const [i, y] of [3, 32, 61].entries()) {
+      rect(ctx, 5, y, 33, 2, C.grey5);
+      rect(ctx, 6, y + 2, 31, 21, C.ink4);
+      for (const x of [13, 21, 29]) rect(ctx, x, y + 2, 1, 21, C.grey5);
+      rect(ctx, 6, y + 8, 31, 1, C.grey5);
+      if (i !== 1) {
+        rect(ctx, 6, y + 2, 15, 21, C.wood3);
+        for (let ly = 3; ly < 22; ly += 2) rect(ctx, 7, y + ly, 13, 1, C.wood2);
+      } else rect(ctx, 30, y + 10, 6, 13, C.skin0);
+      rect(ctx, 4, y + 23, 35, 1, C.grey5);
+      for (let x = 2; x < 42; x += 4) rect(ctx, x, y + 25, 2, 1, C.wood5);
+    }
   });
 }
 
@@ -211,49 +315,51 @@ export function hotelDoorTexture() {
   });
 }
 
-/** 9u × 8.4u: brick-red belle époque with ochre pilasters over an open café. */
+/** 9u × 8.4u: sooty stone with ochre pilasters over an open, green-tiled coffee house. */
 export function cafeFacadeTexture() {
   return surface("cafe", 144, 134, false, (ctx) => {
     const r = rng(29);
-    brickwork(ctx, 0, 0, 144, 134, C.wood4, C.wood3, r);
+    rect(ctx, 0, 0, 144, 134, C.wood6);
+    speckle(ctx, 144, 134, r, [C.wood5, C.wood7], 0.1);
     rect(ctx, 0, 0, 144, 6, C.grey5);
-    rect(ctx, 0, 6, 144, 2, C.wood2);
+    rect(ctx, 0, 6, 144, 2, C.wood3);
     for (let x = 3; x < 144; x += 7) rect(ctx, x, 6, 3, 3, C.grey4);
     for (const x of [0, 46, 92, 137]) {
-      rect(ctx, x, 8, 7, 78, C.wood6);
-      rect(ctx, x + 1, 8, 1, 78, C.wood7);
+      rect(ctx, x, 8, 7, 78, C.wood7);
+      rect(ctx, x + 1, 8, 1, 78, C.skin0);
       rect(ctx, x + 5, 8, 1, 78, C.wood5);
-      rect(ctx, x - 1, 8, 9, 3, C.wood7);
+      rect(ctx, x - 1, 8, 9, 3, C.skin0);
     }
     for (const y of [14, 52]) {
       for (const x of [16, 62, 108]) {
-        rect(ctx, x - 2, y - 4, 22, 3, C.grey5);
-        rect(ctx, x, y, 18, 28, C.grey5);
+        rect(ctx, x - 2, y - 4, 22, 3, C.skin0);
+        rect(ctx, x, y, 18, 28, C.wood7);
         rect(ctx, x + 2, y + 2, 14, 26, C.ink3);
         const open = (x + y) % 5 !== 0;
         for (const sx of open ? [x - 6, x + 18] : [x + 2, x + 10]) {
-          rect(ctx, sx, y + 2, 6, 26, C.green3);
-          for (let ly = y + 4; ly < y + 27; ly += 3) rect(ctx, sx + 1, ly, 4, 1, C.green2);
+          rect(ctx, sx, y + 2, 6, 26, C.wood3);
+          for (let ly = y + 4; ly < y + 27; ly += 3) rect(ctx, sx + 1, ly, 4, 1, C.wood2);
         }
         if (open) rect(ctx, x + 8, y + 2, 2, 26, C.grey3);
       }
     }
-    rect(ctx, 0, 44, 144, 2, C.grey4);
-    grime(ctx, 144, 46, 10, r, 16);
-    // the café: a deep shaded room behind three doors
+    rect(ctx, 0, 44, 144, 2, C.skin0);
+    grime(ctx, 144, 46, 10, r, 22);
+    // the café: a deep shaded room behind three doors, tiled in white and green
     rect(ctx, 0, 84, 144, 3, C.grey5);
-    rect(ctx, 0, 87, 144, 47, C.green2);
+    rect(ctx, 0, 87, 144, 47, C.grey4);
+    for (let y = 88; y < 134; y += 6)
+      for (let x = 0; x < 144; x += 6) rect(ctx, x, y, 5, 5, y > 112 ? C.green3 : C.grey5);
     for (const x of [8, 56, 104]) {
       rect(ctx, x - 2, 96, 36, 38, C.wood3);
       rect(ctx, x, 98, 32, 36, C.ink3);
-      // mirror, shelf of glasses, a hanging lamp
-      rect(ctx, x + 4, 102, 24, 9, C.blue0);
+      // mirror, shelf of glasses, a bare tube of light
+      rect(ctx, x + 4, 103, 24, 8, C.blue0);
       rect(ctx, x + 4, 115, 24, 1, C.wood5);
       for (let i = 0; i < 8; i++) rect(ctx, x + 5 + i * 3, 112, 2, 3, i % 3 ? C.grey4 : C.brass1);
-      rect(ctx, x + 15, 98, 1, 3, C.ink1);
-      rect(ctx, x + 14, 101, 3, 2, C.brass3);
+      rect(ctx, x + 6, 99, 20, 1, C.light);
+      rect(ctx, x + 6, 100, 20, 1, C.brass1);
     }
-    for (let x = 0; x < 144; x += 4) rect(ctx, x, 129, 3, 5, x % 8 ? C.green3 : C.grey4);
   });
 }
 
@@ -300,7 +406,7 @@ export function juiceFacadeTexture() {
 
 /** Far blocks: rows of small windows, a few shutters and air conditioners. 4u × 4u. */
 export function blockTexture(tone: "cream" | "tan" | "rose") {
-  const [base, dark] = tone === "cream" ? [C.grey4, C.grey3] : tone === "tan" ? [C.wood6, C.wood5] : [C.dusk1, C.dusk0];
+  const [base, dark] = tone === "cream" ? [C.grey4, C.grey3] : tone === "tan" ? [C.wood6, C.wood5] : [C.grey3, C.grey2];
   return surface(`block-${tone}`, 64, 64, true, (ctx) => {
     const r = rng(tone.length * 53);
     rect(ctx, 0, 0, 64, 64, base);
@@ -308,7 +414,7 @@ export function blockTexture(tone: "cream" | "tan" | "rose") {
     for (let y = 8; y < 64; y += 22) {
       rect(ctx, 0, y + 17, 64, 1, dark);
       for (let x = 6; x < 64; x += 16) {
-        rect(ctx, x, y, 7, 12, r() < 0.3 ? C.green3 : C.ink4);
+        rect(ctx, x, y, 7, 12, r() < 0.3 ? C.wood3 : r() < 0.1 ? C.green3 : C.ink4);
         rect(ctx, x - 1, y + 12, 9, 2, C.grey5);
         if (r() < 0.22) rect(ctx, x + 1, y + 14, 6, 3, C.grey6);
       }
@@ -320,26 +426,50 @@ export function blockTexture(tone: "cream" | "tan" | "rose") {
 // Signs
 // ---------------------------------------------------------------------------
 
-/** Arabic, rasterised by the browser and then cut to hard texels. */
-function arabic(ctx: Ctx, text: string, W: number, H: number, size: number, color: string) {
-  const { ctx: t } = makeCanvas(W, H);
-  t.font = `bold ${size}px Tahoma, "Segoe UI", Arial, sans-serif`;
-  t.textAlign = "center";
-  t.textBaseline = "middle";
-  t.direction = "rtl";
-  t.fillStyle = "#ffffff";
-  t.fillText(text, W / 2, H / 2);
-  const data = t.getImageData(0, 0, W, H).data;
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) if (data[(y * W + x) * 4 + 3]! > 105) rect(ctx, x, y, 1, 1, color);
+/**
+ * Arabic, rasterised by the browser and then cut to hard texels. The ink is
+ * measured and centred, and set smaller if need be, so that no dot is ever cut
+ * off: a letter that loses its dots is another letter.
+ */
+function arabic(ctx: Ctx, text: string, W: number, H: number, top: number, size: number, color: string) {
+  for (let px = size; px > 6; px--) {
+    const w = W * 2;
+    const h = H * 3;
+    const { ctx: t } = makeCanvas(w, h);
+    t.font = `${px}px Tahoma, "Segoe UI", Arial, sans-serif`;
+    t.textAlign = "center";
+    t.textBaseline = "middle";
+    t.direction = "rtl";
+    t.fillStyle = "#ffffff";
+    t.fillText(text, w / 2, h / 2);
+    const data = t.getImageData(0, 0, w, h).data;
+    const ink = (x: number, y: number) => data[(y * w + x) * 4 + 3]! > 105;
+    let [x0, x1, y0, y1] = [w, -1, h, -1];
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++)
+        if (ink(x, y)) {
+          x0 = Math.min(x0, x);
+          x1 = Math.max(x1, x);
+          y0 = Math.min(y0, y);
+          y1 = Math.max(y1, y);
+        }
+    if (x1 < 0) return;
+    if (x1 - x0 + 1 > W - 4 || y1 - y0 + 1 > H - 2) continue;
+    const dx = Math.round((W - (x1 - x0 + 1)) / 2) - x0;
+    const dy = top + Math.round((H - (y1 - y0 + 1)) / 2) - y0;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (ink(x, y)) rect(ctx, x + dx, y + dy, 1, 1, color);
+    return;
+  }
 }
 
-/** A painted board with Arabic on it. */
-export function arabicSign(text: string, W: number, H: number, fg: string, bg: string, edge: string, size = H - 3) {
+/** A painted board with Arabic on it; a line break starts a second line. */
+export function arabicSign(text: string, W: number, H: number, fg: string, bg: string, edge: string, size = 14) {
   return surface(`ar-${text}-${W}x${H}-${bg}`, W, H, false, (ctx) => {
     rect(ctx, 0, 0, W, H, edge);
     rect(ctx, 1, 1, W - 2, H - 2, bg);
-    arabic(ctx, text, W, H, size, fg);
+    const lines = text.split("\n");
+    const each = (H - 2) / lines.length;
+    for (const [i, one] of lines.entries()) arabic(ctx, one, W, Math.floor(each), Math.round(1 + i * each), size, fg);
   });
 }
 
@@ -360,10 +490,20 @@ export function latinSign(text: string, fg: string, bg: string, edge: string) {
 export const SKY_W = 720;
 export const SKY_H = 200;
 
+/** What a compass and a map give, seen from the pavement opposite the door, looking south-south-east. */
+const CITADEL = {
+  /** Texel column, 28 degrees left of due south from the arrival camera. */
+  x: 226,
+  /** Drawn at twice its true angular size, or two minarets would be two texels. */
+  size: 2,
+};
+
 /**
- * Cairo through June haze: a pale sky, the Muqattam ridge, on it the Citadel
- * with the Mohammed Ali mosque's dome and two needle minarets, older minarets
- * and domes below, and in front a crowd of roofs with dishes and water tanks.
+ * Cairo through June haze: a pale sky, the Muqattam ridge in the south-east, on
+ * its spur the Citadel with the Mohammed Ali mosque's dome and two needle
+ * minarets, small with distance; older minarets of the medieval city to the left of
+ * it, and in front a crowd of roofs with dishes and water tanks. At the left
+ * edge the slab of the telephone exchange that stands behind the hotel.
  * Row 0 is the top; the panel stands from y = -2 to y = 20 (≈ 9 texels/unit).
  */
 export function skylineTexture() {
@@ -375,9 +515,9 @@ export function skylineTexture() {
     const bands: [number, string][] = [
       [20, C.blue3],
       [16.5, C.blue4],
-      [14, C.blue5],
-      [12, C.grey5],
-      [8.5, C.skin0],
+      [15, C.blue5],
+      [14, C.grey5],
+      [12.9, C.skin1],
     ];
     for (const [i, [top, color]] of bands.entries()) {
       rect(ctx, 0, row(top), SKY_W, SKY_H - row(top), color);
@@ -385,84 +525,77 @@ export function skylineTexture() {
         for (let y = row(top) - 5; y < row(top) + 5; y++)
           for (let x = (y % 2) * 2; x < SKY_W; x += 4) rect(ctx, x, y, 2, 1, color);
     }
-    // the ridge
-    const ridge = (x: number) => 7.2 + Math.sin(x * 0.011) * 0.5 + (x > 400 ? Math.min(1.3, (x - 400) / 60) : 0);
+    // the ridge, high on the left and running out behind the hotel
+    const ridge = (x: number) => 11.9 + Math.sin(x * 0.013) * 0.25 - Math.max(0, x - 300) * 0.012;
     for (let x = 0; x < SKY_W; x++) {
-      const y = row(ridge(x) + r() * 0.12);
-      rect(ctx, x, y, 1, SKY_H - y, C.grey4);
+      const y = row(ridge(x) + r() * 0.1);
+      rect(ctx, x, y, 1, SKY_H - y, C.skin0);
     }
 
-    const stone = C.grey3;
-    const shade = C.grey2;
-    const dome = (cx: number, base: number, rad: number, fill: string) => {
+    const stone = C.grey4;
+    const shade = C.grey3;
+    const dome = (cx: number, base: number, rad: number) => {
       for (let dy = 0; dy <= rad; dy++) {
         const w = Math.round(Math.sqrt(rad * rad - dy * dy));
-        rect(ctx, cx - w, base - dy, w * 2 + 1, 1, fill);
-        rect(ctx, cx + Math.round(w * 0.35), base - dy, Math.ceil(w * 0.65) + 1, 1, shade);
+        rect(ctx, cx - w, base - dy, w * 2 + 1, 1, stone);
+        rect(ctx, cx - w, base - dy, Math.max(1, Math.floor(w * 0.6)), 1, shade);
       }
-      rect(ctx, cx, base - rad - 4, 1, 4, shade);
-    };
-    /** An Ottoman needle: thin shaft, two galleries, a pointed cap. */
-    const needle = (x: number, base: number, top: number) => {
-      rect(ctx, x, top + 9, 3, base - top - 9, stone);
-      rect(ctx, x + 2, top + 9, 1, base - top - 9, shade);
-      for (const f of [0.3, 0.62]) rect(ctx, x - 1, Math.round(top + (base - top) * f), 5, 2, shade);
-      for (let i = 0; i < 9; i++) rect(ctx, x + (i < 5 ? 1 : 0), top + i, i < 5 ? 1 : 3, 1, shade);
     };
     /** A Mamluk minaret: square foot, narrower drum, a bulb on top. */
     const tower = (x: number, base: number, h: number) => {
       const a = base - Math.round(h * 0.45);
       const b = base - Math.round(h * 0.8);
-      rect(ctx, x - 3, a, 7, base - a, stone);
-      rect(ctx, x - 4, a, 9, 2, shade);
-      rect(ctx, x - 2, b, 5, a - b, stone);
-      rect(ctx, x - 3, b, 7, 2, shade);
-      rect(ctx, x - 1, b - 6, 3, 6, stone);
-      rect(ctx, x - 2, b - 10, 5, 4, shade);
-      rect(ctx, x, b - 13, 1, 3, shade);
-      rect(ctx, x + 2, b + 2, 1, base - b - 2, shade);
+      rect(ctx, x - 2, a, 5, base - a, shade);
+      rect(ctx, x - 3, a, 7, 1, C.grey2);
+      rect(ctx, x - 1, b, 3, a - b, shade);
+      rect(ctx, x - 2, b, 5, 1, C.grey2);
+      rect(ctx, x - 1, b - 4, 3, 3, shade);
+      rect(ctx, x, b - 7, 1, 3, C.grey2);
     };
 
-    // the Citadel: walls with round bastions, the great mosque on top
-    const cx = 486;
-    const wallTop = row(9.2);
-    rect(ctx, cx - 66, wallTop, 132, row(8) - wallTop + 6, stone);
-    for (let x = cx - 66; x < cx + 66; x += 5) rect(ctx, x, wallTop - 2, 3, 2, stone);
-    for (const x of [cx - 66, cx - 28, cx + 24, cx + 60]) {
-      rect(ctx, x, wallTop - 3, 10, row(8) - wallTop + 9, stone);
-      rect(ctx, x + 6, wallTop - 3, 4, row(8) - wallTop + 9, shade);
+    // the Citadel: a long wall on the spur, the great mosque over it
+    const { x: cx, size } = CITADEL;
+    const wallTop = row(12.5);
+    rect(ctx, cx - 26 * size, wallTop, 52 * size, 14, stone);
+    for (const dx of [-26, -14, 10, 22]) rect(ctx, cx + dx * size, wallTop - 1, 3, 15, shade);
+    const hall = wallTop - 3 * size;
+    rect(ctx, cx - 6 * size, hall, 12 * size + 1, 3 * size, stone);
+    for (const dx of [-4, 4]) dome(cx + dx * size, hall, 2 * size - 1);
+    dome(cx, hall - 1, 3 * size);
+    rect(ctx, cx, hall - 3 * size - 3, 1, 2, shade);
+    for (const dx of [-7, 7]) {
+      const x = cx + dx * size;
+      const top = wallTop - 12 * size;
+      rect(ctx, x, top + 3, 2, wallTop - top, shade);
+      rect(ctx, x, top, 1, 3, shade);
+      for (const f of [0.35, 0.65]) rect(ctx, x - 1, Math.round(top + 12 * size * f), 4, 1, C.grey2);
     }
-    const hall = row(10.4);
-    rect(ctx, cx - 30, hall, 60, wallTop - hall, stone);
-    for (let x = cx - 26; x < cx + 28; x += 7) rect(ctx, x, hall + 4, 2, 5, shade);
-    for (const dx of [-24, 24]) dome(cx + dx, hall, 7, C.grey4);
-    for (const dx of [-13, 13]) dome(cx + dx, hall - 6, 9, C.grey4);
-    rect(ctx, cx - 13, hall - 9, 27, 9, stone);
-    dome(cx, hall - 8, 16, C.grey4);
-    needle(cx - 38, wallTop, row(16.4));
-    needle(cx + 35, wallTop, row(16.4));
 
-    // older minarets and domes of the city below
+    // minarets and domes of the medieval city, nearer and lower
     for (const [x, y, h] of [
-      [318, 6.2, 44],
-      [378, 5.6, 34],
-      [566, 6.4, 40],
-      [602, 5.8, 30],
-      [236, 6.0, 30],
+      [96, 9.6, 34],
+      [138, 9.2, 27],
+      [176, 9.4, 30],
+      [288, 9.0, 28],
+      [330, 8.8, 24],
     ] as const)
       tower(x, row(y), h);
     for (const [x, y, rad] of [
-      [346, 6.4, 8],
-      [584, 6.0, 7],
-      [214, 5.9, 6],
-      [420, 6.6, 9],
+      [108, 9.4, 6],
+      [152, 9.3, 5],
+      [300, 9.0, 5],
     ] as const)
-      dome(x, row(y), rad, C.grey4);
+      dome(x, row(y), rad);
+
+    // the telephone exchange, twelve floors of glass and dust
+    rect(ctx, 18, row(16.4), 66, 200, C.grey3);
+    for (let y = row(16.1); y < SKY_H; y += 5)
+      for (let x = 20; x < 82; x += 4) rect(ctx, x, y, 3, 3, (x * y) % 7 ? C.blue2 : C.grey4);
 
     // the roofs in front, two depths of them
     for (const [base, spread, tones] of [
-      [5.6, 2.2, [C.grey3, C.wood6, C.grey4]],
-      [3.4, 2.4, [C.wood5, C.grey3, C.grey2, C.dusk1]],
+      [8.0, 1.6, [C.grey4, C.wood7, C.grey5]],
+      [5.6, 2.0, [C.wood6, C.grey3, C.grey4, C.wood7]],
     ] as const) {
       for (let x = -4; x < SKY_W;) {
         const w = 14 + Math.floor(r() * 30);

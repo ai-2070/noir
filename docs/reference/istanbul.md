@@ -37,7 +37,7 @@ spelling of "nyolczvan" gave way to "c"; a numbered later edition is not a first
   the game.
 - The exact look of a 2006 Turkish passport stamp. The game writes the correct
   Turkish capitals, "GİRİŞ" (the draft had "GIRIŞ").
-- The vault paint colours (the set uses ochre, red-and-bone arches and teal).
+- (Settled by the reference pass below: the vault was ochre with blue-violet arches.)
 - The tea man's hanging tray (askı) has no source found; it is common knowledge.
 - Whether the bazaar's Sunday closing held in 2006. The story only relies on
   Márta visiting on Saturday and the tall man on Monday, and never states it.
@@ -96,3 +96,98 @@ Each is at `https://commons.wikimedia.org/wiki/File:<title>`.
 - From general knowledge, not from a source above: the old pontoon bridge
   burning and being towed away (1992), the Genoese building the tower and its
   later use as a fire watch, and the two opposite currents of the Bosphorus.
+
+## Reference pass (December 2026)
+
+Photographs opened for this pass, all from Wikimedia Commons
+(`https://commons.wikimedia.org/wiki/File:<title>`). None is committed or shipped.
+The best of them were taken on 29 and 30 May 2006, the month of the chapter.
+
+| Title                                                                       | Taken      | Licence         | What it gave                                                                                       |
+| --------------------------------------------------------------------------- | ---------- | --------------- | -------------------------------------------------------------------------------------------------- |
+| `DSC04558 Istanbul - Bazaar - Foto G. Dall'Orto 29-5-2006.jpg`              | 2006-05-29 | attribution     | Vault, stone street, shop fronts, Galatasaray's title flags hung across the street                 |
+| `DSC04561 Istanbul - Bazaar - Foto G. Dall'Orto 29-5-2006.jpg`              | 2006-05-29 | CC BY-SA 2.5 it | The whole recipe: see below                                                                        |
+| `DSC04565 Istanbul - Bazaar - Foto G. Dall'Orto 29-5-2006.jpg`              | 2006-05-29 | CC BY-SA 2.5 it | Goods spilling from both sides, polished pale floor with green-white lamp reflections              |
+| `DSC04572 Istanbul - Bazaar - Foto G. Dall'Orto 29-5-2006.jpg`              | 2006-05-29 | CC BY-SA 2.5 it | Yellow hanging direction boards with black capitals and arrows                                     |
+| `Grand Bazaar Istanbul 2007 003.jpg`                                        | 2007       | public domain   | A gate from outside: guard, drain grating, brass and carpets hung beside it                        |
+| `Grand Bazaar Istanbul 2007 006.jpg`, `... 007.jpg`                         | 2007       | public domain   | The free-standing marble fountain in the carpet sellers' street, with lead cap and sunk kerb       |
+| `Bazaar Kapalıçarşı in Istanbul, 12, water fountain.jpg`, `... 19, ceiling` | later      | CC BY-SA 4.0    | The same fountain's carving and brass taps; a painted vault medallion on yellow                    |
+| `Grand Bazaar, Istanbul, 2007 (02).JPG`, `(17).JPG`                         | 2007       | CC BY-SA 4.0    | The Nuruosmaniye gate and the little square outside it, simit cart with spoked wheels              |
+| `Büyük Çarşı (Kapalıçarşı) Fesçiler Kapısı.jpg`                             | later      | CC BY-SA 4.0    | The gate toward the booksellers: green and gold inscription board                                  |
+| `Sahaflar Çarşısı 20250507.jpg`, `Sahaflar Çarşısı4 20250507.jpg`           | 2025       | CC BY(-SA) 4.0  | Ashlar gateway with a plaque; the court: book tables both sides, trees in raised beds, flag banner |
+| `Sahaflar Çarşısı in March 2025.jpg`                                        | 2025       | CC BY-SA 4.0    | The planters' plan, people sitting on their edges                                                  |
+| `İbrahim Müteferrika Büstü.jpg`                                             | later      | CC BY-SA 4.0    | Green bronze bust, white plinth with a green plate and gilt letters                                |
+
+### The bazaar: what the photographs show, and what the old set got wrong
+
+1. **The vault is what one sees first**: ochre-yellow plaster, wide transverse
+   arches painted blue-violet with red tulips and white scrolls, end walls covered
+   with the same blue-violet wave pattern, long skylights cut into the flanks. In
+   2006 the paint was still yellow; it is white today. _Ours_ had small red-and-bone
+   arches stuck on a flat wall, and no vault.
+2. **Streets, not halls.** Three or four people abreast between two rows of shops.
+   _Ours_ was a floor of about 7 by 7 metres with a rug in the middle.
+3. **Shops face each other.** Each is a cell behind a pair of white colonnettes,
+   raised on a stone sill with a little ramp, goods piled out onto the sill, the
+   owner on a stool beside it. _Ours_ had shops only on the back wall.
+4. **The floor** is big pale stone slabs, worn shiny. _Ours_ had patterned tiles.
+5. **The fountain stands free in the crossing**, a square marble pillar under a lead
+   cap. _Ours_ was a wall basin.
+6. **The booksellers' court** is a lane of book tables round raised stone beds with
+   big trees, and the bust stands among them. _Ours_ was an empty cobbled yard.
+7. Tables, crates and carpets lay about the middle of our floors; real ones are
+   kept clear for the crowd and pack everything against the sides.
+
+### Plan now
+
+OpenStreetMap: the main axis (Kalpakçılarbaşı) runs from the Beyazıt side in the
+west to the Nuruosmaniye gate in the east; Halıcılar (carpet sellers) runs parallel
+to it further in, and Sahaflar lies outside the western gate. The set keeps that
+order: gate and goldsmiths' street on the right, the fountain at the crossing, the
+carpet sellers' street running left past the lamp seller and the binder to Osman,
+and the western gate into Sahaflar beyond him. The chapter's own route (gate, west,
+fountain, lamp seller, alley) runs the same way.
+
+### Eminönü: what the photographs show, and what changed
+
+| Title                                                      | Taken      | Licence       | What it gave                                                                                                                                                                                                   |
+| ---------------------------------------------------------- | ---------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `4694 Istanbul - Galata - Foto G. Dall'Orto 30-5-2006.jpg` | 2006-05-30 | attribution   | The quay itself that month: low flared kerb with iron railing, disc-headed lamp posts, pavers in two greys laid in broad bands, the tulip posters by the bridge, Beyoğlu mostly grey and beige with flat roofs |
+| `037 Istanbul.11.2006 resize.JPG`                          | 2006-11    | CC BY-SA 3.0  | Süleymaniye pale in the haze with Rüstem Paşa below it; the underpass stairs by the bridge                                                                                                                     |
+| `Eminönü Istanbul (2835535468).jpg`                        | 2005-08    | CC BY-SA 2.0  | Our own line of sight, west along the front: tram bed with a yellow and black kerb, taxis, red pier roofs, ferry, bridge behind                                                                                |
+| `Istanbul modern tram (July 2006).jpg`                     | 2006-07    | CC BY 2.0     | The white and blue tram on its way to Fındıklı                                                                                                                                                                 |
+| `Taxiistanbul.jpg`                                         | undated    | public domain | Yellow taxi, tram poles                                                                                                                                                                                        |
+| `SimitVerkaeufer.jpg`                                      | 2011       | public domain | The cart: red panels, brass frame, glass case, rings on rods, spoked wheels                                                                                                                                    |
+| `Stambul-2006-2.JPG`                                       | 2006       | CC BY-SA 2.5  | The seed seller among packed pigeons                                                                                                                                                                           |
+| `Fish sandwich boat, Istanbul (456350099).jpg`             | 2007-04-12 | CC BY-SA 2.0  | The licensed boats of 2007, looked at to settle the question below                                                                                                                                             |
+
+- **One standing point.** From the quay by the piers (about 41.0178 N, 28.9760 E),
+  looking west to north-west: the New Mosque bears about 251°, Süleymaniye 259° (a
+  little to its right, behind), the bridge crosses ahead, and the Galata Tower is
+  about 350°. The order in the set is right; the tower's hundred degrees are drawn
+  in to about sixty.
+- **Fish boats: not in May 2006.** The Istanbul Guide's article says the boats were
+  banned in 2004 and only three licensed ones returned by tender in 2007; the VOA
+  Turkish report also dates the municipal contract to 2007. The cart stays.
+- The walking view was mostly paving. It now has the tram bed along the front, the
+  stairs down to the underpass cut into the quay, pavement sellers' cloths, a
+  shoeshine man, the photographed railing and lamp posts, and a thicker crowd.
+- **Beyoğlu** climbs in six steps to the Galata Tower, small, high and pale on the
+  crown, in the proportions of the 30 May 2006 photograph. The hill cannot be seen
+  from the walking camera, so the set also has a view called `tower`.
+- **A T1 tram** runs in at the right-hand end of the front track, stands and leaves.
+  At its true height it would hide half the quay, so it never comes further.
+- **Tulips**: posters read "İstanbul lalesiyle buluşuyor!" beside the bridge on
+  30 May 2006. Ours has the tulips; its lettering is only bars.
+
+### Still invented or unverified after this pass
+
+- Shop names (Osman Kitap, Selim Cilt, Halı Kilim), the police post, the tea hearth,
+  the mix of trades in one street, and the painted sign HŰSÉGKÖNYV.
+- The kilims' patterns and the exact motif of the vault painting are simplified.
+- The court is drawn after photographs of 2025; the raised beds and the bust's
+  present plinth were not found in a 2006 photograph.
+- The shoeshine man and the sunglasses cloths come from a street photograph near
+  Sahaflar and from general knowledge, not from a dated picture of the quay.
+- The fountain stands in Halıcılar street, some way in from the Nuruosmaniye gate;
+  the set puts it at the first crossing.

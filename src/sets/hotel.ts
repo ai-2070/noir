@@ -1,24 +1,27 @@
 /**
- * ch04 — Hotel Windsor, Cairo. Variant "" is the ground floor (barrel bar,
- * reception, lift); variant "room" is room 21. Accent: dusty gold, green
- * shutters, slow ceiling fans.
+ * ch04 — Hotel Windsor, Cairo, after photographs (docs/reference/cairo.md).
+ * Variant "" is the ground floor: the barrel lounge on the left, and the stair
+ * hall with the cage lift, the reception and the operator's corner. Variant
+ * "room" is room 21. Accent: dusty gold, green shutters, red damask.
  */
 import * as THREE from "three";
 import type { SetBuilder, SetDef } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
-import { plankTexture, rugTexture, WALL_H } from "../engine/textures";
+import { rugTexture, WALL_H } from "../engine/textures";
 import * as B from "./bazaar-parts";
 import * as H from "./hotel-parts";
 import {
-  barWallTexture,
   cairoViewTexture,
-  hotelFloorTexture,
-  hotelWallTexture,
+  hallWallTexture,
+  loungeWallTexture,
   officersTexture,
+  pineTexture,
   roomWallTexture,
   shutterTexture,
+  terrazzoTexture,
+  tileCarpetTexture,
 } from "./hotel-textures";
 import * as P from "./props";
 import { shell, T } from "./shell";
@@ -26,20 +29,21 @@ import { plateTexture, signPlate } from "./signs";
 
 const FRONT = 3;
 const G: [number, number] = [1.5, 1.5];
+const EAST = Math.PI / 2;
 
 export const buildHotel: SetBuilder = (variant) => (variant === "room" ? room() : lobby());
 
 /** A shuttered window on a back wall at `zFace`, centred on x. */
-function shutterWindow(k: Kit, x: number, zFace: number, open = 0.5) {
+function shutterWindow(k: Kit, x: number, zFace: number, open = 0.5, w = 2.5) {
   const view = new THREE.MeshBasicMaterial({ map: cairoViewTexture(), color: new THREE.Color(1.05, 1.05, 1.05) });
-  k.panel(2.5, 3.0, x, 2.6, zFace + 0.03, view);
-  k.box(2.8, 0.14, 0.16, x, 4.1, zFace + 0.06, B.wood("mid"));
-  k.box(2.8, 0.14, 0.5, x, 0.96, zFace + 0.22, B.wood("mid"));
-  for (const s of [-1, 0, 1]) k.box(0.09, 3.0, 0.08, x + s * 1.28, 1.1, zFace + 0.07, B.wood("mid"));
-  k.box(2.5, 0.07, 0.06, x, 3.1, zFace + 0.07, B.wood("mid"));
+  k.panel(w, 3.0, x, 2.6, zFace + 0.03, view);
+  k.box(w + 0.3, 0.14, 0.16, x, 4.1, zFace + 0.06, B.wood("mid"));
+  k.box(w + 0.3, 0.14, 0.5, x, 0.96, zFace + 0.22, B.wood("mid"));
+  for (const s of [-1, 0, 1]) k.box(0.09, 3.0, 0.08, x + s * (w / 2 + 0.03), 1.1, zFace + 0.07, B.wood("mid"));
+  k.box(w, 0.07, 0.06, x, 3.1, zFace + 0.07, B.wood("mid"));
   const leaf = toon("#ffffff", { map: shutterTexture(), side: THREE.DoubleSide });
   for (const s of [-1, 1]) {
-    k.push(x + s * 1.34, 0, zFace + 0.14, -s * open);
+    k.push(x + s * (w / 2 + 0.09), 0, zFace + 0.14, -s * open);
     k.panel(0.75, 3.0, s * 0.375, 2.6, 0, leaf);
     k.pop();
   }
@@ -67,77 +71,203 @@ function fans(list: [number, number, number][]) {
   };
 }
 
-// ----------------------------------------------------------------------- lobby
-function lobby(): SetDef {
-  const BACK = -10;
-  const k = new Kit();
-  const { backWall, sideWall, partition, floor, frontRail } = shell(k);
-  const mats = {
-    gold: toon("#ffffff", { map: hotelWallTexture() }),
-    bar: toon("#ffffff", { map: barWallTexture() }),
-    tiles: toon("#ffffff", { map: hotelFloorTexture() }),
-    planks: toon("#ffffff", { map: plankTexture() }),
-  };
+/** A rug, laid `lift` texels over whatever is under it. */
+function rug(k: Kit, w: number, d: number, x: number, z: number, hue: "oxblood" | "navy", y = 0.014) {
+  k.decal(w, d, x, y, z, toon("#ffffff", { map: rugTexture(w, d, hue) }));
+}
 
-  floor(-14 - T, -5, BACK - T, FRONT, mats.planks, 4);
-  floor(-5, 14 + T, BACK - T, FRONT, mats.tiles, 2);
-  backWall(-14 - T, -5, BACK, mats.bar);
-  backWall(-5, 14 + T, BACK, mats.gold);
-  sideWall(-14 - T / 2, BACK, FRONT, mats.bar);
-  sideWall(14 + T / 2, BACK, FRONT, mats.gold);
-  partition(-5, BACK - T, FRONT, mats.bar, mats.gold, { a: -4.6, b: 0.4, h: 3.7 });
-  frontRail(-14, 14, FRONT);
-  k.box(19, 0.12, 0.2, 4.5, WALL_H - 0.12, BACK + 0.1, toon(C.brass1));
-
-  // ------------------------------------------------------------- the barrel bar
-  H.backBar(k, -10.3, BACK + 0.34, 4.6);
-  H.hotelCounter(k, -10.3, -7.1, 4.6);
-  k.spot("bar", -10.4, 0, -8.4, { reach: 3.6 });
-  for (const x of [-11.9, -10.6, -9.2]) B.teaGlass(k, x, 1.56, -6.9);
-  k.cyl(0.26, 0.2, 0.14, -8.5, 1.56, -7.0, toon(C.brass1), 10);
-  k.cyl(0.19, 0.19, 0.02, -8.5, 1.69, -7.0, toon(C.ink3), 10);
-  for (let i = 0; i < 4; i++)
-    k.box(0.22, 0.012, 0.07, -8.4 + (i % 2) * 0.1, 1.71 + i * 0.012, -7.05 + i * 0.05, toon(C.grey6), {
+// ---------------------------------------------------------------------- lounge
+/** Left of the partition: x -15.5 … -2.55, back wall at z = `back`. */
+function lounge(k: Kit, back: number) {
+  // the bar in the far left corner
+  H.barCounter(k, -15.5, -9.9, -5.5, back);
+  H.bottleCabinet(k, -13.9, back, 5);
+  H.bottleCabinet(k, -10.2, back, 9);
+  H.barNiche(k, -12.05, back);
+  k.box(0.3, 0.06, 0.34, -12.05, 3.36, back + 0.16, B.wood("dark"));
+  H.horns(k, -12.05, 3.75, back + 0.06, 0.85);
+  H.horns(k, -15.0, 3.5, back + 0.06, 0.55);
+  H.shipLamp(k, -8.35, 3.9, -7.9);
+  k.spot("bar", -12.1, 0, -7.35, { reach: 3.2 });
+  for (const x of [-14.9, -13.75, -10.7]) H.barStool(k, x, -4.55);
+  H.barStool(k, -8.05, -5.15);
+  for (const x of [-14.6, -13.1]) B.teaGlass(k, x, 1.56, -5.85);
+  // an old cash register at the wall end
+  k.box(0.7, 0.3, 0.6, -15.0, 1.56, -6.3, toon(C.grey3));
+  k.box(0.7, 0.26, 0.3, -15.0, 1.86, -6.46, toon(C.grey4), { rot: [-0.5, 0, 0] });
+  // the ashtray with the scraps, on the turn of the counter
+  k.cyl(0.28, 0.2, 0.14, -9.75, 1.56, -6.1, toon(C.brass1), 10);
+  k.cyl(0.2, 0.2, 0.02, -9.75, 1.69, -6.1, toon(C.ink3), 10);
+  for (let i = 0; i < 5; i++)
+    k.box(0.24, 0.012, 0.08, -9.7 + (i % 2) * 0.12, 1.71 + i * 0.012, -6.16 + i * 0.05, toon(C.grey6), {
       rot: [0, i * 1.1, 0],
     });
-  k.spot("scraps", -8.3, 1.9, -6.8, { reach: 2.4 });
-  for (const x of [-11.6, -10.2, -8.8]) {
-    k.cyl(0.3, 0.3, 0.12, x, 0.94, -5.7, toon(C.green4), 10);
-    k.cyl(0.07, 0.07, 0.94, x, 0, -5.7, toon(C.brass1), 6);
-    k.cyl(0.28, 0.28, 0.05, x, 0, -5.7, toon(C.ink3), 10);
-    k.collide(x, -5.7, 0.5, 0.5);
+  k.spot("scraps", -9.6, 1.9, -5.9, { reach: 2.3 });
+
+  // the pier: panelled foot, light-boxes, the officers and a pair of horns
+  const px = -6.55;
+  const pz = -5.75;
+  k.box(1.7, WALL_H, 1.0, px, 0, pz, toon(C.grey5));
+  k.box(1.86, 0.08, 1.16, px, WALL_H, pz, toon(C.ink2), { cast: false });
+  k.box(1.86, 1.3, 1.16, px, 0, pz, B.wood("dark"), { worldUV: G });
+  k.box(1.96, 0.1, 1.26, px, 1.3, pz, B.wood("mid"));
+  for (const s of [-0.45, 0.45]) k.box(0.7, 0.9, 0.04, px + s, 0.2, pz + 0.59, B.wood("mid"), { worldUV: G });
+  k.panel(1.5, 1.125, px, 2.5, pz + 0.53, toon("#ffffff", { map: officersTexture(), emissive: C.ink3 }));
+  H.lightBox(k, px, 3.2, pz + 0.5);
+  H.horns(k, px, 4.0, pz + 0.54, 0.9);
+  k.collide(px, pz, 1.86, 1.16);
+  k.spot("antlers", px, 2.8, pz + 0.8, { reach: 2.4 });
+  // the barrel at its foot, a copper pot with a plant on it
+  H.barrel(k, -5.15, -5.35, 1.0, 0.4);
+  k.cyl(0.26, 0.2, 0.34, -5.15, 1.03, -5.35, toon("#c4793f"), 10);
+  for (let i = 0; i < 7; i++)
+    k.sphere(
+      0.16,
+      -5.15 + Math.sin(i * 2.4) * 0.22,
+      1.5 + (i % 3) * 0.1,
+      -5.35 + Math.cos(i * 2.4) * 0.2,
+      toon(i % 2 ? C.green4 : C.green3),
+      {
+        squash: [1.1, 0.6, 1],
+      },
+    );
+  H.foldingScreen(k, -7.35, -7.6);
+
+  // the window, the corner seat and the guitar
+  H.voileWindow(k, -5.1, back);
+  H.guitar(k, -3.05, 2.45, back + 0.16);
+  k.box(0.9, 0.08, 0.3, -3.05, 1.96, back + 0.16, B.wood("dark"));
+  k.box(1.0, 0.5, 2.3, -3.1, 0.3, -7.75, toon(C.red2));
+  k.box(0.26, 1.1, 2.3, -2.72, 0.5, -7.75, toon(C.red2));
+  for (let i = 0; i < 6; i++) {
+    k.box(1.02, 0.02, 0.1, -3.1, 0.8, -8.75 + i * 0.4, toon(C.red4), { cast: false });
+    k.box(0.02, 1.0, 0.1, -2.86, 0.6, -8.75 + i * 0.4, toon(C.red4), { cast: false });
   }
-  H.antlers(k, -13.0, 3.35, BACK + 0.1);
-  H.antlers(k, -6.6, 3.5, BACK + 0.1);
-  k.panel(2.25, 1.38, -10.3, 3.75, BACK + 0.06, toon("#ffffff", { map: officersTexture(), emissive: C.ink2 }));
-  H.guitar(k, -6.5, 1.7, BACK + 0.16);
-  k.spot("antlers", -13.0, 2.8, BACK + 0.9, { reach: 2.8 });
-  H.barrelTable(k, -11.6, -1.6);
-  H.barrelChair(k, -12.8, -1.6, Math.PI / 2);
-  H.barrelChair(k, -10.4, -1.7, -Math.PI / 2);
-  H.barrelTable(k, -8.3, 1.0);
-  H.barrelChair(k, -9.4, 0.7, 1.3);
-  H.barrelChair(k, -7.2, 1.3, -1.9);
-  B.teaGlass(k, -11.8, 0.98, -1.5);
-  B.teaGlass(k, -8.1, 0.98, 0.9);
-  k.decal(5.6, 3.8, -10.2, 0.012, -1.2, toon("#ffffff", { map: rugTexture(5.6, 3.8, "oxblood") }));
+  k.collide(-3.0, -7.75, 1.1, 2.3);
+  H.longTable(k, -5.0, -7.4, 1.9);
+  H.staveChair(k, -5.4, -8.35, 0);
+  H.staveChair(k, -4.5, -6.45, Math.PI);
+
+  // tables down the middle
+  rug(k, 3.4, 2.4, -5.3, -2.0, "oxblood");
+  H.barrelTable(k, -5.4, -2.1);
+  H.staveChair(k, -6.55, -2.1, EAST);
+  H.staveChair(k, -4.2, -2.3, -EAST);
+  B.teaGlass(k, -5.55, 0.99, -2.0);
+  B.teaGlass(k, -5.2, 0.99, -2.25);
+
+  H.hallTable(k, -6.0, 1.5);
+  H.hallChair(k, -7.2, 1.5, EAST);
+  H.hallChair(k, -5.7, 2.65, Math.PI);
+
+  // the settees round the low table
+  rug(k, 6.4, 4.2, -11.0, -0.2, "oxblood");
+  H.caneSofa(k, -11.0, -2.0, 0, 2);
+  H.caneSofa(k, -13.5, -0.1, EAST, 1);
+  H.caneSofa(k, -8.5, -0.1, -EAST, 1);
+  H.trestleTable(k, -11.0, -0.1);
+  // the window side: a stand with a table flag, plants, one more barrel
+  H.voileWindow(k, -15.5, -2.4, EAST);
+  H.voileWindow(k, -15.5, 1.4, EAST);
+  H.barrelTable(k, -14.6, 2.0);
+  H.staveChair(k, -13.4, 2.1, -EAST);
+  B.propOr(k, "palmPot", -14.9, 0, -3.3, 0, () => P.pottedPlant(k, 3), { collide: false, scale: 0.8 });
+  k.collide(-14.9, -3.3, 0.9, 0.9);
+  H.barrel(k, -3.2, 2.4, 1.0, 0.4);
+  H.cupChandelier(k, -5.1, 4.25, -7.5);
+  H.cupChandelier(k, -4.2, 4.3, 2.6);
+
+  // ---------------------------------------------------------------- its light
+  // afternoon through the voile, the lit cabinets, the chandeliers
+  k.light({ kind: "point", pos: [-5.1, 2.6, back + 1.3], color: "#ffdca0", intensity: 8, distance: 7, decay: 1.5 });
+  k.light({ kind: "point", pos: [-14.4, 2.4, -1.0], color: "#ffe0b0", intensity: 8, distance: 8, decay: 1.5 });
+  k.light({ kind: "point", pos: [-12.0, 2.6, back + 1.2], color: "#ffe6c0", intensity: 9, distance: 6, decay: 1.5 });
+  k.light({ kind: "point", pos: [-10.9, 3.8, -1.2], color: "#ffb870", intensity: 9, distance: 8, decay: 1.5 });
+  k.light({ kind: "point", pos: [-5.4, 3.7, -2.6], color: "#ffb870", intensity: 8, distance: 7, decay: 1.5 });
+}
+
+// ----------------------------------------------------------------------- lobby
+function lobby(): SetDef {
+  const BACK = -9;
+  /** The reception stands in a bay that does not go back as far as the stairs. */
+  const BAY = -7.4;
+  const WALL = -2.2;
+  const LEFT = -15.5;
+  const RIGHT = 15;
+  const k = new Kit();
+  const { wall, cap, backWall, sideWall, partition, floor, frontRail } = shell(k);
+  const mats = {
+    hall: toon(C.blue5, { map: hallWallTexture() }),
+    bar: toon("#ffffff", { map: loungeWallTexture() }),
+    pine: toon("#ffffff", { map: pineTexture() }),
+    stone: toon("#ffffff", { map: terrazzoTexture() }),
+  };
+
+  floor(LEFT - T, WALL, BACK - T, FRONT, mats.pine, 4);
+  floor(WALL, 5.35, BACK - T, FRONT, mats.stone, 4);
+  floor(5.35, RIGHT + T, BAY - T, FRONT, mats.stone, 4);
+  backWall(LEFT - T, WALL, BACK, mats.bar);
+  backWall(WALL, 5.35, BACK, mats.hall);
+  wall(4.65, 5.35, BACK, BAY - T, mats.hall);
+  cap(4.65, 5.35, BACK, BAY - T);
+  backWall(4.65, RIGHT + T, BAY, mats.hall);
+  sideWall(LEFT - T / 2, BACK, FRONT, mats.bar);
+  sideWall(RIGHT + T / 2, BAY, FRONT, mats.hall);
+  partition(WALL, BACK - T, FRONT, mats.bar, mats.hall, { a: -0.7, b: 1.9, h: 3.5 });
+  frontRail(LEFT, RIGHT, FRONT);
+  lounge(k, BACK);
+
+  // two carpets of cement tile, terrazzo between them
+  k.decal(7.875, 5.625, 2.35, 0.01, -0.6, toon("#ffffff", { map: tileCarpetTexture(9, 6, "cross") }));
+  k.decal(7.875, 5.625, 10.75, 0.01, -0.2, toon("#ffffff", { map: tileCarpetTexture(9, 6, "knot") }));
+
+  // --------------------------------------------------------- the lift, the stairs
+  const LIFT = 1.4;
+  const FOOT = -4.3;
+  H.stairWell(k, LIFT, FOOT, BACK);
+  H.liftCage(k, LIFT, FOOT - 0.75);
+  k.spot("lift", LIFT + 0.2, 1.8, FOOT + 0.35, { reach: 2.2 });
+  // the floor dial above the cage
+  k.cyl(0.42, 0.42, 0.08, LIFT, 3.95, FOOT + 0.35, toon(C.brass2), 14, { rot: [Math.PI / 2 - 0.5, 0, 0] });
+  k.cyl(0.33, 0.33, 0.1, LIFT, 3.95, FOOT + 0.37, toon(C.grey6), 14, { rot: [Math.PI / 2 - 0.5, 0, 0] });
+  k.box(0.04, 0.3, 0.04, LIFT + 0.1, 3.94, FOOT + 0.47, toon(C.red3), { rot: [-0.5, 0, -0.7] });
+  // Abu Sami's stool by the gate, his tin box and coffee on a shelf of his own
+  B.stool(k, 3.0, FOOT + 0.65, C.wood4);
+  k.spot("porter", 3.0, 0, FOOT + 0.75, { reach: 2.5 });
+  k.box(0.95, 0.08, 0.6, -0.95, 0.85, FOOT + 0.5, B.wood("mid"), { worldUV: G });
+  for (const s of [-0.4, 0.4]) k.box(0.08, 0.85, 0.5, -0.95 + s, 0, FOOT + 0.5, B.wood("dark"));
+  k.box(0.5, 0.22, 0.34, -1.05, 0.93, FOOT + 0.5, toon(C.grey3), { rot: [0, 0.2, 0] });
+  k.box(0.52, 0.06, 0.36, -1.05, 1.15, FOOT + 0.5, toon(C.green3), { rot: [0, 0.2, 0] });
+  k.box(0.1, 0.08, 0.03, -1.02, 1.0, FOOT + 0.69, toon(C.brass3), { rot: [0, 0.2, 0] });
+  B.teaGlass(k, -0.62, 0.93, FOOT + 0.55);
+  k.collide(-0.95, FOOT + 0.5, 0.95, 0.6);
+  k.spot("safe", -0.95, 1.5, FOOT + 0.8, { reach: 1.8 });
+  // the bench beside the lift, along the wall
+  k.push(-1.15, 0, -2.1, EAST);
+  P.bench(k, 1.9);
+  k.pop();
+  k.spot("memo", -0.95, 1.2, -1.9, { reach: 1.9 });
 
   // ------------------------------------------------------------------ reception
-  H.hotelCounter(k, 0.6, -6.9, 5.4);
-  k.spot("reception", 0.6, 0, -8.15, { reach: 3.5 });
+  const DESK = -4.75;
+  H.hotelCounter(k, 7.6, DESK, 5.6);
+  k.box(1.0, 1.42, 1.9, 9.95, 0, DESK - 1.2, B.wood("dark"), { worldUV: G });
+  k.box(1.2, 0.14, 2.0, 9.95, 1.42, DESK - 1.2, B.wood("mid"), { worldUV: G });
+  k.collide(9.95, DESK - 1.4, 1.1, 2.5);
+  k.spot("reception", 7.4, 0, DESK - 1.3, { reach: 3.4 });
   // guest book, key book, desk bell
-  k.box(0.95, 0.07, 0.66, -0.95, 1.56, -6.75, toon(C.red2), { rot: [0, 0.12, 0] });
-  k.box(0.42, 0.04, 0.58, -1.17, 1.63, -6.72, toon(C.grey6), { rot: [0, 0.12, 0.05] });
-  k.box(0.42, 0.04, 0.58, -0.73, 1.63, -6.78, toon(C.grey5), { rot: [0, 0.12, -0.05] });
+  k.box(0.95, 0.07, 0.66, 5.75, 1.56, DESK + 0.15, toon(C.red2), { rot: [0, 0.12, 0] });
+  k.box(0.42, 0.04, 0.58, 5.53, 1.63, DESK + 0.18, toon(C.grey6), { rot: [0, 0.12, 0.05] });
+  k.box(0.42, 0.04, 0.58, 5.97, 1.63, DESK + 0.12, toon(C.grey5), { rot: [0, 0.12, -0.05] });
   for (let i = 0; i < 4; i++)
-    k.box(0.3, 0.006, 0.02, -1.17, 1.68, -6.92 + i * 0.12, toon(i === 3 ? C.green4 : C.ink4), { cast: false });
-  k.box(0.6, 0.1, 0.45, 0.15, 1.56, -6.85, toon(C.green2), { rot: [0, -0.1, 0] });
-  k.cyl(0.13, 0.15, 0.05, 0.85, 1.56, -6.65, toon(C.brass1), 10);
-  k.sphere(0.11, 0.85, 1.63, -6.65, toon(C.brass3), { squash: [1, 0.7, 1] });
-  k.spot("guestbook", -1.2, 2.0, -6.4, { reach: 2.4 });
-  lamp(k, 1.75, 1.56, -7.0);
+    k.box(0.3, 0.006, 0.02, 5.53, 1.68, DESK - 0.02 + i * 0.12, toon(i === 3 ? C.green4 : C.ink4), { cast: false });
+  k.box(0.6, 0.1, 0.45, 6.65, 1.56, DESK + 0.05, toon(C.green2), { rot: [0, -0.1, 0] });
+  k.cyl(0.13, 0.15, 0.05, 7.25, 1.56, DESK + 0.25, toon(C.brass1), 10);
+  k.sphere(0.11, 7.25, 1.63, DESK + 0.25, toon(C.brass3), { squash: [1, 0.7, 1] });
+  k.spot("guestbook", 5.6, 2.0, DESK + 0.5, { reach: 2.3 });
+  lamp(k, 8.15, 1.56, DESK - 0.1);
   // the fax machine
-  B.propOr(k, "faxMachine", 2.75, 1.56, -6.85, -0.12, () => {
+  B.propOr(k, "faxMachine", 9.2, 1.56, DESK + 0.05, -0.12, () => {
     k.box(1.0, 0.24, 0.72, 0, 0, 0, toon(C.grey5));
     k.box(0.96, 0.1, 0.34, 0, 0.24, -0.16, toon(C.grey4), { rot: [0.25, 0, 0] });
     k.box(0.6, 0.02, 0.5, 0.05, 0.36, -0.36, toon(C.grey6), { rot: [0.9, 0, 0] });
@@ -147,137 +277,104 @@ function lobby(): SetDef {
         k.box(0.07, 0.03, 0.06, 0.08 + c * 0.1, 0.25, 0.08 + r * 0.09, toon(C.ink4), { cast: false });
     k.box(0.2, 0.14, 0.6, -0.56, 0.1, 0.02, toon(C.ink3));
   });
-  k.box(0.5, 0.02, 0.55, 2.75, 1.57, -6.28, toon(C.grey6), { rot: [0, 0.1, 0] });
-  k.spot("fax", 3.0, 2.0, -6.4, { reach: 2.4 });
-  H.keyBoard(k, 5.0, BACK + 0.1);
-  k.spot("keys", 5.0, 2.4, BACK + 0.6, { reach: 2.8 });
-  H.switchboard(k, -3.5, BACK + 0.55);
-  k.spot("switchboard", -3.5, 1.9, BACK + 0.9, { reach: 2.7 });
-  H.bookCase(k, -1.4, BACK + 0.25, 1.9);
-  sign(k, "HOTEL WINDSOR", 1.2, 3.95, BACK + 0.06, C.brass3, C.green1);
-  // the big wall clock, at a quarter past three
-  k.cyl(0.6, 0.6, 0.12, 2.9, 3.0, BACK + 0.08, toon(C.brass1), 16, { rot: [Math.PI / 2, 0, 0] });
-  k.cyl(0.48, 0.48, 0.04, 2.9, 3.0, BACK + 0.16, toon(C.grey6), 16, { rot: [Math.PI / 2, 0, 0] });
-  k.box(0.34, 0.05, 0.03, 3.07, 3.04, BACK + 0.2, toon(C.ink1));
-  k.box(0.05, 0.26, 0.03, 2.9, 3.05, BACK + 0.2, toon(C.ink1));
-  k.decal(6.2, 3.8, 0.6, 0.012, -3.4, toon("#ffffff", { map: rugTexture(6.2, 3.8, "navy") }));
+  k.box(0.5, 0.02, 0.55, 9.2, 1.57, DESK + 0.6, toon(C.grey6), { rot: [0, 0.1, 0] });
+  k.spot("fax", 9.35, 2.0, DESK + 0.5, { reach: 2.2 });
+  // pigeonholes in the corner of the bay, over the end of the counter
+  H.keyBoard(k, 9.75, BAY + 0.1);
+  k.spot("keys", 10.2, 2.4, BAY + 0.7, { reach: 2.4 });
+  // the wall behind Hany: name board; over the switchboard the clock, at a quarter past three
+  sign(k, "HOTEL WINDSOR", 6.95, 3.3, BAY + 0.06, C.brass3, C.green1);
+  k.cyl(0.52, 0.52, 0.12, 11.9, 3.55, BAY + 0.08, toon(C.brass1), 16, { rot: [Math.PI / 2, 0, 0] });
+  k.cyl(0.42, 0.42, 0.04, 11.9, 3.55, BAY + 0.16, toon(C.grey6), 16, { rot: [Math.PI / 2, 0, 0] });
+  k.box(0.3, 0.05, 0.03, 12.05, 3.58, BAY + 0.2, toon(C.ink1));
+  k.box(0.05, 0.24, 0.03, 11.9, 3.58, BAY + 0.2, toon(C.ink1));
 
-  // ------------------------------------------------------------- window and lift
-  shutterWindow(k, 7.2, BACK, 0.55);
-  k.spot("street", 7.2, 2.2, BACK + 0.9, { reach: 2.7 });
-  H.liftCage(k, 10.2, BACK + 1.35);
-  k.spot("lift", 10.3, 1.8, -7.3, { reach: 2.6 });
-  H.stairs(k, 12.9, -5.6, 2.1, 9);
-  // the floor dial above the cage
-  k.cyl(0.42, 0.42, 0.08, 10.2, 3.95, -7.75, toon(C.brass2), 14, { rot: [Math.PI / 2 - 0.5, 0, 0] });
-  k.cyl(0.33, 0.33, 0.1, 10.2, 3.95, -7.73, toon(C.grey6), 14, { rot: [Math.PI / 2 - 0.5, 0, 0] });
-  k.box(0.04, 0.3, 0.04, 10.3, 3.94, -7.63, toon(C.red3), { rot: [-0.5, 0, -0.7] });
-  // Abu Sami's stool and tin box
-  B.stool(k, 8.0, -6.9, C.wood4);
-  k.spot("porter", 8.0, 0, -6.75, { reach: 2.7 });
-  k.box(0.9, 0.08, 0.7, 11.0, 0.8, -5.7, B.wood("mid"), { worldUV: G });
-  for (const sx of [-0.35, 0.35]) k.box(0.08, 0.8, 0.5, 11.0 + sx, 0, -5.7, B.wood("dark"));
-  k.box(0.55, 0.24, 0.36, 11.0, 0.88, -5.7, toon(C.grey3), { rot: [0, 0.2, 0] });
-  k.box(0.57, 0.06, 0.38, 11.0, 1.12, -5.7, toon(C.green3), { rot: [0, 0.2, 0] });
-  k.box(0.1, 0.08, 0.03, 11.03, 1.0, -5.5, toon(C.brass3), { rot: [0, 0.2, 0] });
-  k.collide(11.0, -5.7, 0.9, 0.7);
-  k.spot("safe", 10.9, 1.5, -5.4, { reach: 2.0 });
-  // the bench where the memories get sorted
-  k.push(7.4, 0, -3.6, 0);
-  P.bench(k, 2.4);
+  // ------------------------------------------ the operator's corner, the window
+  H.switchboard(k, 11.9, BAY + 0.55);
+  k.spot("switchboard", 11.9, 1.9, BAY + 1.0, { reach: 2.5 });
+  B.stool(k, 11.9, BAY + 1.65, C.red3);
+  k.collide(11.9, BAY + 1.65, 0.8, 0.8);
+  shutterWindow(k, 13.85, BAY, 0.75, 1.7);
+  k.spot("street", 13.8, 2.2, BAY + 0.9, { reach: 2.4 });
+
+  // ------------------------------------------------------------- the hall itself
+  H.carvedTable(k, 10.9, -0.7);
+  H.hallChair(k, 9.3, -0.8, EAST);
+  H.hallChair(k, 11.2, 0.5, Math.PI);
+  H.brassLamps(k, LIFT, 4.9, BACK + 1.0);
+  H.print(k, -0.6, 3.6, BACK, "view");
+  H.print(k, 3.6, 3.6, BACK);
+  // the piano with its brass candle arms, and the dining-room doors past it
+  k.push(14.35, 0, -2.3, -EAST);
+  B.propOr(k, "piano", 0, 0, 0, 0, () => {
+    k.box(3, 2.2, 1.0, 0, 0, 0, toon(C.ink3));
+    k.box(2.6, 0.06, 0.4, 0, 1.2, 0.6, toon(C.grey6));
+  });
+  for (const s of [-0.9, 0.9]) {
+    k.box(0.3, 0.05, 0.3, s, 1.85, 0.55, toon(C.brass2));
+    k.cyl(0.04, 0.04, 0.26, s, 1.9, 0.66, toon(C.grey6), 6);
+  }
+  k.collide(0, 0, 3, 1.25);
   k.pop();
-  k.spot("memo", 7.4, 1.2, -3.2, { reach: 2.4 });
-
-  // ---------------------------------------------------------------- the lounge
-  for (const [x, z, ry] of [
-    [9.3, -0.2, Math.PI / 2],
-    [12.5, -0.2, -Math.PI / 2],
-  ]) {
-    k.push(x, 0, z, ry);
-    H.caneChair(k, C.green3);
-    k.pop();
-    k.collide(x, z, 1.5, 1.7);
-  }
-  H.barrelTable(k, 10.9, -0.2);
-  lamp(k, 10.9, 0.98, -0.55);
-  B.teaGlass(k, 10.75, 0.98, -0.15);
-  B.teaGlass(k, 11.15, 0.98, -0.35);
-  k.decal(5.4, 3.6, 10.9, 0.012, -0.2, toon("#ffffff", { map: rugTexture(5.4, 3.6, "oxblood") }));
+  k.cyl(0.36, 0.36, 0.12, 13.1, 0.86, -2.3, toon(C.wood1), 12);
+  k.cyl(0.08, 0.2, 0.86, 13.1, 0, -2.3, toon(C.wood1), 8);
+  k.collide(13.1, -2.3, 0.6, 0.6);
+  H.frostedDoors(k, RIGHT, 1.0, -EAST);
+  H.redArmchair(k, 13.4, 2.0, Math.PI);
   for (const [x, z, seed] of [
-    [13.1, 2.1, 3],
-    [13.1, -2.6, 5],
-    [-4.0, -5.6, 7],
-    [-3.8, 2.3, 11],
+    [6.4, 2.2, 7],
+    [-1.2, 2.45, 11],
+    [14.4, -4.6, 5],
   ]) {
-    B.propOr(k, "palmPot", x, 0, z, 0, () => P.pottedPlant(k, seed), { collide: false });
-    k.collide(x, z, 0.9, 0.9);
+    B.propOr(k, "palmPot", x!, 0, z!, 0, () => P.pottedPlant(k, seed), { collide: false, scale: 0.9 });
+    k.collide(x!, z!, 0.9, 0.9);
   }
-  // luggage waiting by the door
-  k.box(1.2, 0.5, 0.7, 4.6, 0, 1.9, toon(C.wood4), { rot: [0, 0.3, 0] });
-  k.box(0.9, 0.42, 0.55, 4.55, 0.5, 1.85, toon(C.red2), { rot: [0, -0.15, 0] });
-  k.box(0.3, 0.1, 0.06, 4.55, 0.92, 1.85, toon(C.brass1));
-  k.collide(4.6, 1.9, 1.3, 0.8);
+  H.hatStand(k, 8.0, 2.3);
+  // luggage waiting at the end of the counter
+  k.box(1.1, 0.5, 0.7, 11.0, 0, -3.9, toon(C.wood4), { rot: [0, 0.3, 0] });
+  k.box(0.9, 0.42, 0.55, 10.95, 0.5, -3.95, toon(C.red2), { rot: [0, -0.15, 0] });
+  k.box(0.3, 0.1, 0.06, 10.95, 0.92, -3.95, toon(C.brass1));
+  k.collide(11.0, -3.9, 1.2, 0.8);
 
-  // the entrance, on the cut edge
-  for (const x of [-0.6, 2.8]) {
-    k.cyl(0.09, 0.09, 1.15, x, 0, 2.6, toon(C.brass2), 8);
-    k.sphere(0.14, x, 1.24, 2.6, toon(C.brass3));
-    k.cyl(0.22, 0.22, 0.06, x, 0, 2.6, toon(C.brass1), 10);
-    k.collide(x, 2.6, 0.3, 0.3);
-  }
-  k.decal(2.9, 1.2, 1.1, 0.02, 2.2, toon(C.red2));
-  k.decal(2.5, 0.85, 1.1, 0.024, 2.2, toon(C.red1));
-  k.spot("exit", 1.1, 1.0, 2.4, { reach: 2.2 });
+  // the way in, on the cut edge: a worn mat and the metal detector
+  const DOOR = 3.3;
+  k.decal(2.6, 1.1, DOOR, 0.02, 2.3, toon(C.red2));
+  k.decal(2.2, 0.75, DOOR, 0.024, 2.3, toon(C.red1));
+  H.detectorGate(k, DOOR, 1.75);
+  k.spot("exit", DOOR, 1.0, 2.4, { reach: 2.0 });
 
   // ------------------------------------------------------------------- lights
   k.light({
     kind: "point",
-    pos: [1.7, 2.7, -6.2],
+    pos: [7.9, 2.8, DESK + 0.4],
     color: "#ffd59a",
-    intensity: 11,
+    intensity: 12,
     distance: 10,
     decay: 1.6,
     shadow: true,
   });
-  // low western sun through the shutter slats
+  // the sun over the square behind, low through the slats
   k.light({
     kind: "spot",
-    pos: [13.5, 8.5, -15],
-    target: new THREE.Vector3(5.2, 0, -5.9),
+    pos: [19.5, 9.5, -14.5],
+    target: new THREE.Vector3(10.2, 0, -2.0),
     color: "#ffc27a",
-    intensity: 4.2,
+    intensity: 3.6,
     distance: 0,
     decay: 0,
-    angle: 0.21,
+    angle: 0.2,
     cookie: "blinds",
     shadow: true,
   });
-  k.light({ kind: "point", pos: [7.2, 2.8, -8.6], color: "#ffdca0", intensity: 9, distance: 8, decay: 1.5 });
-  k.light({
-    kind: "point",
-    pos: [-10.3, 3.0, -8.0],
-    color: "#ffcf8a",
-    intensity: 13,
-    distance: 8,
-    decay: 1.5,
-    flicker: "bulb",
-  });
-  k.light({ kind: "point", pos: [-11.6, 3.4, -1.4], color: "#ffb870", intensity: 9, distance: 8, decay: 1.5 });
-  k.light({ kind: "point", pos: [10.2, 2.9, -7.5], color: "#ffd59a", intensity: 11, distance: 6, decay: 1.5 });
-  k.light({ kind: "point", pos: [10.9, 2.4, -0.3], color: "#ffd59a", intensity: 7, distance: 7, decay: 1.6 });
-  k.light({ kind: "point", pos: [-1.0, 4.2, -2.6], color: "#ffc88a", intensity: 11, distance: 10, decay: 1.6 });
+  k.light({ kind: "point", pos: [13.6, 2.8, BAY + 1.4], color: "#ffdca0", intensity: 8, distance: 7, decay: 1.5 });
+  k.light({ kind: "point", pos: [LIFT, 3.0, FOOT + 0.5], color: "#ffd59a", intensity: 11, distance: 7, decay: 1.5 });
+  k.light({ kind: "point", pos: [-1.0, 5.4, FOOT - 1.5], color: "#ffc88a", intensity: 7, distance: 7, decay: 1.5 });
+  k.light({ kind: "point", pos: [10.9, 3.1, -1.0], color: "#ffc27a", intensity: 8, distance: 7, decay: 1.6 });
   // evening coming in from the street door, cool against the lamps
-  k.light({ kind: "point", pos: [1.1, 2.6, 2.8], color: "#8ab4ff", intensity: 5, distance: 7, decay: 1.4 });
-  // and the same blue through the front windows, to either side of the runner
-  k.light({ kind: "point", pos: [-5.0, 4.4, 1.8], color: "#9fbcff", intensity: 8, distance: 9, decay: 1.3 });
-  k.light({ kind: "point", pos: [6.0, 4.4, 1.6], color: "#d8c0a0", intensity: 8, distance: 9, decay: 1.3 });
+  k.light({ kind: "point", pos: [DOOR, 2.6, 2.8], color: "#8ab4ff", intensity: 5, distance: 7, decay: 1.4 });
 
   // high against the back wall: over open floor the blades read as something lying on it
-  const ceiling = fans([
-    [-2.6, 5.0, -8.8],
-    [-7.9, 5.0, -8.8],
-    [8.7, 5.2, -9.0],
-  ]);
+  const ceiling = fans([[8.3, 5.75, BAY + 0.6]]);
   const group = k.build();
   group.add(...ceiling.objects);
 
@@ -287,150 +384,150 @@ function lobby(): SetDef {
     spots: k.spots,
     lights: k.lights,
     windows: [],
-    spawns: { default: { x: 1.1, z: -0.3, yaw: Math.PI }, lift: { x: 9.4, z: -6.2, yaw: 0 } },
-    cameraBounds: { minX: -6.5, maxX: 6.5, minZ: -5.4, maxZ: -3.4 },
+    spawns: { default: { x: DOOR, z: -0.6, yaw: Math.PI }, lift: { x: LIFT, z: FOOT + 1.6, yaw: 0 } },
+    cameraBounds: { minX: -7.5, maxX: 7.2, minZ: -5, maxZ: -3.2 },
     ambience: "cairo",
-    fill: { sky: "#8274a0", ground: "#4a3024", intensity: 3.9 },
+    fill: { sky: "#6f6890", ground: "#42302a", intensity: 3.0 },
     dust: [
-      { min: new THREE.Vector3(3.5, 0.4, -9), max: new THREE.Vector3(9, 3.8, -3), count: 46, color: C.brass3 },
-      { min: new THREE.Vector3(-13, 0.6, -8), max: new THREE.Vector3(-7, 3, -3), count: 14, color: C.wood7 },
+      { min: new THREE.Vector3(8, 0.4, -7), max: new THREE.Vector3(14, 3.8, -1), count: 40, color: C.brass3 },
+      { min: new THREE.Vector3(-15, 0.6, -8), max: new THREE.Vector3(-4, 3, 1), count: 30, color: C.wood7 },
     ],
-    smoke: [new THREE.Vector3(-8.5, 1.76, -7.0)],
+    smoke: [new THREE.Vector3(-9.75, 1.76, -6.1)],
     animate: (t) => ceiling.spin(t),
   };
 }
 
 // --------------------------------------------------------------------- room 21
 function room(): SetDef {
-  const BACK = -8;
+  const BACK = -6.5;
+  const W = 5;
   const k = new Kit();
   const { backWall, sideWall, floor, frontRail } = shell(k);
   const mats = {
     wall: toon("#ffffff", { map: roomWallTexture() }),
-    planks: toon("#ffffff", { map: plankTexture() }),
+    pine: toon("#ffffff", { map: pineTexture() }),
   };
-  floor(-7 - T, 7 + T, BACK - T, FRONT, mats.planks, 4);
-  backWall(-7 - T, 7 + T, BACK, mats.wall);
-  sideWall(-7 - T / 2, BACK, FRONT, mats.wall);
-  sideWall(7 + T / 2, BACK, FRONT, mats.wall);
-  frontRail(-7, 7, FRONT);
+  floor(-W - T, W + T, BACK - T, FRONT, mats.pine, 4);
+  backWall(-W - T, W + T, BACK, mats.wall);
+  sideWall(-W - T / 2, BACK, FRONT, mats.wall);
+  sideWall(W + T / 2, BACK, FRONT, mats.wall);
+  frontRail(-W, W, FRONT);
 
-  // the door to the corridor
-  k.box(2.0, 3.6, 0.1, -5.2, 0, BACK + 0.05, B.wood("dark"), { worldUV: G });
-  for (const y of [0.3, 1.9]) k.box(1.5, 1.3, 0.05, -5.2, y, BACK + 0.12, B.wood("mid"), { worldUV: G });
-  k.sphere(0.09, -4.45, 1.7, BACK + 0.2, toon(C.brass3));
-  sign(k, "21", -5.2, 4.1, BACK + 0.02, C.brass3, C.wood1);
-  // the corridor bulb, leaking round the frame
-  k.box(1.6, 0.04, 0.04, -5.2, 0.01, BACK + 0.13, glow(C.brass2, 0.9), { cast: false });
-  k.spot("roomdoor", -5.2, 1.6, BACK + 0.6, { reach: 2.6 });
+  // the door to the corridor: white, half glazed, a fanlight over it
+  const DX = -3.75;
+  H.frostedDoors(k, DX, BACK, 0, true);
+  sign(k, "21", DX, 4.2, BACK + 0.02, C.brass3, C.wood1);
+  k.box(1.6, 0.04, 0.04, DX, 0.01, BACK + 0.16, glow(C.brass2, 0.9), { cast: false });
+  k.spot("roomdoor", DX, 1.6, BACK + 0.6, { reach: 2.0 });
 
-  H.ironBed(k, -3.0, -5.9);
-  k.spot("bed", -2.4, 1.4, -4.9, { reach: 2.6 });
-  // nightstand and lamp
-  k.box(0.8, 1.0, 0.7, -1.3, 0, -7.5, B.wood("mid"), { worldUV: G });
-  k.collide(-1.3, -7.5, 0.8, 0.7);
-  lamp(k, -1.3, 1.0, -7.5);
+  H.wardrobe(k, -1.55, BACK);
 
-  shutterWindow(k, 1.0, BACK, 0.3);
+  // the window, floor length curtains either side of the green shutters
+  const WX = 1.0;
+  shutterWindow(k, WX, BACK, 0.42, 1.9);
+  k.box(3.7, 0.2, 0.3, WX, 4.18, BACK + 0.16, B.wood("dark"));
+  H.drape(k, WX - 1.55, BACK, 0.4);
+  H.drape(k, WX + 1.72, BACK, 0.6);
   // the two broken matches on the sill
-  k.box(0.22, 0.03, 0.04, 0.55, 1.11, BACK + 0.36, toon(C.wood7), { rot: [0, 0.5, 0], cast: false });
-  k.box(0.18, 0.03, 0.04, 0.85, 1.11, BACK + 0.4, toon(C.wood7), { rot: [0, -0.8, 0], cast: false });
-  k.spot("shutters", 0.9, 1.6, BACK + 0.8, { reach: 2.4 });
+  k.box(0.22, 0.03, 0.04, WX - 0.4, 1.11, BACK + 0.36, toon(C.wood7), { rot: [0, 0.5, 0], cast: false });
+  k.box(0.18, 0.03, 0.04, WX - 0.1, 1.11, BACK + 0.4, toon(C.wood7), { rot: [0, -0.8, 0], cast: false });
+  k.spot("shutters", WX, 1.6, BACK + 0.8, { reach: 2.1 });
 
-  // the desk under its own light, with the chair pushed back
-  k.box(2.4, 0.12, 1.2, 4.0, 1.4, -6.3, B.wood("mid"), { worldUV: G });
-  for (const sx of [-1.08, 1.08])
-    for (const sz of [-0.48, 0.48]) k.box(0.12, 1.4, 0.12, 4.0 + sx, 0, -6.3 + sz, B.wood("dark"));
-  k.box(1.1, 0.34, 1.0, 4.4, 1.06, -6.3, B.wood("dark"), { worldUV: G });
-  k.box(0.9, 0.26, 0.3, 4.4, 1.1, -5.66, B.wood("mid"), { worldUV: G });
-  k.box(0.16, 0.06, 0.04, 4.4, 1.2, -5.5, toon(C.brass2), { rot: [0, 0, 0.4] });
-  k.box(0.6, 0.06, 0.75, 3.35, 1.52, -6.25, toon(C.grey6), { rot: [0, 0.15, 0] });
-  k.box(0.8, 0.05, 0.12, 4.3, 1.52, -6.0, toon(C.grey5), { rot: [0, -0.3, 0] });
-  k.box(0.6, 0.02, 0.35, 4.5, 1.52, -6.5, toon(C.wood5), { rot: [0, 0.4, 0] });
-  k.box(0.35, 0.02, 0.45, 4.85, 1.53, -6.3, toon(C.wood6), { rot: [0, -0.6, 0] });
-  k.cyl(0.2, 0.18, 0.07, 3.1, 1.52, -6.65, toon(C.brass1), 10);
-  k.collide(4.0, -6.3, 2.5, 1.3);
-  k.spot("roomdesk", 3.9, 1.8, -5.7, { reach: 2.6 });
-  k.push(3.4, 0, -4.7, Math.PI + 0.4);
+  // the desk by the window under a wall lamp, its drawer forced, the chair pushed back
+  const EX = 3.8;
+  const EZ = -5.75;
+  k.box(2.2, 0.12, 1.2, EX, 1.4, EZ, B.wood("mid"), { worldUV: G });
+  for (const sx of [-0.98, 0.98])
+    for (const sz of [-0.48, 0.48]) k.box(0.12, 1.4, 0.12, EX + sx, 0, EZ + sz, B.wood("dark"));
+  k.box(1.1, 0.34, 1.0, EX + 0.4, 1.06, EZ, B.wood("dark"), { worldUV: G });
+  k.box(0.9, 0.26, 0.3, EX + 0.4, 1.1, EZ + 0.64, B.wood("mid"), { worldUV: G });
+  k.box(0.16, 0.06, 0.04, EX + 0.4, 1.2, EZ + 0.8, toon(C.brass2), { rot: [0, 0, 0.4] });
+  k.box(0.6, 0.06, 0.75, EX - 0.65, 1.52, EZ + 0.05, toon(C.grey6), { rot: [0, 0.15, 0] });
+  k.box(0.6, 0.02, 0.12, EX - 0.65, 1.58, EZ - 0.26, toon(C.red3), { rot: [0, 0.15, 0], cast: false });
+  k.box(0.8, 0.05, 0.12, EX + 0.3, 1.52, EZ + 0.3, toon(C.grey5), { rot: [0, -0.3, 0] });
+  k.box(0.6, 0.02, 0.35, EX + 0.4, 1.52, EZ - 0.2, toon(C.wood5), { rot: [0, 0.4, 0] });
+  k.box(0.35, 0.02, 0.45, EX + 0.75, 1.53, EZ, toon(C.wood6), { rot: [0, -0.6, 0] });
+  k.cyl(0.2, 0.18, 0.07, EX - 0.85, 1.52, EZ - 0.4, toon(C.brass1), 10);
+  k.collide(EX, EZ, 2.3, 1.3);
+  k.spot("roomdesk", EX, 1.8, EZ + 0.6, { reach: 2.1 });
+  H.print(k, EX, 2.95, BACK, "view");
+  k.box(0.14, 0.2, 0.2, EX - 1.0, 2.7, BACK + 0.12, toon(C.brass1));
+  k.sphere(0.15, EX - 1.0, 3.02, BACK + 0.24, glow(C.light, 1.7), { cast: false });
+  k.push(3.1, 0, -4.35, Math.PI + 0.5);
   P.clientChair(k);
   k.pop();
 
-  H.wardrobe(k, -6.2, -2.6);
-  H.washstand(k, 6.2, -2.6);
-  // mirror above the washstand, on the side wall
-  k.box(0.08, 1.5, 1.1, 6.94, 1.7, -2.6, B.wood("dark"));
-  k.box(0.04, 1.3, 0.9, 6.88, 1.8, -2.6, toon(C.blue4, { emissive: C.blue1 }));
-  k.spot("mirror", 5.9, 1.9, -2.6, { reach: 2.4 });
-  // luggage stand, empty
-  for (const sz of [-0.3, 0.3]) k.box(1.2, 0.07, 0.07, 5.8, 0.6, 1.2 + sz, B.wood("mid"));
-  for (const sx of [-0.55, 0.55]) k.box(0.07, 0.62, 0.7, 5.8 + sx, 0, 1.2, B.wood("dark"));
-  k.collide(5.8, 1.2, 1.3, 0.8);
-  k.box(0.24, 0.02, 0.14, 5.9, 0.68, 1.3, toon(C.grey6), { rot: [0, 0.4, 0], cast: false });
-  k.spot("luggage", 5.8, 1.0, 1.2, { reach: 2.0 });
-  k.decal(5.4, 3.6, 0.6, 0.012, -2.6, toon("#ffffff", { map: rugTexture(5.4, 3.6, "navy") }));
-  // a reading corner nobody has used since
-  k.push(3.6, 0, 0.3, -Math.PI / 2 - 0.3);
-  H.caneChair(k, C.green3);
-  k.pop();
-  k.collide(3.6, 0.3, 1.7, 1.7);
-  H.barrelTable(k, 1.7, 1.2);
-  k.box(0.6, 0.03, 0.42, 1.6, 0.98, 1.15, toon(C.grey5), { rot: [0, 0.5, 0] });
-  k.box(0.56, 0.01, 0.05, 1.56, 1.015, 1.06, toon(C.ink3), { rot: [0, 0.5, 0], cast: false });
-  B.teaGlass(k, 1.95, 0.98, 1.35);
-  H.bookCase(k, 4.9, BACK + 0.3, 1.5);
-  k.push(-5.8, 0, 1.6, 0.3);
-  P.pottedPlant(k, 13);
-  k.pop();
-  k.collide(-5.8, 1.6, 0.9, 0.9);
-  // framed photograph and a hook with a towel
-  k.box(0.1, 0.1, 0.12, 6.2, 2.9, BACK + 0.08, toon(C.brass2));
-  k.box(0.5, 1.1, 0.08, 6.2, 1.8, BACK + 0.1, toon(C.grey6));
-  k.panel(1.4, 0.9, -2.9, 3.1, BACK + 0.05, toon("#ffffff", { map: officersTexture(), emissive: C.ink2 }));
+  // the bed, head to the left wall, and what stands by it
+  H.ironBed(k, -3.15, -1.75, EAST);
+  k.spot("bed", -2.4, 1.4, -1.75, { reach: 2.5 });
+  k.box(0.8, 1.05, 0.7, -4.5, 0, 0.0, B.wood("mid"), { worldUV: G });
+  k.box(0.06, 0.06, 0.2, -4.08, 0.7, 0.0, toon(C.brass2));
+  k.collide(-4.5, 0, 0.8, 0.7);
+  B.propOr(k, "rotaryPhone", -4.45, 1.05, 0.05, 0.5, () => k.box(0.5, 0.25, 0.4, 0, 0, 0, toon(C.ink2)));
+  // the wall lamp over the bed: a shell of light on the side wall
+  k.box(0.14, 0.12, 0.3, -4.92, 2.55, -0.2, toon(C.brass2));
+  k.sphere(0.17, -4.78, 2.8, -0.2, glow(C.light, 2.2), { cast: false });
+
+  // the washing corner, its glass turned to the light
+  H.washstand(k, 4.25, -1.9, -EAST + 0.55);
+  k.spot("mirror", 4.05, 1.9, -1.8, { reach: 2.0 });
+
+  // two red armchairs and a round table on a small worn rug
+  rug(k, 3.6, 2.6, 1.5, 0.6, "navy");
+  k.cyl(0.62, 0.62, 0.08, 1.4, 1.05, 0.55, B.wood("light"), 16);
+  k.cyl(0.08, 0.1, 1.05, 1.4, 0, 0.55, B.wood("dark"), 7);
+  k.cyl(0.4, 0.46, 0.08, 1.4, 0, 0.55, B.wood("dark"), 10);
+  k.collide(1.4, 0.55, 1.1, 1.1);
+  k.box(0.6, 0.03, 0.42, 1.3, 1.13, 0.45, toon(C.grey5), { rot: [0, 0.5, 0] });
+  k.box(0.56, 0.01, 0.05, 1.26, 1.165, 0.36, toon(C.ink3), { rot: [0, 0.5, 0], cast: false });
+  B.teaGlass(k, 1.7, 1.13, 0.8);
+  H.redArmchair(k, 2.9, 0.4, -EAST - 0.25);
+
+  // the empty luggage bench with half a label, hat stand, television
+  H.luggageBench(k, 4.0, 2.2);
+  k.box(0.24, 0.02, 0.14, 4.1, 0.8, 2.3, toon(C.grey6), { rot: [0, 0.4, 0], cast: false });
+  k.spot("luggage", 4.0, 1.0, 2.2, { reach: 1.9 });
+  H.hatStand(k, -4.5, -4.3);
+  H.televisionChest(k, -4.4, 1.9, EAST);
 
   k.light({
     kind: "spot",
-    pos: [4.5, 8, -14],
-    target: new THREE.Vector3(-0.2, 0, -3.4),
+    pos: [4.6, 8, -12.5],
+    target: new THREE.Vector3(-0.1, 0, -2.4),
     color: "#ffc27a",
-    intensity: 4.5,
+    intensity: 4.2,
     distance: 0,
     decay: 0,
-    angle: 0.34,
+    angle: 0.3,
     cookie: "blinds",
     shadow: true,
   });
   k.light({
     kind: "point",
-    pos: [-1.3, 2.0, -7.0],
+    pos: [-4.2, 2.9, -0.3],
     color: "#ffd59a",
-    intensity: 6,
+    intensity: 7,
     distance: 8,
     decay: 1.6,
     shadow: true,
   });
-  k.light({ kind: "point", pos: [1.0, 2.8, BACK + 1.2], color: "#ffdca0", intensity: 6, distance: 7, decay: 1.5 });
-  k.light({ kind: "point", pos: [4.2, 3.2, -5.4], color: "#ffd59a", intensity: 7, distance: 7, decay: 1.6 });
-  k.light({ kind: "point", pos: [5.4, 3.3, -2.2], color: "#ffc88a", intensity: 3.5, distance: 6, decay: 1.6 });
-  k.light({ kind: "point", pos: [-4.6, 3.4, -1.6], color: "#ffc88a", intensity: 6, distance: 7, decay: 1.6 });
-  k.light({ kind: "point", pos: [-5.0, 2.4, BACK + 1.4], color: "#ffcf8a", intensity: 5, distance: 5, decay: 1.5 });
+  k.light({ kind: "point", pos: [WX, 2.8, BACK + 1.2], color: "#ffdca0", intensity: 5, distance: 6, decay: 1.5 });
+  k.light({ kind: "point", pos: [3.2, 3.1, BACK + 1.3], color: "#ffd59a", intensity: 6, distance: 6, decay: 1.6 });
+  k.light({ kind: "point", pos: [DX, 2.6, BACK + 1.2], color: "#ffcf8a", intensity: 4, distance: 5, decay: 1.5 });
   // blue dusk pooling at the cut edge, so the warm window stays the focus
-  k.light({ kind: "point", pos: [-3.0, 3.0, 2.6], color: "#8ab4ff", intensity: 6, distance: 9, decay: 1.4 });
+  k.light({ kind: "point", pos: [2.0, 3.0, 2.8], color: "#8ab4ff", intensity: 5, distance: 8, decay: 1.4 });
 
-  const ceiling = fans([[3.3, 5.0, -6.8]]);
   const group = k.build();
-  group.add(...ceiling.objects);
-
   return {
     group,
     colliders: k.colliders,
     spots: k.spots,
     lights: k.lights,
     windows: [],
-    spawns: { default: { x: -4.65, z: -4.0, yaw: 0 } },
-    cameraBounds: { minX: -1, maxX: 1, minZ: -4.6, maxZ: -3.4 },
+    spawns: { default: { x: -3.2, z: -4.7, yaw: 0.6 } },
+    cameraBounds: { minX: -0.6, maxX: 0.6, minZ: -3.4, maxZ: -2.2 },
     ambience: "cairo",
-    fill: { sky: "#5c5878", ground: "#32221c", intensity: 2.8 },
-    dust: [{ min: new THREE.Vector3(-1, 0.4, -7.4), max: new THREE.Vector3(3, 3.6, -2.5), count: 34, color: C.brass3 }],
-    animate: (t) => ceiling.spin(t),
+    fill: { sky: "#5c5878", ground: "#32221c", intensity: 2.6 },
+    dust: [{ min: new THREE.Vector3(-1, 0.4, -6), max: new THREE.Vector3(3, 3.6, -1), count: 34, color: C.brass3 }],
   };
 }

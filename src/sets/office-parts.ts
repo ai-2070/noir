@@ -3,34 +3,11 @@ import * as THREE from "three";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
-import { cached, grainTexture, makeCanvas, photoTexture, rect, rng, toTexture } from "../engine/textures";
-import { doorSignTexture, parcelLabelTexture, screenTexture } from "./office-textures";
+import { cached, grainTexture, makeCanvas, rect, rng, toTexture } from "../engine/textures";
+import { doorSignTexture, dossierSpines, parcelLabelTexture, screenTexture } from "./office-textures";
 import { plateTexture, signPlate } from "./signs";
 
 const flat = (map: THREE.Texture) => toon("#ffffff", { map });
-
-/** The play camera's elevation: a face tipped back this far is seen square on. */
-const PITCH = (56 * Math.PI) / 180;
-
-/**
- * A desk nameplate that can be read. Lettering is 5 texels tall, so a face seen
- * at a slant loses rows (an E turns into an F): this one faces the camera, a
- * shade over one art pixel to the texel.
- */
-export function deskPlate(k: Kit, text: string) {
-  const tex = plateTexture(text, C.brass3, C.ink2);
-  const img = tex.image as { width: number; height: number };
-  const w = (img.width / 16) * 1.04;
-  const h = (img.height / 16) * 1.04;
-  const y = 0.06 + (h / 2) * Math.cos(PITCH) + 0.02;
-  const tilt: [number, number, number] = [-PITCH, 0, 0];
-  k.box(w + 0.06, 0.06, 0.36, 0, 0, 0, toon(C.brass0));
-  k.add(new THREE.PlaneGeometry(w, h), 0, y + 0.012, 0.018, new THREE.MeshBasicMaterial({ map: tex }), {
-    rot: tilt,
-    cast: false,
-  });
-  k.add(new THREE.BoxGeometry(w, h, 0.02), 0, y, 0, toon(C.ink1), { rot: tilt });
-}
 
 /** A grey tabby asleep in the armchair; only its breathing moves. */
 export function officeCat() {
@@ -123,85 +100,24 @@ export function christmas(k: Kit, top: number) {
   k.pop();
 }
 
-/** The file boxes that came out of storage. */
-export function archiveBoxes(k: Kit) {
+/** File boxes out of storage; `ours` puts the case's number on them. */
+export function archiveBoxes(k: Kit, ours = true) {
   const card = toon("#ffffff", { map: grainTexture("light") });
   k.box(1.2, 0.6, 0.8, 0, 0, 0, card);
   k.box(1.26, 0.1, 0.86, 0, 0.6, 0, toon(C.wood4));
-  k.push(0, 0.02, 0.41, -k.yaw()); // square to the camera
-  signPlate(k, plateTexture("114", C.red2, C.grey5));
-  k.pop();
+  if (ours) {
+    k.push(0, 0.02, 0.41, -k.yaw()); // square to the camera
+    signPlate(k, plateTexture("114", C.red2, C.grey5));
+    k.pop();
+  } else k.box(0.5, 0.26, 0.02, 0, 0.18, 0.41, toon(C.grey5));
   k.box(1.05, 0.5, 0.72, 0.08, 0.7, -0.02, card, { rot: [0, 0.18, 0] });
   k.box(1.1, 0.08, 0.77, 0.08, 1.2, -0.02, toon(C.wood4), { rot: [0, 0.18, 0] });
   k.collide(0, 0, 1.3, 0.9);
 }
 
-/** The front door with the new lettering in its pane. */
-export function frontDoor(k: Kit) {
-  const wood = toon("#ffffff", { map: grainTexture("mid") });
-  const dark = toon("#ffffff", { map: grainTexture("dark") });
-  k.box(0.18, 3.75, 0.18, -1.1, 0, 0, dark);
-  k.box(0.18, 3.75, 0.18, 1.1, 0, 0, dark);
-  k.box(2.4, 0.2, 0.2, 0, 3.6, 0, dark);
-  k.box(2.0, 3.6, 0.08, 0, 0, -0.02, wood, { worldUV: [1.5, 1.5] });
-  const pane = toon("#ffffff", { map: doorSignTexture(), emissive: C.blue0, emissiveIntensity: 0.5 });
-  k.box(1.88, 1.38, 0.06, 0, 1.95, 0.02, pane);
-  k.box(1.5, 0.9, 0.04, 0, 0.6, 0.02, dark, { worldUV: [1.5, 1.5] });
-  k.box(1.9, 0.3, 0.04, 0, 0.05, 0.03, toon(C.brass1));
-  k.sphere(0.07, 0.75, 1.75, 0.1, toon(C.brass2));
-  k.box(0.1, 0.28, 0.03, 0.75, 1.62, 0.05, toon(C.brass1));
-}
-
 // ---------------------------------------------------------------------------
 // The front of the chambers: somewhere for a client to sit, and Advent
 // ---------------------------------------------------------------------------
-
-/** A tiled stove in the corner, lit. Front toward +Z. */
-export function tileStove(k: Kit) {
-  const tile = [toon(C.green2), toon(C.green3)];
-  const ledge = toon(C.green4);
-  k.box(1.5, 0.2, 1.2, 0, 0, 0, toon(C.ink3));
-  for (let row = 0; row < 5; row++) {
-    for (let i = 0; i < 3; i++) {
-      k.box(0.43, 0.43, 1.06, (i - 1) * 0.45, 0.2 + row * 0.45, -0.02, tile[(i + row) % 2]!);
-    }
-  }
-  for (const y of [1.55, 2.45]) k.box(1.52, 0.11, 1.18, 0, y, 0, ledge);
-  k.box(1.2, 0.3, 0.9, 0, 2.56, -0.05, tile[0]!);
-  k.box(1.34, 0.08, 1.02, 0, 2.86, -0.05, ledge);
-  // the brass door and the fire behind its bars
-  k.box(0.78, 0.66, 0.06, 0, 0.36, 0.53, toon(C.brass1));
-  k.box(0.56, 0.42, 0.03, 0, 0.48, 0.56, glow(C.red5, 1.7), { cast: false });
-  k.box(0.3, 0.16, 0.02, -0.06, 0.48, 0.58, glow(C.brass3, 2.2), { cast: false });
-  for (const x of [-0.18, 0, 0.18]) k.box(0.05, 0.44, 0.03, x, 0.47, 0.59, toon(C.ink2), { cast: false });
-  // a brass tray for the ash
-  k.box(1.0, 0.04, 0.4, 0, 0, 0.75, toon(C.brass0));
-  k.collide(0, 0, 1.6, 1.3);
-}
-
-/** A two-seat settee in green cloth, back toward -Z. */
-export function settee(k: Kit) {
-  const cloth = toon(C.green3);
-  const deep = toon(C.green2);
-  k.box(2.8, 0.55, 1.2, 0, 0.18, 0, deep);
-  for (const x of [-0.62, 0.62]) k.box(1.18, 0.22, 0.95, x, 0.73, 0.1, cloth);
-  k.box(2.8, 1.0, 0.32, 0, 0.7, -0.48, deep);
-  for (const x of [-0.62, 0.62]) k.box(1.16, 0.6, 0.14, x, 0.98, -0.28, cloth);
-  for (const x of [-1.42, 1.42]) k.box(0.28, 0.62, 1.22, x, 0.62, 0, deep);
-  for (const x of [-1.3, 1.3]) for (const z of [-0.45, 0.45]) k.box(0.12, 0.18, 0.12, x, 0, z, toon(C.wood1));
-  k.box(0.6, 0.5, 0.18, -0.82, 0.95, -0.14, toon(C.wood7), { rot: [-0.2, 0.25, 0] });
-  k.collide(0, 0, 3.1, 1.3);
-}
-
-/** A low table. Its top is at 0.72. */
-export function lowTable(k: Kit, w: number, d: number) {
-  const wood = toon("#ffffff", { map: grainTexture("mid") });
-  k.box(w, 0.1, d, 0, 0.62, 0, wood, { worldUV: [1.5, 1.5] });
-  for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) {
-    for (const z of [-d / 2 + 0.1, d / 2 - 0.1]) k.box(0.11, 0.62, 0.11, x, 0, z, toon(C.wood2));
-  }
-  k.collide(0, 0, w, d);
-}
 
 /** The wreath with its four candles, all lit: the last week before Christmas. */
 export function adventWreath(k: Kit) {
@@ -241,22 +157,6 @@ export function festiveTray(k: Kit) {
     [-0.82, -0.04],
   ] as const)
     k.sphere(0.12, x, 0.11, z, toon(C.red5));
-}
-
-/** A long low bookcase along the cut front edge of the room. */
-export function credenza(k: Kit, w: number) {
-  const wood = toon("#ffffff", { map: grainTexture("dark") });
-  k.box(w, 0.1, 0.7, 0, 0, 0, toon(C.wood1));
-  k.box(w + 0.14, 0.1, 0.78, 0, 0.95, 0, toon(C.wood4));
-  k.box(w, 0.86, 0.08, 0, 0.1, -0.3, wood, { worldUV: [1.5, 1.5] });
-  for (const x of [-w / 2 + 0.05, 0, w / 2 - 0.05]) k.box(0.1, 0.86, 0.7, x, 0.1, 0, wood, { worldUV: [1.5, 1.5] });
-  const r = rng(53);
-  const spines = [C.red2, C.green3, C.blue1, C.wood5, C.brass1, C.dusk0, C.grey3];
-  for (let x = -w / 2 + 0.2; x < w / 2 - 0.2; x += 0.15) {
-    if (Math.abs(x) < 0.14) continue;
-    k.box(0.13, 0.5 + r() * 0.24, 0.4, x, 0.1, 0.08, toon(spines[Math.floor(r() * spines.length)]!), { cast: false });
-  }
-  k.collide(0, 0, w + 0.14, 0.8);
 }
 
 /** A tall jug of fir branches with a few red balls among them. */
@@ -362,50 +262,212 @@ export function snowyWindow(w: number, h: number, center: THREE.Vector3, seed: n
   return { meshes: [back, front], animate };
 }
 
+// ---------------------------------------------------------------------------
+// The flat it used to be, and the furniture of a provincial practice
+// ---------------------------------------------------------------------------
+
+/** The entrance: a tall two-leaf door, glazed above, painted too many times. */
+export function frontDoor(k: Kit) {
+  const paint = toon(C.wood4);
+  const deep = toon(C.wood2);
+  const frame = toon(C.grey4);
+  for (const s of [-1, 1]) k.box(0.2, 4.2, 0.2, s * 1.28, 0, 0, frame);
+  k.box(2.76, 0.18, 0.24, 0, 4.1, 0, frame);
+  k.box(2.4, 0.12, 0.16, 0, 3.42, 0, frame);
+  const pane = toon("#ffffff", { map: doorSignTexture(), emissive: C.blue0, emissiveIntensity: 0.6 });
+  k.box(2.36, 0.56, 0.05, 0, 3.54, 0, pane);
+  k.box(0.06, 0.56, 0.08, 0, 3.54, 0.02, frame);
+  for (const s of [-1, 1]) {
+    k.box(1.16, 3.42, 0.08, s * 0.6, 0, -0.02, paint);
+    k.box(0.8, 1.9, 0.05, s * 0.6, 1.35, 0.03, pane);
+    k.box(0.05, 1.9, 0.05, s * 0.6, 1.35, 0.06, paint);
+    k.box(0.8, 0.8, 0.04, s * 0.6, 0.3, 0.03, deep);
+    k.box(0.6, 0.6, 0.04, s * 0.6, 0.4, 0.05, paint);
+  }
+  k.box(0.08, 3.42, 0.06, 0, 0, 0.05, deep);
+  k.box(0.09, 0.34, 0.04, 0.16, 1.05, 0.08, toon(C.brass1));
+  k.box(0.26, 0.06, 0.08, 0.24, 1.3, 0.13, toon(C.brass2));
+}
+
+/** One white leaf of a double door, panelled both sides, hung at local x = 0. */
+export function doorLeaf(k: Kit, w: number, h: number) {
+  const cx = w / 2;
+  const a = Math.abs(w);
+  k.box(a, h, 0.09, cx, 0.03, 0, toon(C.grey5));
+  for (const s of [-1, 1])
+    for (const [y, ph] of [
+      [0.25, 0.75],
+      [1.2, 0.95],
+      [2.35, 0.85],
+    ] as const) {
+      k.box(a - 0.34, ph, 0.02, cx, y, s * 0.05, toon(C.grey3));
+      k.box(a - 0.44, ph - 0.1, 0.025, cx, y + 0.05, s * 0.055, toon(C.grey5));
+    }
+  for (const s of [-1, 1]) k.box(0.2, 0.05, 0.07, w * 0.86, 1.55, s * 0.09, toon(C.brass2));
+}
+
+/** A tall casement in a deep white reveal; `z` is the room face of the wall, `t` its thickness. */
+export function casement(k: Kit, cx: number, z: number, t: number, w: number, y0: number, y1: number) {
+  const white = toon(C.grey5);
+  const shade = toon(C.grey3);
+  const h = y1 - y0;
+  for (const s of [-1, 1]) {
+    k.box(0.05, h, t, cx + s * (w / 2 - 0.02), y0, z - t / 2, shade);
+    k.box(0.16, h + 0.2, 0.1, cx + s * (w / 2 + 0.06), y0, z + 0.03, white);
+    k.box(0.09, h, 0.08, cx + s * (w / 2 - 0.09), y0, z - t + 0.12, white);
+  }
+  k.box(w + 0.3, 0.18, 0.14, cx, y1, z + 0.04, white);
+  k.box(w + 0.4, 0.09, t + 0.34, cx, y0 - 0.06, z - t / 2 + 0.17, white);
+  // two leaves and the light above them
+  k.box(0.12, h, 0.09, cx, y0, z - t + 0.13, white);
+  k.box(w, 0.12, 0.09, cx, y0 + h * 0.68, z - t + 0.13, white);
+  for (const y of [y0 + 0.02, y1 - 0.09]) k.box(w, 0.08, 0.08, cx, y, z - t + 0.12, white);
+  k.box(0.05, 0.16, 0.08, cx, y0 + h * 0.34, z - t + 0.2, toon(C.brass2));
+}
+
+/** The tiled stove, taller than a man, narrower above its shoulder. Front toward +Z. */
+export function tileStove(k: Kit) {
+  const tile = [toon(C.green2), toon(C.green3)];
+  const ledge = toon(C.green4);
+  k.box(1.62, 0.22, 1.3, 0, 0, 0, toon(C.ink3));
+  for (let row = 0; row < 4; row++)
+    for (let i = 0; i < 3; i++) k.box(0.47, 0.41, 1.16, (i - 1) * 0.49, 0.22 + row * 0.43, 0, tile[(i + row) % 2]!);
+  k.box(1.66, 0.13, 1.36, 0, 1.94, 0, ledge);
+  for (let row = 0; row < 4; row++)
+    for (let i = 0; i < 2; i++) k.box(0.58, 0.4, 0.86, (i - 0.5) * 0.6, 2.07 + row * 0.42, -0.12, tile[(i + row) % 2]!);
+  k.box(1.38, 0.12, 1.06, 0, 3.75, -0.12, ledge);
+  k.box(1.1, 0.16, 0.8, 0, 3.87, -0.12, tile[1]!);
+  // a niche for warming a plate, the brass doors, the gas flame behind the bars
+  k.box(0.6, 0.5, 0.03, 0, 2.55, 0.32, toon(C.ink2));
+  k.cyl(0.13, 0.11, 0.18, 0, 2.57, 0.3, toon(C.blue3), 8);
+  k.box(0.72, 0.74, 0.06, 0, 0.3, 0.6, toon(C.brass1));
+  k.box(0.5, 0.42, 0.03, 0, 0.44, 0.63, glow(C.red5, 1.6), { cast: false });
+  k.box(0.28, 0.14, 0.02, -0.04, 0.44, 0.65, glow(C.brass3, 2.1), { cast: false });
+  for (const x of [-0.16, 0, 0.16]) k.box(0.05, 0.44, 0.03, x, 0.43, 0.66, toon(C.ink2), { cast: false });
+  k.box(0.05, 0.05, 0.9, 0.86, 0.12, -0.1, toon(C.brass3));
+  k.collide(0, 0, 1.7, 1.4);
+}
+
+/** The leg of the T: laminate top on a steel frame, 1.4 high. */
+export function meetingTable(k: Kit, w: number, d: number) {
+  k.box(w, 0.1, d, 0, 1.3, 0, toon("#ffffff", { map: grainTexture("mid") }), { worldUV: [2, 2] });
+  k.box(w + 0.03, 0.05, d + 0.03, 0, 1.27, 0, toon(C.wood2));
+  for (const x of [-w / 2 + 0.14, w / 2 - 0.14])
+    for (const z of [-d / 2 + 0.16, d / 2 - 0.16]) k.box(0.1, 1.28, 0.1, x, 0, z, toon(C.ink4));
+  k.collide(0, 0, w, d);
+}
+
+/** An upholstered chair with a high back, front toward +Z. */
+export function plainChair(k: Kit, ink: string) {
+  const leg = toon(C.wood3);
+  k.box(0.9, 0.18, 0.86, 0, 0.82, 0, toon(ink));
+  k.box(0.94, 0.08, 0.9, 0, 0.76, 0, leg);
+  for (const x of [-0.38, 0.38]) {
+    k.box(0.1, 0.78, 0.1, x, 0, 0.36, leg);
+    k.box(0.1, 2.05, 0.1, x, 0, -0.42, leg);
+  }
+  k.box(0.7, 0.8, 0.09, 0, 1.18, -0.42, toon(ink));
+  k.box(0.86, 0.12, 0.1, 0, 1.98, -0.42, leg);
+  k.collide(0, 0, 0.9, 0.95);
+}
+
 /**
- * The darkroom's middle table: contact sheets, finished prints, the trimmer and
- * a red-shaded lamp. Returns the lamp's bulb.
+ * Shelves of dossiers from floor to cornice: lever files, tied bundles, and more
+ * laid flat on top. With `books`, one row holds the lawyer's own library.
  */
-export function darkroomTable(k: Kit) {
-  const top = 1.3;
-  k.box(3.2, 0.12, 1.7, 0, top - 0.12, 0, toon("#ffffff", { map: grainTexture("mid") }), { worldUV: [1, 1] });
-  for (const x of [-1.45, 1.45]) for (const z of [-0.7, 0.7]) k.box(0.14, top - 0.12, 0.14, x, 0, z, toon(C.wood2));
-  k.box(2.9, 0.08, 1.3, 0, 0.35, 0, toon(C.wood2));
-  for (const [x, color] of [
-    [-0.9, C.brass2],
-    [-0.1, C.grey4],
-    [0.8, C.brass1],
-  ] as const)
-    k.box(0.6, 0.3, 0.8, x, 0.43, 0, toon(color), { rot: [0, x * 0.2, 0] });
-  // prints laid out in a row, a contact sheet and its magnifier
-  for (const [i, subject] of (["street", "car", "clue"] as const).entries())
-    k.add(
-      new THREE.PlaneGeometry(0.52, 0.66),
-      -1.05 + i * 0.62,
-      top + 0.012 + i * 0.002,
-      0.25,
-      flat(photoTexture(subject)),
-      {
-        rot: [-Math.PI / 2, 0, (i - 1) * 0.16],
-        cast: false,
-      },
-    );
-  k.box(0.9, 0.012, 0.6, -0.55, top, -0.42, toon(C.grey6), { rot: [0, 0.1, 0] });
-  for (let i = 0; i < 12; i++)
-    k.box(0.15, 0.008, 0.19, -0.86 + (i % 4) * 0.2, top + 0.014, -0.62 + Math.floor(i / 4) * 0.2, toon(C.ink3), {
-      cast: false,
-    });
-  k.cyl(0.12, 0.14, 0.16, 0.12, top, -0.4, toon(C.ink2), 8);
-  // the trimmer: board, rule and raised blade
-  k.box(0.85, 0.1, 0.85, 0.95, top, 0.12, toon(C.grey3));
-  k.box(0.07, 0.07, 0.95, 1.38, top + 0.1, 0.12, toon(C.grey5));
-  k.box(0.06, 0.06, 0.8, 1.42, top + 0.34, 0.02, toon(C.ink2), { rot: [-0.42, 0, 0] });
-  // the lamp: a red glass shade on a bent arm
-  k.cyl(0.18, 0.22, 0.07, 1.2, top, -0.55, toon(C.ink2), 10);
-  k.box(0.06, 0.7, 0.06, 1.2, top, -0.55, toon(C.ink3));
-  k.box(0.45, 0.05, 0.05, 1.0, top + 0.68, -0.55, toon(C.ink3));
-  k.cyl(0.12, 0.28, 0.24, 0.76, top + 0.5, -0.55, toon(C.red3, { emissive: C.red1 }), 10);
-  k.sphere(0.08, 0.76, top + 0.47, -0.55, glow(C.red5, 2.4), { cast: false });
-  k.collide(0, 0, 3.2, 1.7);
-  return new THREE.Vector3(0.76, top + 0.4, -0.45);
+export function dossierShelf(k: Kit, w: number, h: number, d: number, seed: number, books: boolean) {
+  const m = toon("#ffffff", { map: grainTexture("mid") });
+  const rows = 5;
+  const gap = (h - 0.16) / rows;
+  k.box(w, h, 0.06, 0, 0, -d / 2 + 0.03, toon(C.wood1));
+  const bays = Math.max(1, Math.round(w / 1.4));
+  for (let i = 0; i <= bays; i++)
+    k.box(0.08, h, d, -w / 2 + 0.04 + (i * (w - 0.08)) / bays, 0, 0, m, { worldUV: [2, 2] });
+  k.box(w + 0.06, 0.08, d + 0.04, 0, h, 0, toon(C.wood4));
+  const r = rng(seed * 31 + 5);
+  for (let row = 0; row < rows; row++) {
+    const y = 0.1 + row * gap;
+    k.box(w - 0.06, 0.07, d - 0.04, 0, y, 0, toon(C.wood4));
+    for (let i = 0; i < bays; i++) {
+      const bw = (w - 0.08) / bays - 0.14;
+      const x = -w / 2 + 0.04 + ((i + 0.5) * (w - 0.08)) / bays;
+      const bh = gap - 0.17;
+      const mine = books && row === 2 && i === 0;
+      const full = r() < 0.7 ? 1 : 0.6;
+      k.box(bw * full, bh, d * 0.7, x - (bw * (1 - full)) / 2, y + 0.07, -0.02, toon(mine ? C.wood2 : C.grey4));
+      k.panel(
+        bw * full,
+        bh,
+        x - (bw * (1 - full)) / 2,
+        y + 0.07 + bh / 2,
+        d * 0.33 + 0.01,
+        toon("#ffffff", {
+          map: dossierSpines(Math.round(bw * full * 16), Math.round(bh * 16), seed * 7 + row * 5 + i, mine),
+        }),
+      );
+      if (full < 1)
+        for (let j = 0; j < 3; j++)
+          k.box(bw * 0.34, 0.09, d * 0.6, x + bw * 0.31, y + 0.07 + j * 0.09, 0, toon(j % 2 ? C.grey5 : C.wood7), {
+            rot: [0, 0.06 * j, 0],
+          });
+    }
+  }
+  for (let x = -w / 2 + 0.45; x < w / 2 - 0.3; x += 0.85) {
+    const n = 1 + Math.floor(r() * 4);
+    for (let j = 0; j < n; j++)
+      k.box(
+        0.6,
+        0.1,
+        0.5,
+        x,
+        h + 0.08 + j * 0.1,
+        0,
+        toon([C.wood7, C.grey5, C.wood6, C.green3][Math.floor(r() * 4)]!),
+        {
+          rot: [0, r() * 0.3 - 0.15, 0],
+        },
+      );
+  }
+  k.collide(0, 0, w, d);
+}
+
+/** The blindfolded lady with the scales, bronze resin, a present from a client. */
+export function justitia(k: Kit) {
+  const b = toon(C.brass1);
+  k.cyl(0.14, 0.16, 0.08, 0, 0, 0, toon(C.ink2), 8);
+  k.cyl(0.06, 0.13, 0.5, 0, 0.08, 0, b, 7);
+  k.sphere(0.07, 0, 0.66, 0, toon(C.brass2));
+  k.box(0.32, 0.04, 0.04, 0.13, 0.56, 0, b, { rot: [0, 0, 0.5] });
+  k.box(0.3, 0.02, 0.02, 0.28, 0.68, 0, toon(C.brass2), { cast: false });
+  for (const x of [0.15, 0.41]) k.cyl(0.06, 0.03, 0.03, x, 0.5, 0, toon(C.brass2), 6);
+  k.box(0.04, 0.42, 0.03, -0.12, 0.12, 0.04, toon(C.grey4), { rot: [0, 0, 0.12] });
+}
+
+/** The all-in-one printer that decides when a deadline is met. */
+export function printer(k: Kit) {
+  k.box(0.95, 0.45, 0.62, 0, 0, 0, toon(C.grey3));
+  k.box(0.97, 0.12, 0.64, 0, 0.45, 0, toon(C.grey1));
+  k.box(0.7, 0.05, 0.3, 0, 0.12, 0.36, toon(C.grey5));
+  k.box(0.6, 0.02, 0.42, 0, 0.17, 0.4, toon(C.grey6), { cast: false });
+  k.box(0.12, 0.04, 0.02, 0.32, 0.38, 0.32, glow(C.green5, 1.8), { cast: false });
+}
+
+/** A high-backed office chair in black leather, front toward +Z like the desk's visitor sees it. */
+export function deskChair(k: Kit) {
+  const hide = toon(C.ink3);
+  const seam = toon(C.ink4);
+  k.cyl(0.07, 0.07, 0.6, 0, 0.2, 0, toon(C.grey2), 6);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    k.box(0.09, 0.08, 0.62, Math.sin(a) * 0.28, 0.12, Math.cos(a) * 0.28, toon(C.wood3), { rot: [0, a, 0] });
+  }
+  k.box(1.15, 0.26, 1.05, 0, 0.8, 0, hide);
+  k.box(1.1, 1.5, 0.26, 0, 1.0, -0.52, hide, { rot: [-0.05, 0, 0] });
+  for (const y of [1.35, 1.75, 2.15]) k.box(1.0, 0.05, 0.03, 0, y, -0.37, seam, { cast: false });
+  k.box(0.8, 0.3, 0.24, 0, 2.45, -0.57, seam);
+  for (const s of [-1, 1]) {
+    k.box(0.1, 0.42, 0.1, s * 0.62, 0.95, 0.1, toon(C.wood4));
+    k.box(0.14, 0.09, 0.8, s * 0.62, 1.34, -0.05, toon(C.wood4));
+  }
+  k.collide(0, 0, 1.3, 1.2);
 }
