@@ -41,22 +41,33 @@ const AIR = 5;
 
 const clamp = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
 
+/** How the picture is taken: art pixels per unit down the ground, height against 56°, and how close the eye is. */
+export interface Lens {
+  down: number;
+  taller: number;
+  zoom: number;
+}
+const ROOM: Lens = { down: DOWN, taller: 1, zoom: 1 };
+
 /** `subjects` run from the least to the most important: a later one overrules an earlier one. */
-export function stage(rest: Ground, subjects: readonly Subject[], free: Free, down = DOWN, taller = 1): Ground {
+export function stage(rest: Ground, subjects: readonly Subject[], free: Free, lens = ROOM): Ground {
+  const across = ACROSS * lens.zoom;
+  const down = lens.down * lens.zoom;
+  const half = HALF * lens.zoom;
   let { x, z } = rest;
   for (const s of subjects) {
-    const tall = s.tall * taller;
-    x = clamp(x, s.x - (free.right - HALF) / ACROSS, s.x - (free.left + HALF) / ACROSS);
+    const tall = s.tall * lens.taller * lens.zoom;
+    x = clamp(x, s.x - (free.right - half) / across, s.x - (free.left + half) / across);
     z = clamp(z, s.z - (free.bottom - AIR) / down, s.z - (free.top + AIR + tall) / down);
-    const right = (s.x - x) * ACROSS;
+    const right = (s.x - x) * across;
     const head = (s.z - z) * down - tall;
-    if (right - HALF < free.card.right && head < free.card.bottom) {
+    if (right - half < free.card.right && head < free.card.bottom) {
       // out from behind the card by the shorter way: sideways, or down as far as the text allows
-      const aside = free.card.right + HALF + AIR - right;
+      const aside = free.card.right + half + AIR - right;
       const lower = free.card.bottom + AIR - head;
       const room = free.bottom - AIR - (head + tall);
       if (lower <= room && lower <= aside) z -= lower / down;
-      else x -= aside / ACROSS;
+      else x -= aside / across;
     }
   }
   return { x, z };

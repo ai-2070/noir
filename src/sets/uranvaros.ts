@@ -1,7 +1,7 @@
 /**
  * Uránváros, Pécs, on a clear February afternoon in 2014, the sun already low.
  * Four fifths of life size, so that one can still get lost in it: storeys of
- * four, and a tower of seventeen that stands far enough off to be seen whole.
+ * four, and a tower of seventeen beside the shops, too tall for the frame.
  * We look north from the park side of Esztergár Lajos utca over Uránbányász
  * tér. The bearings are the street map's (docs/reference/pecs.md, "Reference
  * pass" and "Scale").
@@ -62,12 +62,12 @@ const HOUSE_X = 30;
 const DOOR = 7.7;
 const DOOR_X = HOUSE_X + DOOR * HOUSES;
 /**
- * "A tizenhét emeletes", 3.1 to a storey. It stands so far off that it is seen
- * whole, red crown and all, from our pavement and from the bollards. The ground
- * falls away before it: a row of garages hides its foot.
+ * "A tizenhét emeletes", 3.4 to a storey, sixty to its red crown. It stands where
+ * it does in life, behind the end of the shop row, and is too tall for the frame
+ * from anywhere one walks; the views `arrival` and `tower` show it whole.
  */
-const TOWER = { x: 0, z: 0, w: 43, d: 30, base: 6, floors: 17, storey: 5 };
-const TOWER_AT = { x: 36, y: -3.4, z: -222, s: 0.62 };
+const TOWER = { x: 0, z: 0, w: 36, d: 30, base: 6, floors: 17, storey: 5 };
+const TOWER_AT = { x: 23, z: -70, s: 0.68 };
 
 /** Toward the sun: south-west, a hand above the horizon. */
 const SUN = new THREE.Vector3(-0.62, 0.38, 0.69).normalize();
@@ -115,8 +115,9 @@ export const buildUranvaros: SetBuilder = () => {
   lay(-29.6, -15.6, -230, FRONTS.row, 1, paving);
   lay(YBL.x - YBL.half, YBL.x + YBL.half, -230, FAR, 2, tar);
   // the path to the tower; the paths to the door and across the lawn
-  lay(16, 19.2, -225, -49, 2, tar);
-  lay(-30, 120, -92, -89.5, 2, tar);
+  lay(16, 19.2, -66, -49, 2, tar);
+  lay(8, 44, TOWER_AT.z, -65, 1, paving);
+  lay(44, 120, -68, -65.5, 2, tar);
   lay(DOOR_X - 1.5, DOOR_X + 1.5, FRONTS.house, SQUARE, 2, tar);
   lay(19.5, DOOR_X, -36, -34, 1, tar);
   // bays for the parked cars, let into our pavement
@@ -313,9 +314,9 @@ export const buildUranvaros: SetBuilder = () => {
   ] as const)
     put(x, z, yaw, 1, () => U.bench(k, wood));
   U.bin(k, 2.6, -34.6);
-  lamp(20.6, -17.6, true);
+  lamp(21.8, -16.2, true);
   lamp(-14.6, -38.4, true);
-  lamp(20.8, -39.6, true);
+  lamp(41, -35.4, true);
   lamp(-30.6, -23, false);
   lamp(44, -17.8, true);
   // plane trees before the store, none where they would stand between him and us
@@ -614,7 +615,7 @@ export const buildUranvaros: SetBuilder = () => {
   // ======================================================================
   // The tower: white slabs, the blind shaft, the red band round the top
   // ======================================================================
-  k.push(TOWER_AT.x, TOWER_AT.y, TOWER_AT.z, 0, TOWER_AT.s);
+  k.push(TOWER_AT.x, 0, TOWER_AT.z, 0, TOWER_AT.s);
   {
     const { x, z, w, d, base, floors, storey } = TOWER;
     const rise = (floors - 1) * storey;
@@ -644,7 +645,7 @@ export const buildUranvaros: SetBuilder = () => {
     }
     k.box(w + 0.8, 2.9, d + 0.8, x, h, z - d / 2, toon(C.red4));
     k.box(w * 0.34, 5, 12, x, h + 2.9, z - 12, concreteDk);
-    k.box(0.4, 9, 0.4, x - 3, h + 7.9, z - 12, iron);
+    k.box(0.3, 5, 0.3, x - 3, h + 7.9, z - 12, iron);
     // the ground floor: glazed, let to a chemist and a hairdresser; the way in
     k.box(w + 0.2, base - 0.6, 0.2, x, 0, z + 0.1, toon(C.ink3));
     k.panel(w - 1, base - 2, x, base / 2 - 0.3, z + 0.24, P.unlit(T.displayTexture(w - 1, base - 2, 9), 0.9));
@@ -655,11 +656,6 @@ export const buildUranvaros: SetBuilder = () => {
     k.box(0.3, 5.4, 0.24, x, 0.3, z + 1.1, toon(C.wood2));
   }
   k.pop();
-  for (let i = 0; i < 12; i++) {
-    const x = 12 + i * 4.4;
-    k.box(4.2, 3.4 + (i % 3) * 0.2, 7, x, 0, -205, i % 4 ? concrete : toon(C.wood6));
-    k.box(3.2, 2.6, 0.1, x, 0, -201.4, toon([C.green3, C.red3, C.grey2, C.wood3, C.blue2][(i * 3) % 5]!));
-  }
 
   // ======================================================================
   // The estate further off: along the side street, down the path, all round
@@ -722,7 +718,7 @@ export const buildUranvaros: SetBuilder = () => {
     block(-48, -30.6, -98, 16, 4, pastel[4]!, 42, true);
     block(-48, -30.6, -138, 18, 4, pastel[1]!, 51, true);
     // behind the row, and the far side of the green the tower stands on
-    block(-3, 8.4, -66, 22, 4, pastel[4]!, 43, true);
+    block(-10, 1, -68, 22, 4, pastel[4]!, 43, true);
     block(-5, 10.6, -112, 20, 4, pastel[2]!, 44, true);
     block(45, 67, -94, 14, 4, pastel[0]!, 45, true);
     block(58, 82, -146, 14, 5, C.grey4, 52, false);
@@ -755,9 +751,9 @@ export const buildUranvaros: SetBuilder = () => {
       [-17, -62, 11.4],
       [-17, -96, 12],
       [-17, -130, 12],
-      [13.6, -58, 11],
-      [23, -66, 12.6],
-      [13.8, -100, 12],
+      [10.8, -57, 10.6],
+      [37.6, -62, 11.6],
+      [7, -104, 12],
       [40, -78, 13.4],
       [56, -120, 13],
       [30, -150, 13],
@@ -778,7 +774,8 @@ export const buildUranvaros: SetBuilder = () => {
     ] as const)
       put(x, z, Math.PI / 2, CARS, () => U.car(k, ink, { hatch: ink !== C.grey5 }));
     for (const z of [-60, -90, -124]) lamp(YBL.x + 5.4, z, true);
-    for (const z of [-64, -86, -116]) lamp(20.4, z, true, 9);
+    lamp(14.4, -58, true, 9);
+    lamp(39.6, -67, true, 9);
     // people so far off that they are only people
     extra(k, { who: "townman", x: -17.4, z: -60, yaw: 0.2, pose: "stand" });
     extra(k, { who: "townwoman", x: 17.2, z: -66, yaw: 2.9, pose: "stand" });
@@ -819,7 +816,21 @@ export const buildUranvaros: SetBuilder = () => {
   k.collide(-33.8, -32.6, 0.8, 0.8);
 
   // as wide as it is painted, but a little lower, so that sky shows over the ridge
-  k.panel(550, T.SKY.h * 0.85, 0, (T.SKY.base + T.SKY.h / 2) * 0.85, -246, P.unlit(T.skyTexture(), 1.12));
+  const top = (T.SKY.base + T.SKY.h) * 0.85;
+  k.panel(600, T.SKY.h * 0.85, 0, top - (T.SKY.h * 0.85) / 2, -246, P.unlit(T.skyTexture(), 1.12));
+  // from there it bends over towards us, for whoever looks up at the tower
+  {
+    const [bend, turn] = [150, 1.4];
+    const vault = new THREE.PlaneGeometry(800, 1, 1, 20);
+    const at = vault.getAttribute("position");
+    for (let i = 0; i < at.count; i++) {
+      const a = (at.getY(i) + 0.5) * turn;
+      at.setY(i, Math.sin(a) * bend);
+      at.setZ(i, (1 - Math.cos(a)) * bend);
+    }
+    vault.computeVertexNormals();
+    k.add(vault, 0, top, -246, P.unlit(T.vaultTexture(800, bend * turn), 1.12), { cast: false });
+  }
 
   // ======================================================================
   // Spots
@@ -863,7 +874,7 @@ export const buildUranvaros: SetBuilder = () => {
     lamplight(DOOR_X, 3.5, FRONTS.house + 1.8, 11, 9);
     lamplight(-36, 3.1, -32.8, 14, 10);
     lamplight(-19.4, 3.4, 4.2, 12, 11, "#c4dcff");
-    lamplight(20, 6, -38.8, 14, 11);
+    lamplight(40.4, 6, -34.8, 14, 11);
   }
 
   const group = k.build();
@@ -940,7 +951,7 @@ export const buildUranvaros: SetBuilder = () => {
     P.walker("townwoman", [-26.5, -18.6], [7, -39.8], { speed: 2.0, rest: 5, recolor: [[C.red2, C.blue3]] }),
     P.walker("youth", [44, -14.3], [-14, -14], { speed: 3.0, offset: 8 }),
     P.walker("townman", [17.6, -47.6], [17.6, -15], { speed: 1.7, offset: 12, rest: 6 }),
-    P.walker("youth", [17.8, -170], [17.6, -53], { speed: 2.4, offset: 20, recolor: [[C.green3, C.red3]] }),
+    P.walker("youth", [21, -67.6], [17.6, -53], { speed: 2.4, offset: 20, recolor: [[C.green3, C.red3]] }),
     P.walker("townman", [-28.8, -130], [-28.8, -53], { speed: 1.9, offset: 4 }),
     P.walker("townwoman", [-43, 5.8], [40, 6], { speed: 2.1, offset: 30, rest: 8 }),
   ];
@@ -980,7 +991,11 @@ export const buildUranvaros: SetBuilder = () => {
     // as low and as wide as it may be, for the sake of the roofs and the tower
     camera: { ...OUTDOORS, pitch: 14, fov: 50 },
     cameraBounds: { minX: -33, maxX: 33, minZ: -54, maxZ: -11.5 },
-    views: { arrival: { pos: v(3, 13, 36), target: v(3, 15.4, -45), fov: 48 } },
+    views: {
+      arrival: { pos: v(3, 14, 36), target: v(3, 15, -45), fov: 52 },
+      // up along the tower from the square; the text box covers no more than its foot
+      tower: { pos: v(19.5, 2.2, -24), target: v(22, 21.7, -70), fov: 64 },
+    },
     ambience: "uranvaros",
     fill: { sky: "#8f97bc", ground: "#5c4852", intensity: 2.5 },
     dust: [],

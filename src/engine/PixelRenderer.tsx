@@ -287,6 +287,10 @@ function createPipeline() {
 /** The camera of the rooms. */
 const INDOORS: PlayCamera = { wide: 1, pitch: 56, fov: 20, ahead: 4.5 };
 
+/** Out of doors the eye comes in for a conversation: to this share of its distance, and of its look ahead. */
+const NEARER = 0.66;
+const AHEAD_NEAR = 0.5;
+
 /** The part of the picture the interface leaves free, in art pixels from its middle. */
 function freeOfText(): Free {
   const px = rig.rtScale / rig.dpr;
@@ -453,15 +457,25 @@ export function PixelRenderer() {
       setLens(cam, lens.fov, 5);
       // --- follow -------------------------------------------------------
       // look a little past the player, toward the back wall
+      const near = lens !== INDOORS && rig.cast.length > 0 ? 1 : 0;
+      rig.close = rig.snap ? near : damp(rig.close, near, 2.6, dt);
+      const share = 1 - (1 - NEARER) * rig.close;
+      const aheadShare = 1 - (1 - AHEAD_NEAR) * rig.close;
       const b = rig.set?.cameraBounds ?? { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
       const tx = THREE.MathUtils.clamp(rig.target.x, b.minX, b.maxX);
       const ty = rig.target.y * 0.6;
-      const tz = THREE.MathUtils.clamp(rig.target.z - lens.ahead, b.minZ, b.maxZ);
+      const tz = THREE.MathUtils.clamp(
+        rig.target.z - lens.ahead * aheadShare,
+        b.minZ,
+        b.maxZ + lens.ahead * (1 - aheadShare),
+      );
       const { down, taller } = fromPitch(rig.pitch);
-      const at = rig.cast.length ? stage({ x: tx, z: tz }, rig.cast, freeOfText(), down, taller) : { x: tx, z: tz };
+      const at = rig.cast.length
+        ? stage({ x: tx, z: tz }, rig.cast, freeOfText(), { down, taller, zoom: lens === INDOORS ? 1 : 1 / NEARER })
+        : { x: tx, z: tz };
       // never past the sides or the back of the set; past its front there is only the dark
       at.x = THREE.MathUtils.clamp(at.x, b.minX, b.maxX);
-      at.z = THREE.MathUtils.clamp(at.z, b.minZ, b.maxZ + 3);
+      at.z = THREE.MathUtils.clamp(at.z, b.minZ, b.maxZ + 3 + lens.ahead * (1 - aheadShare));
       if (rig.snap) {
         rig.focus.set(at.x, ty, at.z);
         rig.snap = false;
@@ -472,14 +486,14 @@ export function PixelRenderer() {
 
       const up = new THREE.Vector3(0, Math.cos(rig.pitch), -Math.sin(rig.pitch));
       const back = new THREE.Vector3(0, Math.sin(rig.pitch), Math.cos(rig.pitch));
-      cam.position.copy(rig.focus).addScaledVector(back, rig.distance + rig.beyond);
+      cam.position.copy(rig.focus).addScaledVector(back, rig.distance * share + rig.beyond * aheadShare);
       cam.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), up, back));
 
       // --- snap to the texel grid -----------------------------------------
       // Move the camera only in whole art pixels (so texels don't swim), and
       // hand the remainder to the composite, which slides the upscaled image
       // by that fraction for smooth scrolling.
-      const texelWorld = (2 * rig.distance * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2)) / rig.rtSize.y;
+      const texelWorld = (2 * rig.distance * share * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2)) / rig.rtSize.y;
       const cx = cam.position.x / texelWorld;
       const cy = cam.position.dot(up) / texelWorld;
       sx = Math.round(cx);

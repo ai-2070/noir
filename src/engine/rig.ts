@@ -19,6 +19,8 @@ export const rig = {
   distance: 40,
   /** From that plane on to the point looked at (out of doors the plane is the player, not the point). */
   beyond: 0,
+  /** 0 while he walks, 1 when the eye has come close for a conversation out of doors. */
+  close: 0,
   /** Screen pixels (device) per render-target pixel. */
   rtScale: 3,
   margin: 2,

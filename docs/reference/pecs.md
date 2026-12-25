@@ -299,8 +299,8 @@ A build at life size (1.77 units to the metre) proved a little too large. The se
 - From the map: Ybl Miklós utca leaves the boulevard west of the khaki block and runs off north between it and the store; the block has a wing up that street; "37 m²" stands on the paving by the mouth of the street; plane trees stand before the store; a path runs north between the shop row and the tower.
 - From photographs: low beds and clipped hedges break up the paving; the tower's pale shaft climbs above a red band.
 - Not true to them: the store is built lower than the flats (in the photographs it is at least as high as its neighbours), so that the letters on its roof are seen from the street.
-- **The tower** is 3.1 to a storey, about 55 high, and stands 222 units off, much further than in the map, so that it is seen whole from our pavement and from the two bollards where its path begins. Its foot is sunk behind a row of garages.
-- Real but moved: house No. 12, an early pastel house, stands where a 1960s block does. Invented: the lángos kiosk's place (the map has one further west), the garages, the bollards, the poster, the traffic, the smoke from the chimneys.
+- **The tower** stands behind the end of the shop row, as in life: 70 units off, 3.4 to a storey, about 60 to its red crown. It is too tall for the frame from anywhere one walks; the arrival view and the view `tower` (from the square, looking up) show it whole.
+- Real but moved: house No. 12, an early pastel house, stands where a 1960s block does. Invented: the lángos kiosk's place (the map has one further west), the bollards, the poster, the traffic, the smoke from the chimneys.
 
 ### Police headquarters: what the sources show
 

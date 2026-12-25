@@ -414,8 +414,10 @@ export const ch09: Chapter = {
       at: "tower",
       label: "A tizenhét emeletes",
       steps: [
+        { view: "tower" },
         "Sötétszürke toronyház, fehér erkélysávokkal, a tetején piros koszorúval. A tetejéről ellátni a tévétoronyig.",
         "A 2006-os aktában egyetlen uránvárosi tanú sincs. Ennyi lakás, és senki nem kopogott be egyikbe sem.",
+        { view: null },
       ],
     },
     {

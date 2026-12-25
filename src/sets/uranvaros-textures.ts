@@ -623,8 +623,8 @@ export function skyTexture() {
         const y = crest(x, 15, 4) + Math.floor(r() * 34);
         rect(ctx, x, y, 2 + Math.floor(r() * 2), 1, pick(r, [C.grey3, C.grey4, C.red2, C.wood5]));
       }
-      // the television tower, banded red and white
-      const tx = Math.floor(W * 0.535);
+      // the television tower, banded red and white, in its true bearing: north-east
+      const tx = Math.floor(W * 0.872);
       const foot = crest(tx, 0, 1) + 1;
       for (let y = 0; y < 26; y++) rect(ctx, tx, foot - y, y < 18 ? 2 : 1, 1, y % 6 < 3 ? C.red4 : C.grey6);
       rect(ctx, tx - 2, foot - 19, 6, 3, C.grey5);
@@ -647,6 +647,25 @@ export function skyTexture() {
       }
     },
     FAR,
+  );
+}
+
+/** The sky above that, darkening overhead, with the last of the high cloud. */
+export function vaultTexture(w: number, h: number) {
+  return surface(
+    `ur2-vault-${w}`,
+    w,
+    h,
+    false,
+    (ctx, W, H) =>
+      paintTexels(ctx, W, H, (x, y) => {
+        const up = 1 - y / H;
+        const veil = noise(x / 60 + y / 50, y / 7, 54) * 0.7 + noise(x / 14, y / 4, 55) * 0.3;
+        const stipple = ((x + y) % 2) * 0.03 + (noise(x / 90, y / 12, 56) - 0.5) * 0.06;
+        if (veil > 0.66 + up * 0.1 + stipple) return up > 0.5 ? C.blue2 : C.blue3;
+        return up + stipple * 2 > 0.62 ? C.blue0 : C.blue1;
+      }),
+    1,
   );
 }
 
