@@ -384,25 +384,24 @@ Invented: courtyard, gate, pension, café, the shops in No. 2; the place of the 
 | https://index.hu/belfold/pecs1019/ (October 2005)                                                                                                                                                                             | Index              | the shop's lettering, the wedge stone, No. 2 and beyond |
 | Commons: `Pécs 1968, Ferencesek utcája a Jókai tér sarkánál. Fortepan 32535.jpg`                                                                                                                                              | CC BY-SA 3.0       | No. 1's window heads and panels                         |
 
-## Jókai tér: the small square
+## Jókai tér on its own plan
 
-Done 2026-12-25. It replaces a version "at true scale" whose three fronts were laid side by side and which could be walked for 67 m. That was wrong, and so was taking distances from the overview photograph of 2001, which was made with a wide-angle lens. Sizes now come from the map: OpenStreetMap way 227960698 (Jókai tér) and the building outlines, data © OpenStreetMap contributors.
+Done 2026-12-25. It replaces a small square whose fronts were turned to close the picture. The author traced the house fronts on a satellite picture; the set now stands on that outline and no front is turned or squared. The points are in `OUTLINE` in `src/sets/square.ts`, in metres east and south of the north corner of No. 1. The set's -z is west, its +x north. One metre is 1.416 units, four fifths of the 1.77 a person's height gives.
 
-|                                                              | map              | set (1.77 units to the metre)             |
-| ------------------------------------------------------------ | ---------------- | ----------------------------------------- |
-| No. 1, side along the square                                 | 32 m             | 15 m (26.5 units)                         |
-| middle of the shop's front to middle of the Elephant House's | about 25 to 27 m | 23 m                                      |
-| shop door to the corner with the elephant                    | about 30 m       | 13 m                                      |
-| open ground, the long way                                    | about 35 m       | 27 m (chain to terrace)                   |
-| open ground, the short way                                   | about 25 m       | 12 m (shop front to the kerb at our feet) |
-| mouth of Jókai utca                                          | 4 to 7 m         | 4 m                                       |
+|                                                     | traced     | set, by a person's height |
+| --------------------------------------------------- | ---------- | ------------------------- |
+| No. 1, along the square                             | 32 m       | 26 m                      |
+| shop door to the middle of the Elephant House       | 31 m       | 25 m                      |
+| shop door to the corner with the elephant           | 33 m       | 26 m                      |
+| the Elephant House's front to the square            | 19 m       | 16 m                      |
+| Ferencesek utcája at the shop                       | 10 to 11 m | 8 to 9 m                  |
+| the road arm between the Elephant House and the row | about 13 m | 10 m                      |
+| Jókai utca                                          | 6 to 8 m   | 5 to 6 m                  |
 
-The short way is cut, because the south-east side of the square is where the camera stands. Houses are about a third under life size: ground floors 5 (No. 1: 5.5), storeys about 4, doors 3.6.
+**Plan.** The square is a funnel. No. 1 runs aslant across the west with two slight bends; Ferencesek utcája crosses the north end and climbs north-east past No. 2; the Elephant House stands on the east and faces the shop; the road arm runs east and Jókai utca south. The fountain lies at the north, its channel runs south-east to the basin.
 
-**Plan.** The shop's front is the back of the picture. No. 2 slants across the right-hand corner beyond the mouth of Ferencesek utcája. The Elephant House, which in truth faces the shop, is swung about a quarter turn and closes the right side; its corner with the elephant is some 24 units from the shop door. The yard's wall and Jókai utca are on the left.
+**The camera** looks west and stands where the Elephant House is. So that house, the row south of the road arm and the linden are not drawn while one walks; their shadows are. They are drawn in the two fixed views: `arrival`, east from beside the shop, as in `Pécs Jókai-Platz.JPG`, and `elephant`, from below the corner.
 
-**From the ordinary photographs**: `Jokai square Pecs.jpg` (2008) for the basin in the foreground, the channel running back from it to the curled stones before No. 2's gate, bench and clay pots on the left of it, linden and steps on the right; `Pécs Jókai-Platz.JPG` (2013) for the Elephant House, the passage beside it with a yellow palace and the clock tower over the roofs; `Ferencesek utcája, 42 és 40 balra … panoramio (2).jpg` (2010, CC BY 3.0) for the street.
+**The shop** agrees with the room inside: the window to the right of the door, both as large as they are indoors, shutter boxes over them, and a stretch of wall to the left before the café begins.
 
-**The shop** agrees with the room inside: the window to the right of the door, both as large as they are indoors, shutter boxes over them, and eleven units of wall to the left before the café begins.
-
-**Invented**: the yard, gate, pension and café; the houses beyond the first of each street and the row at the south-west; the cars, chains and kerb that close the edge; drain, puddles, stone slabs, and the shadows of trees that stand out of sight. The Franciscans' tower is really 380 m off and is brought near. At night there is one lamp on the square, on No. 2, one in the gate and one over the back door.
+**Invented**: the yard, gate, pension and café at the south end of No. 1; what is in the shops of No. 2 and the mint-green house; every house beyond the traced lines, and all of the row south of the road arm but its line; the chains, posts, crossing and heaps of snow that close the edge; people and cars. The Franciscans' tower is really 380 m off and is brought near; so is the town hall's. At night there is one lamp on the square, on No. 2, one in the gate and one over the back door.

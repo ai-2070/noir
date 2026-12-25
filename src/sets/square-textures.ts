@@ -401,6 +401,36 @@ export function plateTexture(text: string) {
   });
 }
 
+/** The board before the Elephant House: the tin elephant in chalk, tusk and trunk to the left. */
+export function elephantBoardTexture() {
+  return surface("sq-elephant-board", 1.7, 2.1, false, (ctx, W, H) => {
+    rect(ctx, 0, 0, W, H, C.wood5);
+    rect(ctx, 2, 2, W - 4, H - 4, C.ink2);
+    const ELEPHANT = [
+      ".....######....",
+      "..###########..",
+      ".#############.",
+      ".#.############",
+      ".##############",
+      "##############.",
+      "#.############.",
+      "#..###...###.#.",
+      "#..###...###...",
+      "##.###...###...",
+    ];
+    ELEPHANT.forEach((row, y) =>
+      [...row].forEach((dot, x) => {
+        if (dot === "#") rect(ctx, 6 + x, 7 + y, 1, 1, C.grey6);
+      }),
+    );
+    for (const [y, w] of [
+      [22, 15],
+      [26, 11],
+    ] as const)
+      rect(ctx, Math.round((W - w) / 2), y, w, 1, C.grey4);
+  });
+}
+
 /** The café's chalkboard. */
 export function chalkboardTexture() {
   return surface("sq-chalk", 25 / U, 30 / U, false, (ctx, W, H) => {

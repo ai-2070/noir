@@ -1,5 +1,5 @@
 /**
- * Houses for Jókai tér, a third under life size: a painter for whole street
+ * Houses for Jókai tér, about four fifths of life size: a painter for whole street
  * fronts, storey by storey, and a builder that stands them up with their
  * flanks, cornices, sills and tiled roofs.
  */
@@ -16,10 +16,10 @@ type Ctx = CanvasRenderingContext2D;
  * What a front has when nothing is said about it. For houses of another size
  * change these and the sizes at the top of square.ts; every moulding follows DETAIL.
  */
-const DETAIL = 0.72;
-const GROUND = 5;
-const PANE: [w: number, h: number] = [1.5, 2.5];
-const OPENING = 3.9;
+const DETAIL = 0.78;
+const GROUND = 5.4;
+const PANE: [w: number, h: number] = [1.6, 2.7];
+const OPENING = 4.1;
 const RISE = 4.5;
 /** Between the top windows and the eaves. */
 const ATTIC = 0.7;
@@ -352,6 +352,151 @@ function slopes(w: number, d: number, rise: number, hip: number) {
   return { tiles: [face(A, B, [R, L]), face(D, E, [L, R])], ends: [face(B, D, [R]), face(E, A, [L])] };
 }
 
+export interface Ground {
+  x: number;
+  z: number;
+}
+
+/** A front between two points of the plan, `a` at the left hand of whoever looks at it. */
+export function between(a: Ground, b: Ground) {
+  return {
+    x: (a.x + b.x) / 2,
+    z: (a.z + b.z) / 2,
+    yaw: Math.atan2(a.z - b.z, b.x - a.x),
+    w: Math.hypot(b.x - a.x, b.z - a.z),
+  };
+}
+
+/** Blocks a slanting strip with small square boxes, so that one can slide along it. */
+export function strip(k: Kit, a: Ground, b: Ground, thick: number) {
+  const { x, z, yaw, w } = between(a, b);
+  k.push(x, 0, z, yaw);
+  const n = Math.max(1, Math.round(w / 0.7));
+  const rows = Math.max(1, Math.round(thick / 0.9));
+  // the box round a turned square is larger than the square: let the first row in by that much
+  const lean = Math.abs(Math.sin(2 * yaw)) * 0.2;
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < rows; j++) {
+      // behind the first row nobody comes: larger boxes, fewer of them
+      if (j > 0 && i % 2) continue;
+      const wide = (w / n) * (j > 0 ? 2 : 1);
+      k.collide(-w / 2 + ((i + (j > 0 ? 1 : 0.5)) * w) / n, -lean - (j + 0.5) * (thick / rows), wide, thick / rows);
+    }
+  k.pop();
+}
+
+/**
+ * A house whose front bends with the street, left to right through `pts`: one
+ * roof over all of it, one painted front to each length. `extra` gets the index
+ * of a length and works in that front's own frame.
+ */
+export function bentHouse(
+  k: Kit,
+  pts: readonly Ground[],
+  fronts: readonly Omit<Front, "w">[],
+  o: {
+    depth: number;
+    rise?: number;
+    hip?: [number, number];
+    /** The side walls at the first and last point run straight back (-z), not square to the front. */
+    straight?: [boolean, boolean];
+    roof?: HouseOpts["roof"];
+    chimneys?: number;
+    relief?: boolean;
+  },
+  night: boolean,
+  extra?: (i: number, w: number) => void,
+) {
+  const h = fronts[0]!.h;
+  const rise = o.rise ?? RISE;
+  const segs = pts.slice(1).map((p, i) => between(pts[i]!, p));
+  const cut = (i: number) => (i === 0 && o.straight?.[0]) || (i === segs.length - 1 && o.straight?.[1]);
+  for (const [i, s] of segs.entries())
+    house(
+      k,
+      { ...fronts[i]!, w: s.w },
+      { ...s, depth: cut(i) ? 0.5 : o.depth * 0.8, relief: o.relief, roofless: true, open: true },
+      night,
+      extra && (() => extra(i, s.w)),
+    );
+  for (let i = 0; i + 1 < pts.length; i++) strip(k, pts[i]!, pts[i + 1]!, cut(i) ? 1 : 3);
+  // at each corner the outward direction halfway between its two fronts, longer the sharper it is
+  const out = pts.map((_, i) => {
+    const n = [segs[i - 1], segs[i]]
+      .filter((s) => s !== undefined)
+      .map((s) => new THREE.Vector2(Math.sin(s.yaw), Math.cos(s.yaw)));
+    const m = n[0]!.clone();
+    if (n[1]) m.add(n[1]).normalize();
+    else if (o.straight?.[i === 0 ? 0 : 1]) m.set(0, 1);
+    return m.multiplyScalar(1 / Math.max(0.5, m.dot(n[0]!)));
+  });
+  const along = (i: number, by: number) => {
+    const s = segs[Math.min(i, segs.length - 1)]!;
+    return new THREE.Vector3(Math.cos(s.yaw) * by, 0, -Math.sin(s.yaw) * by);
+  };
+  const line = (off: number, y: number, hip = false) =>
+    pts.map((p, i) => {
+      const v = new THREE.Vector3(p.x + out[i]!.x * off, y, p.z + out[i]!.y * off);
+      if (hip && i === 0) v.add(along(0, o.hip?.[0] ?? 0));
+      if (hip && i === pts.length - 1) v.add(along(i, -(o.hip?.[1] ?? 0)));
+      return v;
+    });
+  const over = 0.7 * DETAIL;
+  const eave = line(over, h + 0.1);
+  const ridge = line(-o.depth / 2, h + rise, true);
+  const back = line(-o.depth, h + 0.1);
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const quad = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3) => {
+    const dir = b.clone().sub(a).normalize();
+    for (const p of [a, b, c, a, c, d]) {
+      const q = p.clone().sub(a);
+      const t = q.dot(dir);
+      pos.push(p.x, p.y, p.z);
+      uv.push(t / 4, q.addScaledVector(dir, -t).length() / 4);
+    }
+  };
+  for (let i = 0; i + 1 < pts.length; i++) {
+    quad(eave[i]!, eave[i + 1]!, ridge[i + 1]!, ridge[i]!);
+    quad(back[i + 1]!, back[i]!, ridge[i]!, ridge[i + 1]!);
+  }
+  const last = pts.length - 1;
+  quad(back[0]!, eave[0]!, ridge[0]!, ridge[0]!);
+  quad(eave[last]!, back[last]!, ridge[last]!, ridge[last]!);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  k.add(g, 0, 0, 0, flat(tilesTexture(o.roof ?? "red")));
+  // the side walls under it
+  pos.length = uv.length = 0;
+  const foot = line(0, 0);
+  const top = line(0, h + 0.1);
+  const footBack = line(-o.depth, 0);
+  if (o.straight?.[0]) quad(footBack[0]!, foot[0]!, top[0]!, back[0]!);
+  if (o.straight?.[1]) quad(foot[last]!, footBack[last]!, back[last]!, top[last]!);
+  if (pos.length) {
+    const side = new THREE.BufferGeometry();
+    side.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    side.setAttribute(
+      "uv",
+      new THREE.Float32BufferAttribute(uv, 2).applyMatrix3(new THREE.Matrix3().makeScale(0.5, 0.5)),
+    );
+    side.computeVertexNormals();
+    k.add(side, 0, 0, 0, flat(flankTexture(fronts[0]!.tone, fronts[0]!.seed)));
+  }
+  const r = rng(fronts[0]!.seed + 9);
+  const n = o.chimneys ?? 0;
+  for (let i = 0; i < n; i++) {
+    const t = ((i + 0.3 + r() * 0.4) / n) * last;
+    const at = ridge[Math.floor(t)]!.clone().lerp(ridge[Math.min(last, Math.floor(t) + 1)]!, t % 1);
+    k.push(at.x, 0, at.z, segs[Math.min(Math.floor(t), last - 1)]!.yaw);
+    k.box(1, 2.6, 0.9, 0, h + rise - 0.9, 0.6, toon(C.wood4));
+    k.box(1.25, 0.24, 1.1, 0, h + rise + 1.7, 0.6, toon(C.grey3));
+    k.pop();
+  }
+}
+
 export interface HouseOpts {
   /** Middle of the front, at the ground; yaw 0 faces the camera. */
   x: number;
@@ -370,6 +515,8 @@ export interface HouseOpts {
   flank?: Tone;
   /** No blocker of its own. */
   open?: boolean;
+  /** Its roof is somebody else's business. */
+  roofless?: boolean;
 }
 
 /** Stands a house up. `extra` adds things to its front, in the front's own frame. */
@@ -393,14 +540,16 @@ export function house(k: Kit, front: Front, o: HouseOpts, night: boolean, extra?
   k.panel(w, h, 0, h / 2, 0.02, face);
   trim(w + 0.5, 0.45, 0.7, 0, h - 0.3 * DETAIL, 0.2, light);
   // roof, eaves gutter, chimneys
-  k.push(0, h + 0.1 * DETAIL, over);
-  const { tiles, ends } = slopes(w + 0.6, o.depth + over * 2, rise, o.hip ?? 0);
-  const clay = flat(tilesTexture(o.roof ?? "red"));
-  for (const g of tiles) k.add(g, 0, 0, 0, clay);
-  for (const g of ends) k.add(g, 0, 0, 0, o.hip ? clay : flat(flankTexture(f.tone, f.seed)));
-  trim(w + 0.6, 0.18, 0.2, 0, -0.1 * DETAIL, 0.05, C.grey2);
-  k.box(w - (o.hip ?? 0) * 2, 0.25 * DETAIL, 0.4 * DETAIL, 0, rise - 0.12, -o.depth / 2 - over, toon(C.red1));
-  k.pop();
+  if (!o.roofless) {
+    k.push(0, h + 0.1 * DETAIL, over);
+    const { tiles, ends } = slopes(w + 0.6, o.depth + over * 2, rise, o.hip ?? 0);
+    const clay = flat(tilesTexture(o.roof ?? "red"));
+    for (const g of tiles) k.add(g, 0, 0, 0, clay);
+    for (const g of ends) k.add(g, 0, 0, 0, o.hip ? clay : flat(flankTexture(f.tone, f.seed)));
+    trim(w + 0.6, 0.18, 0.2, 0, -0.1 * DETAIL, 0.05, C.grey2);
+    k.box(w - (o.hip ?? 0) * 2, 0.25 * DETAIL, 0.4 * DETAIL, 0, rise - 0.12, -o.depth / 2 - over, toon(C.red1));
+    k.pop();
+  }
   const r = rng(f.seed + 9);
   for (let i = 0; i < (o.chimneys ?? 0); i++) {
     const cx = ((i + 0.5) / o.chimneys! - 0.5) * (w - (o.hip ?? 1) * 1.4) + (r() - 0.5) * 3 * DETAIL;
@@ -427,11 +576,13 @@ export function house(k: Kit, front: Front, o: HouseOpts, night: boolean, extra?
   if (!o.open) {
     const straight = Math.abs(Math.sin(2 * (o.yaw ?? 0))) < 0.01;
     if (straight) k.collide(0, -o.depth / 2, w, o.depth);
-    else
-      for (let x = -w / 2 + 0.6; x < w / 2; x += 1.2) {
-        k.collide(x, -0.7, 1.2, 1.4);
-        k.collide(x, -2.4, 1.2, 2.4);
-      }
+    else {
+      const c = Math.cos(o.yaw ?? 0) * (w / 2);
+      const e = Math.sin(o.yaw ?? 0) * (w / 2);
+      k.pop();
+      strip(k, { x: o.x - c, z: o.z + e }, { x: o.x + c, z: o.z - e }, 3);
+      k.push(o.x, 0, o.z, o.yaw ?? 0);
+    }
   }
   extra?.();
   k.pop();

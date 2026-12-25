@@ -195,8 +195,10 @@ export const ch09: Chapter = {
       at: "elephant",
       label: "A bádogelefánt",
       steps: [
+        { view: "elephant" },
         "Az Elefántos ház sarkán, kőkonzolon a kis elefánt. Egy rég bezárt fűszerbolt cégére.",
         "A hetvenes években fehérre mázolták. Azóta visszakapta a szürkéjét, mintha semmi sem történt volna vele.",
+        { view: null },
       ],
     },
     {
