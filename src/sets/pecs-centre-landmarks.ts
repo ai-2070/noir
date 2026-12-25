@@ -11,7 +11,7 @@ import { bow, flag } from "./pecs-centre-buildings";
 import * as F from "./pecs-centre-fronts";
 import { unlit } from "./pecs-centre-parts";
 import { COUNTY, frame, ground, MOSQUE, NADOR, TOWN } from "./pecs-centre-plan";
-import { clockTexture, slateTexture, tilesTexture } from "./pecs-centre-textures";
+import { clockTexture, DIAL, slateTexture, tilesTexture } from "./pecs-centre-textures";
 import { flat, stand } from "./pecs-centre-things";
 
 const HU = [C.red4, C.grey6, C.green4] as const;
@@ -152,7 +152,14 @@ export function townHall(k: Kit, advent: boolean, flank: THREE.Texture) {
       bow(k, 13.6, 5.6, 0.9, 0, h, 0, white);
       bow(k, 12, 4.6, 0.25, 0, h, 0.8, gold);
       k.box(1.7, 2.2, 0.4, 0, h + 0.9, 1.05, white);
-      for (const s of [-1, 1]) k.taper(2.6, 1.5, 0.4, [1.2, 0.3, -s * 0.5], s * 2.4, h + 0.6, 1.0, cream);
+      // two reclining figures hold it, knees outward
+      for (const s of [-1, 1]) {
+        k.sphere(0.42, s * 1.5, h + 2.5, 1.05, white);
+        k.box(1.3, 0.8, 0.4, s * 1.9, h + 1.4, 1.0, white, { rot: [0, 0, -s * 0.7] });
+        k.box(1.9, 0.62, 0.4, s * 2.9, h + 0.7, 1.0, cream, { rot: [0, 0, -s * 0.14] });
+        k.box(1.0, 0.34, 0.34, s * 4.0, h + 0.6, 1.0, white, { rot: [0, 0, s * 0.1] });
+        k.box(0.9, 0.26, 0.3, s * 1.2, h + 2.0, 1.2, cream, { rot: [0, 0, s * 0.5] });
+      }
       k.sphere(0.7, 0, h + 5.9, 0.4, white);
       // the dome behind, swelling to an onion and a spike
       k.taper(12, 5, 11, [7, 6.4], 0, h + 1, -7.4, lead);
@@ -191,20 +198,16 @@ export function townHall(k: Kit, advent: boolean, flank: THREE.Texture) {
       for (const turn of [0, -Math.PI / 2, Math.PI / 2]) {
         k.push(tx, 0, tz, turn);
         k.cyl(2.9, 2.9, 0.6, 0, up + 16.4, 3.1, gold, 18, { rot: [Math.PI / 2, 0, 0] });
-        k.panel(
-          4.6,
-          4.6,
-          0,
-          up + 16.7,
-          3.5,
-          unlit(clockTexture(advent, advent ? 5 : 3, advent ? 10 : 35), advent ? 1.6 : 0.95),
-        );
+        const dial = unlit(clockTexture(advent, advent ? 5 : 3, advent ? 10 : 35), advent ? 1.6 : 0.98);
+        k.panel(DIAL.size, DIAL.size, 0, up + 16.7, 3.5, dial);
         k.pop();
       }
       const bell = half(4.2, 14, 6);
-      k.add(bell, tx, up + 19.5, tz, lead);
+      k.add(bell, tx, up + 19.6, tz, lead);
+      k.cyl(4.3, 4.3, 0.36, tx, up + 19.5, tz, toon(C.ink3), 14);
       k.cyl(1.3, 1.6, 2.6, tx, up + 23, tz, toon(C.ink3), 8);
       k.add(half(1.8, 10, 5), tx, up + 25.6, tz, lead);
+      k.cyl(1.9, 1.9, 0.24, tx, up + 25.4, tz, toon(C.ink3), 10);
       k.cyl(0.06, 0.3, 3.4, tx, up + 27, tz, lead, 6);
       if (advent) k.sphere(3.6, tx, up + 21, tz, snow, { squash: [1.1, 0.5, 1.1] });
     },

@@ -156,7 +156,9 @@ export const ch02: Chapter = {
       at: "townhall",
       label: "A toronyóra",
       steps: [
+        { view: "clock" },
         "A városháza órája fél négy múlt öt perccel. A nyomozó ránéz a saját karórájára: egyezik.",
+        { view: null },
         "Mielőtt más óráját elhiszi, a sajátját ellenőrzi. Régi szokás, sokszor megtérült.",
       ],
     },

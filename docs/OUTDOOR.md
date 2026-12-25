@@ -21,45 +21,40 @@ generic one.
 
 ## Scale (this overrules anything older below)
 
-The author's verdict on the first version: the rooms are right, the places out of
-doors feel very small. They were: whole storeys were 2 units high beside people
-of 3.1, a square was 13 units across, and black void showed on every side.
+One metre is 1.77 units (`METRE` in `src/sets/outdoors.ts`); an adult is 3.1 tall.
+The author has seen every place at three sizes and decided:
 
-- **One metre is 1.77 units** (`METRE` in `src/sets/outdoors.ts`). A door is 3.7
-  high, a car 7 to 7.5 long and 2.6 high, a bus 21 long and 5.3 high, a lane 5.5
-  wide, a street lamp 9 to 12 high, a mature tree 18 or more.
-- **Houses near the walkable ground are at true scale or at least 85 % of it**:
-  ground floors 6 to 8 units, storeys 5 to 6 (never under 4.8), windows a person
-  could stand in. A five-storey block is about 28 high. The player should look
-  small beside a doorway.
-- **Landmarks may be reduced, but never below 60 %**, and the reduction is spent on
-  the far ones. What is far off gets small by perspective or on the painted
-  backdrop, not as a miniature standing nearby.
-- **Ground.** Walkable area at least 75 wide and 30 deep (90 × 40 where the real
-  place is a great square), inside |x| <= 60, -60 <= z <= 9. Leave open paving:
-  the space between things is what makes a square a square. Do not refill it with
-  props at the old density; group them, and let people and traffic cross it.
-- **Depth.** At least two streets or vistas run on 40 units or more beyond where one
-  can walk, with houses, traffic and people growing smaller. Layers: near things
-  passing in front, the place, the houses, the roofs behind, the skyline, the sky.
+- **Shibuya and Széchenyi tér stay at the large scale** they were built to: storeys
+  of 5 to 6 units, about 100 units and more to walk.
+- **Jókai tér is a small square and must feel like one.** On the map its open ground
+  is only about 25 m between the bookshop's front and the Elefántos house and about
+  35 m the other way. Wide-angle photographs make it look three times that: take
+  sizes from the map, never from such a picture.
+- **Eminönü, Alfi Bey street, Recoleta and Uránváros** were a little too large at life
+  size, but the author loves that one can feel lost in them, a globetrotter in a
+  strange city. So trim, do not shrink: about 80 % of the life-size build. About 85
+  to 95 units to walk by 28 to 32, storeys 4.2 to 4.8, ground floors 5.5 to 6.5.
+  What goes is bare ground, above all in front of the player. **The far landscapes
+  stay as they are** (the Istanbul skyline over the water is the model): vistas,
+  streets running off, skyline and sky are what make one feel far from home.
+
+For all of them:
+
 - **No void.** Seen from anywhere the player can stand, no black shows left, right
-  or behind, and the ground goes on in front of the player to the bottom of the
-  frame (about 10 units nearer than the player; only low things there). The
-  diorama's cut edge is for rooms. `cameraBounds` keeps the ends out of sight.
-- **The camera** (`camera: OUTDOORS`) looks down at 17 degrees with a 46 degree
-  lens, about 40 units wide at the player, so the horizon and the sky are in the
-  frame. A set may tune it (`{ ...OUTDOORS, pitch }`): pitch 14 to 20, fov 42 to 50. What stands between him and it hides
-  him, so keep tall things off the near side of where he walks; he shows through as
-  a ghost, but that is a last resort. Signs that must be read from 20 units away
-  need strokes of two texels or more.
-- **Walking.** He walks 5 units a second, jogs 9. What the story needs lies within
-  about 45 units of the spawn along a natural line; the rest rewards wandering.
-  Nothing needed is more than 12 seconds from the thing before it. Give the eye
-  something to walk towards.
-- **Arrival views** should show the whole new extent, from a believable height.
-- **Cost.** 60 fps at 1080p. Merge; use one textured panel for a far facade; share
-  textures; no modelled detail beyond 40 units. A sun over a large place sets
-  `shadowMap: 2048` and `shadowFar`, and covers the walkable area.
+  or behind, and the ground goes on to the bottom of the frame (only low things
+  there). `cameraBounds` keeps the ends out of sight.
+- **Depth.** Streets run on past where one can walk, with houses, traffic and people
+  growing smaller, then roofs, skyline, sky.
+- **Ground.** Some open paving, but it must not fill the lower half of the picture:
+  bring the near edge closer and break it with kerbs, shadows, puddles, beds.
+- **The camera** (`camera: OUTDOORS`) looks down at 17 degrees with a 46 degree lens,
+  about 40 units wide at the player. A set may tune it: pitch 14 to 26, fov 38 to 50.
+  What stands between him and it hides him, so keep tall things off the near side.
+  Signs read from 20 units away need strokes of two texels or more.
+- **Walking.** He walks 5 units a second and jogs 9. What the story needs lies along a
+  natural line, never more than about 8 seconds from the thing before it.
+- **Cost.** 60 fps at 1080p. A sun over a large place may set `shadowMap: 2048` and
+  `shadowFar`.
 
 ## The set
 

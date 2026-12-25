@@ -292,14 +292,15 @@ The story's label and line follow the real tower: "a tizenhét emeletes". The li
 
 This replaces "Uránváros, as drawn" above where the two differ. Still invented or free: the beer hall, the grocery, the tobacconist's place in the row, the transformer house and the place of the stencil, house No. 12 itself, all people. The early houses are really north and south-west of the square, not beside the tower. The glass flat did stand there in February 2014: Köztérkép gives 31 August 2011 as the day it was put up, with photographs added in September 2011 and April 2014.
 
-#### True scale (second rebuilding, 2026-12-25)
+#### Scale (third build, 2026-12-25)
 
-The set was then rebuilt at life size: 1.77 units to the metre, storeys of 5, the shop floor 7, the tower 85 high. Bearings and house sizes follow the same OpenStreetMap extract; only the distances between houses are drawn in, to about six tenths.
+A build at life size (1.77 units to the metre) proved a little too large. The set now stands at about four fifths of it: storeys 3.85, the shop floor 5.4, about 91 by 50 units to walk with the square. The carriageway came down from 15 to 10 and the park strip at our back from 9 to 6. Bearings and house sizes follow the same OpenStreetMap extract; the distances between houses are drawn in.
 
-- From the map: Ybl Miklós utca leaves the boulevard west of the khaki block and runs off north between it and the store; the block has a wing up that street; "37 m²" stands on the paving by the mouth of the street; plane trees stand in rows before the store; a path runs north between the shop row and the tower. The real tower measures 23 by 32 m, ours 17 by 20.
-- From the 2007 design brief: the wide empty pavement, the plane trees in a grid, bins standing outside their pen.
-- Real but moved: house No. 12, an early pastel house, stands where a 1960s block does. Invented: the lángos kiosk's place (the map has one 40 m further west), the poster, the traffic, the smoke from the chimneys.
-- Seen while walking, the tower is cut by the top of the frame, as it is for a man at its foot. It shows whole in the arrival view, taken from the height of a fifth-floor window in the seven-storey houses.
+- From the map: Ybl Miklós utca leaves the boulevard west of the khaki block and runs off north between it and the store; the block has a wing up that street; "37 m²" stands on the paving by the mouth of the street; plane trees stand before the store; a path runs north between the shop row and the tower.
+- From photographs: low beds and clipped hedges break up the paving; the tower's pale shaft climbs above a red band.
+- Not true to them: the store is built lower than the flats (in the photographs it is at least as high as its neighbours), so that the letters on its roof are seen from the street.
+- **The tower** is 3.1 to a storey, about 55 high, and stands 222 units off, much further than in the map, so that it is seen whole from our pavement and from the two bollards where its path begins. Its foot is sunk behind a row of garages.
+- Real but moved: house No. 12, an early pastel house, stands where a 1960s block does. Invented: the lángos kiosk's place (the map has one further west), the garages, the bollards, the poster, the traffic, the smoke from the chimneys.
 
 ### Police headquarters: what the sources show
 
@@ -383,18 +384,25 @@ Invented: courtyard, gate, pension, café, the shops in No. 2; the place of the 
 | https://index.hu/belfold/pecs1019/ (October 2005)                                                                                                                                                                             | Index              | the shop's lettering, the wedge stone, No. 2 and beyond |
 | Commons: `Pécs 1968, Ferencesek utcája a Jókai tér sarkánál. Fortepan 32535.jpg`                                                                                                                                              | CC BY-SA 3.0       | No. 1's window heads and panels                         |
 
-## Jókai tér at true scale
+## Jókai tér: the small square
 
-Done 2026-12-25, over the plan and sources of "Reference pass: the squares"; where they differ, this holds.
+Done 2026-12-25. It replaces a version "at true scale" whose three fronts were laid side by side and which could be walked for 67 m. That was wrong, and so was taking distances from the overview photograph of 2001, which was made with a wide-angle lens. Sizes now come from the map: OpenStreetMap way 227960698 (Jókai tér) and the building outlines, data © OpenStreetMap contributors.
 
-**The photographs that decided it.** The overview of 2001 taken from an upper window on the shop's side (Építészfórum): white row, passage, clock tower, Elephant House with its broad steps and the basin at their foot, one bare pavement between them. `Pécs Jókai-Platz.JPG` (2013) for heights: eaves of one storey over the ground floor, the elephant at the string course, the fountain no higher than a man's waist. `Ferencesek utcája, 42 és 40 balra ... panoramio (2).jpg` (CC BY 3.0, 2010) for the street: two rows of low and one-storey houses, hanging signs, planters, people. The 1968 Fortepan photograph for No. 1 and the single-storey No. 3.
+|                                                              | map              | set (1.77 units to the metre)             |
+| ------------------------------------------------------------ | ---------------- | ----------------------------------------- |
+| No. 1, side along the square                                 | 32 m             | 15 m (26.5 units)                         |
+| middle of the shop's front to middle of the Elephant House's | about 25 to 27 m | 23 m                                      |
+| shop door to the corner with the elephant                    | about 30 m       | 13 m                                      |
+| open ground, the long way                                    | about 35 m       | 27 m (chain to terrace)                   |
+| open ground, the short way                                   | about 25 m       | 12 m (shop front to the kerb at our feet) |
+| mouth of Jókai utca                                          | 4 to 7 m         | 4 m                                       |
 
-**Scale.** 1 m is 1.77 units. Ground floors 7, storey 6.7, eaves 13.6 to 14.8, doors 3.7 to 5 with their transoms. No. 1 is 46 long (26 m of the real 32), No. 2 is 27, the Elephant House 42. One can walk about 118 by 31, and into Ferencesek utcája, the way to Széchenyi tér and the yard.
+The short way is cut, because the south-east side of the square is where the camera stands. Houses are about a third under life size: ground floors 5 (No. 1: 5.5), storeys about 4, doors 3.6.
 
-**Plan.** The three fronts keep their real order but are opened out like a book, since the camera looks one way only: No. 1 square to it, No. 2 slanting a little, the Elephant House turned half toward us at the right. Seen from the square all three are there at once, as from the window in the overview.
+**Plan.** The shop's front is the back of the picture. No. 2 slants across the right-hand corner beyond the mouth of Ferencesek utcája. The Elephant House, which in truth faces the shop, is swung about a quarter turn and closes the right side; its corner with the elephant is some 24 units from the shop door. The yard's wall and Jókai utca are on the left.
 
-**Three streets run off**: Ferencesek utcája to a bend with the Franciscans' tower over it (really 380 m on, brought near), the way to Széchenyi tér with a yellow palace and the town hall's clock tower, Jókai utca going down to the south.
+**From the ordinary photographs**: `Jokai square Pecs.jpg` (2008) for the basin in the foreground, the channel running back from it to the curled stones before No. 2's gate, bench and clay pots on the left of it, linden and steps on the right; `Pécs Jókai-Platz.JPG` (2013) for the Elephant House, the passage beside it with a yellow palace and the clock tower over the roofs; `Ferencesek utcája, 42 és 40 balra … panoramio (2).jpg` (2010, CC BY 3.0) for the street.
 
-**The shop** agrees with the room inside: door with the window to its right as one looks at it, both the size they are indoors, shutter boxes over them, and eleven units of blank wall to the left where the shelves and the store are; the café begins only after that.
+**The shop** agrees with the room inside: the window to the right of the door, both as large as they are indoors, shutter boxes over them, and eleven units of wall to the left before the café begins.
 
-**Invented**: as before the yard, gate, pension and café; also the houses beyond the first of each street, the row at the south-west, the cars and chains that close the edge, everything on the far side of the ring of sky. The night has one lamp on the square, on No. 2, one in the gate and one over the back door. So are the drain across the near paving, the meltwater, the stone slabs beyond it, and the shadows of trees that stand out of sight.
+**Invented**: the yard, gate, pension and café; the houses beyond the first of each street and the row at the south-west; the cars, chains and kerb that close the edge; drain, puddles, stone slabs, and the shadows of trees that stand out of sight. The Franciscans' tower is really 380 m off and is brought near. At night there is one lamp on the square, on No. 2, one in the gate and one over the back door.

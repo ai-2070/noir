@@ -303,3 +303,31 @@ export function leafage(kind: "spring" | "bush" | "fir") {
     }
   });
 }
+
+/** Straight up over the roofs, for the look at the clock: broken cloud, or a December dusk. Four texels to the unit. */
+export function overhead(night: boolean) {
+  return surface(
+    `pg-overhead-${night}`,
+    150,
+    88,
+    false,
+    (ctx, W, H) => {
+      const lid = [C.blue1, C.blue2, C.grey2, C.grey3, C.grey4, C.grey5];
+      const clear = [C.blue2, C.blue3, C.blue3, C.blue4];
+      const dusk = [C.ink2, C.ink3, C.blue0, C.blue0, C.ink5];
+      paintTexels(ctx, W, H, (x, y) => {
+        const t = y / H;
+        const stipple = ((x + y) % 2) * 0.04;
+        if (night) {
+          if (hash(x, y, 71) > 0.9985) return C.blue4;
+          return step(dusk, Math.min(0.999, t * 0.95 + stipple + (noise(x / 80, y / 20, 72) - 0.5) * 0.12));
+        }
+        const body = noise(x / 74, y / 24, 73) * 0.72 + noise(x / 20, y / 9, 74) * 0.28;
+        if (body < 0.34) return step(clear, t * 0.7 + stipple + (0.34 - body));
+        if (body < 0.37 + stipple * 0.6) return C.grey5;
+        return step(lid, 0.92 - (body - 0.37) * 1.7 + (noise(x / 26, y / 8, 75) - 0.5) * 0.35 + stipple);
+      });
+    },
+    4,
+  );
+}

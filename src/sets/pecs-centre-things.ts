@@ -130,15 +130,26 @@ export function shrub(
   r: number,
   seed: number,
   kind: "bush" | "fir" | "spring" = "bush",
+  snowy = false,
 ) {
   const q = rng(seed);
   const m = flat(leafage(kind));
+  const white = toon(C.grey6);
   const n = 9 + Math.round(r * 7);
   for (let i = 0; i < n; i++) {
     const a = i * 2.4;
     const up = q();
     const d = Math.sqrt(1 - up * up * 0.8) * r * (0.45 + q() * 0.42);
-    clump(k, x + Math.cos(a) * d, y + r * (0.25 + up * 0.95), z + Math.sin(a) * d, r * (0.3 + q() * 0.18), q, m, 0.9);
+    clump(
+      k,
+      x + Math.cos(a) * d,
+      y + r * (0.25 + up * 0.95),
+      z + Math.sin(a) * d,
+      r * (0.3 + q() * 0.18),
+      q,
+      snowy && up > 0.42 ? white : m,
+      0.9,
+    );
   }
 }
 

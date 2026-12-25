@@ -169,15 +169,16 @@ fountain, lamp seller, alley) runs the same way.
 - **Fish boats: not in May 2006.** The Istanbul Guide's article says the boats were
   banned in 2004 and only three licensed ones returned by tender in 2007; the VOA
   Turkish report also dates the municipal contract to 2007. The cart stays.
-- **True scale (second rebuild).** One metre is 1.77 units. The quay one can walk is
-  about 116 by 36 units (66 by 20 metres); people, taxis, the lamps, the railing, the
-  pier building, the tram and the ferry (62 metres) are life size, the houses close
-  to it.
-- **Reduced:** the New Mosque to six tenths (its forecourt is about 40 metres wide, 42
-  units here). The bridge starts at about half its real width of 42 metres and
-  shrinks as it goes, so that 490 metres read in 125 units. The water is about 120
-  units wide for some 500 metres; the far banks are painted at the height they would
-  have by angle, Süleymaniye a little larger.
+- **Scale.** One metre is 1.77 units; people, taxis, the railing, the tram and the
+  ferry (62 metres) are life size. The place was built at life size first and then
+  trimmed to about four fifths: the quay one can walk is about 90 by 28 units (51 by
+  16 metres), house storeys are 4.5, the pier's eaves 6.6. What went was bare paving.
+- **Reduced further:** the New Mosque to a little over four tenths, so that its half
+  domes, and more of the great dome the further one stands off, come into the walking
+  view. The bridge starts at about half its real width of 42 metres and shrinks as it
+  goes, so that 490 metres read in 125 units. The water is about 120 units wide for
+  some 500 metres; the far banks are painted at the height they would have by angle,
+  Süleymaniye a little larger.
 - **Moved together:** the way up to the bazaar opens on the left of the mosque. The
   bridge leaves the quay just right of the mosque and runs off to the right, with
   Süleymaniye left of it and the tower over its far half, as from the piers.
@@ -188,7 +189,7 @@ fountain, lamp seller, alley) runs the same way.
 
 ### Still invented or unverified after this pass
 
-- Shop names (Osman Kitap, Selim Cilt, Halı Kilim), the police post, the tea hearth,
+- Shop names (Osman Kitap, Halı Kilim), the police post, the tea hearth,
   the mix of trades in one street, and the painted sign HŰSÉGKÖNYV.
 - The kilims' patterns and the exact motif of the vault painting are simplified.
 - The court is drawn after photographs of 2025; the raised beds and the bust's

@@ -1,16 +1,18 @@
 /**
  * ch04 out of doors — Alfi Bey Street, downtown Cairo, late on a June afternoon
- * in 2006, at true scale (1 m = 1.77 units), looking south. The Hotel Windsor
- * stands where it really does: a free-standing block of six storeys on the
- * corner of a cross street, which is on the right (west); a low coffee house is
- * its neighbour to the left (east), across an alley. The street is 22 m wide and
- * runs off both ways between houses of six floors. The north side is there too,
- * but its fronts are one-sided: the play camera stands behind them and looks
- * through. The sun comes down the street from the west; the Citadel is small and
- * far off to the left. Closing this stretch to cars is the story's licence. See
- * docs/reference/cairo.md.
+ * in 2006, looking south. The Hotel Windsor stands where it really does: a
+ * free-standing block of six storeys on the corner of a cross street, which is
+ * on the right (west); a low coffee house is its neighbour to the left (east),
+ * across an alley. The street runs off both ways between houses of six floors.
+ * The north side is there too, but its fronts are one-sided: the play camera
+ * stands behind them and looks through. The sun comes down the street from the
+ * west; the Citadel is small and far off to the left. Closing this stretch to
+ * cars is the story's licence. See docs/reference/cairo.md.
  *
- * x grows to the west, z toward the north side. Accent: dusty gold, green iron.
+ * Everything below is laid out at life size (1 m = 1.77 units) in one frame that
+ * is scaled by SCALE; `human` undoes the scale for people and for what they sit
+ * on or touch. x grows to the west, z toward the north side. Accent: dusty gold,
+ * green iron.
  */
 import * as THREE from "three";
 import type { SetBuilder } from "../core/types";
@@ -28,28 +30,29 @@ import * as P from "./props";
 
 const WHITE = "#ffffff";
 const HALF = Math.PI / 2;
+const K = T.SCALE;
 
-// ---------------------------------------------------------------- the plan
-/** House fronts of the south side and of the north side: 22 m between them. */
+// ------------------------------------------------- the plan, at life size
+/** House fronts of the south side and of the north side. */
 const FACE = -24;
-const NORTH = 15.5;
+const NORTH = 16;
 /** Kerbs of the walking street. */
 const KERB = -14;
-const FAR_KERB = 8;
+const FAR_KERB = 8.6;
 /** The hotel on the corner, its door in the middle of the front. */
 const HOTEL = { x0: -4, x1: 38, z1: -54, door: 17 };
 /** The alley beside it, then the coffee house, then the tall houses. */
 const ALLEY = { x0: -11, x1: -4, end: -36 };
 const CAFE = { x0: -37, x1: -11 };
-const TALL = { x0: -62, x1: -37 };
+const TALL = { x0: -70, x1: -37 };
 /** The cross street with the traffic, and the smaller one at the east end. */
 const CROSS = { x0: 42, x1: 62, wall: 66 };
-const SIDE = { x0: -76, x1: -62 };
+const SIDE = { x0: -84, x1: -70 };
 /** How far one can walk. */
-const REACH = { east: -57.4, west: 41.4, north: 8.7 };
+const REACH = { east: -65.2, west: 41.4, north: 9.4 };
 
 /** The hotel's canopy: hub height, rim, and the panes of its fan. */
-const MARQUISE = { y: 10.35, w: 4.7, out: 3.3, panes: 12 };
+const MARQUISE = { y: 10.7, w: 5.4, out: 3.3, panes: 12 };
 const rim = (i: number): [number, number, number] => {
   const a = (i / MARQUISE.panes - 0.5) * Math.PI * 0.97;
   return [MARQUISE.w * Math.sin(a), MARQUISE.y - 0.62, FACE + 0.3 + MARQUISE.out * Math.cos(a)];
@@ -57,8 +60,8 @@ const rim = (i: number): [number, number, number] => {
 
 const VIEW = { x: 10, y: 19, z: 14 };
 
-/** The sun's lamp and what it is aimed at. */
-const AIM = new THREE.Vector3(-6, 4, -14);
+/** The sun's lamp and what it is aimed at, in the world's own measure. */
+const AIM = new THREE.Vector3(-6, 4, -14).multiplyScalar(K);
 const SUN = AIM.clone().addScaledVector(new THREE.Vector3(0.71, 0.66, 0.25).normalize(), 150);
 /**
  * The edge of the shade that the houses behind the camera lay over the street:
@@ -66,20 +69,29 @@ const SUN = AIM.clone().addScaledVector(new THREE.Vector3(0.71, 0.66, 0.25).norm
  * tanks, the shallow ones lower houses and a gap.
  */
 const SHADE: [x0: number, x1: number, reach: number][] = [
-  [-72, -50, 5.2],
-  [-50, -45, 3.4],
-  [-45, -27, 7.4],
-  [-27, -20, 11.5],
-  [-20, -3, 4.6],
-  [-3, 2, 2.8],
-  [2, 15, 6.4],
-  [15, 20, 10.8],
-  [20, 37, 5.4],
+  [-84, -58, 1.8],
+  [-58, -50, -0.4],
+  [-50, -45, -1.8],
+  [-45, -27, 1.2],
+  [-27, -20, 5.6],
+  [-20, -3, 0.2],
+  [-3, 2, -1.8],
+  [2, 15, 1.4],
+  [15, 20, 5.2],
+  [20, 37, 0.2],
 ];
 
 export const buildCairoStreet: SetBuilder = () => {
   const k = new Kit();
-  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  k.push(0, 0, 0, 0, K);
+  /** A point of the plan, in the world. */
+  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).multiplyScalar(K);
+  /** Something at human size, standing at a place of the plan. */
+  const human = (x: number, z: number, build: () => void, turn = 0, y = 0) => {
+    k.push(x, y, z, turn, 1 / K);
+    build();
+    k.pop();
+  };
   const painted = (map: THREE.Texture, emissive?: string) => toon(WHITE, { map, emissive });
   /** Far fronts keep their own light: they stand in dust, beyond the sun's lamp. */
   const hazed = (map: THREE.Texture, tint = 0.82) =>
@@ -101,10 +113,11 @@ export const buildCairoStreet: SetBuilder = () => {
     k.box(w + 0.16, h + 0.16, 0.12, x, y - h / 2 - 0.08, z - 0.08, toon(C.ink4), { rot: [-tilt, 0, 0] });
     k.panel(w, h, x, y, z, painted(map, lift), { rot: [-tilt, 0, 0] });
   };
-  const still = (who: Extra["who"], x: number, z: number, yaw: number, opts: Partial<Extra> = {}) => {
-    extra(k, { who, x, z, yaw, pose: "stand", ...opts });
-    k.collide(x, z, 0.75, 0.75);
-  };
+  const still = (who: Extra["who"], x: number, z: number, yaw: number, opts: Partial<Extra> = {}) =>
+    human(x, z, () => {
+      extra(k, { who, x: 0, z: 0, yaw, pose: "stand", ...opts });
+      k.collide(0, 0, 0.75, 0.75);
+    });
   /** A flat front, by the side it looks to. Fronts that look away from the camera are not drawn. */
   const front = (
     mat: THREE.Material,
@@ -131,17 +144,17 @@ export const buildCairoStreet: SetBuilder = () => {
     const lay = (x0: number, x1: number, z0: number, z1: number, mat: THREE.Material, tile: number, y = 0) =>
       k.decal(x1 - x0, z1 - z0, (x0 + x1) / 2, y, (z0 + z1) / 2, mat, { worldUV: [tile, tile] });
     // under everything, so that no gap between houses is a hole
-    k.cyl(208, 208, 0.1, 0, -0.16, 0, toon(C.grey3), 64, { cast: false });
-    lay(-204, CROSS.x0, FACE, KERB, paver, 4);
-    lay(-204, CROSS.x0, KERB, FAR_KERB, old, 8);
-    lay(-204, CROSS.x0, FAR_KERB, 34, paver, 4);
-    lay(CROSS.x1, 200, FACE, KERB, paver, 4);
-    lay(CROSS.x1, 200, KERB, FAR_KERB, old, 8);
-    lay(CROSS.x1, 200, FAR_KERB, 34, paver, 4);
-    lay(CROSS.x0, CROSS.x1, -170, 44, road, 4);
-    lay(HOTEL.x1, CROSS.x0, -170, FACE, paver, 4);
-    lay(CROSS.x1, CROSS.wall, -170, FACE, paver, 4);
-    lay(SIDE.x0, SIDE.x1, -170, FACE, road, 4);
+    k.cyl(208 / K, 208 / K, 0.1, 0, -0.18, 0, toon(C.grey3), 64, { cast: false });
+    lay(-250, CROSS.x0, FACE, KERB, paver, 4);
+    lay(-250, CROSS.x0, KERB, FAR_KERB, old, 8);
+    lay(-250, CROSS.x0, FAR_KERB, 34, paver, 4);
+    lay(CROSS.x1, 240, FACE, KERB, paver, 4);
+    lay(CROSS.x1, 240, KERB, FAR_KERB, old, 8);
+    lay(CROSS.x1, 240, FAR_KERB, 34, paver, 4);
+    lay(CROSS.x0, CROSS.x1, -200, 44, road, 4);
+    lay(HOTEL.x1, CROSS.x0, -200, FACE, paver, 4);
+    lay(CROSS.x1, CROSS.wall, -200, FACE, paver, 4);
+    lay(SIDE.x0, SIDE.x1, -200, FACE, road, 4);
     lay(ALLEY.x0, ALLEY.x1, -90, FACE, old, 8);
     // the little square behind the hotel
     lay(ALLEY.x1, HOTEL.x1, -170, HOTEL.z1, old, 8);
@@ -189,17 +202,17 @@ export const buildCairoStreet: SetBuilder = () => {
       [-20, -12.6, 2.2, 0.8],
     ])
       k.decal(w!, d!, x!, 0.015, z!, toon(C.grey1));
-    for (let i = 0; i < 230; i++) {
-      const x = -58 + r() * 99;
-      const z = -23 + r() * 31;
+    for (let i = 0; i < 250; i++) {
+      const x = -66 + r() * 107;
+      const z = -23 + r() * 32;
       const ink = r() < 0.55 ? C.skin0 : r() < 0.5 ? C.grey6 : r() < 0.5 ? C.grey1 : C.blue3;
       k.decal(0.1 + r() * 0.3, 0.08 + r() * 0.12, x, 0.03, z, toon(ink), { rot: [0, 0, r() * 3] });
     }
-    for (let i = 0; i < 34; i++)
+    for (let i = 0; i < 38; i++)
       k.decal(
         1.4 + r() * 3,
         0.3 + r() * 0.4,
-        -57 + r() * 97,
+        -65 + r() * 105,
         0.02,
         KERB + 0.5 + r() * 0.5,
         toon(r() < 0.5 ? C.wood7 : C.grey4),
@@ -226,9 +239,9 @@ export const buildCairoStreet: SetBuilder = () => {
       }
     };
     bollards(REACH.west, -39, 8);
-    bollards(REACH.east, -23, 8);
+    bollards(REACH.east, -23, 9);
     k.collide(REACH.west + 0.25, -15, 0.6, 50);
-    k.collide(REACH.east - 0.25, -8, 0.6, 34);
+    k.collide(REACH.east - 0.25, -7.6, 0.6, 35);
     // the north kerb: a low iron rail with oil tins of basil and geranium
     for (let x = REACH.east; x < REACH.west; x += 2.2) {
       k.box(0.12, 1.25, 0.12, x, 0, REACH.north, iron);
@@ -256,9 +269,9 @@ export const buildCairoStreet: SetBuilder = () => {
           );
       }
     }
-    k.collide(-8, REACH.north + 0.2, 101, 0.7);
+    k.collide(-12, REACH.north + 0.2, 109, 0.7);
     // house walls, the alley between them
-    k.collide(-34.5, FACE - 2, 47, 4.6);
+    k.collide(-40.5, FACE - 2, 59, 4.6);
     k.collide((HOTEL.x0 + HOTEL.x1) / 2, FACE - 8, HOTEL.x1 - HOTEL.x0, 16.6);
     k.collide(ALLEY.x0 - 0.5, -30, 1, 13);
     k.collide((ALLEY.x0 + ALLEY.x1) / 2, ALLEY.end, 8, 1);
@@ -324,22 +337,30 @@ export const buildCairoStreet: SetBuilder = () => {
     const tall = T.houseTexture("ochre", ["cloth", "door", "goods", "shutter"], 5, 6.25, 71);
     const cream = T.houseTexture("cream", ["shutter", "goods", "door", "cloth"], 5, 6.5, 72);
     const stone = T.houseTexture("stone", ["goods", "shutter", "cloth", "door"], 5, 6.5, 73);
+    const long = T.houseTexture("ochre", ["cloth", "door", "goods", "goods", "shutter"], 5, 6.6, 70);
     const H = top(5);
 
     // the tall house at the east end, and what stands on across the side street
     solid(TALL.x0, TALL.x1, -52, FACE, H);
-    front(painted(tall), 25, H, -49.5, FACE, "n");
+    front(painted(long), 33, H, -53.5, FACE, "n");
     front(painted(T.partyWallTexture()), 28, H, TALL.x1, FACE - 14, "w");
-    dress(TALL.x0, TALL.x1, 4, 5, 31, C.skin0);
-    solid(-102, SIDE.x0, -76, FACE, H);
-    front(painted(cream), 26, H, -89, FACE, "n");
-    dress(-102, -76, 4, 2, 32, C.grey6);
+    dress(TALL.x0, TALL.x1, 5, 5, 31, C.skin0);
+    solid(-110, SIDE.x0, -76, FACE, H);
+    front(painted(cream), 26, H, -97, FACE, "n");
+    dress(-110, -84, 4, 2, 32, C.grey6);
     front(painted(stone), 26, H, SIDE.x0, -37, "w");
     front(painted(tall), 26, H, SIDE.x0, -63, "w");
     for (const [i, z] of [-90, -118, -146].entries())
       front(hazed(T.farHouseTexture(i % 2 ? "sand" : "cream", 80 + i)), 28, 11 - i, SIDE.x0, z, "w");
-    for (const [i, x] of [-116, -144, -172].entries())
-      front(hazed(T.farHouseTexture((["sand", "stone", "ochre"] as const)[i]!, 90 + i)), 28, 38, x, FACE, "n");
+    for (const [i, x] of [-124, -152, -180, -208, -236].entries())
+      front(
+        hazed(T.farHouseTexture((["sand", "stone", "ochre"] as const)[i % 3]!, 90 + (i % 3))),
+        28,
+        38,
+        x,
+        FACE,
+        "n",
+      );
 
     // west of the cross street: the corner house, its long side in the shade
     solid(CROSS.wall, 118, -110, FACE, H);
@@ -371,14 +392,14 @@ export const buildCairoStreet: SetBuilder = () => {
     front(hazed(T.farHouseTexture("ochre", 65)), 28, 30, 14, -68, "w");
     // what closes the two long vistas
     front(hazed(T.farHouseTexture("ochre", 67)), 40, 17, 52, -160, "n");
-    front(hazed(T.farHouseTexture("ochre", 68)), 28, 9, -69, -160, "n");
+    front(hazed(T.farHouseTexture("ochre", 68)), 28, 9, -77, -160, "n");
 
     // the north side: one-sided fronts, for the views that stand in the street
     for (const [i, x] of [-103, -77, -51, -25, 1, 25].entries())
       front(painted([cream, stone, tall, cream, stone, tall][i]!), 26, H, x, NORTH, "s");
     for (const x of [79, 105]) front(painted(x < 90 ? tall : cream), 26, H, x, NORTH, "s");
-    for (const [i, x] of [-130, -158].entries())
-      front(hazed(T.farHouseTexture(i ? "stone" : "sand", 97 + i)), 28, 38, x, NORTH, "s");
+    for (const [i, x] of [-130, -158, -186, -214].entries())
+      front(hazed(T.farHouseTexture(i % 2 ? "stone" : "sand", 97 + (i % 2))), 28, 38, x, NORTH, "s");
   }
 
   // ======================================================================
@@ -461,9 +482,9 @@ export const buildCairoStreet: SetBuilder = () => {
     k.box(29, 0.08, 0.08, 17, base - 0.7, FACE + 0.3, toon(C.ink3), { cast: false });
 
     // the door, its boards, its bronze plates
-    k.panel(4.8, 5.4, cx, 2.9, FACE + 0.12, painted(T.hotelDoorTexture(), C.ink3));
+    k.panel(4.8, 5.7, cx, 3.05, FACE + 0.12, painted(T.hotelDoorTexture(), C.ink3));
     for (const s of [-1, 1]) {
-      k.box(0.3, 5.6, 0.34, cx + s * 2.52, 0, FACE + 0.16, toon(C.green2));
+      k.box(0.3, 5.9, 0.34, cx + s * 2.52, 0, FACE + 0.16, toon(C.green2));
       k.box(1.7, 0.34, 0.5, cx + s * 3.25, 7.95, FACE + 0.2, toon(C.grey5));
       k.box(1.24, 1.9, 0.14, cx + s * 3.25, 2.3, FACE + 0.08, toon(C.brass0));
       for (let i = 0; i < 9; i++)
@@ -475,8 +496,8 @@ export const buildCairoStreet: SetBuilder = () => {
     }
     k.box(6.2, 0.16, 1.7, cx, 0, FACE + 0.85, toon(C.grey4));
     k.box(5.2, 0.16, 0.9, cx, 0.16, FACE + 0.45, toon(C.grey5));
-    board(T.latinSign("WINDSOR HOTEL", C.brass3, C.green2, C.green1), cx, 6.3, FACE + 0.8, 1.9);
-    board(T.arabicSign("فندق وندسور", 82, 18, C.ink3, C.grey6, C.grey3), cx, 7.95, FACE + 1.0, 1.62);
+    board(T.latinSign("WINDSOR HOTEL", C.brass3, C.green2, C.green1), cx, 6.55, FACE + 0.8, 1.95);
+    board(T.arabicSign("فندق وندسور", 82, 18, C.ink3, C.grey6, C.grey3), cx, 8.3, FACE + 1.0, 1.95);
     // the lantern on its bracket
     k.box(0.1, 0.1, 0.9, cx + 4.35, 5.4, FACE + 0.45, toon(C.ink2));
     k.cyl(0.32, 0.2, 0.8, cx + 4.35, 4.4, FACE + 0.85, toon(C.brass3, { emissive: C.brass0 }), 6);
@@ -505,20 +526,21 @@ export const buildCairoStreet: SetBuilder = () => {
       k.pop();
     }
     for (const s of [-1, 1]) {
-      k.box(0.13, 0.13, 3.3, cx + s * 4.5, MARQUISE.y - 1.9, FACE + 1.3, iron, { rot: [-0.86, 0, 0] });
-      k.box(0.13, 3.0, 0.13, cx + s * 4.5, MARQUISE.y - 3.1, FACE + 0.14, iron);
+      k.box(0.13, 0.13, 3.3, cx + s * 5.25, MARQUISE.y - 1.9, FACE + 1.3, iron, { rot: [-0.86, 0, 0], cast: false });
+      k.box(0.13, 3.0, 0.13, cx + s * 5.25, MARQUISE.y - 3.1, FACE + 0.14, iron);
       for (let i = 0; i < 3; i++)
         k.cyl(
           0.3 - i * 0.07,
           0.3 - i * 0.07,
           0.07,
-          cx + s * 4.5,
+          cx + s * 5.25,
           MARQUISE.y - 2.2 + i * 0.55,
           FACE + 0.5 + i * 0.5,
           iron,
           10,
           {
             rot: [0, 0, HALF],
+            cast: false, // a streak of shade over the board would swallow the letters' dots
           },
         );
     }
@@ -527,7 +549,7 @@ export const buildCairoStreet: SetBuilder = () => {
 
     // faded letters by the corner, the street's blue plate
     k.panel(8.8, 1.42, 32.6, 7.0, FACE + 0.06, painted(T.latinSign("HOTEL WINDSOR", C.wood2, C.grey3, C.grey3)));
-    board(T.arabicSign("شارع\nالألفي", 42, 40, C.grey6, C.blue2, C.grey5), 35.75, 5.1, FACE + 0.5, 1.42, 0.1, C.blue0);
+    board(T.arabicSign("شارع\nالألفي", 42, 40, C.grey6, C.blue2, C.grey5), 35.5, 5.2, FACE + 0.5, 1.7, 0.1, C.blue0);
 
     // the electrical cabinet and the street's cat; the tourist policeman on his plastic chair
     k.box(2.2, 2.5, 0.8, 6.4, 0, FACE + 0.55, toon(C.grey4));
@@ -536,7 +558,7 @@ export const buildCairoStreet: SetBuilder = () => {
     k.box(0.6, 0.16, 0.03, 6.95, 1.9, FACE + 0.96, toon(C.red4), { cast: false });
     S.cat(k, 5.9, 2.64, FACE + 0.6, C.wood5);
     k.collide(6.4, FACE + 0.6, 2.2, 1);
-    S.plasticChair(k, 23.6, -22.2, -0.25, C.wood3);
+    human(23.6, -22.2, () => S.plasticChair(k, 0, 0, -0.25, C.wood3));
     still("officer", 23.6, -22.1, -0.25, {
       pose: "sit",
       head: 0.35,
@@ -549,7 +571,7 @@ export const buildCairoStreet: SetBuilder = () => {
     });
 
     // the shoe shiner by the door: stool, box with brass studs, footrest, brushes, tins
-    k.push(11.0, 0, -22);
+    k.push(10.8, 0, -21.8, 0, 1 / K);
     k.box(0.7, 0.98, 0.6, 0, 0, 0, toon(C.wood2));
     k.box(0.9, 0.5, 0.56, 0, 0, 0.9, toon(C.wood4));
     k.box(0.96, 0.07, 0.62, 0, 0.5, 0.9, toon(C.brass1));
@@ -628,16 +650,16 @@ export const buildCairoStreet: SetBuilder = () => {
     dress(CAFE.x0, CAFE.x1, 4, 1, 35, C.skin1);
     board(
       T.arabicSign("قهوة", 48, 22, C.grey6, C.green2, C.brass2, 18, "normal"),
-      -20.7,
+      -19.8,
       6.9,
       FACE + 1.5,
-      1.6,
+      2.0,
       0.2,
       C.green1,
     );
-    board(T.arabicSign("عصير قصب", 72, 18, C.grey6, C.red3, C.brass2), -33.7, 6.9, FACE + 1.5, 1.45, 0.2);
-    board(T.arabicSign("خياط", 36, 18, C.grey6, C.red3, C.grey4), -13.4, 9.7, FACE + 1.7, 1.6, 0.15);
-    board(T.latinSign("CAFE", C.brass3, C.green2, C.green1), -26.4, 6.9, FACE + 1.5, 2.1);
+    board(T.arabicSign("عصير قصب", 72, 18, C.grey6, C.red3, C.brass2), -32.4, 6.9, FACE + 1.5, 1.95, 0.2);
+    board(T.arabicSign("خياط", 36, 18, C.grey6, C.red3, C.grey4), -13.6, 9.8, FACE + 1.7, 2.0, 0.15);
+    board(T.latinSign("CAFE", C.brass3, C.green2, C.green1), -25.0, 6.9, FACE + 1.5, 2.2);
     // roofs: tanks, dishes, a pigeon loft, somebody's washing
     k.push(-30, H + 0.1, -31);
     for (const [x, z] of [
@@ -666,54 +688,73 @@ export const buildCairoStreet: SetBuilder = () => {
 
     // the terrace
     const greens = [C.green4, C.blue3, C.green4, C.grey6, C.blue3, C.red4];
-    const seat = (x: number, z: number, turn: number, i: number) => S.plasticChair(k, x, z, turn, greens[i % 6]!);
-    const tables: [number, number, string, number][] = [
-      [-13.6, -15.6, C.grey5, 2],
-      [-17.4, -19.4, C.brass3, 2],
-      [-18.8, -14.8, C.brass3, 3],
-      [-22.6, -18.2, C.grey5, 2],
-      [-24.4, -12.6, C.brass3, 3],
-      [-28.4, -17.4, C.brass3, 2],
-      [-17.6, -10.8, C.grey5, 2],
-    ];
-    for (const [i, [x, z, hue, n]] of tables.entries()) {
-      S.tinTable(k, x, z, hue);
-      seat(x - 1.15, z, HALF, i);
-      seat(x + 1.15, z, -HALF, i + 2);
-      if (n > 2) seat(x + 0.1, z - 1.2, 0, i + 1);
-      teaGlass(k, x - 0.25, 1.18, z + 0.1);
-      if (i % 2) teaGlass(k, x + 0.28, 1.18, z - 0.12);
-    }
-    S.backgammon(k, -13.6, 1.18, -15.6);
-    k.spot("cafe", -13.6, 1.5, -15.2, { reach: 2.7 });
-    for (const [x, z] of [
-      [-19.2, -18.3],
-      [-26.2, -11.6],
-      [-30.0, -16.4],
-    ])
-      S.waterPipe(k, x!, z!);
-    const sitters: [Extra["who"], number, number, number, [string, string][]][] = [
-      ["oldman", -18.55, -19.4, HALF, []],
-      ["cabbie", -16.25, -19.4, -HALF, [[C.wood3, C.blue2]]],
-      ["townman", -19.95, -14.8, HALF, [[C.blue1, C.grey3]]],
-      ["oldclerk", -17.65, -14.8, -HALF, []],
-      [
-        "townman",
-        -25.55,
-        -12.6,
-        HALF,
-        [
-          [C.blue1, C.wood4],
-          [C.blue0, C.wood3],
+    type Sitter = [Extra["who"], dx: number, dz: number, yaw: number, recolor: [string, string][]];
+    const tables: { at: [number, number]; top: string; third?: boolean; pipe?: boolean; who?: Sitter[] }[] = [
+      { at: [-13.8, -15.2], top: C.grey5 },
+      {
+        at: [-17.6, -19.6],
+        top: C.brass3,
+        who: [
+          ["oldman", -1.15, 0, HALF, []],
+          ["cabbie", 1.15, 0, -HALF, [[C.wood3, C.blue2]]],
         ],
-      ],
-      ["oldman", -24.3, -13.8, 0, [[C.grey5, C.blue4]]],
-      ["youth", -27.25, -17.4, -HALF, []],
+      },
+      {
+        at: [-19.6, -14.4],
+        top: C.brass3,
+        third: true,
+        pipe: true,
+        who: [
+          ["townman", -1.15, 0, HALF, [[C.blue1, C.grey3]]],
+          ["oldclerk", 1.15, 0, -HALF, []],
+        ],
+      },
+      { at: [-23.4, -18.6], top: C.grey5 },
+      {
+        at: [-25.6, -12.6],
+        top: C.brass3,
+        third: true,
+        pipe: true,
+        who: [
+          [
+            "townman",
+            -1.15,
+            0,
+            HALF,
+            [
+              [C.blue1, C.wood4],
+              [C.blue0, C.wood3],
+            ],
+          ],
+          ["oldman", 0.1, -1.2, 0, [[C.grey5, C.blue4]]],
+        ],
+      },
+      { at: [-29.4, -17.2], top: C.brass3, pipe: true, who: [["youth", 1.15, 0, -HALF, []]] },
+      { at: [-17.4, -10.6], top: C.grey5 },
     ];
-    for (const [who, x, z, yaw, recolor] of sitters) still(who, x, z, yaw, { pose: "sit", recolor });
-    still("teaboy", -21, -21.6, 0.35);
+    for (const [i, t] of tables.entries())
+      human(...t.at, () => {
+        const seat = (x: number, z: number, turn: number, n: number) =>
+          S.plasticChair(k, x, z, turn, greens[(i + n) % 6]!);
+        S.tinTable(k, 0, 0, t.top);
+        seat(-1.15, 0, HALF, 0);
+        seat(1.15, 0, -HALF, 2);
+        if (t.third) seat(0.1, -1.2, 0, 1);
+        teaGlass(k, -0.25, 1.18, 0.1);
+        if (i % 2) teaGlass(k, 0.28, 1.18, -0.12);
+        if (t.pipe) S.waterPipe(k, -1.5, 0.95);
+        if (i === 0) {
+          S.backgammon(k, 0, 1.18, 0);
+          k.spot("cafe", 0, 1.5, 0.3, { reach: 2.7 });
+        }
+        for (const [who, x, z, yaw, recolor] of t.who ?? []) {
+          extra(k, { who, x, z, yaw, pose: "sit", recolor });
+          k.collide(x, z, 0.75, 0.75);
+        }
+      });
+    still("teaboy", -21.4, -21.8, 0.35);
     for (const [x, body] of [
-      [-29.6, C.red4],
+      [-30.0, C.red4],
       [-11.9, C.blue2],
     ] as const) {
       k.push(x, 0, FACE + 0.9, 0, 1.3);
@@ -817,14 +858,15 @@ export const buildCairoStreet: SetBuilder = () => {
     const photo = T.arabicSign("تصوير", 42, 18, C.brass3, C.blue1, C.grey4);
     const tailor = T.arabicSign("خياط", 36, 18, C.grey6, C.red3, C.grey4);
     const smoke = T.arabicSign("سجائر", 46, 18, C.grey6, C.red3, C.grey4);
-    board(tailor, -58.9, 6.9, FACE + 1.5, 1.6);
-    board(photo, -46.4, 6.9, FACE + 1.5, 1.6, 0.2, C.blue0);
-    board(photo, -40.2, 12.4, FACE + 1.8, 1.6, 0.1, C.blue0);
-    board(T.latinSign("TAILOR", C.grey6, C.red3, C.red2), -52.6, 9.0, FACE + 1.8, 1.9, 0.1);
-    board(smoke, 70, 6.9, FACE + 1.5, 1.6);
-    board(photo, 83, 6.9, FACE + 1.5, 1.6, 0.2, C.blue0);
-    board(tailor, 76, 12.4, FACE + 1.8, 1.6);
-    board(photo, -83, 6.9, FACE + 1.5, 1.6, 0.2, C.blue0);
+    board(tailor, -66.7, 6.9, FACE + 1.5, 2);
+    board(photo, -53.5, 6.9, FACE + 1.5, 2, 0.2, C.blue0);
+    board(smoke, -46.9, 6.9, FACE + 1.5, 2);
+    board(photo, -40.3, 12.6, FACE + 1.8, 2, 0.1, C.blue0);
+    board(T.latinSign("TAILOR", C.grey6, C.red3, C.red2), -60.1, 9.2, FACE + 1.8, 2.1, 0.1);
+    board(smoke, 70, 6.9, FACE + 1.5, 2);
+    board(photo, 83, 6.9, FACE + 1.5, 2, 0.2, C.blue0);
+    board(tailor, 76, 12.6, FACE + 1.8, 2);
+    board(photo, -91, 6.9, FACE + 1.5, 2, 0.2, C.blue0);
     // boards end on, stacked down the shaded side of the cross street
     for (const [i, [z, y, map]] of (
       [
@@ -837,8 +879,8 @@ export const buildCairoStreet: SetBuilder = () => {
       ] as const
     ).entries()) {
       const img = map.image as { width: number; height: number };
-      const w = (img.width / 16) * 1.6;
-      const h = (img.height / 16) * 1.6;
+      const w = (img.width / 16) * 1.9;
+      const h = (img.height / 16) * 1.9;
       k.box(w + 0.2, h + 0.2, 0.2, CROSS.wall - w / 2 - 0.5, y - h / 2 - 0.1, z - 0.12, toon(i % 2 ? C.grey4 : C.ink4));
       k.panel(w, h, CROSS.wall - w / 2 - 0.5, y, z, painted(map, C.wood5));
     }
@@ -848,9 +890,7 @@ export const buildCairoStreet: SetBuilder = () => {
   // The kiosk with the telephone, against the hotel's blind wall
   // ======================================================================
   {
-    const x = 31.6;
-    const z = -21.9;
-    k.push(x, 0, z);
+    k.push(29.4, 0, -21.3, 0, 1 / K);
     const green = toon(C.green3);
     const dark = toon(C.green2);
     k.box(2.8, 3.4, 0.16, 0, 0, -0.72, dark);
@@ -905,44 +945,42 @@ export const buildCairoStreet: SetBuilder = () => {
           cast: false,
         });
       }
-    k.pop();
-    board(T.arabicSign("سجائر", 46, 18, C.grey6, C.red3, C.grey4), x, 4.7, z - 0.4, 1.42);
-    board(T.arabicSign("تليفون", 42, 18, C.ink3, C.grey6, C.brass2), x, 0.84, z + 1.34, 1.2, 0.12);
-    k.collide(x, z + 0.15, 3.1, 2.0);
-    for (const s of [-1.82, 1.82]) k.collide(x + s, z + 0.95, 0.66, 0.4);
+    board(T.arabicSign("سجائر", 46, 18, C.grey6, C.red3, C.grey4), 0, 4.75, -0.4, 1.55);
+    board(T.arabicSign("تليفون", 42, 18, C.ink3, C.grey6, C.brass2), 0, 0.84, 1.34, 1.25, 0.12);
+    k.collide(0, 0.15, 3.1, 2.0);
+    for (const s of [-1.82, 1.82]) k.collide(s, 0.95, 0.66, 0.4);
     // crates of empties beside it
-    for (const [dx, dz, n] of [
+    for (const [x, z, n] of [
       [2.7, 0.1, 4],
       [3.6, 0.3, 2],
       [2.8, 0.95, 2],
     ])
       for (let i = 0; i < n!; i++) {
-        k.box(0.86, 0.4, 0.74, x + dx!, i * 0.43, z + dz!, toon(i % 2 ? C.red3 : C.blue2), { rot: [0, i * 0.08, 0] });
+        k.box(0.86, 0.4, 0.74, x!, i * 0.43, z!, toon(i % 2 ? C.red3 : C.blue2), { rot: [0, i * 0.08, 0] });
         for (let b = 0; b < 6; b++)
           k.cyl(
             0.07,
             0.07,
             0.1,
-            x + dx! - 0.22 + (b % 3) * 0.22,
+            x! - 0.22 + (b % 3) * 0.22,
             i * 0.43 + 0.38,
-            z + dz! - 0.14 + (b > 2 ? 0.28 : 0),
+            z! - 0.14 + (b > 2 ? 0.28 : 0),
             toon(C.green4),
             6,
           );
       }
-    k.collide(x + 3.1, z + 0.4, 1.9, 1.5);
-    k.collide(x, z - 1.4, 3.4, 1.4);
-    k.spot("kiosk", x, 0, z + 0.05, { reach: 3.3 });
+    k.collide(3.1, 0.4, 1.9, 1.5);
+    k.collide(0, -1.4, 3.4, 1.4);
+    k.spot("kiosk", 0, 0, 0.05, { reach: 3.3 });
+    k.pop();
   }
 
   // ======================================================================
   // The bookseller's trestle
   // ======================================================================
   {
-    const x = 0.6;
-    const z = -20.4;
     const wood = toon(C.wood4);
-    k.push(x, 0, z);
+    k.push(0.4, 0, -20.5, 0, 1 / K);
     k.box(3.3, 0.1, 1.4, 0, 1.05, 0, wood);
     for (const s of [-1.45, 1.45])
       for (const lean of [-0.3, 0.3]) k.box(0.09, 1.12, 0.09, s, 0, lean * 1.4, toon(C.wood2), { rot: [lean, 0, 0] });
@@ -999,12 +1037,12 @@ export const buildCairoStreet: SetBuilder = () => {
           },
         );
     }
+    k.collide(0, 0, 3.4, 1.5);
+    k.collide(-2.05, 0.45, 0.6, 0.5);
+    k.collide(2.05, 0.45, 0.6, 0.5);
+    k.spot("books", -0.9, 0, -1.35, { face: 0.2, reach: 3 });
+    k.spot("pile", 1.2, 1.5, 0.5, { reach: 2.3 });
     k.pop();
-    k.collide(x, z, 3.4, 1.5);
-    k.collide(x - 2.05, z + 0.45, 0.6, 0.5);
-    k.collide(x + 2.05, z + 0.45, 0.6, 0.5);
-    k.spot("books", x - 0.9, 0, z - 1.35, { face: 0.2, reach: 3 });
-    k.spot("pile", x + 1.2, 1.5, z + 0.5, { reach: 2.3 });
   }
 
   // ======================================================================
@@ -1024,17 +1062,17 @@ export const buildCairoStreet: SetBuilder = () => {
       ],
     });
 
-    for (const x of [1.6, 27.4, -30.4, -44, -56.4]) {
+    for (const x of [1.6, 37.6, -31.4, -46, -63.4]) {
       k.push(x, 0, KERB + 0.9);
       S.lampPost(k);
       k.pop();
     }
     for (const [x, seed, h] of [
-      [8.6, 8, 9.8],
-      [25.4, 12, 9.2],
+      // none before the door or the kiosk: from the street a crown would hide their boards
+      [7.4, 8, 9.8],
       [-3.0, 21, 10.2],
-      [-36.6, 33, 9.6],
-      [-50.4, 41, 10.4],
+      [-41, 33, 9.6],
+      [-53, 41, 10.4],
     ]) {
       k.push(x!, 0, -16.2);
       S.streetTree(k, seed!, h);
@@ -1043,22 +1081,19 @@ export const buildCairoStreet: SetBuilder = () => {
     for (const [x, seed] of [
       [70, 51],
       [84, 53],
-      [-82, 55],
-      [-94, 57],
+      [-90, 55],
+      [-102, 57],
     ]) {
       k.push(x!, 0, -16.2);
       S.streetTree(k, seed!, 10);
       k.pop();
     }
-    for (const x of [-34, -16, 4, 20]) {
-      k.push(x, 0, 7.2, Math.PI);
-      P.bench(k, 3.2);
-      k.pop();
-    }
+    for (const x of [-51, -31, -15, 3, 21]) human(x, 7.6, () => P.bench(k, 2.8), Math.PI);
 
     // traders with their stock on a sheet
     for (const [x, z, seed, cloth] of [
       [12.6, 4.4, 3, C.blue1],
+      [24.4, 2.4, 7, C.red2],
       [-8.4, 4.8, 5, C.red2],
       [-40.4, 4.2, 9, C.green2],
       [-47.5, -10.6, 11, C.wood4],
@@ -1074,7 +1109,7 @@ export const buildCairoStreet: SetBuilder = () => {
         else k.sphere(0.24, bx, 0.24, bz, toon([C.wood7, C.red5, C.brass3][i % 3]!));
       }
       k.collide(x, z, 4.2, 2.2);
-      still(q() < 0.5 ? "youth" : "townwoman", x + 2.9, z + 0.3, -1.1, {
+      still(q() < 0.5 ? "youth" : "townwoman", x + 3.2, z + 0.3, -1.1, {
         recolor: [
           [C.red2, C.blue1],
           [C.red1, C.blue0],
@@ -1154,7 +1189,20 @@ export const buildCairoStreet: SetBuilder = () => {
           [C.red1, C.blue1],
         ],
       ],
-      ["child", 9.6, 1.5, 2.0, []],
+      ["child", 9.9, 1.6, 2.0, []],
+      ["oldclerk", -58.6, -3.2, 1.1, []],
+      ["cabbie", -56.9, -2.6, -1.6, [[C.wood3, C.wood5]]],
+      [
+        "townwoman",
+        -7.6,
+        -20.4,
+        0.5,
+        [
+          [C.red2, C.ink3],
+          [C.red1, C.ink2],
+        ],
+      ],
+      ["oldman", 14.6, 0.8, -0.7, [[C.wood3, C.green2]]],
     ];
     for (const [who, x, z, yaw, recolor] of idle) still(who, x, z, yaw, { recolor });
     for (const [x, z, turn] of [
@@ -1166,7 +1214,7 @@ export const buildCairoStreet: SetBuilder = () => {
       [-3.4, -2.6, 3.4],
       [-4.4, -1.8, 0.9],
     ])
-      S.pigeon(k, x!, z!, turn!);
+      human(x!, z!, () => S.pigeon(k, 0, 0, turn!));
   }
 
   // ======================================================================
@@ -1181,7 +1229,7 @@ export const buildCairoStreet: SetBuilder = () => {
       [24.6, -0.3, C.brass2],
       [27, -0.2, C.blue2],
     ] as const) {
-      k.push(x, 0, 10.6, turn, 1.1);
+      k.push(x, 0, 11.2, turn, 1.15);
       S.scooter(k, hue);
       k.pop();
     }
@@ -1193,7 +1241,7 @@ export const buildCairoStreet: SetBuilder = () => {
       [36.4, 2],
     ])
       for (let i = 0; i < n!; i++) {
-        k.box(1.1, 0.5, 0.9, x!, i * 0.54, 10.2, toon(i ? C.red3 : C.blue2), { rot: [0, i * 0.2 + x! * 0.1, 0] });
+        k.box(1.1, 0.5, 0.9, x!, i * 0.54, 10.7, toon(i ? C.red3 : C.blue2), { rot: [0, i * 0.2 + x! * 0.1, 0] });
       }
     // a yellow dog asleep in the last of the sun
     k.sphere(0.42, -12.2, 0.3, 11.4, toon(C.wood7), { squash: [1.7, 0.7, 0.9] });
@@ -1203,9 +1251,9 @@ export const buildCairoStreet: SetBuilder = () => {
       k.decal(
         0.12 + r() * 0.34,
         0.1 + r() * 0.14,
-        -70 + r() * 112,
+        -78 + r() * 120,
         0.03,
-        8.9 + r() * 10,
+        9.6 + r() * 10,
         toon(r() < 0.5 ? C.skin0 : r() < 0.5 ? C.grey6 : C.grey1),
         { rot: [0, 0, r() * 3] },
       );
@@ -1232,19 +1280,21 @@ export const buildCairoStreet: SetBuilder = () => {
     // the first driver: his door wide open, he dozes on a stool beside it
     k.box(1.4, 1.5, 0.14, 42.5, 0.8, -4.2, toon(C.ink4), { rot: [0, 0.35, 0] });
     k.box(1.3, 0.6, 0.16, 42.5, 1.7, -4.2, toon(C.blue4), { rot: [0, 0.35, 0] });
-    k.box(0.6, 0.62, 0.6, 42.6, 0, -1.7, toon(C.wood3));
-    extra(k, {
-      who: "cabbie",
-      x: 42.6,
-      z: -1.7,
-      yaw: -HALF + 0.5,
-      pose: "sit",
-      y: -0.38,
-      head: 0.3,
-      recolor: [
-        [C.wood3, C.blue2],
-        [C.wood2, C.blue1],
-      ],
+    human(42.7, -1.5, () => {
+      k.box(0.6, 0.62, 0.6, 0, 0, 0, toon(C.wood3));
+      extra(k, {
+        who: "cabbie",
+        x: 0,
+        z: 0,
+        yaw: -HALF + 0.5,
+        pose: "sit",
+        y: -0.38,
+        head: 0.3,
+        recolor: [
+          [C.wood3, C.blue2],
+          [C.wood2, C.blue1],
+        ],
+      });
     });
     k.spot("taxi", 42.5, 1.6, -3.0, { reach: 3.2 });
     // cars left on the other kerb, down the street
@@ -1278,7 +1328,7 @@ export const buildCairoStreet: SetBuilder = () => {
       pos: v(HOTEL.door, 4, FACE + 2.4),
       color: "#ffc27a",
       intensity: 7,
-      distance: 9,
+      distance: 9 * K,
       decay: 1.5,
     });
     k.lights.push({
@@ -1286,7 +1336,7 @@ export const buildCairoStreet: SetBuilder = () => {
       pos: v(-21, 4.6, FACE + 2.2),
       color: "#ffcf8a",
       intensity: 9,
-      distance: 12,
+      distance: 12 * K,
       decay: 1.5,
     });
     k.lights.push({
@@ -1294,12 +1344,16 @@ export const buildCairoStreet: SetBuilder = () => {
       pos: v(-33.6, 4.4, FACE + 2),
       color: "#ffd59a",
       intensity: 6,
-      distance: 8,
+      distance: 8 * K,
       decay: 1.5,
     });
   }
 
   const group = S.bake(k.build());
+  /** Whatever is not in the kit but belongs to the plan. */
+  const town = new THREE.Group();
+  town.scale.setScalar(K);
+  group.add(town);
   // ======================================================================
   // The city all round, and the dust in the vistas
   // ======================================================================
@@ -1320,7 +1374,8 @@ export const buildCairoStreet: SetBuilder = () => {
       // turned inside out: the depth pass draws front faces only
       g.scale(-1, 1, 1);
       const mesh = new THREE.Mesh(g, mat);
-      mesh.position.y = (high + low) / 2;
+      // the painting was made for an eye at VIEW.y of life size: its horizon goes down with the street
+      mesh.position.y = (high + low) / 2 - VIEW.y * (1 - K);
       group.add(mesh);
     };
     const painting = new THREE.MeshBasicMaterial({ map: T.panoramaTexture(VIEW) });
@@ -1341,7 +1396,7 @@ export const buildCairoStreet: SetBuilder = () => {
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
       mesh.position.set(x, h / 2, z);
       mesh.layers.set(NO_OUTLINE);
-      group.add(mesh);
+      town.add(mesh);
     };
     for (const [z, o] of [
       [-46, 0.1],
@@ -1350,7 +1405,7 @@ export const buildCairoStreet: SetBuilder = () => {
       [-120, 0.36],
     ]) {
       dust(47, 38, z!, o!);
-      dust(-69, 14, z!, o!, 16);
+      dust(-77, 14, z!, o!, 16);
     }
     dust(-7.5, 7, -50, 0.16, 26);
   }
@@ -1377,7 +1432,7 @@ export const buildCairoStreet: SetBuilder = () => {
       const pane = new THREE.Mesh(shape, panes[i % 2]!);
       pane.position.x = HOTEL.door;
       pane.layers.set(NO_OUTLINE);
-      group.add(pane);
+      town.add(pane);
     }
   }
 
@@ -1390,14 +1445,15 @@ export const buildCairoStreet: SetBuilder = () => {
     build(own);
     const part = S.bake(own.build());
     part.position.set(x, y, z);
-    group.add(part);
+    town.add(part);
     return part;
   };
   const awnings = [
     hung(-20.8, 6.0, FACE, (a) => S.awning(a, 18.6, 3.4, C.green3, C.grey5)),
     hung(-33.7, 6.0, FACE, (a) => S.awning(a, 6, 2.4, C.red3, C.grey6)),
-    hung(-58.8, 6.0, FACE, (a) => S.awning(a, 5.4, 2.4, C.blue2, C.grey5)),
-    hung(-46.4, 6.0, FACE, (a) => S.awning(a, 5.6, 2.4, C.wood5, C.grey5)),
+    hung(-66.7, 6.0, FACE, (a) => S.awning(a, 5.6, 2.4, C.blue2, C.grey5)),
+    hung(-53.5, 6.0, FACE, (a) => S.awning(a, 5.6, 2.4, C.green3, C.grey6)),
+    hung(-46.9, 6.0, FACE, (a) => S.awning(a, 5.6, 2.4, C.wood5, C.grey5)),
     hung(69.4, 6.0, FACE, (a) => S.awning(a, 5.6, 2.4, C.red3, C.grey5)),
     hung(82.2, 6.0, FACE, (a) => S.awning(a, 5.6, 2.4, C.green3, C.grey5)),
   ];
@@ -1440,7 +1496,7 @@ export const buildCairoStreet: SetBuilder = () => {
       const object = maker();
       object.position.x = x;
       object.rotation.y = -dir * HALF;
-      group.add(object);
+      town.add(object);
       traffic.push({ object, dir, at: 1 - i * SLOT + (c === "B" ? -SLOT / 2 : 0) });
     }
   }
@@ -1503,11 +1559,12 @@ export const buildCairoStreet: SetBuilder = () => {
       load: S.breadTray,
     },
   ];
-  const casts = looks.map(S.figure);
+  const casts = looks.map((look) => S.figure(look, K));
   const movers: S.Mover[] = [];
   const add = (look: number, from: [number, number], to: [number, number], speed: number, offset: number) => {
-    const m = S.stroll(casts[look]!(), from, to, speed, offset);
-    group.add(m.object);
+    // speeds are given as people walk; in the plan's measure that is more
+    const m = S.stroll(casts[look]!(), from, to, speed / K, offset);
+    town.add(m.object);
     movers.push(m);
   };
   // along the street, in the lanes the stalls leave open
@@ -1521,18 +1578,18 @@ export const buildCairoStreet: SetBuilder = () => {
   add(4, [-88, 1.6], [38, 1.5], 3.1, 70);
   add(7, [39.6, -17.6], [-1.6, -18.0], 2.2, 7);
   add(2, [-1, -18.8], [39.4, -18.6], 2.1, 30);
-  add(0, [-60, -18.6], [-39, -19.0], 2.2, 4);
+  add(0, [-68, -18.6], [-39, -19.0], 2.2, 4);
   add(1, [-20, -9.8], [40, -9.6], 2.8, 3);
   add(2, [-88, 4.0], [12, 3.0], 2.2, 52);
-  add(3, [38.6, 5.6], [-56, 6.0], 2.4, 12);
+  add(3, [38.6, 6.0], [-62, 6.2], 2.4, 12);
   add(5, [40, -10.2], [-86, -9.6], 3.2, 44);
   add(7, [-90, 0.8], [40, -0.6], 2.5, 77);
   add(0, [39, -3.0], [-88, -2.4], 2.8, 88);
   add(4, [-56, -7.4], [39, -5.0], 3.3, 8);
   add(6, [36, -20.2], [22, -18.9], 1.4, 2);
   // the north pavement, just at one's back
-  add(3, [-60, 11.6], [41, 11.8], 2.3, 18);
-  add(1, [41, 13.4], [-60, 13.2], 2.7, 40);
+  add(3, [-68, 12.6], [41, 12.8], 2.3, 18);
+  add(1, [41, 14.4], [-68, 14.2], 2.7, 40);
   // the alley, and the far pavements
   add(6, [-8.8, -62], [-8.6, -40], 1.7, 5);
   add(3, [-6.2, -42], [-6.6, -66], 2.0, 12);
@@ -1540,13 +1597,13 @@ export const buildCairoStreet: SetBuilder = () => {
   add(2, [65, -24], [64.8, -90], 2.0, 25);
   add(5, [40, -96], [40, -46], 2.6, 3);
   add(4, [64.8, -60], [64.4, -14], 2.6, 9);
-  add(0, [-63.6, -90], [-63.6, -20], 2.4, 20);
+  add(0, [-71.6, -90], [-71.6, -20], 2.4, 20);
   add(3, [66, -10], [120, -8], 2.2, 8);
   add(1, [118, -4], [64, -3], 2.5, 18);
   // and the crowd that crosses when the horns stop
   const crossing = [0, 2, 4, 1, 3, 5, 7, 6, 0, 2].map((look, i) => {
     const f = casts[look]!();
-    group.add(f.object);
+    town.add(f.object);
     return {
       f,
       z: -8.4 + ((i * 7) % 11) * 0.5,
@@ -1559,10 +1616,10 @@ export const buildCairoStreet: SetBuilder = () => {
   const SPAN = CROSS.x1 - CROSS.x0 - 0.4;
 
   // a donkey with clover, and a car now and then, on the little street at the east end
-  const clover = hung(-66, 0, -60, (a) => {
+  const clover = hung(-74, 0, -60, (a) => {
     a.push(0, 0, 0, -HALF, 1.15);
     S.donkeyCart(a, false);
-    extra(a, { who: "oldman", x: 0.45, z: 0.2, y: 0.02, yaw: HALF, pose: "sit" });
+    extra(a, { who: "oldman", x: 0.45, z: 0.2, y: 0.02, yaw: HALF, pose: "sit", scale: 1.05 });
     for (const [x, z, y] of [
       [-1.15, -0.35, 1.06],
       [-1.1, 0.35, 1.06],
@@ -1575,7 +1632,7 @@ export const buildCairoStreet: SetBuilder = () => {
   const passing = [make.taxi[1]!(), make.saloon[0]!(), make.microbus()];
   for (const car of passing) {
     car.rotation.y = HALF;
-    group.add(car);
+    town.add(car);
   }
 
   const kites = [
@@ -1586,7 +1643,7 @@ export const buildCairoStreet: SetBuilder = () => {
   ].map(([x, y, z, radius, speed, phase]) => {
     const bird = S.kite();
     bird.scale.setScalar(1.8);
-    group.add(bird);
+    town.add(bird);
     return { bird, x: x!, y: y!, z: z!, radius: radius!, speed: speed!, phase: phase! };
   });
 
@@ -1598,30 +1655,39 @@ export const buildCairoStreet: SetBuilder = () => {
     windows: [],
     occluders: SHADE.map(([x0, x1, reach]) => {
       // where the ray from the sun to that edge passes the plane of the north fronts
-      const t = (SUN.z - NORTH - 0.6) / (SUN.z - reach);
-      const at = (x: number) => SUN.x + (x - SUN.x) * t;
+      const wall = NORTH * K + 0.6;
+      const t = (SUN.z - wall) / (SUN.z - reach * K);
+      const at = (x: number) => SUN.x + (x * K - SUN.x) * t;
       const h = SUN.y * (1 - t);
-      return { pos: v((at(x0) + at(x1)) / 2, h / 2 + 10, NORTH + 0.6), size: v(at(x1) - at(x0) + 0.4, h - 20, 0.3) };
+      return {
+        pos: new THREE.Vector3((at(x0) + at(x1)) / 2, h / 2, wall),
+        size: new THREE.Vector3(at(x1) - at(x0) + 0.4, h, 0.3),
+      };
     }),
     spawns: {
-      default: { x: 34.5, z: -5.4, yaw: -HALF },
-      door: { x: HOTEL.door, z: FACE + 3.4, yaw: 0 },
+      default: { x: 34.5 * K, z: -5.4 * K, yaw: -HALF },
+      door: { x: HOTEL.door * K, z: (FACE + 3.6) * K, yaw: 0 },
     },
-    camera: OUTDOORS,
-    cameraBounds: { minX: -44, maxX: 31, minZ: -42, maxZ: -2.5 },
+    // lower and wider than the common one, and looking further on: more of the fronts, less of the road
+    camera: { ...OUTDOORS, pitch: 14, fov: 50, ahead: 25 },
+    cameraBounds: { minX: -40, maxX: 26, minZ: -54, maxZ: -20.5 },
     ambience: "cairo_street",
     fill: { sky: "#948cb4", ground: "#80583e", intensity: 2.7 },
     views: {
       // from a second-floor window across the street: the roofs, the far city, the hotel
       arrival: { pos: v(VIEW.x, VIEW.y, VIEW.z), target: v(-3.5, 12.7, -23.1), fov: 48 },
       // from the pavement across the crossing: the corner, and the street between its houses
-      corner: { pos: v(65, 11.5, 11), target: v(32.2, 11.5, -11.9), fov: 50 },
+      corner: { pos: v(65, 14, 11.6), target: v(32.2, 16.6, -11.3), fov: 50 },
     },
     dust: [
-      { min: v(-50, 0.4, -22), max: v(40, 9, 6), count: 150, color: C.skin1 },
+      { min: v(-60, 0.4, -22), max: v(40, 9, 6), count: 150, color: C.skin1 },
       { min: v(42, 1, -90), max: v(62, 16, -20), count: 60, color: C.skin0 },
     ],
-    smoke: [v(-19.2, 1.65, -18.3), v(-26.2, 1.65, -11.6), v(-13.85, 1.4, -15.5)],
+    smoke: [
+      new THREE.Vector3(-19.6 * K - 1.5, 1.6, -14.4 * K + 0.95),
+      new THREE.Vector3(-25.6 * K - 1.5, 1.6, -12.6 * K + 0.95),
+      new THREE.Vector3(-13.8 * K - 0.25, 1.4, -15.2 * K + 0.1),
+    ],
     animate: (t) => {
       awnings.forEach((a, i) => (a.rotation.x = Math.sin(t * 1.3 + i * 2) * 0.012 + Math.sin(t * 3.1 + i) * 0.004));
       const { gone, n, stopped } = flow(t + 8);
@@ -1630,7 +1696,7 @@ export const buildCairoStreet: SetBuilder = () => {
         c.object.position.z = 29 - ((((29 - z) % LANE) + LANE) % LANE);
       }
       for (const p of crossing) {
-        const went = THREE.MathUtils.clamp((stopped - 0.4 - p.lag) * 2.9, 0, SPAN);
+        const went = THREE.MathUtils.clamp((stopped - 0.3 - p.lag) * 3.3, 0, SPAN);
         const over = went >= SPAN;
         const goingWest = (n + p.side) % 2 === 0;
         p.f.show(went, went === 0 || over);
@@ -1645,7 +1711,7 @@ export const buildCairoStreet: SetBuilder = () => {
       // the donkey plods down the side street toward us; the cars hurry away
       clover.position.z = -112 + ((t * 1.3 + 60) % 146);
       clover.position.y = Math.abs(Math.sin(t * 4.2)) * 0.03;
-      passing.forEach((car, i) => car.position.set(-71.6, 0, 34 - ((t * 9 + i * 95) % 285)));
+      passing.forEach((car, i) => car.position.set(-79.6, 0, 34 - ((t * 9 + i * 95) % 285)));
       for (const q of kites) {
         const a = t * q.speed + q.phase;
         q.bird.position.set(q.x + Math.cos(a) * q.radius, q.y + Math.sin(a * 0.7) * 0.8, q.z + Math.sin(a) * q.radius);

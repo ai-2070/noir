@@ -155,17 +155,17 @@ export function wall(k: Kit, w: number, h: number) {
 }
 
 /** The knee-high iron fence round every lawn: pickets with a hoop over each pair. */
-export function hoopFence(k: Kit, points: [number, number][]) {
+export function hoopFence(k: Kit, points: [number, number][], tall = 1) {
   const iron = toon(C.ink4);
   for (let p = 1; p < points.length; p++) {
     const [ax, az] = points[p - 1];
     const [bx, bz] = points[p];
     const len = Math.hypot(bx - ax, bz - az);
-    const n = Math.max(1, Math.round(len / 0.62));
-    k.push((ax + bx) / 2, 0, (az + bz) / 2, -Math.atan2(bz - az, bx - ax));
-    for (const y of [0.18, 0.42]) k.box(len, 0.035, 0.035, 0, y, 0, iron, { cast: false });
+    const n = Math.max(1, Math.round(len / (0.62 * tall)));
+    k.push((ax + bx) / 2, 0, (az + bz) / 2, -Math.atan2(bz - az, bx - ax), tall);
+    for (const y of [0.18, 0.42]) k.box(len / tall, 0.035, 0.035, 0, y, 0, iron, { cast: false });
     for (let i = 0; i < n; i++) {
-      const x = -len / 2 + (len * (i + 0.5)) / n;
+      const x = (-len / 2 + (len * (i + 0.5)) / n) / tall;
       k.box(0.04, 0.5, 0.04, x - 0.13, 0, 0, iron, { cast: false });
       k.add(new THREE.TorusGeometry(0.13, 0.025, 4, 6, Math.PI), x, 0.5, 0, iron, { cast: false });
       k.box(0.04, 0.5, 0.04, x + 0.13, 0, 0, iron, { cast: false });
@@ -207,7 +207,7 @@ export function pansies(k: Kit, x: number, z: number, w: number, d: number, seed
 }
 
 /** An oval lawn with a stone kerb and its fence, radii `rx` and `rz`. */
-export function lawn(k: Kit, rx: number, rz: number) {
+export function lawn(k: Kit, rx: number, rz: number, tall = 1) {
   const N = 26;
   const oval = (f: number, y: number, mat: THREE.Material) => {
     const g = new THREE.CircleGeometry(1, 30);
@@ -222,7 +222,7 @@ export function lawn(k: Kit, rx: number, rz: number) {
     const a = (i / N) * Math.PI * 2;
     ring.push([Math.cos(a) * rx * 0.96, Math.sin(a) * rz * 0.94]);
   }
-  hoopFence(k, ring);
+  hoopFence(k, ring, tall);
   k.collide(0, 0, rx * 1.5, rz * 1.95);
   k.collide(0, 0, rx * 1.95, rz * 1.1);
 }
@@ -446,21 +446,23 @@ function stem(k: Kit, points: V3[], r0: number, r1: number, mat: THREE.Material,
 export const TREE_SCALE = 2.5;
 /** The ring the trunk stands in, in that frame: [half width, half depth]. */
 const RING = [3.0, 2.7] as const;
-/** Half the spread of the crown, in units: 35 m from edge to edge. */
-export const SPREAD = [31, 27] as const;
+/** Half the spread of the crown, in the units of the square's plan. */
+export const SPREAD = [30, 25] as const;
 
 /**
- * The great rubber tree at its true size: a curtain of grown-together roots
+ * The great rubber tree: a curtain of grown-together roots
  * inside a railed stone ring, heavy boughs that snake out nearly level and fork,
- * the longest of them on posts, and a dome of leaves nineteen metres high that
+ * the longest of them on posts, and a dome of leaves that
  * one walks beneath. The roof of it hangs above the walking camera; only on the
  * far side does it come down to head height, as the real one does all round.
- * The leaves go into `roof`, which the set raises when the camera itself has come
+ * The leaves and boughs go into `roof`, which the set raises when the camera itself has come
  * in among them.
  */
 export function gomero(k: Kit, roof: Kit) {
   k.push(0, 0, 0, 0, TREE_SCALE);
-  trunk(k);
+  roof.push(0, 0, 0, 0, TREE_SCALE);
+  trunk(k, roof);
+  roof.pop();
   k.pop();
   crown(roof);
 }
@@ -478,19 +480,18 @@ function crown(k: Kit) {
       cast: false,
     });
   };
-  /** How low the leaves hang at (x, z): high toward the camera, low at the back and the far side. */
+  /** How low the leaves hang at (x, z): high toward the camera and the café, low at the back. */
   const hem = (x: number, z: number) => {
     const out = Math.min(1, Math.hypot(x / RX, z / RZ));
     const near = Math.min(1, Math.max(0, (z + 9) / 14));
     const east = Math.max(0, x / RX);
-    // (higher toward the café, whose name is read from under the tree)
-    const far = 12.4 - out * out * (5.2 - east * 4.4);
-    return far + (14.6 - far) * near;
+    const far = 12.6 - out * out * (3.4 - east * 2.4);
+    return far + (15.4 - far) * near;
   };
   /** The top of the dome there. */
   const dome = (x: number, z: number) => {
     const out = Math.min(1, Math.hypot(x / RX, z / RZ));
-    return 10 + 24 * Math.sqrt(1 - out * out * 0.97) + 1.6 * Math.sin(x * 0.33) * Math.cos(z * 0.29);
+    return 10 + 25 * Math.sqrt(1 - out * out * 0.97) + 1.6 * Math.sin(x * 0.33) * Math.cos(z * 0.29);
   };
   // the outside, from the hem over the top
   const N = 1050;
@@ -501,7 +502,7 @@ function crown(k: Kit) {
     const x = Math.cos(a) * out * RX;
     const z = Math.sin(a) * out * RZ;
     if (z > RZ * 0.9 && out > 0.97) continue;
-    if (x < -15 && z < -11) continue;
+    if (x < -14 && z < -10) continue;
     const top = dome(x, z);
     const up = r();
     leaf(x, top - r() * 1.6, z, 1.25 + r() * 1.05, 0.2 + up * 0.5 + (x > 0 ? 0.1 : -0.04) + (1 - out) * 0.3);
@@ -512,7 +513,7 @@ function crown(k: Kit) {
     const f = 0.9 + r() * 0.12;
     const x = Math.cos(a) * RX * f;
     const z = Math.sin(a) * RZ * f;
-    if (x < -15 && z < -11) continue;
+    if (x < -14 && z < -10) continue;
     const low = hem(x, z);
     const y = low + r() * Math.max(1, dome(x, z) - low);
     leaf(x, y, z, 1.1 + r() * 0.9, 0.1 + r() * 0.55 + (y - low) * 0.02);
@@ -523,13 +524,13 @@ function crown(k: Kit) {
     const a = i * 2.399963 + 1;
     const x = Math.cos(a) * out * RX;
     const z = Math.sin(a) * out * RZ;
-    if (x < -16 && z < -11) continue;
+    if (x < -14 && z < -10) continue;
     leaf(x, hem(x, z) + r() * 2.4, z, 1.0 + r() * 1.1, r() < 0.2 ? 0.5 : r() * 0.34);
   }
 }
 
 /** Trunk, roots, ring and boughs, in the tree's own small frame. */
-function trunk(k: Kit) {
+function trunk(k: Kit, over: Kit) {
   const bark = toon(WHITE, { map: T.barkTexture(0) });
   const warm = toon(WHITE, { map: T.barkTexture(1) });
   const r = rng(1794);
@@ -595,7 +596,8 @@ function trunk(k: Kit) {
       [-0.05, 3.1, -0.05],
       [0.1, 4.2, -0.3],
       [0.0, 5.4, -0.9],
-      [0.3, 6.8, -1.6],
+      [0.3, 7.2, -1.6],
+      [0.1, 9.4, -2.0],
     ],
     1.95,
     0.42,
@@ -761,7 +763,7 @@ function trunk(k: Kit) {
       0.12,
     ],
   ];
-  for (const [i, [points, r0, r1]] of boughs.entries()) stem(k, points, r0, r1, i % 3 === 1 ? warm : bark, 4, 0.12);
+  for (const [i, [points, r0, r1]] of boughs.entries()) stem(over, points, r0, r1, i % 3 === 1 ? warm : bark, 4, 0.12);
   // hanging roots that never reached the ground
   for (const [x, y, z, len] of [
     [-2.6, 3.3, 1.3, 1.3],
@@ -769,11 +771,11 @@ function trunk(k: Kit) {
     [2.5, 3.2, 1.2, 1.1],
     [-2.3, 4.2, -1.4, 1.2],
   ])
-    limb(k, [x, y, z], [x + 0.1, y - len, z + 0.05], 0.05, 0.02, warm, 4);
+    limb(over, [x, y, z], [x + 0.1, y - len, z + 0.05], 0.05, 0.02, warm, 4);
   // timber posts under the two longest
   for (const [x, y, z] of [
     [-4.4, 3.85, 1.0],
-    [4.5, 3.3, 1.6],
+    [3.3, 3.55, 1.1],
   ]) {
     k.cyl(0.09, 0.11, y, x, 0, z, toon(C.wood2), 8);
     k.box(0.6, 0.12, 0.24, x, y - 0.1, z, toon(C.wood3));
@@ -1283,7 +1285,13 @@ export function block(
   k.box(w, o.h, d, cx, 0, cz, toon(o.inks[2]), { cast: false });
   for (const face of o.faces) {
     const len = face === "south" ? w : d;
-    const map = T.front({ ...o, w: len, bays: Math.max(2, Math.round(len / o.bay)), door: undefined });
+    const map = T.front({
+      ...o,
+      w: len,
+      bays: Math.max(2, Math.round(len / o.bay)),
+      door: undefined,
+      fit: { pane: 1.8, door: [3.6, 5] },
+    });
     const mat = painted(map, o.night);
     if (face === "south") k.panel(len, o.h, cx, o.h / 2, z[1] + 0.03, mat);
     else {

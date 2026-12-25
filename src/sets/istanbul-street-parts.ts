@@ -1,7 +1,7 @@
 /**
- * Built pieces of the Eminönü quay, at true scale unless a comment says
- * otherwise: the New Mosque, the Galata Bridge, the city ferries, the pier, the
- * tram, the street sellers and the crowd.
+ * Built pieces of the Eminönü quay: the New Mosque, the Galata Bridge, the city
+ * ferries, the pier, the tram, the street sellers and the crowd. The people and
+ * all that moves are life size, the buildings about four fifths of it or less.
  */
 import * as THREE from "three";
 import type { CharacterId } from "../core/types";
@@ -85,15 +85,34 @@ export function figure(
 }
 
 // ---------------------------------------------------------------------------
-// Yeni Cami, at six tenths of its size
+// Yeni Cami, a little under half its size: whole cascades of domes have to fit the frame
 // ---------------------------------------------------------------------------
 
-/** Where it stands: the forecourt wall's line, its two ends, and the platform before the door. */
-export const MOSQUE = { x0: -51, x1: -9, front: -16, court: 22, steps: [-43, -17] as const, foot: -8.8, rise: 2.1 };
+/** How large it stands, and where its drawing's origin lies. */
+const YENI = { x: -2.5, z: 0.1, s: 0.72 };
+/** In the drawing: the forecourt wall's line, its two ends, and the platform before the door. */
+const MOSQUE = { x0: -51, x1: -9, front: -16, court: 22, steps: [-43, -17] as const, foot: -8.8, rise: 2.1 };
+
 const STEPS = 7;
 
+/** The stairs as they stand in the set: their foot, tread and riser, and the middle of the door. */
+export const STAIRS = {
+  foot: YENI.z + MOSQUE.foot * YENI.s,
+  tread: 0.62 * YENI.s,
+  riser: (MOSQUE.rise * YENI.s) / STEPS,
+  top: MOSQUE.rise * YENI.s,
+  x0: YENI.x + MOSQUE.steps[0] * YENI.s,
+  x1: YENI.x + MOSQUE.steps[1] * YENI.s,
+  door: { x: YENI.x - 30 * YENI.s, z: YENI.z + (MOSQUE.front + 1.4) * YENI.s },
+};
+
 /** How high the stairs before the mosque stand at (x, z). */
-export function onSteps(x: number, z: number) {
+export function onSteps(wx: number, wz: number) {
+  const x = (wx - YENI.x) / YENI.s;
+  const z = (wz - YENI.z) / YENI.s;
+  return climb(x, z) * YENI.s;
+}
+function climb(x: number, z: number) {
   const { steps, foot, rise, front } = MOSQUE;
   if (x < steps[0] || x > steps[1] || z > foot || z < front - 1) return 0;
   return Math.min(rise, (Math.floor((foot - z) / 0.62) + 1) * (rise / STEPS));
@@ -118,6 +137,7 @@ function minaret(k: Kit, x: number, z: number) {
 
 /** Steps, forecourt with its ring of little domes, and the prayer hall climbing behind it. */
 export function newMosque(k: Kit) {
+  k.push(YENI.x, 0, YENI.z, 0, YENI.s);
   const { x0, x1, front, court, steps, foot, rise } = MOSQUE;
   const w = x1 - x0;
   const cx = (x0 + x1) / 2;
@@ -148,9 +168,9 @@ export function newMosque(k: Kit) {
 
   // the forecourt: a box of wall, its faces painted
   k.box(w, H, court, cx, 0, front - court / 2, stone, ashlar);
-  k.panel(w, H, cx, H / 2, front + 0.03, flat(T.courtWallTexture(w, H), C.ink3));
+  k.panel(w, H, cx, H / 2, front + 0.03, flat(T.courtWallTexture(w, H, YENI.s), C.ink3));
   k.push(x1 + 0.03, 0, front - court / 2, Math.PI / 2);
-  k.panel(court, H, 0, H / 2, 0, flat(T.courtWallTexture(court, H, true), C.ink3));
+  k.panel(court, H, 0, H / 2, 0, flat(T.courtWallTexture(court, H, YENI.s, true), C.ink3));
   k.pop();
   k.box(w + 0.8, 0.4, court + 0.8, cx, H, front - court / 2, toon(C.grey5));
   k.collide(cx, front - court / 2, w, court);
@@ -205,6 +225,7 @@ export function newMosque(k: Kit) {
   dome(k, 9.9, cx, 26.8, z0 - 20);
   minaret(k, x0 + 2.2, z0);
   minaret(k, x1 - 2.2, z0);
+  k.pop();
 }
 
 // ---------------------------------------------------------------------------
@@ -213,7 +234,7 @@ export function newMosque(k: Kit) {
 
 /** Upper deck over the water. */
 export const DECK_Y = 7.4;
-const BRIDGE = { x: 4, z: -39, away: (36 * Math.PI) / 180, bays: 20, bay: 10, half: 11 };
+const BRIDGE = { x: 4, z: -34, away: (36 * Math.PI) / 180, bays: 20, bay: 10, half: 11 };
 /** Every bay is drawn this much smaller than the one before: 490 metres in the space of 80. */
 const SHRINK = 0.95;
 
@@ -288,7 +309,7 @@ export function galataBridge(k: Kit) {
 
 /** The landing on the Eminönü side: shops in its arches, stairs up at the end, a balustrade. */
 export function landing(k: Kit) {
-  const [x0, x1, z0, z1] = [-9, 15.4, -50, -29.6];
+  const [x0, x1, z0, z1] = [-9.3, 15.4, -45, -24.6];
   const w = x1 - x0;
   const cx = (x0 + x1) / 2;
   const stone = flat(T.ashlarTexture());
@@ -424,26 +445,32 @@ export function ferry() {
 // The pier, houses, trees, a bus
 // ---------------------------------------------------------------------------
 
+/** The eaves of the pier building. */
+export const PIER = 6.6;
+
 /** The red-roofed pier building along the water. */
 export function pier(k: Kit, x0: number, x1: number, z0: number, z1: number) {
   const w = x1 - x0;
   const cx = (x0 + x1) / 2;
   const cz = (z0 + z1) / 2;
-  k.box(w, 8, z1 - z0, cx, 0, cz, toon(C.grey5));
-  strip(k, T.pierTexture(), 8, w, 8, cx, 4, z1 + 0.03);
+  k.box(w, PIER, z1 - z0, cx, 0, cz, toon(C.grey5));
+  strip(k, T.pierTexture(), 8, w, PIER, cx, PIER / 2, z1 + 0.03);
   k.push(x0 - 0.03, 0, cz, -Math.PI / 2);
-  strip(k, T.pierTexture(), 8, z1 - z0, 8, 0, 4, 0);
+  strip(k, T.pierTexture(), 8, z1 - z0, PIER, 0, PIER / 2, 0);
   k.pop();
   // a shallow hipped roof with deep eaves
   const roof = toon(C.red4);
-  k.box(w + 5, 0.7, z1 - z0 + 5, cx, 8, cz, toon(C.red3));
-  k.taper(w + 5, 2.6, z1 - z0 + 5, [w - 8, 2.4], cx, 8.7, cz, roof);
+  k.box(w + 4, 0.7, z1 - z0 + 4, cx, PIER, cz, toon(C.red3));
+  k.taper(w + 4, 2.6, z1 - z0 + 4, [w - 8, 2.4], cx, PIER + 0.7, cz, roof);
   for (let x = x0 - 1; x < x1 + 2; x += 5) {
-    k.cyl(0.24, 0.28, 8, x, 0, z1 + 2, toon(C.grey6), 8);
+    k.cyl(0.24, 0.28, PIER, x, 0, z1 + 2, toon(C.grey6), 8);
     k.collide(x, z1 + 2, 0.5, 0.5);
   }
   k.collide(cx, cz, w, z1 - z0);
 }
+
+/** Storeys of 4.5 over a ground floor of 5.6: four fifths of what the fronts are drawn for. */
+const FRONTS = 0.8;
 
 /** A house front with a body behind it, `h` high; the front faces local +Z at the origin's line. */
 export function house(
@@ -458,7 +485,7 @@ export function house(
   tpu = 16,
 ) {
   k.box(w, h, d, x, 0, z - d / 2, toon(f.wall));
-  k.panel(w, h, x, h / 2, z + 0.04, flat(T.facadeTexture(w, h, seed, f, tpu), C.ink3));
+  k.panel(w, h, x, h / 2, z + 0.04, flat(T.facadeTexture(w / FRONTS, h / FRONTS, seed, f, tpu * FRONTS), C.ink3));
   k.box(w + 0.6, 0.5, d + 0.6, x, h, z - d / 2, toon(f.trim ?? C.grey5));
 }
 

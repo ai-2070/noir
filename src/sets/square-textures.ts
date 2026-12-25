@@ -98,7 +98,7 @@ export function puddleTexture(w: number, seed: number, night: boolean) {
       if (d > 0.86) return null;
       if (d > 0.72) return night ? C.ink3 : C.grey1;
       const streak = noise(px / 40, py / 4, seed * 7);
-      if (night) return streak > 0.6 ? C.blue3 : streak > 0.42 ? C.blue2 : C.blue1;
+      if (night) return streak > 0.6 ? C.blue5 : streak > 0.42 ? C.blue4 : C.blue3;
       return streak > 0.64 ? C.blue5 : streak > 0.42 ? C.blue4 : C.blue3;
     });
   });
@@ -417,7 +417,7 @@ export function chalkboardTexture() {
 // ---------------------------------------------------------------------------
 
 /** Size of the painted cylinder. Its foot stands `SKY.foot` below the square. */
-export const SKY = { r: 175, h: 110, foot: 6 } as const;
+export const SKY = { r: 130, h: 90, foot: 6 } as const;
 
 /**
  * A late-winter sky paling to the roofs, two texels to the unit. Below it the

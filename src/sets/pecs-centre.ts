@@ -53,6 +53,8 @@ type Who = Parameters<typeof extra>[1]["who"];
 
 /** Toward the April sun. */
 const SUN = new THREE.Vector3(-0.5, 0.54, 0.7);
+/** From his side of the square up to the town hall's clock. */
+const LOOK_UP = { pos: new THREE.Vector3(-13, 7, -16), target: new THREE.Vector3(49.6, 38.4, -27.6), fov: 24 };
 /** Where the pavement ends in front, and the street the traffic uses begins. */
 const EDGE = 7.6;
 /** The row of cars at the mosque's foot. */
@@ -394,7 +396,7 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       );
       k.collide((a + b) / 2, (foot + head) / 2 - 1.5, b - a, foot - head - 1.4);
       for (let x = a + 1.2, i = 0; x < b - 0.8; x += 1.7, i++)
-        X.shrub(k, x, high, head + 0.5, 0.95, 60 + i, advent ? "fir" : "bush");
+        X.shrub(k, x, high, head + 0.5, 0.95, 60 + i, "bush", advent);
       const c = (a + b) / 2;
       const span = Math.min(5.4, b - a - 1.4);
       k.box(span + 0.5, 1.9, 0.16, c, low + 0.35, foot - 1.12, toon(C.grey3));
@@ -438,7 +440,7 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       P.cypress(k, 4.4, advent);
       k.pop();
     }
-    X.shrub(k, 8.6, Y, -62, 3.6, 3, advent ? "fir" : "bush");
+    X.shrub(k, 8.6, Y, -62, 3.6, 3, "bush", advent);
     if (!advent) {
       // what had run wild along the terrace
       for (const [x, z, r, kind] of [
@@ -474,61 +476,118 @@ export const buildPecsCentre: SetBuilder = (variant) => {
   }
 
   // ======================================================================
-  // Nearest the eye: a long low bed down the middle of the street in front,
-  // open at the crossing, with a gutter and its gratings before it
+  // Nearest the eye: a planted strip just past the chain, open at the
+  // crossing; tubs, a cycle rack and a gutter, all low enough to look over
   // ======================================================================
   {
     const r = rng(404);
+    const bed = 9.9;
     const soil = flat(lawnTexture(advent));
-    const edge = advent ? snow : toon(C.grey4);
+    const edge = advent ? snow : toon(C.grey5);
+    const fir = toon(C.green3);
     for (const [a, b] of [
       [-78, -13],
       [-3, 78],
     ] as const) {
       const w = b - a;
       const x = (a + b) / 2;
-      k.box(w, 0.36, 2.6, x, 0, 13.6, stoneDk);
-      for (const z of [12.4, 14.8]) k.box(w, 0.1, 0.3, x, 0.36, z, edge);
-      k.box(w - 0.5, 0.1, 2.1, x, 0.32, 13.6, advent ? snow : soil, { worldUV: [8, 8] });
-      for (let px = a + 1; px < b - 1; px += advent ? 3.4 : 5.6) {
-        // clipped evergreen, low enough to look over
-        X.shrub(k, px, 0.3, 13.6, advent ? 0.75 : 0.62, Math.round(px * 7) + 900);
-        if (!advent) continue;
-        k.sphere(0.62, px, 1.02, 13.5, snow, { squash: [1.15, 0.42, 1] });
-        for (let i = 0; i < 5; i++)
-          k.sphere(
-            0.08,
-            px + (r() - 0.5) * 1.3,
-            0.75 + r() * 0.5,
-            14.1 + r() * 0.3,
-            glow(i % 2 ? C.brass3 : C.skin1, 2),
-          );
+      k.box(w, 0.4, 2.6, x, 0, bed, toon(C.grey4));
+      for (const z of [bed - 1.2, bed + 1.2]) k.box(w, 0.12, 0.34, x, 0.4, z, edge);
+      k.box(w - 0.5, 0.1, 2.1, x, 0.36, bed, advent ? snow : soil, { worldUV: [8, 8] });
+      if (advent) {
+        // little firs set out for the season, more snow than fir, with their lights on
+        for (let px = a + 1.6; px < b - 1; px += 3.1) {
+          const h = 1.5 + r() * 0.5;
+          const z = bed + (r() - 0.5) * 0.5;
+          for (let t = 0; t < 3; t++) {
+            const y = 0.42 + (t * h) / 3.4;
+            const rad = 0.72 - t * 0.19;
+            k.cyl(rad * 0.4, rad, h * 0.42, px, y, z, fir, 9);
+            k.cyl(rad * 0.3, rad * 0.86, h * 0.3, px, y + h * 0.15, z, snow, 9);
+          }
+          for (let n = 0; n < 7; n++) {
+            const v1 = n / 7;
+            const out = 0.74 - v1 * 0.5;
+            const turn = n * 2.4;
+            k.sphere(
+              0.07,
+              px + Math.cos(turn) * out,
+              0.6 + v1 * h * 0.8,
+              z + Math.sin(turn) * out,
+              glow(n % 2 ? C.brass3 : C.skin1, 2),
+              { cast: false },
+            );
+          }
+        }
+        continue;
       }
-      if (advent) continue;
-      for (let i = 0; i < w * 9; i++) {
+      for (let px = a + 1; px < b - 1; px += 5.6) X.shrub(k, px, 0.34, bed, 0.6, Math.round(px * 7) + 900);
+      for (let n = 0; n < w * 11; n++) {
         const px = a + 0.6 + r() * (w - 1.2);
         // in blocks of one colour, as the town's gardeners set them
         const hue = [C.brass3, C.red4, C.dusk1, C.grey6][Math.floor((px + 200) / 5.6) % 4]!;
-        const pz = 12.8 + r() * 1.6;
-        const h = 0.3 + r() * 0.16;
-        k.box(0.05, h, 0.05, px, 0.4, pz, toon(C.green4), { cast: false });
-        k.box(0.12, 0.17, 0.12, px, 0.4 + h, pz, toon(hue), { cast: false });
+        const pz = bed - 0.9 + r() * 1.8;
+        const h = 0.26 + r() * 0.16;
+        k.box(0.05, h, 0.05, px, 0.44, pz, toon(C.green4), { cast: false });
+        k.box(0.12, 0.17, 0.12, px, 0.44 + h, pz, toon(hue), { cast: false });
       }
     }
-    if (!advent) {
-      lay(k, -110, 110, 8.6, 9.2, flat(G.slabs()), { tile: 12, lift: 0.04 });
-      for (let x = -52; x <= 52; x += 13) {
-        lay(k, x - 0.8, x + 0.8, 8.65, 9.15, toon(C.ink1), { lift: 0.06 });
-        for (let i = 0; i < 6; i++)
-          lay(k, x - 0.7 + i * 0.26, x - 0.6 + i * 0.26, 8.65, 9.15, toon(C.grey2), { lift: 0.07 });
+    if (advent) {
+      // people have come in across the front as well
+      ribbon(
+        k,
+        [
+          [-70, 12.6],
+          [-8, 13],
+          [70, 12.4],
+        ],
+        3.4,
+        cut(G.trodden()),
+        { per: 16, lift: 0.09 },
+      );
+    } else {
+      // concrete tubs of pansies along the kerb
+      for (const x of [-37, -17.6, 1.8, 27.4, 34.6] as const) {
+        k.cyl(1.05, 0.8, 0.85, x, 0, 6.2, toon(C.grey4), 12);
+        k.cyl(1.12, 1.12, 0.14, x, 0.82, 6.2, toon(C.grey5), 12);
+        k.cyl(0.95, 0.95, 0.04, x, 0.94, 6.2, toon(C.wood1), 12);
+        for (let n = 0; n < 46; n++) {
+          const a = n * 2.4;
+          const d = 0.9 * Math.sqrt(n / 46);
+          k.box(
+            0.14,
+            0.2 + r() * 0.2,
+            0.14,
+            x + Math.cos(a) * d,
+            0.95,
+            6.2 + Math.sin(a) * d,
+            toon([C.green3, C.dusk1, C.brass3, C.green4, C.grey6][n % 5]!),
+            {
+              cast: false,
+            },
+          );
+        }
+        k.collide(x, 6.2, 2, 1.4);
+      }
+      // a rack with three bicycles in it
+      for (let n = 0; n < 3; n++) k.prop("bicycle", 17.4 + n * 1.5, 0, 6, Math.PI / 2 + 0.12);
+      k.box(5.4, 0.1, 0.1, 18.9, 0.55, 6.9, iron);
+      for (const x of [16.3, 21.5]) k.box(0.1, 0.6, 0.1, x, 0, 6.9, iron);
+      k.collide(18.9, 6.1, 5, 1.8);
+      // the gutter past the strip, its gratings, and water standing in it
+      lay(k, -110, 110, 11.6, 12.2, flat(G.slabs()), { tile: 12, lift: 0.04 });
+      for (let x = -52; x <= 52; x += 9.75) {
+        lay(k, x - 0.8, x + 0.8, 11.65, 12.15, toon(C.ink1), { lift: 0.06 });
+        for (let n = 0; n < 6; n++)
+          lay(k, x - 0.7 + n * 0.26, x - 0.6 + n * 0.26, 11.65, 12.15, toon(C.grey2), { lift: 0.07 });
       }
       for (const [x, w] of [
-        [-30, 8],
-        [-6, 7],
-        [22, 9],
-        [44, 7],
+        [-24, 8],
+        [2, 9],
+        [14, 7],
+        [33, 9],
       ] as const)
-        lay(k, x - w / 2, x + w / 2, 10.4 - w * 0.12, 10.4 + w * 0.12, P.unlit(G.puddle(w % 3), 0.95), { lift: 0.07 });
+        lay(k, x - w / 2, x + w / 2, 13.4 - w * 0.13, 13.4 + w * 0.13, P.unlit(G.puddle(w % 3), 0.95), { lift: 0.07 });
     }
   }
 
@@ -642,7 +701,7 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       park(county(z), z, Math.PI / 2 - 0.13, paint, { hatch });
 
     // buckets of tulips and daffodils on a trestle, more on the ground
-    at(-21.5, -3.6, 1.65, () => {
+    at(-18, -3.6, 1.65, () => {
       const f = rng(16);
       k.box(2.3, 0.08, 0.8, 0, 0.86, 0, toon(C.wood5));
       for (const x of [-1, 1]) k.box(0.1, 0.86, 0.7, x, 0, 0, toon(C.wood3));
@@ -765,7 +824,7 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       standing(-43.2, z, 6, (q) => X.globeTree(q, -43.2, z, seed));
     at(-44, -0.6, 1.2, () => P.parkBench(k, C.wood4, C.ink3, 2.8), Math.PI / 2);
     // the detective's car, left at the kerb
-    park(-21, 1.4, 0, C.blue1, { hatch: false });
+    park(14.6, 1.2, 0, C.blue1, { hatch: false });
 
     // posts and a chain where the pavement ends, and the street beyond them
     for (let x = -46; x <= 47; x += 4.4) {
@@ -1037,14 +1096,14 @@ export const buildPecsCentre: SetBuilder = (variant) => {
   // ======================================================================
   // Spots
   // ======================================================================
-  k.spot("car", -21, 3.4, 1.4, { reach: 4.4 });
+  k.spot("car", 14.6, 3.4, 1.2, { reach: 4.4 });
   k.spot("fountain", FOUNTAIN.x, 4.4, FOUNTAIN.z, { reach: 5.6 });
   k.spot("county", -40.6, 4.6, -34, { reach: 4.4 });
   k.spot("townhall", 43.6, 5.4, -25, { reach: 5.4 });
   k.spot("column", COLUMN.x, 4.6, COLUMN.z + 3, { reach: 5 });
   k.spot("statue", STATUE.x, 6.4, STATUE.z, { reach: 5.2 });
   k.spot("mosque", -8, 7.4, -57, { reach: 3.4 });
-  k.spot("florist", -21.5, 0, -5.6, { face: 0.25, reach: 4.6 });
+  k.spot("florist", -18, 0, -5.6, { face: 0.25, reach: 4.6 });
   k.spot("news", 27.5, 3, -11.6, { reach: 3.6 });
   k.spot("taxi", 9.8, 0, -3.2, { face: -0.4, reach: 3.2 });
   k.spot("bench", -17.4, 2.2, -19.4, { reach: 3 });
@@ -1148,9 +1207,9 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     ])
       movers.push(P.pigeonMover(x!, z!, seed!, ground(x!, z!)));
     // the street in front, both ways
-    traffic(auto(C.grey4, { hatch: true }), [100, 10.6], [-100, 10.6], 15, 19, 4);
-    traffic(auto(C.red3), [100, 10.6], [-100, 10.6], 13, 26, 17);
-    traffic(auto(C.green4, { hatch: true }), [-100, 18], [100, 18], 14, 23, 9);
+    traffic(auto(C.grey4, { hatch: true }), [100, 15.4], [-100, 15.4], 15, 19, 4);
+    traffic(auto(C.red3), [100, 15.4], [-100, 15.4], 13, 26, 17);
+    traffic(auto(C.green4, { hatch: true }), [-100, 21], [100, 21], 14, 23, 9);
     // Hunyadi utca, going up past the Nádor and coming down
     traffic(auto(C.brass2, { taxi: true }), [24, -60], [27, -150], 9, 21, 2);
     traffic(auto(C.blue2, { hatch: true }), [31, -150], [30, -60], 9, 27, 12);
@@ -1171,6 +1230,12 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     stroll("cleaner", [0, -47.4], [26, -48.6], 1.9, 9);
     movers.push(P.snowfall(v(-60, 0, -70), v(60, 34, 14), 1500, 25));
   }
+  // the sky over the roofs to the east, there only while he looks up at the clock
+  const above = new THREE.Mesh(new THREE.PlaneGeometry(150, 88), P.unlit(G.overhead(advent), advent ? 1.1 : 1.15));
+  above.position.copy(LOOK_UP.target).sub(LOOK_UP.pos).setLength(190).add(LOOK_UP.pos);
+  above.lookAt(LOOK_UP.pos);
+  above.visible = false;
+  group.add(above);
   // people a street away
   {
     const q = new Kit();
@@ -1213,14 +1278,19 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     lights: k.lights,
     windows: [],
     spawns: {
-      default: { x: -14, z: 1.2, yaw: Math.PI },
-      car: { x: -14.6, z: 1.2, yaw: Math.PI },
-      home: { x: -8, z: 2, yaw: Math.PI },
+      default: { x: 5.4, z: 3, yaw: Math.PI },
+      car: { x: 5.4, z: 3, yaw: Math.PI },
+      home: { x: 4.6, z: 3, yaw: Math.PI },
     },
     heightAt: (x, z) => ground(x, z),
-    camera: { ...OUTDOORS, pitch: 14, fov: 50 },
+    // lower than the other squares, so that the dome is whole from where he sets out
+    camera: { ...OUTDOORS, pitch: 12, fov: 50 },
     cameraBounds: { minX: -32, maxX: 32, minZ: -67, maxZ: -4 },
-    views: { arrival: { pos: v(-6, 13.5, 33), target: v(3.4, 12.6, -40), fov: 50 } },
+    views: {
+      arrival: { pos: v(-9, 14.5, 41), target: v(2, 18.5, -40), fov: 50 },
+      // from his side of the square up to the town hall's tower
+      clock: LOOK_UP,
+    },
     ambience: advent ? "pecs_advent" : "pecs_centre",
     fill: advent
       ? { sky: "#4a5a98", ground: "#453868", intensity: 2.6 }
@@ -1228,6 +1298,7 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     dust: [],
     animate: (t) => {
       for (const m of movers) m.update(t);
+      above.visible = rig.view?.fov === LOOK_UP.fov;
       const eye = rig.camera.position;
       for (const o of tall) {
         const near = !rig.view && Math.hypot(eye.x - o.x, eye.z - o.z) < o.reach;

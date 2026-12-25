@@ -5,10 +5,62 @@
  * map: docs/reference/cairo.md. 16 texels per unit near by, palette inks only.
  */
 import { C } from "../engine/palette";
-import { cached, line, makeCanvas, pick, rect, rng, speckle, toTexture } from "../engine/textures";
+import {
+  cached,
+  makeCanvas,
+  pick,
+  rng,
+  toTexture,
+  line as texelLine,
+  rect as texel,
+  speckle as texelSpeckle,
+} from "../engine/textures";
 import { drawSignText, signTextWidth } from "./signs";
 
 type Ctx = CanvasRenderingContext2D;
+
+/**
+ * The size of the street against life: 1 is 1.77 units to the metre. Plans and
+ * house fronts are written at life size and built at this; people, chairs and
+ * whatever a hand touches stay as they are. Change it here and nowhere else.
+ */
+export const SCALE = 0.8;
+
+/** What the brush is multiplied by at the moment: SCALE inside a `mural`, else 1. */
+let brush = 1;
+
+/** A rectangle in the painter's own measure, snapped to texels and never thinner than one. */
+function rect(ctx: Ctx, x: number, y: number, w: number, h: number, c: string) {
+  if (brush === 1) return texel(ctx, x, y, w, h, c);
+  const x0 = Math.round(x * brush);
+  const y0 = Math.round(y * brush);
+  texel(ctx, x0, y0, Math.max(1, Math.round((x + w) * brush) - x0), Math.max(1, Math.round((y + h) * brush) - y0), c);
+}
+
+function line(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, c: string) {
+  texelLine(ctx, x0 * brush, y0 * brush, x1 * brush, y1 * brush, c);
+}
+
+function speckle(ctx: Ctx, w: number, h: number, r: () => number, colors: readonly string[], density: number) {
+  texelSpeckle(ctx, w * brush, h * brush, r, colors, density);
+}
+
+/** Runs a painter in plain texels: brick and soot have a grain of their own that must not be scaled. */
+function plain(paint: (k: number) => void) {
+  const was = brush;
+  brush = 1;
+  paint(was);
+  brush = was;
+}
+
+/** A surface painted at life size, W by H at 16 texels a unit, and kept at SCALE. */
+function mural(key: string, W: number, H: number, repeat: boolean, paint: (ctx: Ctx) => void) {
+  return surface(key, Math.round(W * SCALE), Math.round(H * SCALE), repeat, (ctx) => {
+    brush = SCALE;
+    paint(ctx);
+    brush = 1;
+  });
+}
 
 function surface(key: string, W: number, H: number, repeat: boolean, paint: (ctx: Ctx) => void) {
   return cached(`cs-${key}`, () => {
@@ -122,23 +174,36 @@ function brickwork(
   joint: string,
   r: () => number,
 ) {
-  rect(ctx, x0, y0, w, h, base);
-  for (let y = y0; y < y0 + h; y += 3) {
-    rect(ctx, x0, y + 2, w, 1, joint);
-    const off = ((y - y0) / 3) % 2 ? 0 : 3;
-    for (let x = x0 + off; x < x0 + w; x += 6) rect(ctx, x, y, 1, 2, joint);
-  }
-  for (let i = 0; i < (w * h) / 40; i++)
-    rect(ctx, x0 + Math.floor(r() * w), y0 + Math.floor(r() * h), 2, 1, pick(r, [C.grey3, C.grey5, C.wood5, C.grey2]));
+  plain((k) => {
+    [x0, y0, w, h] = [Math.round(x0 * k), Math.round(y0 * k), Math.round(w * k), Math.round(h * k)];
+    rect(ctx, x0, y0, w, h, base);
+    for (let y = y0; y < y0 + h; y += 3) {
+      if (y + 2 < y0 + h) rect(ctx, x0, y + 2, w, 1, joint);
+      const off = ((y - y0) / 3) % 2 ? 0 : 3;
+      for (let x = x0 + off; x < x0 + w; x += 6) rect(ctx, x, y, 1, Math.min(2, y0 + h - y), joint);
+    }
+    for (let i = 0; i < (w * h) / 40; i++)
+      rect(
+        ctx,
+        x0 + Math.floor(r() * (w - 1)),
+        y0 + Math.floor(r() * h),
+        2,
+        1,
+        pick(r, [C.grey3, C.grey5, C.wood5, C.grey2]),
+      );
+  });
 }
 
 /** Soot streaks below a sill or a cornice: rain never washes it. */
 function grime(ctx: Ctx, x0: number, W: number, from: number, len: number, r: () => number, n: number, ink: string) {
-  for (let i = 0; i < n; i++) {
-    const x = x0 + Math.floor(r() * W);
-    const h = 4 + Math.floor(r() * len);
-    for (let y = 0; y < h; y++) if ((y + x) % 2 === 0) rect(ctx, x, from + y, r() < 0.5 ? 2 : 1, 1, ink);
-  }
+  plain((k) => {
+    for (let i = 0; i < n; i++) {
+      const x = Math.round(x0 * k) + Math.floor(r() * W * k);
+      const h = 4 + Math.floor(r() * len * k);
+      for (let y = 0; y < h; y++)
+        if ((y + x) % 2 === 0) rect(ctx, x, Math.round(from * k) + y, r() < 0.5 ? 2 : 1, 1, ink);
+    }
+  });
 }
 
 /** Heights of a downtown house in units: a tall ground floor, then equal storeys. */
@@ -164,7 +229,7 @@ function shopFront(ctx: Ctx, kind: Shop, x: number, w: number, V: number, r: () 
   rect(ctx, x, top, w, 92, C.ink2);
   if (kind === "shutter") {
     rect(ctx, x, top, w, 86, C.grey2);
-    for (let y = top; y < V - 6; y += 3) rect(ctx, x, y, w, 1, C.grey1);
+    for (let y = top; y < V - 6; y += 4) rect(ctx, x, y, w, 1, C.grey1);
     rect(ctx, x + 4, top + 30, w - 8, 1, C.grey3);
     for (let i = 0; i < 5; i++)
       rect(
@@ -264,7 +329,7 @@ function frenchWindow(ctx: Ctx, cx: number, y: number, tone: Tone, r: () => numb
   rect(ctx, x, y - h + 15, w, 1, C.grey3);
   const louvre = (lx: number, lw: number, from = 0) => {
     rect(ctx, lx, y - h + from, lw, h - from, shut);
-    for (let ly = from + 3; ly < h - 2; ly += 3) rect(ctx, lx + 1, y - h + ly, lw - 2, 1, C.ink3);
+    for (let ly = from + 3; ly < h - 2; ly += 4) rect(ctx, lx + 1, y - h + ly, lw - 2, 1, C.ink3);
     rect(ctx, lx, y - h + 28, lw, 2, shut);
   };
   const state = r();
@@ -288,7 +353,7 @@ function paintedCooler(ctx: Ctx, x: number, y: number) {
   rect(ctx, x, y + 12, 21, 1, C.grey2);
   rect(ctx, x + 3, y + 2, 9, 9, C.grey2);
   rect(ctx, x + 5, y + 4, 5, 5, C.ink4);
-  for (let i = 14; i < 20; i += 2) rect(ctx, x + i, y + 2, 1, 9, C.grey3);
+  for (let i = 14; i < 20; i += 3) rect(ctx, x + i, y + 2, 1, 9, C.grey3);
   for (let i = 0; i < 12; i++) if (i % 2 === 0) rect(ctx, x + 10, y + 13 + i, 1, 1, C.wood4);
 }
 
@@ -299,7 +364,7 @@ function paintedCooler(ctx: Ctx, x: number, y: number) {
 export function houseTexture(tone: Tone, shops: readonly Shop[], floors: number, bay: number, seed: number) {
   const W = Math.round(shops.length * bay * 16);
   const V = Math.round((GROUND + floors * STOREY + 1.6) * 16);
-  return surface(`house-${tone}-${shops.join("")}-${floors}-${bay}-${seed}`, W, V, false, (ctx) => {
+  return mural(`house-${tone}-${shops.join("")}-${floors}-${bay}-${seed}`, W, V, false, (ctx) => {
     const r = rng(seed);
     const [base, lt, dk] = TONES[tone];
     const row = (y: number) => Math.round(V - y * 16);
@@ -385,7 +450,7 @@ export function farHouseTexture(tone: Tone, seed: number) {
 
 /** The blind side of a house on an alley: patched brick, pipes, small high windows. 16u × 32u. */
 export function alleyTexture() {
-  return surface("alley", 256, 512, true, (ctx) => {
+  return mural("alley", 256, 512, true, (ctx) => {
     const r = rng(907);
     brickwork(ctx, 0, 0, 256, 512, C.grey3, C.grey2, r);
     for (let i = 0; i < 9; i++) {
@@ -404,7 +469,7 @@ export function alleyTexture() {
         rect(ctx, x - 2, y - 2, 28, 40, C.grey4);
         rect(ctx, x, y, 24, 36, C.ink3);
         rect(ctx, x, y, 12, 36, C.wood3);
-        for (let ly = 2; ly < 36; ly += 3) rect(ctx, x + 1, y + ly, 10, 1, C.wood1);
+        for (let ly = 2; ly < 36; ly += 4) rect(ctx, x + 1, y + ly, 10, 1, C.wood1);
         paintedCooler(ctx, x + 40, y + 12);
       }
     for (const x of [20, 118, 124, 226]) {
@@ -422,7 +487,7 @@ export function alleyTexture() {
  * 28u × 38u.
  */
 export function partyWallTexture() {
-  return surface("party", 448, 608, false, (ctx) => {
+  return mural("party", 448, 608, false, (ctx) => {
     const r = rng(919);
     rect(ctx, 0, 0, 448, 608, C.wood7);
     speckle(ctx, 448, 608, r, [C.wood6, C.skin0], 0.03);
@@ -450,7 +515,7 @@ export function partyWallTexture() {
         rect(ctx, x, y, 26, 34, C.ink3);
         if (r() < 0.6) {
           rect(ctx, x, y, 13, 34, C.wood3);
-          for (let ly = 2; ly < 34; ly += 3) rect(ctx, x + 1, y + ly, 11, 1, C.wood1);
+          for (let ly = 2; ly < 34; ly += 4) rect(ctx, x + 1, y + ly, 11, 1, C.wood1);
         }
         paintedCooler(ctx, x + 32, y + 12);
         grime(ctx, x, 28, y + 38, 40, r, 7, C.wood5);
@@ -493,7 +558,7 @@ function arcadeBay(ctx: Ctx, cx: number, foot: number, shut: boolean, r: () => n
   for (let i = 0; i < 160; i++)
     rect(ctx, cx - 32 + Math.floor(r() * 62), foot - 44 + Math.floor(r() * 44), 4, 1, pick(r, [C.grey2, C.grey4]));
   light(ctx, cx, foot - 60, 22, 56, shut ? C.wood3 : C.ink3);
-  if (shut) for (let y = 6; y < 54; y += 3) rect(ctx, cx - 9, foot - 60 + y, 18, 1, C.wood2);
+  if (shut) for (let y = 6; y < 54; y += 4) rect(ctx, cx - 9, foot - 60 + y, 18, 1, C.wood2);
   else {
     // the voile of the lounge behind the glass
     rect(ctx, cx - 10, foot - 40, 8, 34, C.grey5);
@@ -512,7 +577,7 @@ export function hotelFacadeTexture(face: "front" | "side") {
   const B = HOTEL.bay * 16;
   const W = bays * B;
   const V = HOTEL.h * 16;
-  return surface(`hotel-${face}`, W, V, false, (ctx) => {
+  return mural(`hotel-${face}`, W, V, false, (ctx) => {
     const r = rng(face === "front" ? 19 : 23);
     const row = (y: number) => Math.round(V - y * 16);
     brickwork(ctx, 0, 0, W, V, C.grey4, C.grey3, r);
@@ -537,7 +602,7 @@ export function hotelFacadeTexture(face: "front" | "side") {
           rect(ctx, x, y - 38, 22, 1, C.grey4);
           if (r() < 0.45) {
             rect(ctx, x, y - 54, 22, 54, C.wood3);
-            for (let ly = 2; ly < 54; ly += 3) rect(ctx, x + 1, y - 54 + ly, 20, 1, C.wood1);
+            for (let ly = 2; ly < 54; ly += 4) rect(ctx, x + 1, y - 54 + ly, 20, 1, C.wood1);
             rect(ctx, x + 11, y - 54, 1, 54, C.ink2);
           }
           rect(ctx, x - 4, y, 30, 3, C.grey5);
@@ -558,7 +623,7 @@ export function hotelFacadeTexture(face: "front" | "side") {
         rect(ctx, x + 6, y - 54, 1, 54, C.grey3);
         if (r() < 0.35) {
           rect(ctx, x, y - 54, 14, 54, C.wood3);
-          for (let ly = 2; ly < 54; ly += 3) rect(ctx, x + 1, y - 54 + ly, 12, 1, C.wood1);
+          for (let ly = 2; ly < 54; ly += 4) rect(ctx, x + 1, y - 54 + ly, 12, 1, C.wood1);
         }
         rect(ctx, x - 3, y, 20, 3, C.grey6);
         grime(ctx, x - 2, 18, y + 3, 18, r, 4, C.grey2);
@@ -633,7 +698,7 @@ export function hotelFacadeTexture(face: "front" | "side") {
 
 /** One of the hotel's forward bays, 5.4u × 16.2u: three floors of tall windows. */
 export function orielTexture() {
-  return surface("oriel", 86, 259, false, (ctx) => {
+  return mural("oriel", 86, 259, false, (ctx) => {
     const r = rng(41);
     brickwork(ctx, 0, 0, 86, 259, C.grey4, C.grey3, r);
     rect(ctx, 0, 0, 2, 259, C.grey5);
@@ -645,7 +710,7 @@ export function orielTexture() {
       rect(ctx, 11, y + 18, 64, 2, C.grey5);
       if (i !== 1) {
         rect(ctx, 11, y + 1, 32, 60, C.wood3);
-        for (let ly = 3; ly < 60; ly += 3) rect(ctx, 13, y + ly, 28, 1, C.wood1);
+        for (let ly = 3; ly < 60; ly += 4) rect(ctx, 13, y + ly, 28, 1, C.wood1);
         rect(ctx, 26, y + 1, 2, 60, C.wood2);
       } else {
         rect(ctx, 60, y + 21, 14, 39, C.skin0);
@@ -659,20 +724,20 @@ export function orielTexture() {
 }
 
 /**
- * The green iron doors, 4.8u × 5.4u: a fixed lattice light over two leaves, one
+ * The green iron doors, 4.8u × 5.7u: a fixed lattice light over two leaves, one
  * standing open onto a lit hall; round badges of travel clubs on the shut one.
  */
 export function hotelDoorTexture() {
-  return surface("door", 77, 86, false, (ctx) => {
+  return mural("door", 77, 86, false, (ctx) => {
     rect(ctx, 0, 0, 77, 86, C.ink2);
     const lattice = (x0: number, y0: number, w: number, h: number) => {
       rect(ctx, x0, y0, w, h, C.green0);
-      for (let y = y0; y < y0 + h; y++)
-        for (let x = x0; x < x0 + w; x++) {
-          const a = (x - x0 + y - y0) % 8;
-          const b = (x - x0 - (y - y0) + 800) % 8;
-          if (a === 0 || b === 0 || (x - x0) % 8 === 4) rect(ctx, x, y, 1, 1, C.green4);
-        }
+      plain((k) => {
+        const [ox, oy] = [Math.round(x0 * k), Math.round(y0 * k)];
+        for (let y = 0; y < Math.floor(h * k); y++)
+          for (let x = 0; x < Math.floor(w * k); x++)
+            if ((x + y) % 7 === 0 || (x - y + 700) % 7 === 0) rect(ctx, ox + x, oy + y, 1, 1, C.green4);
+      });
       rect(ctx, x0, y0, w, 2, C.green3);
       rect(ctx, x0, y0 + h - 2, w, 2, C.green3);
       rect(ctx, x0, y0, 2, h, C.green3);

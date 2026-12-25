@@ -1,5 +1,5 @@
 /**
- * Things of the Uránváros set at their true size (one metre is 1.77 units):
+ * Things of the Uránváros set, drawn at life size (one metre is 1.77 units):
  * cars, the articulated bus, bare trees, lamps, benches, hedges, the glass flat.
  */
 import * as THREE from "three";

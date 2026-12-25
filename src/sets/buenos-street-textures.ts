@@ -376,12 +376,14 @@ export interface Front {
   shops?: boolean;
   /** Where a street door stands, as a share of the width. */
   door?: number;
+  /** Widths of a window and of the door, and the door's height: small houses need larger ones. */
+  fit?: { pane: number; door: [number, number] };
 }
 
 /** A Recoleta front at true height: tall French windows floor over floor. */
 export function front(o: Front) {
   const u = o.u ?? 8;
-  const key = `front-${o.w}-${o.h}-${o.bays}-${o.seed}-${o.night}`;
+  const key = `front-${o.w}-${o.h}-${o.bays}-${o.seed}-${o.night}-${o.storey}`;
   return surface(
     key,
     o.w,
@@ -395,6 +397,7 @@ export function front(o: Front) {
       speckle(ctx, W, H, r, [trim, shade], 0.03);
       const top = H - px(o.ground);
       const bay = W / o.bays;
+      const fit = o.fit ?? { pane: 1.5, door: [3.2, 5.4] };
       /** Glass between stone, a transom, curtains; `foot` is the bottom row. */
       const opening = (cx: number, foot: number, w: number, h: number, lit: boolean, shut: boolean) => {
         const x = Math.round(cx - w / 2);
@@ -429,7 +432,7 @@ export function front(o: Front) {
           opening(
             bay * (b + 0.5),
             foot - (attic ? px(0.7) : 0),
-            px(o.long ? 2.3 : 1.5),
+            px(o.long ? fit.pane * 1.5 : fit.pane),
             wh,
             lit,
             !!o.shutters && !o.long,
@@ -470,24 +473,31 @@ export function front(o: Front) {
           rect(ctx, Math.round(cx - w / 2), top + px(0.7), w, px(0.9), pick(r, [C.green2, C.red2, C.ink3, C.blue0]));
           rect(ctx, Math.round(cx), top + px(1.6), 1, px(o.ground - 2), C.grey3);
         } else {
-          opening(cx, H - px(1.4), px(1.5), px(o.ground * 0.55), lit, false);
-          for (let i = 0; i < px(1.5); i += Math.max(2, px(0.24)))
-            rect(ctx, Math.round(cx - px(0.75)) + i, H - px(1.4) - px(o.ground * 0.55), 1, px(o.ground * 0.55), C.ink1);
+          opening(cx, H - px(1.4), px(fit.pane), px(o.ground * 0.55), lit, false);
+          for (let i = 0; i < px(fit.pane); i += Math.max(2, px(0.24)))
+            rect(
+              ctx,
+              Math.round(cx - px(fit.pane / 2)) + i,
+              H - px(1.4) - px(o.ground * 0.55),
+              1,
+              px(o.ground * 0.55),
+              C.ink1,
+            );
         }
       }
       if (o.door !== undefined) {
         // two leaves of dark wood under a glazed arch
         const cx = Math.round(o.door * W);
-        const w = px(3.2);
-        const h = px(Math.min(5, o.ground - 1));
+        const w = px(fit.door[0]);
+        const h = px(Math.min(fit.door[1], o.ground - 0.8));
         rect(ctx, cx - w / 2 - px(0.4), H - h - px(0.4), w + px(0.8), h + px(0.4), C.grey6);
         rect(ctx, cx - w / 2 - px(0.4), H - h - px(0.4), w + px(0.8), 1, shade);
         rect(ctx, cx - w / 2, H - h, w, h, C.wood2);
         rect(ctx, cx - w / 2, H - h, w, px(1), o.night ? C.brass3 : C.ink3);
         for (let x = cx - w / 2; x < cx + w / 2; x += px(0.4)) rect(ctx, x, H - h, 1, px(1), C.ink2);
         for (const lx of [cx - w / 2 + px(0.25), cx + px(0.2)]) {
-          rect(ctx, lx, H - h + px(1.3), px(1.15), px(1.4), C.wood3);
-          rect(ctx, lx, H - px(1.2), px(1.15), px(0.9), C.wood3);
+          rect(ctx, lx, H - h + px(1.3), w / 2 - px(0.45), px(1.6), C.wood3);
+          rect(ctx, lx, H - px(1.5), w / 2 - px(0.45), px(1.2), C.wood3);
         }
         rect(ctx, cx, H - h + px(1), 1, h, C.wood0);
         for (const kx of [cx - px(0.2), cx + px(0.15)]) rect(ctx, kx, H - px(1.7), 2, 2, C.brass3);

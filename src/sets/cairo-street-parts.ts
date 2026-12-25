@@ -581,9 +581,10 @@ export interface Look {
 
 /**
  * A passer-by drawn as four baked poses, swapped as he covers the ground: a
- * walk cycle at the price of one mesh.
+ * walk cycle at the price of one mesh. `unit` is the size of the frame he walks in:
+ * he keeps his own size and stride in a street that is scaled.
  */
-export function figure(look: Look) {
+export function figure(look: Look, unit = 1) {
   const poses: Partial<Record<Joint, number>>[] = [
     { thighL: -0.5, shinL: 0.12, thighR: 0.42, shinR: 0.35, upperArmL: 0.4, upperArmR: -0.4, foreArmR: -0.35 },
     { thighL: -0.05, shinL: 0.05, thighR: -0.12, shinR: 0.75, foreArmL: -0.2, foreArmR: -0.2 },
@@ -604,11 +605,12 @@ export function figure(look: Look) {
     const group = new THREE.Group();
     const frames = stamps.map((make) => make());
     group.add(...frames);
+    group.scale.setScalar(1 / unit);
     return {
       object: group as THREE.Object3D,
       /** Shows the pose for the ground covered; standing still, the feet are together. */
       show: (gone: number, still = false) => {
-        const on = still ? 1 : Math.floor((gone / STRIDE) * 4) % 4;
+        const on = still ? 1 : Math.floor(((gone * unit) / STRIDE) * 4) % 4;
         frames.forEach((f, i) => (f.visible = i === on));
         group.position.y = on % 2 ? 0.05 : 0;
       },

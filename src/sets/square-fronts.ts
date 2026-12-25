@@ -1,7 +1,7 @@
 /**
- * Houses for Jókai tér at true scale (1 m = 1.77 units): a painter for whole
- * street fronts, storey by storey, and a builder that stands them up with
- * their flanks, cornices, sills and tiled roofs.
+ * Houses for Jókai tér, a third under life size: a painter for whole street
+ * fronts, storey by storey, and a builder that stands them up with their
+ * flanks, cornices, sills and tiled roofs.
  */
 import * as THREE from "three";
 import type { Kit } from "../engine/kit";
@@ -13,16 +13,16 @@ import { hash, noise, paintTexels } from "./pecs-centre-parts";
 type Ctx = CanvasRenderingContext2D;
 
 /**
- * What a front has when nothing is said about it. For smaller houses change
- * these and the sizes at the top of square.ts; every moulding follows DETAIL.
+ * What a front has when nothing is said about it. For houses of another size
+ * change these and the sizes at the top of square.ts; every moulding follows DETAIL.
  */
-const DETAIL = 1;
-const GROUND = 7;
-const PANE: [w: number, h: number] = [2, 3.4];
-const OPENING = 5;
-const RISE = 6;
+const DETAIL = 0.72;
+const GROUND = 5;
+const PANE: [w: number, h: number] = [1.5, 2.5];
+const OPENING = 3.9;
+const RISE = 4.5;
 /** Between the top windows and the eaves. */
-const ATTIC = 0.9;
+const ATTIC = 0.7;
 
 /** Wall, its lighter mouldings and its shadow. */
 export const TONES = {
@@ -32,7 +32,7 @@ export const TONES = {
   mint: [C.green5, C.grey5, C.green4],
   ochre: [C.wood7, C.skin1, C.wood6],
   yellow: [C.brass3, C.grey6, C.brass2],
-  rose: [C.skin0, C.grey6, C.dusk1],
+  rose: [C.skin0, C.grey6, C.wood7],
   grey: [C.grey4, C.grey5, C.grey3],
   brown: [C.wood6, C.wood7, C.wood5],
 } as const satisfies Record<string, readonly [string, string, string]>;

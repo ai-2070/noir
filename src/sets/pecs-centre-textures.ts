@@ -5,7 +5,7 @@
  * sky in pecs-centre-grounds.ts.
  */
 import { C } from "../engine/palette";
-import { line, pick, rect, rng } from "../engine/textures";
+import { pick, rect, rng } from "../engine/textures";
 import { hash, noise, paintTexels, step, surface } from "./pecs-centre-parts";
 import { drawSignText, signTextWidth } from "./signs";
 
@@ -30,27 +30,46 @@ function sash(ctx: Ctx, x: number, y: number, w: number, h: number, frame: strin
   rect(ctx, x, y + Math.floor(h / 3), w, 1, frame);
 }
 
-/** The clock face on the town hall tower: twenty-five to four. */
+/** The clock's side in units, and its texels: twelve to the unit, which is what the `clock` view shows. */
+export const DIAL = { size: 4.8, per: 12 } as const;
+
+/** The clock face on the town hall tower: Roman hours in black on white, spade hands. */
 export function clockTexture(lit: boolean, hour: number, minute: number) {
-  return surface(`pc-clock-${lit}-${hour}-${minute}`, 1.5, 1.5, false, (ctx, W, H) => {
-    const cx = W / 2;
-    const cy = H / 2;
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
-        if (d < 11.5) rect(ctx, x, y, 1, 1, d > 9.6 ? C.ink3 : lit ? C.light : C.grey6);
-      }
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      rect(ctx, Math.floor(cx + Math.sin(a) * 8), Math.floor(cy - Math.cos(a) * 8), 1, 1, C.ink3);
-    }
-    const hand = (turn: number, len: number) => {
-      const a = turn * Math.PI * 2;
-      line(ctx, cx, cy, cx + Math.sin(a) * len, cy - Math.cos(a) * len, C.ink1);
-    };
-    hand((hour % 12) / 12 + minute / 720, 5);
-    hand(minute / 60, 8);
-  });
+  return surface(
+    `pc-clock-${lit}-${hour}-${minute}`,
+    DIAL.size,
+    DIAL.size,
+    false,
+    (ctx, W, H) => {
+      const c = W / 2;
+      const face = lit ? C.light : C.grey6;
+      paintTexels(ctx, W, H, (x, y) => {
+        const d = Math.hypot(x + 0.5 - c, y + 0.5 - c);
+        if (d > c) return null;
+        if (d > c - 2) return C.ink3;
+        if (d > c - 3.6) return C.brass2;
+        return d > c - 4.8 ? C.ink3 : d < 10.5 ? (lit ? C.skin1 : C.grey5) : face;
+      });
+      // the hours as bars, two texels thick, the quarters double
+      const bar = (turn: number, from: number, to: number, w: number, ink: string) => {
+        const a = turn * Math.PI * 2;
+        const [ux, uy] = [Math.sin(a), -Math.cos(a)];
+        for (let y = 0; y < H; y++)
+          for (let x = 0; x < W; x++) {
+            const [px, py] = [x + 0.5 - c, y + 0.5 - c];
+            const along = px * ux + py * uy;
+            if (along >= from && along <= to && Math.abs(px * uy - py * ux) <= w / 2) rect(ctx, x, y, 1, 1, ink);
+          }
+      };
+      for (let i = 0; i < 12; i++) bar(i / 12, c - (i % 3 ? 9 : 11), c - 5.2, i % 3 ? 2 : 4, C.ink2);
+      const h = (hour % 12) / 12 + minute / 720;
+      bar(h, -4, 11.6, 4, C.ink1);
+      bar(h, 11, 14, 2, C.ink1);
+      bar(minute / 60, -5, 20.5, 2.6, C.ink1);
+      for (let y = -2; y < 2; y++) for (let x = -2; x < 2; x++) rect(ctx, c + x, c + y, 1, 1, C.brass2);
+    },
+    DIAL.per,
+  );
 }
 /** A quiet white or cream house of the north and west sides. */
 export function houseTexture(wall: string, night: boolean, seed: number) {

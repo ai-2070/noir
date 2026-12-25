@@ -59,7 +59,7 @@ the **mature take** on it:
 - **Selective outlines.** A silhouette is a darker shade of the surface's own
   hue, never flat black. Convex creases get a one-pixel catch-light.
 - **Out of doors** the camera stands back and low (`src/sets/outdoors.ts`) and places are
-  built at true scale, 1.77 units to the metre, with no void in sight: `docs/OUTDOOR.md`.
+  much larger than rooms, each at the size the author chose, with no void in sight: `docs/OUTDOOR.md`.
 - **Cutaway set.** The front edge of every room is cut open at z = 3 (`FRONT`).
   There are no ceilings. Wall tops get a dark cap, which reads as the cut section.
   Everything outside the set is one flat ink colour (`C.ink1`).

@@ -188,24 +188,32 @@ two colours laid as a chessboard (Stuart Freedman, Cairo café).
   telephone exchange behind the hotel. A real eye at street level would see
   neither: houses are in the way. The view is from a height that nobody has.
 
-### The street at true scale
+### The street, at four fifths of life
 
-The second version (25 December 2026) replaces the miniature. 1 m = 1.77 units.
+The third version (December 2026). It is laid out at life size (1 m = 1.77 units)
+in one frame, scaled by `SCALE = 0.8` in `cairo-street-textures.ts`; people, chairs,
+tables, the kiosk and the bookstall keep their own size through `human()`. About
+85 units to walk by 26, and the alley; ground floors 6.4, storeys 4.5; the hotel
+34 by 30 high.
 
-- **Taken from the map and the press**: 22 m between the fronts (39.5 units); the
+- **Taken from the map and the press**: a street of 22 m between the fronts; the
   hotel free-standing on the south side at the corner, about 17 m deep, six
-  storeys and 37 units high; the cross street on its west side. Its front is 42
-  units long, about half of the real 45 m.
+  storeys; the cross street on its west side. Its front is about 40 % of the real
+  45 m.
 - **Taken from the corner photograph of the 1930s and the one of about 2019**: seven bays
   of pointed arches over a walled-up ground floor, slit windows in threes, forward
   bays on dark corbels, frieze, flat top. The view `corner` stands where that
   photographer stood.
-- **Reduced**: the hotel's length; the blocks beside it (26 units a house); the
-  cross street is wider and far busier than the real Abd al-Qader al-Mazny Street,
-  and has the traffic of Emad ad-Din Street, 110 m to the west.
+- **Reduced**: everything built, to 80 %; the hotel's length and the blocks beside it
+  more than that. The cross street is wider and far busier than the real Abd
+  al-Qader al-Mazny Street, and has the traffic of Emad ad-Din Street, 110 m to the
+  west.
+- **Larger than life**: the street plate and the shop boards, so that they read from
+  across the street. No tree stands before the hotel's door or the kiosk.
 - **The north side** is one-sided panels, seen only by the two views. In the play
-  view it is present as the shade its roofs throw across the near pavement.
-- **Panorama**: painted on a cylinder 209 units out. The Citadel stands 28° east
+  view it is present as the shade its roofs throw over the near third of the street;
+  that shade reaches further than roofs of this height would throw it.
+- **Panorama**: painted on a cylinder 209 units out, unscaled. The Citadel stands 28° east
   of south from the `arrival` camera, the mosque at twice its true angular size. The
   neighbour to the east has two storeys so that this gap stays open; whether a
   house so low stood there is not known.

@@ -210,38 +210,39 @@ function stoneField(ctx: Ctx, W: number, H: number) {
  * marble frames, pointed windows above, and a moulded cornice. `taps` puts the
  * washing places along the foot, as they are on the flanks.
  */
-export function courtWallTexture(w: number, h: number, taps = false) {
-  const W = Math.round(w * 16);
-  const H = Math.round(h * 16);
+export function courtWallTexture(w: number, h: number, scale: number, taps = false) {
+  const u = (v: number) => Math.max(1, Math.round(v * scale));
+  const W = Math.round(w * 16 * scale);
+  const H = Math.round(h * 16 * scale);
   return paint(`court-${W}x${H}-${taps}`, W, H, false, (ctx) => {
     stoneField(ctx, W, H);
-    rect(ctx, 0, 0, W, 4, C.grey5);
-    rect(ctx, 0, 4, W, 2, C.grey2);
-    rect(ctx, 0, 7, W, 2, C.grey5);
-    rect(ctx, 0, H - 10, W, 10, C.grey3);
-    rect(ctx, 0, H - 10, W, 2, C.grey5);
-    const step = 58;
-    const n = Math.floor((W - 20) / step);
-    const x0 = Math.floor((W - n * step) / 2) + 16;
+    rect(ctx, 0, 0, W, u(4), C.grey5);
+    rect(ctx, 0, u(4), W, u(2), C.grey2);
+    rect(ctx, 0, u(7), W, u(2), C.grey5);
+    rect(ctx, 0, H - u(10), W, u(10), C.grey3);
+    rect(ctx, 0, H - u(10), W, u(2), C.grey5);
+    const step = u(58);
+    const n = Math.floor((W - u(20)) / step);
+    const x0 = Math.floor((W - n * step) / 2) + u(16);
     for (let i = 0; i < n; i++) {
       const x = x0 + i * step;
-      arch(ctx, x + 2, 18, 22, 34, C.grey5, C.blue0, C.grey2);
-      arch(ctx, x + 5, 22, 16, 30, C.grey3, C.blue0, C.grey1);
+      arch(ctx, x + u(2), u(18), u(22), u(34), C.grey5, C.blue0, C.grey2);
+      arch(ctx, x + u(5), u(22), u(16), u(30), C.grey3, C.blue0, C.grey1);
       if (taps) {
         // a marble slab with its brass tap, a stone block to sit on
-        rect(ctx, x - 6, H - 58, 38, 50, C.grey5);
-        arch(ctx, x - 2, H - 54, 30, 46, C.grey3, C.grey6);
-        rect(ctx, x + 12, H - 30, 3, 3, C.brass3);
-        rect(ctx, x + 13, H - 27, 1, 12, C.blue4);
-        rect(ctx, x + 6, H - 14, 16, 6, C.grey2);
+        rect(ctx, x - u(6), H - u(58), u(38), u(50), C.grey5);
+        arch(ctx, x - u(2), H - u(54), u(30), u(46), C.grey3, C.grey6);
+        rect(ctx, x + u(12), H - u(30), 2, 2, C.brass3);
+        rect(ctx, x + u(13), H - u(27), 1, u(12), C.blue4);
+        rect(ctx, x + u(6), H - u(14), u(16), u(6), C.grey2);
         continue;
       }
-      rect(ctx, x - 3, H - 82, 32, 58, C.grey5);
-      rect(ctx, x - 3, H - 84, 32, 2, C.grey3);
-      rect(ctx, x + 1, H - 78, 24, 50, C.blue0);
-      for (let g = 4; g < 24; g += 5) rect(ctx, x + 1 + g, H - 78, 2, 50, C.grey1);
-      for (let g = 6; g < 50; g += 8) rect(ctx, x + 1, H - 78 + g, 24, 2, C.grey1);
-      rect(ctx, x - 5, H - 24, 36, 4, C.grey5);
+      const [ww, wh] = [u(24), u(50)];
+      rect(ctx, x - u(3), H - u(84), ww + u(8), u(60), C.grey5);
+      rect(ctx, x + u(1), H - u(78), ww, wh, C.blue0);
+      for (let g = 3; g < ww; g += 4) rect(ctx, x + u(1) + g, H - u(78), 1, wh, C.grey1);
+      for (let g = 5; g < wh; g += 6) rect(ctx, x + u(1), H - u(78) + g, ww, 1, C.grey1);
+      rect(ctx, x - u(5), H - u(24), ww + u(12), u(4), C.grey5);
     }
   });
 }
@@ -310,7 +311,7 @@ export interface Facade {
   balconies?: boolean;
 }
 
-/** A street front, `w` by `h` units, at true scale: storeys of 5.6 over a ground floor of 7. */
+/** A street front, `w` by `h` units, at true scale: drawn for storeys of 5.6 over a ground floor of 7. */
 export function facadeTexture(w: number, h: number, seed: number, f: Facade, tpu = 16) {
   const u = (v: number) => Math.max(1, Math.round(v * tpu));
   const W = u(w);

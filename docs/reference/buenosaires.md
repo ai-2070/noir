@@ -184,25 +184,25 @@ What was wrong, in the same order:
   breast to the cornice with Fogg's route where a mirror would hang, the window on
   the cemetery, and the hearth group, desk and cabinets each in their place. The
   bar has the glazed arch, marble counter and five tables.
-- The square is at true scale (docs/OUTDOOR.md, "Scale"; one metre is 1.77
-  units). Heights were taken from the photographs against the people in them:
+- The square is planned at life size and set out at three quarters of it (`SCALE`
+  in `buenos-street.ts`: one number trims or widens the whole place, people and
+  what they sit on excepted). Heights were taken from the photographs against the
+  people in them:
 
-  | Thing        | From the photographs         | In the set                          |
-  | ------------ | ---------------------------- | ----------------------------------- |
-  | Portico      | columns 7 m, 16 m wide       | columns 12 units, 28 wide (full)    |
-  | Pilar church | tower about 27 m             | 30 units (62 %)                     |
-  | Rubber tree  | 35 m across, about 20 m high | 62 units across, 35 high (full)     |
-  | House fronts | storeys 3 to 3.8 m           | storeys 5 to 6.2, ground 6.6 to 6.8 |
+  | Thing        | From the photographs         | In the set, units (1 m is 1.77)  |
+  | ------------ | ---------------------------- | -------------------------------- |
+  | Portico      | columns 7 m, 16 m wide       | columns 9.5, 24 wide             |
+  | Pilar church | tower about 27 m             | tower 21                         |
+  | Rubber tree  | 35 m across, about 20 m high | 45 across, 26 high               |
+  | Aldana's     | storeys 3 to 3.8 m           | storeys 4.8, ground 6, door 3.75 |
 
-  Positions, `scale` factors and the mounds of the lawns are named at the top of
-  `buenos-street.ts`; `TREE_SCALE` and `SPREAD` are in `buenos-street-parts.ts`.
-
-- One walks about 112 by 40 units: pale slabs, open lawns that rise and fall, the
-  oval lawn and the cobbles before the gate, the fair, the paving under the tree,
-  the café's terrace. Junín comes in on the left with flats, the cemetery wall,
-  bare planes, taxis and the 60; Quintana runs off on the right beside the café.
-  Each is some sixty units deep and closed by a pale block in the haze.
-- The roof of leaves is lifted out of the frame when the camera itself comes in
+- One walks about 93 by 33 units: pale slabs banded with pink, open lawns that
+  rise and fall, a fenced bed, the oval lawn and the cobbles before the gate, the
+  fair, the paving under the tree, the café's terrace. Junín comes in on the left
+  with flats, the cemetery wall, bare planes, taxis and the 60; Quintana runs off
+  on the right beside the café. Each is some forty-five units deep and closed by a
+  pale block in the haze.
+- The roof of leaves, boughs and all, is lifted out of the frame when the camera itself comes in
   under its back edge, and lamps, stalls and the kiosk are left out once he is
   well past them, or they would stand between him and the camera.
 - Trees in July: planes and ashes are bare, their leaves brown on the ground. The
