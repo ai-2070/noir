@@ -135,7 +135,9 @@ export type SfxId =
   | "knock"
   | "phone"
   | "fax"
-  | "footstep";
+  | "footstep"
+  /** Pigeons going up. */
+  | "wings";
 
 /** "climb" is standing on a ladder rung: the spot's height is the height of the feet. */
 export type Pose = "stand" | "sit" | "lean" | "lie" | "desk" | "climb";
@@ -420,6 +422,150 @@ export interface ViewDef {
   fov: number;
 }
 
+/** A roof: nothing falls below `top` (default: at any height) inside it. */
+export interface DryBox extends AABB {
+  top?: number;
+}
+
+interface Box {
+  min: THREE.Vector3;
+  max: THREE.Vector3;
+}
+
+/**
+ * World effects (engine/effects.ts). Sizes are world units, colours are inks, `boost`
+ * lifts a colour against the dark. Without a `box`, falling things fill the air round
+ * the eye wherever it goes. Everything leans with the set's `wind`.
+ */
+export type FxDef =
+  /** Streaks of rain. `count` is for the whole box (900). */
+  | {
+      kind: "rain";
+      box?: Box;
+      height?: number;
+      count?: number;
+      fall?: number;
+      length?: number;
+      color?: string;
+      boost?: number;
+      opacity?: number;
+      dry?: DryBox[];
+    }
+  /** Anything light that comes down: snow, petals, leaves, ash, pollen. */
+  | {
+      kind: "drift";
+      colors: string[];
+      box?: Box;
+      height?: number;
+      count?: number;
+      size?: number;
+      fall?: number;
+      sway?: number;
+      /** How much of the wind it takes (1). */
+      carry?: number;
+      /** Turns over as it falls, like a leaf. */
+      tumble?: boolean;
+      boost?: number;
+      opacity?: number;
+      dry?: DryBox[];
+      seed?: number;
+    }
+  /** Leaves and paper lying in `box` that gusts take along. Needs `wind`. */
+  | { kind: "litter"; colors: string[]; box: Box; count?: number; size?: number; boost?: number; seed?: number }
+  /** Rings spreading in puddles, basins, a harbour. */
+  | {
+      kind: "ripples";
+      on: { x: number; z: number; rx: number; rz: number; y?: number }[];
+      count?: number;
+      rate?: number;
+      size?: number;
+      color?: string;
+      boost?: number;
+      opacity?: number;
+      seed?: number;
+    }
+  /** Rain breaking on the ground, all round the eye. */
+  | {
+      kind: "spatter";
+      count?: number;
+      ground?: number;
+      color?: string;
+      boost?: number;
+      opacity?: number;
+      dry?: DryBox[];
+    }
+  /** Sparks of light on water or wet stone; the box is flat, at min.y. */
+  | { kind: "glints"; box: Box; count?: number; pace?: number; color?: string; boost?: number; seed?: number }
+  /** Smoke, steam, exhaust from one or more places. `pulse` comes and goes. */
+  | {
+      kind: "plume";
+      at: THREE.Vector3[];
+      count?: number;
+      height?: number;
+      width?: number;
+      size?: number;
+      pace?: number;
+      lean?: number;
+      pulse?: boolean;
+      color?: string;
+      boost?: number;
+      opacity?: number;
+      seed?: number;
+    }
+  /** Moths, flies, midges, sparks. */
+  | {
+      kind: "swarm";
+      at: THREE.Vector3[];
+      count?: number;
+      radius?: number;
+      pace?: number;
+      color?: string;
+      boost?: number;
+      seed?: number;
+    }
+  /** A beam with dust in it, from the four corners of an opening `along` the light. */
+  | {
+      kind: "shaft";
+      from: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
+      along: THREE.Vector3;
+      color?: string;
+      strength?: number;
+    }
+  /** The bloom round lamps in damp or dusty air. */
+  | {
+      kind: "halo";
+      at: THREE.Vector3[];
+      radius?: number;
+      color?: string;
+      strength?: number;
+      waver?: number;
+      seed?: number;
+    }
+  /** Birds wheeling round `at`. `scattered: false` keeps them in one bunch. */
+  | {
+      kind: "flock";
+      at: THREE.Vector3;
+      reach?: number;
+      count?: number;
+      size?: number;
+      pace?: number;
+      scattered?: boolean;
+      color?: string;
+      seed?: number;
+    }
+  /** Pigeons on the ground that fly up when the detective walks among them. */
+  | { kind: "pigeons"; at: THREE.Vector3; radius?: number; count?: number; seed?: number };
+
+/** What lies between the eye and far things: they fade toward `color`. */
+export interface Haze {
+  color: string;
+  /** Distances from the eye at which it begins and is complete. */
+  near: number;
+  far: number;
+  /** 0..1: how much of a far thing it takes. */
+  amount: number;
+}
+
 /**
  * The play camera of a place out of doors: further off and lower, so that the
  * place is bigger than the frame and its houses stand up in it.
@@ -458,6 +604,16 @@ export interface SetDef {
   dust?: { min: THREE.Vector3; max: THREE.Vector3; count: number; color: string }[];
   /** Thin smoke columns (cigarettes, tea, coffee). */
   smoke?: THREE.Vector3[];
+  /** What falls, rises, glitters and flies here. */
+  fx?: FxDef[];
+  /** The wind, in units a second when calm; `gusty` 0 steady, 1 (default) lively. */
+  wind?: { x: number; z: number; gusty?: number };
+  /** Air one can see. */
+  haze?: Haze;
+  /** Cold enough to see everyone's breath. */
+  cold?: boolean;
+  /** What the detective's steps throw up. A function where the ground differs. */
+  tread?: "dust" | "wet" | "snow" | ((x: number, z: number) => "dust" | "wet" | "snow" | null);
   /** Per-frame animation (ceiling fan, sign, lantern sway). */
   animate?: (t: number, dt: number) => void;
   heightAt?: (x: number, z: number) => number;

@@ -9,6 +9,7 @@ import { isBusy, type GameState } from "../core/store";
 import type { ActorPlacement, Chapter, CharacterId, SetDef } from "../core/types";
 import { advanceThrough } from "../ui/transition";
 import { applyFrame, basePose, climb, idle, makeFrame, STRIDE, talk, walk } from "./animate";
+import { breathe, tread } from "./effects";
 import { sfx } from "./audio";
 import { resolve } from "./collision";
 import { cuesFor, speaking, type Cues } from "./cues";
@@ -153,6 +154,18 @@ function castOf(def: SetDef, chapter: Chapter, g: GameState, cues: Cues, at: THR
   return cast;
 }
 
+const face = new THREE.Vector3();
+
+/** On a cold day a little cloud leaves the mouth with each breath out. */
+function exhale(c: ReturnType<typeof makeCharacter>, t: number, yaw: number, s: { breath: number }) {
+  const n = Math.floor(t / 3.4);
+  if (n === s.breath || !c.joints.head) return;
+  s.breath = n;
+  c.joints.head.getWorldPosition(face);
+  face.y += 0.12;
+  breathe(face, yaw);
+}
+
 export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; who: CharacterId }) {
   const character = useMemo(() => {
     const c = makeCharacter(who);
@@ -174,6 +187,7 @@ export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; w
     phase: 0,
     spawnSeq: -1,
     lastStep: 0,
+    breath: 0,
     path: null as Walk | null,
     /** Rungs off the floor. */
     rung: 0,
@@ -347,11 +361,14 @@ export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; w
     applyFrame(character, f, 1 - Math.exp(-18 * dt));
     const torso = character.joints.torso;
     if (torso) torso.scale.y = 1 + Math.sin(t * 1.6) * 0.008 * (1 - k);
+    if (def.cold && !g.view) exhale(character, t, s.yaw, s);
     // one footfall each time the stride crosses over
     const foot = Math.sign(Math.sin(s.phase));
     if (k > 0.5 && s.rung === 0 && foot !== s.lastStep) {
       s.lastStep = foot;
       sfx("footstep");
+      const ground = typeof def.tread === "function" ? def.tread(s.pos.x, s.pos.z) : def.tread;
+      if (ground) tread(ground, s.pos);
     }
 
     if (root.current) {
@@ -412,6 +429,7 @@ function Npc({ def, chapter, placement }: { def: SetDef; chapter: Chapter; place
     turn: 0,
     /** 1 when going about their own business. */
     calm: 1,
+    breath: 0,
   });
   // nobody moves in step with anybody else
   // (kept positive: the habit timers count up from it)
@@ -459,6 +477,7 @@ function Npc({ def, chapter, placement }: { def: SetDef; chapter: Chapter; place
     if (g.dialogue?.who === who && speaking(g.dialogue, clock.elapsedTime)) talk(f, who, t, seated);
 
     applyFrame(character, f, 1 - Math.exp(-9 * dt));
+    if (def.cold) exhale(character, t, yaw + f.head[1], s);
     character.root.rotation.y = s.turn;
     const torso = character.joints.torso;
     if (torso) torso.scale.y = 1 + Math.sin(t * 1.5) * 0.008;

@@ -144,6 +144,11 @@ anything else that shouldn't draw outlines.
   sign and rain. `DustMotes` are one-art-pixel points; divide the size by the
   pixel ratio.
 
+## Air and weather (`engine/effects.ts`, `engine/weather.ts`)
+
+Sets list `fx`, `wind`, `haze`, `cold` and `tread`; the engine runs them on the graphics card
+with one shared wind. See `docs/EFFECTS.md`. Don't write particles by hand in a set.
+
 ## Building the sets
 
 - Static geometry goes through `Kit` (`push/pop`, `box` with its bottom at y,

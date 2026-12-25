@@ -57,6 +57,7 @@ const SFX = [
   "phone",
   "fax",
   "footstep",
+  "wings",
 ];
 const CHROME = process.env.CHROME_PATH ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
 

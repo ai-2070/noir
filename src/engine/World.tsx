@@ -2,6 +2,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { LightDef, SetDef, WindowDef } from "../core/types";
+import { WorldEffects } from "./WorldEffects";
 import { C } from "./palette";
 import { NO_OUTLINE } from "./layers";
 import { bulbFlicker, neonFlicker } from "./rig";
@@ -32,6 +33,7 @@ export function World({ def }: { def: SetDef }) {
       {def.smoke?.map((o, i) => (
         <Smoke key={i} origin={o} />
       ))}
+      <WorldEffects def={def} />
     </>
   );
 }

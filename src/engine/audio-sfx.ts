@@ -143,6 +143,18 @@ const EFFECTS: Record<SfxId, (k: Kit) => void> = {
     k.burst(1.9, { noise: "pink", f: 1500, q: 0.9, g: 0.13, a: 0.04, h: 0.55, d: 0.25 });
     k.tone(1.9, { f: 2000, to: 1100, type: "triangle", g: 0.012, a: 0.04, h: 0.5, d: 0.3 });
   },
+  wings(k) {
+    // a dozen birds leaving at once: quick soft claps that thin out as they climb
+    for (let i = 0; i < 26; i++)
+      k.burst(0.02 + i * k.between(0.028, 0.044), {
+        noise: "pink",
+        f: k.between(700, 1900),
+        q: 1.1,
+        g: 0.16 * (1 - i / 30),
+        a: 0.006,
+        d: k.between(0.025, 0.05),
+      });
+  },
   footstep(k) {
     k.tone(0, { f: k.between(95, 125), to: 60, g: 0.085, d: 0.08 });
     k.burst(0, { noise: "pink", filter: "lowpass", f: k.between(700, 1100), g: 0.16, a: 0.004, d: 0.06 });
@@ -170,10 +182,11 @@ const LEVEL: Record<SfxId, number> = {
   phone: 1.9,
   fax: 1.1,
   footstep: 1.2,
+  wings: 1.6,
 };
 
 /** Shortest time between two of the same effect; anything closer is dropped. */
-export const SFX_GAP: Partial<Record<SfxId, number>> = { tick: 0.09, footstep: 0.18, fax: 2, phone: 2 };
+export const SFX_GAP: Partial<Record<SfxId, number>> = { wings: 1.5, tick: 0.09, footstep: 0.18, fax: 2, phone: 2 };
 
 export function playSfx(ctx: BaseAudioContext, id: SfxId, dry: AudioNode, wet: AudioNode, t: number, rand: Rand) {
   const out = (room?: boolean) => (room ? [dry, wet] : dry);

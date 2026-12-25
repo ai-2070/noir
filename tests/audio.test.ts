@@ -54,6 +54,7 @@ const EFFECTS = Object.keys({
   phone: 1,
   fax: 1,
   footstep: 1,
+  wings: 1,
 } satisfies Record<SfxId, 1>) as SfxId[];
 
 const finite = (...values: number[]) => {
