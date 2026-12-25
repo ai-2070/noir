@@ -22,6 +22,8 @@ import { bigPlateTexture } from "./signs";
 
 const FRONT = 3;
 const WHITE = "#ffffff";
+/** Toward the April sun. */
+const SUN = new THREE.Vector3(-0.5, 0.54, 0.7);
 
 export const buildPecsCentre: SetBuilder = (variant) => {
   const advent = variant.includes("advent");
@@ -112,10 +114,21 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     for (const dx of [-0.55, 0, 0.55])
       k.sphere(0.19, x + dx, dx ? 4.18 : 4.55, z, advent ? glow(C.skin1, 2.3) : toon(C.grey6));
     if (!advent) {
-      k.cyl(0.3, 0.14, 0.28, x, 2.5, z, toon(C.wood3), 8);
-      for (let i = 0; i < 8; i++) {
-        const a = i * 0.8;
-        k.sphere(0.11, x + Math.cos(a) * 0.24, 2.84, z + Math.sin(a) * 0.24, toon(i % 3 ? C.red4 : C.green4));
+      // two hanging baskets of geraniums, one to each side of the post
+      k.box(1.3, 0.06, 0.06, x, 3.05, z, iron);
+      for (const s of [-1, 1]) {
+        const bx = x + s * 0.62;
+        k.cyl(0.34, 0.16, 0.3, bx, 2.42, z, toon(C.wood4), 8);
+        k.sphere(0.36, bx, 2.76, z, toon(C.green3), { squash: [1, 0.55, 1] });
+        for (const [dx, dy, dz] of [
+          [-0.18, 0.18, 0.06],
+          [0.1, 0.22, -0.08],
+          [0.2, 0.12, 0.16],
+          [-0.04, 0.16, 0.24],
+        ] as const)
+          k.sphere(0.1, bx + dx, 2.76 + dy, z + dz, toon(dx > 0.15 ? C.red5 : C.red4), { cast: false });
+        for (const dx of [-0.26, 0.05, 0.27])
+          k.box(0.09, 0.34, 0.06, bx + dx, 2.3 - Math.abs(dx) * 0.4, z + 0.3, toon(C.green4), { cast: false });
       }
     }
     k.collide(x, z, 0.4, 0.4);
@@ -124,44 +137,23 @@ export const buildPecsCentre: SetBuilder = (variant) => {
   // ======================================================================
   // Ground
   // ======================================================================
-  floor(-24, 24, -30, FRONT, toon(WHITE, { map: advent ? T.slabsTexture(true) : T.asphaltTexture(true) }), 4);
+  floor(-24, 24, -30, FRONT, advent ? flat(T.slabsTexture(true)) : toon(C.ink4), 4);
   frontRail(-24, 24, FRONT);
   k.collide(-14, -4.5, 0.8, 16);
   k.collide(14, -4.5, 0.8, 16);
   k.collide(0, -10.75, 28.8, 0.8);
   if (!advent) {
-    // pavements under the houses, kerbs, and the puddles of the night's rain
-    k.decal(3.4, 13, -13.4, 0.012, -3.5, toon(C.grey3));
-    k.decal(3.4, 11, 13.6, 0.012, -2.5, toon(C.grey3));
-    const r = rng(421);
-    for (const [x, z] of [
-      [-10.2, -7.4],
-      [-9.6, 2.2],
-      [-12.3, -2.6],
-      [10.4, 1.9],
-      [12.1, -7.2],
-      [-1.4, -8.9],
-      [6.1, -8.4],
-      [2.0, 2.3],
-    ]) {
-      for (let i = 0; i < 3; i++)
-        k.decal(
-          0.7 + r() * 0.9,
-          0.3 + r() * 0.4,
-          x! + (r() - 0.5),
-          0.02 + i * 0.001,
-          z! + (r() - 0.5) * 0.5,
-          toon(C.blue1),
-        );
-      k.decal(0.5, 0.08, x!, 0.026, z!, toon(C.blue4));
-    }
+    // the ground in one piece, and over it the standing water, which keeps its own light
+    const { x0, x1, z0, z1 } = T.GROUND;
+    const at = [x1 - x0, z1 - z0, (x0 + x1) / 2] as const;
+    k.decal(...at, 0.006, (z0 + z1) / 2, flat(T.wetSquareTexture()));
+    k.decal(...at, 0.02, (z0 + z1) / 2, P.unlit(T.mirrorTexture(), 0.95));
   }
 
   // ======================================================================
   // The garden in the middle (2006) or the open paving (2014)
   // ======================================================================
   if (!advent) {
-    k.decal(17.2, 8.5, 0, 0.022, -3.35, toon(WHITE, { map: T.crazyPavingTexture() }), {});
     // the low wall of white blocks that holds the garden, open in the middle and at the back
     const r = rng(58);
     const run = (xa: number, za: number, xb: number, zb: number) => {
@@ -189,7 +181,7 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       [-5.3, 0.0, 3.2, 1.0],
       [5.3, 0.0, 3.2, 1.0],
     ] as const) {
-      k.decal(w, d, x, 0.03, z, toon(WHITE, { map: T.grassTexture(false) }), {});
+      k.decal(w, d, x, 0.03, z, flat(T.lawnTexture()), { worldUV: [8, 4] });
       k.box(w + 0.16, 0.1, 0.1, x, 0, z + d / 2, stoneDk);
       k.box(w + 0.16, 0.1, 0.1, x, 0, z - d / 2, stoneDk);
       for (let i = 0; i < w * 9; i++) {
@@ -466,6 +458,9 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       k.box(4.6, 0.22, 0.06, -2.4, 2.04, 1.12, toon(C.grey5));
       // at the end of the café's terrace on its own legs, just past where anyone walks
       sign(-0.66, 2.9, 1.82, T.lettering("KÁVÉHÁZ", C.wood1, C.grey6, 2));
+      // the coffee house has its lamps on against the grey of the day
+      if (!advent)
+        for (const i of [1, 2, 3]) k.panel(0.5, 0.86, (10.5 + i * 19) / 16 - 5.5, 0.74, 0.03, glow(C.brass2, 0.95));
       if (!advent)
         for (const x of [-3.6, -1.6]) {
           k.cyl(0.38, 0.38, 0.06, x, 0.9, 1.35, stone, 10);
@@ -819,14 +814,14 @@ export const buildPecsCentre: SetBuilder = (variant) => {
   // ======================================================================
   {
     const aim = v(0, 0, -6);
-    // April: a soft afternoon sun from the south-west; December: a high cold moon
-    const from = (advent ? v(-0.45, 0.72, 0.52) : v(-0.55, 0.62, 0.56)).normalize();
+    // April: the sun out under the last of the cloud, low in the south-west; December: a high cold moon
+    const from = (advent ? v(-0.45, 0.72, 0.52) : SUN.clone()).normalize();
     k.lights.push({
       kind: "spot",
       pos: aim.clone().addScaledVector(from, 42),
       target: aim,
-      color: advent ? "#7f9fe0" : "#ffe2b8",
-      intensity: advent ? 0.9 : 2.3,
+      color: advent ? "#7f9fe0" : "#ffd29c",
+      intensity: advent ? 0.9 : 3.8,
       distance: 0,
       decay: 0,
       angle: 0.56,
@@ -846,6 +841,13 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     warm(4.6, 0.8, -9.6, 16, 11);
     warm(12.4, 1.2, -1.5, 9, 9);
     warm(-12.2, 1.2, -4.0, 9, 9);
+  } else {
+    const lamplight = (x: number, y: number, z: number, intensity: number, distance: number) =>
+      k.lights.push({ kind: "point", pos: v(x, y, z), color: "#ffb765", intensity, distance, decay: 1.5 });
+    // the coffee house, the newspaper stand, the Nádor's ground floor
+    lamplight(-14.6, 2.0, -1.6, 9, 7);
+    lamplight(6.5, 2.5, -1.5, 5, 4.5);
+    lamplight(10.4, 2.2, -10.6, 8, 6);
   }
 
   const group = k.build();
@@ -865,6 +867,10 @@ export const buildPecsCentre: SetBuilder = (variant) => {
       [3.8, 0.0, 6],
     ])
       movers.push(P.pigeonMover(x!, z!, seed!));
+    movers.push(
+      P.plume(-13.4, 8.6, -16.6, { height: 6, lean: 0.7, seed: 4, ink: C.grey4 }),
+      P.plume(15.2, 9.4, -14.4, { height: 6, lean: 0.7, seed: 9, ink: C.grey4 }),
+    );
   } else {
     movers.push(
       P.walker("oldman", [-12.9, -8.8], [-13.0, -0.8], { speed: 0.8 }),
@@ -878,6 +884,48 @@ export const buildPecsCentre: SetBuilder = (variant) => {
   const passing = P.movingCar(advent ? C.red3 : C.green4, { hatch: true, snow: advent });
   passing.position.set(15, 0, -9.4);
   group.add(passing, ...movers.map((m) => m.object));
+
+  // The south side of the square, behind the camera: roofs with two streets
+  // between them. One lets the sun in over the car, the flower seller and the
+  // bench to the mosque's stair; the other over the newsstand to the taxis.
+  const crown = new THREE.Group();
+  if (!advent) {
+    const Z = 8;
+    group.add(
+      P.unseen((u) => {
+        const m = toon(C.ink1);
+        const block = (a: number, b: number, h: number, gable = 0) => {
+          u.box(b - a, h, 2, (a + b) / 2, 0, Z, m);
+          if (gable) {
+            const half = (b - a) / 2;
+            for (const s of [-1, 1])
+              u.box(Math.hypot(half, gable), 0.4, 2, (a + b) / 2 + (s * half) / 2, h + gable / 2 - 0.3, Z, m, {
+                rot: [0, 0, -s * Math.atan2(gable, half)],
+              });
+            u.box(half, gable * 0.5, 2, (a + b) / 2, h, Z, m);
+          }
+        };
+        block(-40, -15.6, 11);
+        block(-9.8, -6.4, 12.2, 1.8);
+        block(-6.6, -4.6, 10.8);
+        block(-5.9, -5.2, 12.4);
+        block(-0.6, 6, 11.2, 2);
+        block(5.8, 40, 10.4);
+      }),
+      crown,
+    );
+    // a chestnut in the first gap, its new leaves stirring on the paving
+    crown.add(
+      P.unseen((u) => {
+        const m = toon(C.ink1);
+        const r = rng(77);
+        for (let i = 0; i < 22; i++)
+          u.sphere(0.16 + r() * 0.24, -1.7 + r() * r() * 3.4, 4.5 + r() * 7, (r() - 0.5) * 1.4, m);
+        for (let i = 0; i < 4; i++) u.box(0.1, 5, 0.1, -1.5 + i * 0.4, 3 + i, 0, m, { rot: [0, 0, (i - 1) * -0.28] });
+      }),
+    );
+    crown.position.set(-14.6, 0, Z);
+  }
 
   return {
     group,
@@ -895,11 +943,12 @@ export const buildPecsCentre: SetBuilder = (variant) => {
     ambience: advent ? "pecs_advent" : "pecs_centre",
     fill: advent
       ? { sky: "#4a5a98", ground: "#453868", intensity: 2.6 }
-      : { sky: "#9aa4c6", ground: "#665050", intensity: 2.7 },
+      : { sky: "#8c96c0", ground: "#5a4658", intensity: 2.45 },
     dust: [],
     animate: (t) => {
       movers.forEach((m) => m.update(t));
       passing.position.x = 15 + ((t * 2.4) % 17);
+      crown.rotation.z = Math.sin(t * 0.7) * 0.012 + Math.sin(t * 1.9) * 0.006;
     },
   };
 };

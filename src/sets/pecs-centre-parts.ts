@@ -11,6 +11,7 @@ import { glow, toon } from "../engine/materials";
 import { makeCharacter } from "../engine/models";
 import { NO_OUTLINE } from "../engine/layers";
 import { C } from "../engine/palette";
+import { rig } from "../engine/rig";
 import { cached, makeCanvas, rect, rng, toTexture } from "../engine/textures";
 
 type Ctx = CanvasRenderingContext2D;
@@ -44,6 +45,123 @@ export function unlit(tex: THREE.Texture, boost = 1) {
     painted.set(key, m);
   }
   return m;
+}
+
+// ---------------------------------------------------------------------------
+// Painting texel by texel, for large grounds and skies in one piece
+// ---------------------------------------------------------------------------
+
+/** A repeatable random number in 0..1 for a lattice point. */
+export function hash(x: number, y: number, seed: number) {
+  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/** Smooth noise in 0..1, two octaves, one bump per unit. */
+export function noise(x: number, y: number, seed: number) {
+  const one = (px: number, py: number, s: number) => {
+    const ix = Math.floor(px);
+    const iy = Math.floor(py);
+    const u = (px - ix) ** 2 * (3 - 2 * (px - ix));
+    const v = (py - iy) ** 2 * (3 - 2 * (py - iy));
+    const top = hash(ix, iy, s) * (1 - u) + hash(ix + 1, iy, s) * u;
+    const low = hash(ix, iy + 1, s) * (1 - u) + hash(ix + 1, iy + 1, s) * u;
+    return top * (1 - v) + low * v;
+  };
+  return one(x, y, seed) * 0.68 + one(x * 2.3 + 7, y * 2.3 + 3, seed + 1) * 0.32;
+}
+
+/** Fill a canvas from a function of the texel; `null` leaves it clear. */
+export function paintTexels(ctx: Ctx, W: number, H: number, ink: (x: number, y: number) => string | null) {
+  const img = ctx.createImageData(W, H);
+  const seen = new Map<string, [number, number, number]>();
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const c = ink(x, y);
+      if (!c) continue;
+      let rgb = seen.get(c);
+      if (!rgb) {
+        const n = parseInt(c.slice(1), 16);
+        seen.set(c, (rgb = [n >> 16, (n >> 8) & 255, n & 255]));
+      }
+      const o = (y * W + x) * 4;
+      img.data[o] = rgb[0];
+      img.data[o + 1] = rgb[1];
+      img.data[o + 2] = rgb[2];
+      img.data[o + 3] = 255;
+    }
+  ctx.putImageData(img, 0, 0);
+}
+
+/** A step of an ink ramp, the value kept inside it. */
+export const step = (ramp: readonly string[], v: number) =>
+  ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(v * ramp.length)))]!;
+
+// ---------------------------------------------------------------------------
+// Light: what stands outside the picture and shades it
+// ---------------------------------------------------------------------------
+
+/**
+ * Houses and trees off the edge of the diorama. They are never drawn and draw
+ * no outline, but they stand in the shadow map, so that the sun reaches the
+ * paving only through the gaps between them.
+ */
+export function unseen(build: (k: Kit) => void) {
+  const k = new Kit();
+  build(k);
+  const group = k.build();
+  const nothing = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
+  for (const mesh of group.children as THREE.Mesh[]) {
+    mesh.material = nothing;
+    mesh.castShadow = true;
+    mesh.receiveShadow = false;
+    mesh.layers.set(NO_OUTLINE);
+  }
+  return group;
+}
+
+/** Smoke or steam climbing and leaning with the wind, in one- to three-pixel puffs. */
+export function plume(
+  x: number,
+  y: number,
+  z: number,
+  opts: { height: number; lean?: number; count?: number; seed?: number; ink?: string; size?: number; opacity?: number },
+): Mover {
+  const n = opts.count ?? 26;
+  const r = rng(opts.seed ?? 1);
+  const seeds = Array.from({ length: n }, () => [r(), r(), r()] as const);
+  const pos = new Float32Array(n * 3);
+  const tint = new Float32Array(n * 4);
+  const geo = new THREE.BufferGeometry()
+    .setAttribute("position", new THREE.BufferAttribute(pos, 3))
+    .setAttribute("color", new THREE.BufferAttribute(tint, 4));
+  const mat = new THREE.PointsMaterial({
+    vertexColors: true,
+    sizeAttenuation: false,
+    transparent: true,
+    depthWrite: false,
+  });
+  const object = new THREE.Points(geo, mat);
+  object.layers.set(NO_OUTLINE);
+  object.frustumCulled = false;
+  const ink = new THREE.Color(opts.ink ?? C.grey4);
+  return {
+    object,
+    update: (t) => {
+      mat.size = (opts.size ?? 3) / rig.dpr;
+      for (const [i, [a, b, c]] of seeds.entries()) {
+        const u = (i / n + t * 0.07 * (0.85 + a * 0.3)) % 1;
+        const spread = 0.08 + u * 0.55;
+        pos[i * 3] = x + (opts.lean ?? 0.8) * u * u * opts.height + Math.sin(t * 0.6 + b * 9 + u * 5) * spread;
+        pos[i * 3 + 1] = y + u * opts.height;
+        pos[i * 3 + 2] = z + (c - 0.5) * spread * 2;
+        tint.set([ink.r, ink.g, ink.b, (opts.opacity ?? 0.5) * Math.sin(Math.PI * Math.min(1, u * 1.1 + 0.08))], i * 4);
+      }
+      geo.attributes.position!.needsUpdate = true;
+      geo.attributes.color!.needsUpdate = true;
+    },
+  };
 }
 
 export interface Mover {

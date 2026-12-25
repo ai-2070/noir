@@ -4,7 +4,9 @@
  *
  *   characters.glb  one root node per ModelId, named `<id>`, with joint
  *                   empties `<id>__hips`, `<id>__head`, … (see JOINTS) whose
- *                   children are the meshes.
+ *                   children are the meshes. The head also carries its
+ *                   features twice: `<id>__near`, drawn fine for a close view,
+ *                   and `<id>__far`, bold enough for the play camera.
  *   props.glb       one root node per PropId, origin on the floor at the centre
  *                   of the footprint, front toward +Z (Blender -Y).
  *
@@ -187,6 +189,12 @@ export function hasCharacter(id: ModelId) {
   return !!characters?.getObjectByName(id);
 }
 
+/**
+ * Nearer than this a head is some 25 art pixels tall and the fine features show.
+ * The play camera stands off about 48, and a dialogue portrait about 8.
+ */
+const CLOSE = 7;
+
 /** A fresh, independently posable copy of a character. */
 export function makeCharacter(id: ModelId): CharacterRig {
   const source = characters?.getObjectByName(id);
@@ -203,6 +211,11 @@ export function makeCharacter(id: ModelId): CharacterRig {
       joints[j] = node;
       rest[j] = node.position.clone();
     }
+  }
+  const near = body.getObjectByName(`${id}__near`);
+  const far = body.getObjectByName(`${id}__far`);
+  if (near && far && joints.head) {
+    joints.head.add(new THREE.LOD().addLevel(near, 0).addLevel(far, CLOSE));
   }
   return { root, joints, rest };
 }

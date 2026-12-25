@@ -1,11 +1,12 @@
 /** The bottom bar: spoken and narrated lines, and the choices that answer them. */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { NAMES } from "../content/cast";
 import { CHAPTERS } from "../content/registry";
 import { useGame } from "../core/game";
 import { askedKey, walkSteps } from "../core/store";
 import type { CharacterId, Choice } from "../core/types";
 import { sfx } from "../engine/audio";
+import { rig } from "../engine/rig";
 import { digit, isConfirm, LAYER, reducedMotion, useKeys, vertical } from "./keys";
 import { portrait, PORTRAIT_H, PORTRAIT_W } from "./portrait";
 import { CPS, useSettings } from "./settings";
@@ -21,9 +22,24 @@ const CLICK_MS = 300;
 const DOUBLE_MS = 500;
 let clickedAt = -Infinity;
 
+/** Tells the camera what the box and the case card cover, so it can keep people clear of them. */
+function useCovers() {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const card = document.querySelector(".hud-card")?.getBoundingClientRect();
+    rig.covered = {
+      text: box.current?.getBoundingClientRect().top ?? Infinity,
+      cardRight: card?.right ?? 0,
+      cardBottom: card?.bottom ?? 0,
+    };
+  }, []);
+  return box;
+}
+
 function Line({ who, name, text }: { who?: CharacterId; name?: string; text: string }) {
   const cps = CPS[useSettings((s) => s.speed)];
   const [typed, setShown] = useState(() => (reducedMotion() ? text.length : 0));
+  const box = useCovers();
   const [face] = useState(() => (who ? portrait(who) : null));
   const shown = cps === Infinity ? text.length : typed;
   const done = shown >= text.length;
@@ -66,7 +82,7 @@ function Line({ who, name, text }: { who?: CharacterId; name?: string; text: str
     <>
       {/* anywhere will do: a room that ignores the click looks frozen */}
       <div className="dialogue-catch" onClick={click} />
-      <div className="dialogue" role="dialog" aria-live="polite" onClick={click}>
+      <div ref={box} className="dialogue" role="dialog" aria-live="polite" onClick={click}>
         {face && (
           <img
             className="portrait"
@@ -99,6 +115,7 @@ export function Dialogue() {
 const returns = (c: Choice) => [...walkSteps(c.steps)].some((s) => typeof s === "object" && "goto" in s);
 
 function ChoiceList({ options, prompt }: { options: Choice[]; prompt?: string }) {
+  const box = useCovers();
   const [sel, setSel] = useState(0);
   const chapter = useGame((s) => CHAPTERS[s.chapter]);
   const facts = useFacts();
@@ -134,7 +151,7 @@ function ChoiceList({ options, prompt }: { options: Choice[]; prompt?: string })
   });
 
   return (
-    <div className="dialogue choices" role="dialog">
+    <div ref={box} className="dialogue choices" role="dialog">
       {prompt && <p className="choice-prompt">{prompt}</p>}
       <ul>
         {options.map((o, i) => (

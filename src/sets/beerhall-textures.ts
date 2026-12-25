@@ -120,8 +120,8 @@ export function barClockTexture() {
       const a = (h / 12) * Math.PI * 2;
       rect(ctx, Math.round(c + Math.sin(a) * 8.5 - 0.5), Math.round(c - Math.cos(a) * 8.5 - 0.5), 1, 1, C.ink2);
     }
-    // 5:40
-    const hour = ((5 + 40 / 60) / 12) * Math.PI * 2;
+    // 4:40
+    const hour = ((4 + 40 / 60) / 12) * Math.PI * 2;
     const minute = (40 / 60) * Math.PI * 2;
     line(ctx, c, c, c + Math.sin(hour) * 5, c - Math.cos(hour) * 5, C.ink1);
     line(ctx, c, c, c + Math.sin(minute) * 8, c - Math.cos(minute) * 8, C.ink1);

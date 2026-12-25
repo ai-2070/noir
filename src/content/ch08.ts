@@ -37,15 +37,15 @@ const reread: Step[] = [
   "Elolvassa az ítélet indokolását, mondatról mondatra, mintha idegen írás volna. Pedig a fele az ő jelentése.",
   { puzzle: "ch08_judgment" },
   { ev: "ch08_gaps" },
-  "A mellékletben a boncjegyzőkönyv: a halántékseb az alsó polc élébe illik. A halál percét az orvos sem tudja.",
-  "A lámpa kapcsolóján elkent, azonosíthatatlan nyom, senkihez sem köthető, Baráthhoz sem. Akkor nem tartotta érdekesnek.",
-  "Három mondat alatt nincs semmi. Ugyanez a három tartotta össze a történetet, amit ő vitt be az ügyészségre.",
+  "A mellékletek közt a boncjegyzőkönyv: a halántékseb az alsó polc élére illik. A halál percét az sem mondja meg.",
+  "A lámpa kapcsolóján elkent, azonosíthatatlan nyom. Senkihez sem köthető, Baráthhoz sem. Akkor nem tartotta érdekesnek.",
+  "Három mondat alatt nincs semmi. Éppen az a három tartotta össze a történetet, amit ő vitt be az ügyészségre.",
   "De a négy részlet nyolc év után is kiáll a sorból:",
   "Márta már a gyilkosság előtt elutazott.",
   "Weisz pénteken maga küldte el a kötetet.",
   "Keller ott volt a temetésen.",
   "Keller Pécsett aludt aznap éjjel.",
-  "A négy papír benne van az aktában. A bíróság 2006-ban félretette őket: hitelesítetlen külföldi iratok, mondta.",
+  "A négy papír ott van az aktában. A bíróság 2006-ban mind a négyet félretette: hitelesítetlenek.",
   "Kelemen doktornő mellé húz egy széket. „Akkor ne azt mondjuk, hogy megvannak. Azt mondjuk meg, mivel lesznek hitelesek.”",
   { puzzle: "ch08_anomalies" },
   "A védő hátradől. Négy új bizonyíték, négy hosszú levelezés. És egyik sem mondja meg, ki állt Weisz mögött a boltban.",
@@ -70,7 +70,7 @@ export const ch08: Chapter = {
     "Nyolc év. A haja deres, a világos ballonkabát helyett sötét felöltőben jár, a kalapot a fogason hagyta.",
     "Az asztalon új akta.",
     "Perújítási indítvány.",
-    "Egyelőre csak a váza. Kelemen Nóra írta, az iroda fiatal ügyvédje: három oldal, és a harmadiknak a fele üres.",
+    "Egyelőre csak a váza. Kelemen Nóra írta, az iroda fiatal ügyvédje: három oldal, a harmadiknak a fele üres.",
     "A borítóján ismerős név: BARÁTH TIBOR, nyolcadik éve büntetésben, végig ártatlanságát hangoztatva.",
   ],
 
@@ -123,7 +123,7 @@ export const ch08: Chapter = {
       steps: [
         "Amikor felcsavarozta, egy régi kollégája megállt a járdán, és sokáig olvasta.",
         "„Na” – mondta végül. „Most már maga is a másik csapatban játszik.”",
-        "A védő akkor nem felelt. Ma sem tudná, mit feleljen: ő a csapatokat sosem szerette.",
+        "A védő akkor nem felelt. A csapatokat sosem szerette.",
       ],
     },
     {
@@ -164,7 +164,7 @@ export const ch08: Chapter = {
       label: "A könyvespolc",
       steps: [
         "Büntetőeljárási kommentár, kriminalisztika a saját ceruzás jegyzeteivel, és egy piros kötésű, olcsó Verne.",
-        "Utánnyomás. 2006 óta áll itt. Elolvasta kétszer, és azóta jobban érti, mit nem értett Weiszről.",
+        "Utánnyomás. 2006 óta áll itt. Kétszer olvasta el, másodszor már Weisz miatt.",
       ],
     },
     {
@@ -174,7 +174,7 @@ export const ch08: Chapter = {
       label: "A naptár",
       steps: [
         "2014, február. Az egyik nap be van karikázva: azon jött a levél a börtönből.",
-        "Két sor, tintával: „Tisztelt nyomozó úr. Tudom, hogy már nem az. Jöjjön el mégis.”",
+        "Két sor, tintával: „Tisztelt Nyomozó Úr! Tudom, hogy már nem az. Jöjjön el mégis.”",
       ],
     },
     {
@@ -195,7 +195,7 @@ export const ch08: Chapter = {
       label: "A száradó képek",
       steps: [
         "A sötétkamrában a tél képei lógnak csipeszen: a Jókai tér, az Elefántos ház, a szökőkút vízcsatornája.",
-        "Az antikvárium redőnye mindegyik képen le van húzva. Nem szándékosan fényképezte. Vagy de.",
+        "Az antikvárium redőnye mindegyik képen le van húzva. Nem szándékosan fényképezte. Vagy mégis.",
       ],
     },
     {
@@ -241,7 +241,7 @@ export const ch08: Chapter = {
       label: "A rácsos ablak",
       steps: [
         "Egy darab februári ég, hat vasrúd mögött.",
-        "Aki a középső széken ül, az ebből a darabból lát a legtöbbet. Baráth a középső széket választotta.",
+        "A középső székről látni belőle a legtöbbet. Baráth oda szokott ülni.",
       ],
     },
     {
@@ -298,7 +298,7 @@ export const ch08: Chapter = {
         "A bolt azóta is áll, lezárva, porosan, érintetlenül.",
         "Az örökség sorsa nyolc éve a peren múlik.",
         "A kulcs megvan.",
-        "Reggel a Jókai téren kezdi. Nappal, ahogy egy idegen látná: a teret, a kaput, az udvart.",
+        "Reggel a Jókai téren kezdi. Nappali fénynél akarja látni, idegen szemmel: a teret, a kaput, az udvart.",
         { flag: "ch08_done" },
         { end: true },
       ],
@@ -354,7 +354,7 @@ export const ch08: Chapter = {
             once: true,
             steps: [
               "„Mert az indokolásban háromszor szerepel az »életszerű«.”",
-              "A védő nem szól. A szót annak idején a saját jelentéséből vették át.",
+              "A védő nem szól. A szót az ő jelentéséből vették át.",
               { goto: "kelemen_talk" },
             ],
           },
@@ -366,7 +366,7 @@ export const ch08: Chapter = {
               { move: { set: "prison" } },
               "A beszélő hosszú pult, rajta sárgaréz korlát. Neoncső, radiátor, a falon házirend.",
               "Az őr kinyitja a vasajtót. Baráth Tibor jön be, behúzott vállal, és leül a túloldalon.",
-              "Mind a nyolc év látszik rajta: a haja fehér, a nyaka vékony, a szemüvege szárát ragasztószalag tartja.",
+              "Mind a nyolc év látszik rajta: ami haja maradt, fehér, a nyaka vékony, a szemüvege szárát ragasztószalag tartja.",
             ],
           },
           { label: "Később", steps: [] },
@@ -392,7 +392,7 @@ export const ch08: Chapter = {
                 say: "Azt nem ígérhetem, hogy igaza lesz. Azt igen, hogy mindent megnézek. Azt is, ami maga ellen szól.",
                 who: "defender",
               },
-              { say: "Nyolc éve senki nem mondott nekem ennyit.", who: "barath" },
+              { say: "Nyolc éve senki nem ígért nekem ennyit.", who: "barath" },
               { goto: "not_counsel" },
             ],
           },
@@ -401,7 +401,7 @@ export const ch08: Chapter = {
     ],
     not_counsel: [
       {
-        say: "A védője nem lehetek. Aki az ügyben nyomozott, vagy tanú benne, az nem védhet. Ezt törvény mondja ki.",
+        say: "A védője nem lehetek. Aki az ügyben nyomozott, vagy tanú volt benne, az nem védhet. Ezt törvény mondja ki.",
         who: "defender",
       },
       { say: "Akkor minek jött?", who: "barath" },
@@ -411,7 +411,7 @@ export const ch08: Chapter = {
       },
       { say: "Tanúként. A saját aktája ellen.", who: "barath" },
       { say: "A saját aktám ellen.", who: "defender" },
-      "Baráth bólint. Úgy, mint aki régen várta, hogy valaki ezt így, kerek mondatban kimondja.",
+      "Baráth bólint, mint aki nyolc éve várja, hogy ezt valaki kimondja.",
       { flag: "ch08_asked" },
       { goto: "barath_talk" },
     ],
@@ -439,7 +439,7 @@ export const ch08: Chapter = {
               { say: "Aztán jöttek maguk, és én azt mondtam: nyolctól otthon voltam.", who: "barath" },
               { say: "Miért?", who: "defender" },
               {
-                say: "Mert szégyelltem magam. Gábort megölték, én meg közben leittam magam.",
+                say: "Mert szégyelltem. Gábort megölték, én meg közben ittam.",
                 who: "barath",
               },
               { ev: "ch08_barath" },
@@ -451,7 +451,7 @@ export const ch08: Chapter = {
             once: true,
             steps: [
               {
-                say: "A kapuhoz? Azt csak a lakók kaptak. Nekem sosem volt. Nekem a bolt utcai kulcsa volt, azt lefoglalták.",
+                say: "A kapuhoz? Azt csak a lakók kaptak. Nekem sosem volt. Nekem a bolt utcai kulcsa volt meg, azt lefoglalták.",
                 who: "barath",
               },
               "Ezt 2006-ban senki nem kérdezte meg tőle. Magától sem hozta szóba.",
@@ -482,11 +482,11 @@ export const ch08: Chapter = {
             once: true,
             steps: [
               {
-                say: "Az első két évben minden este megírtam fejben a beszédet, amit egyszer majd magához intézek.",
+                say: "Az első két évben minden este megírtam fejben, amit egyszer majd a szemébe mondok.",
                 who: "barath",
               },
               {
-                say: "Aztán elfogyott a harag. Maradt, hogy egyvalaki tudja, hol hibás az akta. Aki összerakta.",
+                say: "Aztán elfogyott a harag. Az rosszabb volt. Nem maradt, akihez beszéljek.",
                 who: "barath",
               },
               { goto: "barath_talk" },
@@ -513,10 +513,10 @@ export const ch08: Chapter = {
                 who: "barath",
               },
               {
-                say: "A kulcsot az ítélet után visszaadták, a letétemben van. Menjen be, és nézze meg, amit nem nézett meg.",
+                say: "A kulcsot az ítélet után visszaadták, a letétemben van. Menjen be, és nézze meg, amit akkor nem nézett meg.",
                 who: "barath",
               },
-              "A védő Baráth elé teszi a meghatalmazást. Ő lassan, betűről betűre írja alá.",
+              "A védő elé teszi a meghatalmazást. Baráth lassan, betűről betűre írja alá.",
               { say: "Letétből csak átvételi elismervény ellenében. Várjon.", who: "guard" },
               { sfx: "stamp" },
               "Tíz perc múlva az őr barna borítékkal jön vissza. Rajta filctollal: „BARÁTH T. – 1 db kulcs”.",
@@ -608,20 +608,20 @@ export const ch08: Chapter = {
       { say: "A Baráth-ügy, főnök.", who: "defender" },
       "A vonal túlsó végén sokáig csak a tűz pattog a kályhában.",
       {
-        say: "Maga akkor jó munkát végzett. Ez a baj: jó aktát csinált. Megmondtam, a kerek ügytől kell félni.",
+        say: "Jó aktát csinált, fiam. Az a baj. Megmondtam: a kerek ügytől kell félni.",
         who: "chief",
       },
       { say: "Az akta csak annyit ér, amennyit a kérdései.", who: "chief" },
       { say: "Volt nekem egy mesterem. Amikor elakadtunk, mindig ezt mondta:", who: "chief" },
       { say: "Ha a papír nem felel — kérdezd a szobát.", who: "chief" },
       {
-        say: "De előbb mondja el nekem, hogy megy az ilyesmi. Aki az eljárást elrontja, azon a szoba sem segít.",
+        say: "De előbb mondja végig nekem, hogyan megy egy perújítás. Aki az eljárást elrontja, azon a szoba sem segít.",
         who: "chief",
       },
       { puzzle: "ch08_path" },
       { say: "Jól van. És még valami: amit maga lát éjjel, egyedül, az semmit nem bizonyít.", who: "chief" },
       {
-        say: "Arra való, hogy megtudja, mit kérjen: bizonyítási kísérletet. Azt a bíróság rendeli el, nem maga.",
+        say: "Arra jó, hogy tudja, mit kérjen: bizonyítási kísérletet. Azt a bíróság rendeli el, nem maga.",
         who: "chief",
       },
       { sfx: "click" },
@@ -630,11 +630,11 @@ export const ch08: Chapter = {
     marta_call: [
       "Tokióban már reggel nyolc. Márta a második csengetésre veszi fel.",
       { sfx: "phone" },
-      { say: "Ezt a számot csak egy embernek adtam meg. Megtörtént valami?", who: "marta" },
+      { say: "Ezt a számot csak egy embernek adtam meg. Történt valami?", who: "marta" },
       { say: "Még nem. De fog: perújítást kérünk.", who: "defender" },
       "A vonalban hosszú csend, aztán egy teáscsésze koccanása.",
       { say: "Nyolc éve megígértem: ha bíróság kéri, a bíróságnak adom. A kezébe.", who: "marta" },
-      { say: "Akkor hazajövök. Gábor miatt nem tudtam. Tibor miatt muszáj.", who: "marta" },
+      { say: "Akkor hazamegyek. Gábor miatt nem tudtam. Tibor miatt muszáj.", who: "marta" },
       { flag: "ch08_marta" },
     ],
   },
@@ -650,7 +650,7 @@ export const ch08: Chapter = {
     },
     ch08_key: {
       name: "A bolt utcai kulcsa",
-      text: "Baráth letétjéből, meghatalmazással és átvételi elismervénnyel. A bolt fele Baráthé, a másik fele sorsa a peren múlik.",
+      text: "Baráth letétjéből, meghatalmazással és átvételi elismervénnyel. A bolt fele Baráthé, a másik felének a sorsa a peren múlik.",
     },
     ch08_gaps: {
       name: "Az ítélet három hézaga",
@@ -700,7 +700,7 @@ export const ch08: Chapter = {
         "Jelölje: saját kulccsal bement; a vitát folytatni ment vissza; ő rántotta meg a létrát. A többi megáll.",
       ],
       solution:
-        "A szerződés, a postás és az alibi megáll. De hogy a saját kulcsával bement, a vitát folytatni ment vissza, és ő rántotta meg a létrát: egyik mögött sincs irat. Ez a történet, nem a bizonyíték.",
+        "A társtulajdont a szerződés, a veszekedést és a hazugságot a postás bizonyítja. De hogy a saját kulcsával bement, a vitát folytatni ment vissza, és ő rántotta meg a létrát: egyik mögött sincs irat.",
     },
     ch08_anomalies: {
       kind: "connect",
@@ -725,7 +725,7 @@ export const ch08: Chapter = {
       fail: "Attól, hogy valamit újra mondunk, még nem lesz új bizonyíték. Ki vagy mi igazolhatja kívülről?",
       hints: [
         "Fiam, mindegyikhez olyan kell, aki vagy ami 2006-ban nem volt ott a teremben.",
-        "A pecsétet a határ tudja, a faxot a címzett, az arcot a szakértő, a számlát a saját könyve.",
+        "A pecsétet a határ tudja, a faxot a címzett, az arcot a szakértő, a számlát a panzió könyve.",
         "Pecsét: török adat. Fax: Márta. Fotó: arcképszakértő. Panziószámla: vendégkönyv.",
       ],
       solution:
@@ -742,12 +742,12 @@ export const ch08: Chapter = {
         "Az ügyész véleménnyel a Pécsi Ítélőtáblához küldi az indítványt",
         "Az ítélőtábla elrendeli a perújítást",
         "A Pécsi Törvényszék tárgyalást tart",
-        "A törvényszék dönt: hatályon kívül helyezés vagy az indítvány elutasítása",
+        "A törvényszék dönt: hatályon kívül helyezés vagy a perújítás elutasítása",
       ],
-      fail: "Valami előreszaladt. Az indítvány nem ugrik sort, és a bíróság nem ítél, amíg nincs elrendelve.",
+      fail: "Valami előreszaladt. A bíróság nem ítél, amíg a perújítást el nem rendelték.",
       hints: [
         "Fiam, először legyen mit beadni. És nézze meg, hová kell beadni.",
-        "Nem a bíróságnál kezdi: az ügyésznél. A tábla csak elrendel, a tárgyalás a törvényszéken van.",
+        "Nem a bíróságnál kell kezdeni, hanem az ügyésznél. A tábla csak elrendel, a tárgyalás a törvényszéken van.",
         "Bizonyíték, ügyészség, tábla megkapja, tábla elrendel, törvényszék tárgyal, törvényszék dönt.",
       ],
       solution:

@@ -46,7 +46,7 @@ export const ch04: Chapter = {
     "A fekete-fehér taxi az Alfi Bej utca sarkán teszi le: innen beljebb autó nem járhat.",
     "Néhány lépés gyalog, és ott a porszínű ház: üvegezett vas előtető, zöld rácsos kapu. Fölötte: Hotel Windsor.",
     "Márta hat héttel korábban járt itt. Osman annyit mondott: a portán üzenet várta Pécsről.",
-    "A magas úrnak Osman csak a várost mondta meg, a szállót nem. A kérdés az, hogy ennyi elég volt-e neki.",
+    "A magas úrnak Osman csak a várost mondta meg, a szállót nem. Kérdés, elég volt-e neki ennyi.",
     { view: null },
   ],
 
@@ -111,7 +111,7 @@ export const ch04: Chapter = {
                 "Telefon Buenos Airesben is van.",
               ],
               else: [
-                "Egy üres asztal, rajta félbehagyott ostábla. A szomszédban két öreg nem néz föl a teájából.",
+                "Egy üres asztal, rajta félbehagyott ostábla. A szomszéd asztalnál két öreg föl sem néz a teájából.",
                 "Itt jól lehetne gondolkodni. Előbb legyen min: az utcán még nem hallott eleget.",
               ],
             },
@@ -137,7 +137,7 @@ export const ch04: Chapter = {
       steps: [
         "Arab regények, angol nyelvkönyvek, sárga keretes magazinok. Legfelül egy rongyos francia Verne.",
         "Az árus tíz fontot kér érte, és maga sem hiszi, hogy megkapja.",
-        "A nyomozó mindegyiknek megnézi a gerincét. Hetek óta nem tud úgy elmenni egy könyvesasztal mellett, hogy ne nézze.",
+        "A nyomozó mindegyiknek megnézi a gerincét. Hetek óta nem tud elmenni könyvesasztal mellett.",
       ],
     },
     {
@@ -183,7 +183,7 @@ export const ch04: Chapter = {
               who: "cabbie",
               name: "A taxisofőr",
             },
-            "Kedden hajnalban Márta egy ilyenbe ült be. Hogy onnan hová, az még odabent van valahol.",
+            "Kedden hajnalban Márta egy ilyenbe ült be. Hogy onnan hová, az odabent derül ki, ha kiderül.",
           ],
         },
       ],
@@ -215,8 +215,8 @@ export const ch04: Chapter = {
                 { ev: "ch04_greenk" },
                 { ev: "ch04_key21" },
                 "Zöld tinta, a nagy K szárán ferde vonás. Ugyanaz a mozdulat, mint Osman füzetében.",
-                "A magas úr itt volt. És azt akarta, hogy a könyvből úgy tűnjön: már szombaton itt volt.",
-                "Miért akarná egy idegen, hogy úgy tudják: április 22-én Kairóban volt?",
+                "A magas úr itt volt. És azt akarta, hogy a könyv szerint már szombaton itt legyen.",
+                "Minek egy idegennek papír arról, hogy április 22-én Kairóban volt?",
               ],
               else: ["A könyv a pult belső felén fekszik. Előbb a gazdájával kell beszélni."],
             },
@@ -450,7 +450,7 @@ export const ch04: Chapter = {
       label: "A spaletta",
       steps: [
         "A zöld spaletta résein csíkokban jön be a délután. A párkányon por, és a porban két gyufaszál.",
-        "Mindkettő kettétört, még meggyújtás előtt. Isztambulban egy magas úr gyufásdoboza maradt Osman pultján.",
+        "Mindkettő kettétört, mielőtt meggyulladt volna. Isztambulban egy magas úr gyufásdoboza maradt Osman pultján.",
         "Lehet, hogy ugyanaz a rossz gyufa. És a 21-es kulcsát egy éjjel valaki kölcsönkérte.",
         { ev: "ch04_stubs" },
       ],
@@ -462,7 +462,7 @@ export const ch04: Chapter = {
       label: "Az ágy",
       steps: [
         "Vaságy, fehér takaró, a matrac közepén régi horpadás. A párna alatt semmi.",
-        "Valaki alaposan megnézte: a matrac sarka még mindig ki van fordítva.",
+        "Valaki alaposan átnézte: a matrac sarkát azóta sem hajtották vissza.",
       ],
     },
     {
@@ -482,7 +482,7 @@ export const ch04: Chapter = {
       label: "A bőröndtartó",
       steps: [
         "Üres faváz. A hevederén egy régi poggyászcímke maradt, a fele leszakadt: „…IST – CAI”.",
-        "Isztambulból Kairóba. A címke fele megmaradt, az útja folytatódik valahol.",
+        "Isztambulból Kairóba. A folytatást már nem ide ragasztották.",
       ],
     },
     {
@@ -515,14 +515,14 @@ export const ch04: Chapter = {
       { say: "Karkadé. Hibiszkusz, hidegen. A vendégnek jár, a rendőrnek is.", who: "receptionist" },
       "A Hotel Windsor recepciósa emlékszik a magyar nőre — két éjszakát töltött itt, és faxot kapott.",
       {
-        say: "Csendes hölgy. Nem panaszkodott, pedig a lift is elromlott. Aki nálunk nem panaszkodik, azt megjegyzem.",
+        say: "Csendes hölgy. Nem panaszkodott, pedig a lift is elromlott. Az ilyen vendéget megjegyzem.",
         who: "receptionist",
       },
       {
         say: "A fax? Itt volt borítékban, mire megjött. A feladója kérte így. Többet nem tudok, uram.",
         who: "receptionist",
       },
-      "A „többet nem tudok” gyorsabban jött, mint a többi mondat. A nyomozó ezt elteszi magában.",
+      "A „többet nem tudok” gyorsabban jött, mint a többi mondat. A nyomozó ezt megjegyzi.",
       "A pult végén faxgép zümmög. A másolat még megvan a gépben, ahogy az a régi hotelekben lenni szokott.",
       {
         say: "A vendégkönyvet megnézheti. Az nyilvános, amennyire egy öreg szállodában bármi az.",
@@ -619,7 +619,7 @@ export const ch04: Chapter = {
                     who: "receptionist",
                   },
                   {
-                    say: "Inkább számolt. Aki így számol, annak hosszú útja van még, és rövid a pénze.",
+                    say: "Inkább számolt. Hosszú út állt előtte, és kevés pénze maradt rá.",
                     who: "receptionist",
                   },
                   {
@@ -663,7 +663,7 @@ export const ch04: Chapter = {
         who: "receptionist",
       },
       {
-        say: "Aztán a 21-es kulcsát kérte. Fél óra múlva hozta vissza. Nem talált semmit, mert a hölgy elvitte.",
+        say: "Aztán a 21-es kulcsát kérte. Fél óra múlva hozta vissza, dühösen. Amit keresett, azt a hölgy nyilván elvitte magával.",
         who: "receptionist",
       },
       "A nyomozó nem mondja ki, mit gondol az olyan aggódó férjről, aki hamis dátumot ír a vendégkönyvbe.",
@@ -682,7 +682,7 @@ export const ch04: Chapter = {
       },
       { flag: "ch04_printed" },
       { flag: "ch04_key" },
-      "A fejlécet a feladó gépe nyomtatja, és annak az órája csak annyit ér, amilyen pontosan beállították.",
+      "A fejlécet a feladó gépe nyomtatja, és annak az órája annyit ér, amennyire pontosan beállították.",
       "Mielőtt bármit építene rá, kell egy másik óra. A pult végén, a gép mellett lapul a naplója.",
     ],
     hany_keller: [
@@ -724,11 +724,11 @@ export const ch04: Chapter = {
       "A nyomozó felolvassa a faxot, aztán a két időpontot. A vonalban hosszú a csend.",
       { say: "Szép munka, fiam. Most elmondom, mit fog mondani rá az ügyész, hogy ne érje váratlanul.", who: "chief" },
       {
-        say: "Ezt: Baráth erről nem tudott. Ő úgy tudhatta, a könyv még a polcon áll. Mehetett érte akkor is, ha a helye már üres volt.",
+        say: "Azt, hogy Baráth erről nem tudott. Ő úgy tudhatta, a könyv a polcon áll. Akkor is mehetett érte, ha a helye már üres volt.",
         who: "chief",
       },
       "Ez igaz. A nyomozó nem szereti, hogy igaz.",
-      { say: "A fax a könyvet viszi el a boltból. A tettest nem viszi el onnan. Ezt írja fel magának.", who: "chief" },
+      { say: "A fax a könyvet viszi el a boltból, nem a tettest. Ezt írja fel magának.", who: "chief" },
       {
         say: "Keresse a lányt. Ő tudja, ki tudott még arról a polcról. És vigyázzon a melegben, ne igyon csapvizet.",
         who: "chief",
@@ -806,11 +806,11 @@ export const ch04: Chapter = {
                 who: "oldclerk",
               },
               {
-                say: "Aki a sajátját költi, az vagy adakozó, vagy fukar. Aki visszakér, az elszámol valakinek. Vagy nem akar.",
+                say: "Így az ember a más pénzével bánik, effendi. Valakinek el kell számolnia vele. Vagy nem akar.",
                 who: "oldclerk",
               },
               {
-                say: "A kabátja jó szövet volt, a cipője sarka kopott. Ezt a liftben látni, effendi: az ember a cipőket nézi.",
+                say: "A kabátja jó szövet volt, a cipője sarka kopott. A liftben az ember a cipőket nézi.",
                 who: "oldclerk",
               },
               { goto: "sami_talk" },
@@ -887,7 +887,7 @@ export const ch04: Chapter = {
             steps: [
               { say: "Teát ivott, mentával. Nem a bárban, a sarokasztalnál, háttal a falnak.", who: "bartender" },
               {
-                say: "Aki háttal a falnak ül, az vagy katona volt, vagy nem szeretné, ha valaki hátulról érné utol.",
+                say: "Így a katonák ülnek. Vagy akit követnek.",
                 who: "bartender",
               },
               { goto: "girgis_talk" },
@@ -1029,7 +1029,7 @@ export const ch04: Chapter = {
                 name: "A cipőtisztító",
               },
               {
-                say: "Hétfőn délután ott állt a könyvesnél, és sokáig lapozott. Kérdezze azt. Ő a vevőire emlékszik.",
+                say: "Hétfőn délután ott állt a könyvesnél, és sokáig lapozott. Kérdezze meg őt. A vevőire emlékszik.",
                 who: "youth",
                 name: "A cipőtisztító",
               },
@@ -1096,7 +1096,7 @@ export const ch04: Chapter = {
             steps: [
               "Egy doboz, huszonöt piaszter. A nyomozó kivesz egy szálat, és meghúzza: elsőre ég.",
               {
-                say: "Jó gyufa. Aki ebből kettőt eltör egymás után, az a sajátját hozta.",
+                say: "Jó gyufa, ez nem törik. Akinek kettő is eltört, nem tőlem vette.",
                 who: "townman",
                 name: "A bódés",
               },
@@ -1145,7 +1145,7 @@ export const ch04: Chapter = {
               {
                 if: { ev: "ch04_memo" },
                 then: ["Valakitől: a hajnali taxinál, Abu Samitól. Spanyolul, hogy köszönöm."],
-                else: ["Aki spanyolul akar köszönni, az nem nyaralni készül oda."],
+                else: ["Spanyol társalgó, Kairóban. A hölgy továbbkészült."],
               },
               {
                 say: "Szerdán délután jött egy magas úr. Nem köszönt. Húszdollárost tett a könyvekre: mit adott el magának a magyar nő?",
@@ -1244,7 +1244,7 @@ export const ch04: Chapter = {
       kind: "connect",
       title: "A hetedik hívás",
       intro:
-        "Mi következik abból, amit az utcán hallott? Minden tényhez azt tegye, ami belőle folyik, ne azt, amit szeretne.",
+        "Mi következik abból, amit az utcán hallott? Minden tényhez azt tegye, ami valóban következik belőle, ne azt, amit szeretne.",
       left: [
         "Szerdán a Windsor kapuja mellett telefont keresett",
         "Hat rövid hívás, hat áthúzott név, betűrendben",
@@ -1345,7 +1345,7 @@ export const ch04: Chapter = {
           statements: [
             "A hölgy két éjszakát aludt nálunk.",
             "Utána magas európai nem járt itt érdeklődni.",
-            "Aki nálunk megszáll, az beírja magát a könyvbe.",
+            "Minden vendégünk beírja magát a könyvbe.",
           ],
           lie: 1,
           evidence: ["ch04_greenk", "ch04_timeline", "ch04_key21", "ch04_memo"],
@@ -1376,7 +1376,7 @@ export const ch04: Chapter = {
         },
       ],
       hints: [
-        "Fiam, a recepciós nem gonosz, csak elfogadott valamit, amit nem kellett volna. Mindhárom hazugsághoz van papírod.",
+        "Fiam, a recepciós nem gonosz, csak elfogadott valamit, amit nem kellett volna. Mindhárom hazugsághoz van papírja.",
         "Az idegenre a zöld betű, a faxra a fedlap alja, az estére a saját kézírása.",
         "Elsőre a K. bejegyzés, másodikra Weisz fedlapja, harmadikra a kulcskönyv 21-es sora.",
       ],
@@ -1387,7 +1387,8 @@ export const ch04: Chapter = {
     ch04_clock: {
       kind: "connect",
       title: "Négy időpont",
-      intro: "A londoni iroda percre 14:00-kor küld, a kairói naplóban mégis 14:17 áll. Melyik bejegyzés mit bizonyít?",
+      intro:
+        "A londoni iroda percre pontosan 14:00-kor küld, a kairói naplóban mégis 14:17 áll. Melyik bejegyzés mit bizonyít?",
       left: [
         "A londoni küldemény a naplóban: 14:17",
         "Pécs faxa a kairói naplóban: 19:59",
@@ -1466,7 +1467,7 @@ export const ch04: Chapter = {
       done: { ev: "ch04_timeline" },
     },
     {
-      text: "A bárban is tudhatnak valamit. Igyon valamit a mixernél.",
+      text: "A bárban is tudhatnak valamit. Igyon egyet a mixernél.",
       when: { flag: "ch04_met" },
       done: { flag: "ch04_scraps" },
     },

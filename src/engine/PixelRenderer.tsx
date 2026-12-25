@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useGame } from "../core/game";
 import { buildPaletteLUT, C } from "./palette";
+import { stage, type Free } from "./staging";
 import { rig } from "./rig";
 import { NO_OUTLINE } from "./layers";
 import { TPU } from "./textures";
@@ -277,6 +278,21 @@ function createPipeline() {
 
 const PLAY_FOV = 20;
 
+/** The part of the picture the interface leaves free, in art pixels from its middle. */
+function freeOfText(): Free {
+  const px = rig.rtScale / rig.dpr;
+  const w = rig.rtSize.x / 2 - rig.margin;
+  const h = rig.rtSize.y / 2 - rig.margin;
+  const { text, cardRight, cardBottom } = rig.covered;
+  return {
+    left: -w,
+    right: w,
+    top: -h,
+    bottom: Math.min(h, text / px - h),
+    card: { right: cardRight / px - w, bottom: cardBottom / px - h },
+  };
+}
+
 function setLens(cam: THREE.PerspectiveCamera, fov: number, near: number) {
   if (cam.fov === fov && cam.near === near) return;
   cam.fov = fov;
@@ -423,13 +439,17 @@ export function PixelRenderer() {
       const tx = THREE.MathUtils.clamp(rig.target.x, b.minX, b.maxX);
       const ty = rig.target.y * 0.6;
       const tz = THREE.MathUtils.clamp(rig.target.z - 4.5, b.minZ, b.maxZ);
+      const at = rig.cast.length ? stage({ x: tx, z: tz }, rig.cast, freeOfText()) : { x: tx, z: tz };
+      // never past the sides or the back of the set; past its front there is only the dark
+      at.x = THREE.MathUtils.clamp(at.x, b.minX, b.maxX);
+      at.z = THREE.MathUtils.clamp(at.z, b.minZ, b.maxZ + 3);
       if (rig.snap) {
-        rig.focus.set(tx, ty, tz);
+        rig.focus.set(at.x, ty, at.z);
         rig.snap = false;
       }
-      rig.focus.x = damp(rig.focus.x, tx, 3.2, dt);
+      rig.focus.x = damp(rig.focus.x, at.x, 3.2, dt);
       rig.focus.y = damp(rig.focus.y, ty, 3.2, dt);
-      rig.focus.z = damp(rig.focus.z, tz, 3.2, dt);
+      rig.focus.z = damp(rig.focus.z, at.z, 3.2, dt);
 
       const up = new THREE.Vector3(0, Math.cos(rig.pitch), -Math.sin(rig.pitch));
       const back = new THREE.Vector3(0, Math.sin(rig.pitch), Math.cos(rig.pitch));

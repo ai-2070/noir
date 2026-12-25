@@ -66,7 +66,7 @@ const square: Chapter["hotspots"] = [
           kiosk("Hat évig dolgoztam Hamburgban, beszélhet németül. A hölgyet láttam, igen. És nem csak őt."),
           ask("Kit még?"),
           kiosk("Júniusban, este, egy magas úr állt a túloldalon. Magasabb volt nálam egy fejjel."),
-          kiosk("Gyufát gyújtott, öngyújtót nem. Reggel törött szálakat sepertem a helyén."),
+          kiosk("Gyufával gyújtott rá, nem öngyújtóval. Reggel törött szálakat sepertem a helyén."),
           kiosk("A hölgy férje volt, az biztos. Látszott rajta."),
           kiosk("Újságot nem vett, a zsalus ház kapuját nézte. A hölgy észre sem vette."),
           kiosk("Két este is ott állt, zárásig. A kabátja alatt biztosan fegyver volt."),
@@ -84,7 +84,7 @@ const square: Chapter["hotspots"] = [
     steps: [
       {
         if: flag("ch05_florist"),
-        then: [florist("Fehér szegfű volt. Azt nem sokan kérik egy szálat.")],
+        then: [florist("Fehér szegfű volt. Egyetlen szálat nem sokan kérnek.")],
         else: [
           "A virágárusnő nagyanyja volgai német volt. Ennyi németség az unokára is ragadt.",
           florist("Ez a nő? Hetekig ült a padon a nagy fa alatt, ölében a táskával."),
@@ -119,7 +119,7 @@ const square: Chapter["hotspots"] = [
         ],
         else: [
           driver("Németül beszél? Akkor ma se mondja hangosan: a németek vertek ki minket, tizenegyesekkel."),
-          driver("A zsalus házba megy? Aldana úr. Elmondtam már: a bolond, aki egy könyvért átrepüli az óceánt."),
+          driver("A zsalus házba megy? Az Aldana úré. A bolondé, aki egy könyvért átrepüli az óceánt."),
           "A sofőr leállítja a motort, az órát viszont nem.",
         ],
       },
@@ -133,9 +133,7 @@ const square: Chapter["hotspots"] = [
     steps: [
       {
         if: weighed,
-        then: [
-          "Innen a téren át látni a zsalus házat. Aki itt ül, nem akar közelebb menni, amíg nincs otthon a gazda.",
-        ],
+        then: ["Innen a téren át látni a zsalus házat. Itt ült Márta hetekig, amíg a gazda haza nem jött."],
         else: [
           {
             if: heard,
@@ -143,12 +141,12 @@ const square: Chapter["hotspots"] = [
               "A nyomozó leül oda, ahol a hölgy ült, és a térdén kinyitja a noteszt. Két tanú, két történet.",
               { puzzle: "ch05_witness" },
               { ev: "ch05_watch" },
-              "Aki két este egy kaput néz, az egy emberre vár. Arra, aki a könyvet viszi.",
+              "Két este ugyanaz a kapu. A magas úr arra várt, aki a könyvet viszi.",
               "A táskában pedig aligha pénz volt. A fax szerint Weisz a kötetet adta a kezébe.",
             ],
             else: [
               "Kopott pad a gumifa alatt. A téren át idelátszanak Aldana zsalui.",
-              "Aki itt üldögél, az vár valakit. Vagy azt akarja, hogy ezt higgyék róla.",
+              "Jó hely várakozni. A kaput innen nem lehet szem elől téveszteni.",
             ],
           },
         ],
@@ -162,8 +160,8 @@ const square: Chapter["hotspots"] = [
     label: "A temető kapuja",
     steps: [
       "Négy dór oszlop, mögöttük vasrács. A homlokzaton: REQUIESCANT IN PACE. Nyugodjanak békében.",
-      "Weiszt május ötödikén temették el Pécsett. Az ő nyugalmával az ügy még nem végzett.",
       "Az a fajta mondat, amit az élők íratnak ki. A nyomozó még nem látott ügyet, amely ettől lezárult volna.",
+      "Weiszt május ötödikén temették el Pécsett. A békéhez ott még hiányzik valami.",
     ],
   },
   {
@@ -198,7 +196,7 @@ const square: Chapter["hotspots"] = [
         then: ["Hét óra is elmúlt. Pécsett éjfél után jár, az öreg most biztosan nem alszik, csak azt mondja."],
         else: [
           "Öt perc múlva öt. Pécsett mindjárt este tíz.",
-          "Az öreg ilyenkor teszi le a poharát, és azt mondja: holnap is lesz nyomozás.",
+          "Az öreg ilyenkor teszi le a poharát, és azt mondja: holnap is nap lesz.",
         ],
       },
     ],
@@ -251,7 +249,7 @@ const square: Chapter["hotspots"] = [
     label: "A 60-as megállója",
     steps: [
       "A 60-as busz a Constitución pályaudvartól a Tigre deltájáig jár.",
-      "Aki a végéig ül rajta, csónakok között találja magát. A nő nem erre ment: ő nem eltűnni akart.",
+      "A végállomásán már csónakok várnak. A nő nem erre ment: ő nem eltűnni akart.",
     ],
   },
   {
@@ -307,7 +305,7 @@ export const ch05: Chapter = {
   player: "detective",
   intro: [
     "Buenos Airesben július van, vagyis tél. A nyomozó a kairói kemence után most felhajtja a gallérját.",
-    "A nő nyoma ide vezet. És aki ezen a földrészen Vernét mond, az Aldanát is mond.",
+    "A nő nyoma ide vezet. Ezen a földrészen pedig Verne nevéhez egyetlen cím tartozik: Aldanáé.",
     { view: "arrival" },
     "A taxi a recoletai temető magas fala mellett kanyarodik el, aztán megáll a kapu előtti téren.",
     "Recoleta, kovácsoltvas kapuk, könyvtárszoba, amelyben egy kisváros elférne.",
@@ -390,7 +388,7 @@ export const ch05: Chapter = {
         "Verne-kiadások, gerinccel kifelé: francia, angol, német, orosz, japán. Harmincegy nyelv.",
         "A sor végén egy hely üresen áll, rajta kis réztábla: „MAGYAR – 1875”.",
         "Ugyanannak a könyvnek két üres helye van a világon: egy Pécsett, egy Recoletában.",
-        "Csakhogy a pécsi nem azért üres, mert valaki még nem találta meg.",
+        "A pécsi három hónapja még nem volt üres.",
       ],
     },
     {
@@ -529,9 +527,7 @@ export const ch05: Chapter = {
       steps: [
         {
           if: flag("ch05_trade"),
-          then: [
-            "Negyvenegy ország gyufája egy befőttesüvegben. Aki iszik, az rágyújt; aki rágyújt, az itt felejti a skatulyát.",
-          ],
+          then: ["Negyvenegy ország gyufája egy befőttesüvegben. Mindet itt felejtette valaki."],
           else: [
             "Befőttesüveg a pulton, tele gyufás skatulyákkal. A mixer rátenyerel a fedelére, és mosolyog.",
             "Nem most. Előbb beszélgetni kell vele.",
@@ -707,7 +703,7 @@ export const ch05: Chapter = {
                 who: "aldana",
               },
               {
-                say: "Háromszor írtam Gábornak, hogy adja el. Háromszor felelte: majd ha meghaltam, kérdezze a boltot.",
+                say: "Háromszor írtam Gábornak, hogy adja el. Háromszor felelte: majd ha meghaltam, kérdezd a boltot.",
                 who: "aldana",
               },
               { say: "Akkor sem volt vicces. Most még kevésbé.", who: "aldana" },
@@ -991,7 +987,7 @@ export const ch05: Chapter = {
         who: "aldana",
       },
       {
-        say: "Egy óra múlva megkérdezte: a tokiói vevő becsületes ember-e. A címet a szalvétára írta fel.",
+        say: "Egy óra múlva megkérdezte, becsületes ember-e a tokiói vevő. A címet a szalvétára írta fel.",
         who: "aldana",
       },
       {
@@ -1057,7 +1053,7 @@ export const ch05: Chapter = {
       { sfx: "phone" },
       { say: "Fiam, itthon a társ ül, a vád meg kerek. Mit keres maga még a világ másik felén?", who: "chief" },
       { say: "A könyvet.", who: "detective" },
-      { say: "Akkor keresse a nőt. És igyekezzen: aki egy lépéssel mögötte jár, az hamar utoléri.", who: "chief" },
+      { say: "Akkor keresse a nőt. És igyekezzen: aki egy lépéssel jár mögötte, hamar utoléri.", who: "chief" },
       { say: "Akkor nekem kettőt kell lépnem.", who: "detective" },
       { stamp: "B. AIRES" },
       "Az utolsó cím: Tokió.",
@@ -1115,7 +1111,7 @@ export const ch05: Chapter = {
       kind: "quiz",
       title: "Két tanú a téren",
       intro:
-        "Az újságárus féltékeny férjet látott, a virágárusnő gyászoló szerelmest. Mindkét történet kerek, és egyiket sem látták.",
+        "Az újságárus féltékeny férjet látott, a virágárusnő gyászoló szerelmest. Mindkét történet kerek, és egyiket sem látta senki.",
       question: "Melyik magyarázat fér meg azzal, amit a két tanú látott, és azzal is, ami az aktában van?",
       options: [
         {
@@ -1136,9 +1132,9 @@ export const ch05: Chapter = {
         },
       ],
       hints: [
-        "„Előbb válassza szét, fiam: mit láttak, és mit gondoltak hozzá. A férj meg a szerelem a második.”",
-        "„Amit láttak: egy magas úr két este a kaput nézte, a hölgy kifelé jövet a szemét törölte. Mást nem.”",
-        "„Aki egy nő után jön a világ végére, és nem szól hozzá, az arra vár, ami nála van.”",
+        "Előbb válassza szét, fiam: mit láttak, és mit gondoltak hozzá. A férj meg a szerelem a második.",
+        "Amit láttak: egy magas úr két este a kaput nézte, a hölgy kifelé jövet a szemét törölte. Mást nem.",
+        "Aki egy nő után jön a világ végére, és nem szól hozzá, az arra vár, ami nála van.",
       ],
       solution:
         "Férj, fegyver, pénz, szerelem: találgatás. Látni annyit láttak, hogy egy magas úr két este a kaput nézte, és a nő a szemét törölte. A férfi tehát vár valamire, a nő pedig odabent megtudott valami rosszat.",
@@ -1164,9 +1160,9 @@ export const ch05: Chapter = {
         },
       ],
       hints: [
-        "„Gondoljon a napra, fiam. Aki elébe megy, az hamarabb kel.”",
-        "„Fokonként négy perc, háromszázhatvan fok. Szorozza össze.”",
-        "„Keletnek ment, és nyert egy napot. Azt hitte, vasárnap van, pedig még csak szombat volt.”",
+        "Gondoljon a napra, fiam. Aki elébe megy, annak hamarabb fölkel.",
+        "Fokonként négy perc, háromszázhatvan fok. Szorozza össze.",
+        "Keletnek ment, és nyert egy napot. Azt hitte, vasárnap van, pedig még csak szombat volt.",
       ],
       solution:
         "Kelet felé haladva a nap elé siet az ember: minden foknyi útért négy percet nyer, a teljes körön egy egész napot. Fogg azt hitte, vasárnap van, pedig még csak szombat volt.",
@@ -1175,15 +1171,15 @@ export const ch05: Chapter = {
       kind: "search",
       title: "Két fénykép",
       intro:
-        "Balra a pécsi temetés, jobbra Aldana júniusi estje. Jelölje meg a temetés hátsó sorában azt, akit a bárban is megtalál, aztán ott a tükörképét, és ami a pulton ismerős.",
+        "Balra a pécsi temetés, jobbra Aldana júniusi estje. Ki van rajta mindkettőn? Jelölje meg a temetésen, aztán a bár tükrében, végül a pulton azt, ami ismerős.",
       width: PHOTO_W,
       height: PHOTO_H,
       paint: paintPhotos,
       targets: photoTargets(),
       hints: [
-        "„Arcot nehéz megjegyezni, fiam. Keressen ismertetőjegyet: hajat, sálat, tartást. És ne feledje, a tükör megfordít.”",
-        "„A temetésen leghátul áll egy, a többinél egy fejjel magasabb, fehér tinccsel. A pulton meg három fehér pötty.”",
-        "„Bal kép: a leghátsó magas alak a fehér tinccsel. Jobb kép: ugyanez a tükörben, és a gyufásskatulya a pulton.”",
+        "Arcot nehéz megjegyezni, fiam. Keressen ismertetőjegyet: hajat, sálat, tartást. És ne feledje, a tükör megfordít.",
+        "A temetésen leghátul áll egy, a többinél egy fejjel magasabb, fehér tinccsel. A pulton meg három fehér pötty.",
+        "Bal kép: a leghátsó magas alak a fehér tinccsel. Jobb kép: ugyanez a tükörben, és a gyufásskatulya a pulton.",
       ],
       solution:
         "A temetés hátsó sorában a fehér tincses magas férfi; a bárban ugyanő a tükörben, fordított tinccsel; a pulton a három galambos skatulya. Egy arc két világrészben, ugyanazzal a gyufával.",
@@ -1197,9 +1193,9 @@ export const ch05: Chapter = {
       start: "01:40",
       fail: "„Este volt, fiam, és tükörben nézi.”",
       hints: [
-        "„Tartsa a saját óráját tükör elé, fiam. Hová kerül a hármas?”",
-        "„A tükörképet tizenkét órából kell kivonni. És ne feledje: este van.”",
-        "„Tizenkettőből egy óra negyven perc: tíz óra húsz. Este, tehát huszonkettő húsz.”",
+        "Tartsa a saját óráját tükör elé, fiam. Hová kerül a hármas?",
+        "A tükörképet tizenkét órából kell kivonni. És ne feledje: este van.",
+        "Tizenkettőből egy óra negyven perc: tíz óra húsz. Este, tehát huszonkettő húsz.",
       ],
       solution:
         "22:20. A tükör fordít: a látott időt tizenkét órából kell kivonni, 12:00 mínusz 1:40 az 10:20, és este volt. A magas férfi tíz után még a pultnál állt.",
@@ -1219,9 +1215,9 @@ export const ch05: Chapter = {
       ],
       fail: "Így a foszlányok nem adnak ki levelet.",
       hints: [
-        "„Levél elején megszólítás, a végén aláírás. A két szélét tegye le először.”",
-        "„Előbb a köszönet, aztán az ajánlat. A »cserébe« csak valami után jöhet.”",
-        "„Megszólítás, köszönet, »Ha a hölgy…«, ajánlat, »Cserébe…«, K.”",
+        "Levél elején megszólítás, a végén aláírás. A két szélét tegye le először.",
+        "Előbb a köszönet, aztán az ajánlat. A „cserébe” csak valami után jöhet.",
+        "Megszólítás, köszönet, „Ha a hölgy…”, ajánlat, „Cserébe…”, K.",
       ],
       solution:
         "Megszólítás, köszönet a tokiói címért, az ígéret a kötetről, a kérés cserébe és a K. Aldana tehát megadta a címet, és most fél.",
@@ -1267,9 +1263,9 @@ export const ch05: Chapter = {
         },
       ],
       hints: [
-        "„Ez az ember nem gyilkos, fiam, csak gyűjtő. De a gyűjtő is hazudik, ha szégyelli magát.”",
-        "„Hazudott a zárásról, a szalvétáról és a hallgatásáról. Mindegyikre van papírja.”",
-        "„Elsőre a tükörbeli órát, másodikra a mixer vallomását, harmadikra a zöld tintás levelet mutassa.”",
+        "Ez az ember nem gyilkos, fiam, csak gyűjtő. De a gyűjtő is hazudik, ha szégyelli magát.",
+        "Hazudott a zárásról, a szalvétáról és a hallgatásáról. Mindegyikre van papírja.",
+        "Elsőre a tükörbeli órát, másodikra a mixer vallomását, harmadikra a zöld tintás levelet mutassa.",
       ],
       solution:
         "Tíz órakor nem zárt: a tükörbeli óra 22:20-at mutat. A nő írt valamit: a mixer látta a szalvétát. És ő mondta meg Kellernek, hová ment: a zöld tintás levél meg is köszöni.",

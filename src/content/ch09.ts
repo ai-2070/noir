@@ -32,7 +32,7 @@ const nudge: Step = {
   if: { all: [allGathered, no("ch09_nudged")] },
   then: [
     { flag: "ch09_nudged" },
-    "Kapu, vendég, redőny, blokk, útvonal. Együtt van minden, ami ma nappal megszerezhető. A téri padon sorba lehet rakni.",
+    "Kapu, vendég, redőny, blokk, útvonal. Nappal ennyit lehetett megszerezni. A téri padon sorba rakhatja.",
   ],
 };
 
@@ -45,13 +45,13 @@ export const ch09: Chapter = {
 
   intro: [
     { card: { title: "Nyolc év pora", sub: "Pécs, 2014 — a Jókai tér" } },
-    "Februári nap süt. A téren a sárga mészkőlapok azóta megrepedeztek, a sziklakút vize mégis ugyanúgy szalad a medence felé.",
-    "A sarkon a Jókai Antikvárium. Az ajtaján megsárgult kártya: ZÁRVA. Mellette ma kávézó van. Akkor még nem volt.",
-    "A zsebében Baráth kulcsa. Még nem használja. A szobát este nyitja ki, amikor olyan sötét lesz, mint akkor.",
+    "Februári nap süt. A téren a sárga mészkőlapok azóta megrepedeztek. A sziklakutat télre elzárták, a csatornájában tavalyi falevelek.",
+    "A sarkon a Jókai Antikvárium. Az ajtaján megsárgult kártya: ZÁRVA. Mellette kávézó. Akkor még nem volt.",
+    "A zsebében Baráth kulcsa. Még nem használja. A boltot este nyitja ki, amikor olyan sötét lesz, mint akkor.",
     "A kocsiban a 2006-os akta másolata, négy kötet. Benne van minden, amit akkor valaki megkérdezett.",
     "Ma azt keresi, amire akkor senki sem kérdezett rá rendesen: ki zárja a kaput, ki aludt az udvarban, ki hallotta a redőnyt, és ki itta meg azt a két korsót.",
     { say: "Kopogjon be mindenhová, fiam. És ne várja, hogy örüljenek magának.", who: "chief" },
-    "Az öreg főnök ezt tegnap este mondta a telefonba, mielőtt letette. A nyomozó, aki most védő, leveszi a kabátját.",
+    "Ezt az öreg főnök éjjel mondta a telefonba, mielőtt letette.",
     { flag: "ch09_started" },
   ],
 
@@ -145,7 +145,7 @@ export const ch09: Chapter = {
             },
             {
               if: not(beerDone),
-              then: ["„A blokk: kié volt a két korsó, és merre ment tovább.” A söröző, Uránváros, kocsival."],
+              then: ["„A blokk: ki itta meg a két korsót, és merre ment utána.” A söröző, Uránváros, kocsival."],
             },
             {
               choice: [
@@ -155,7 +155,7 @@ export const ch09: Chapter = {
                   steps: [
                     "„Tibornak egy szót se: most bármit eladna.” A bíróságon ez ütött a legnagyobbat.",
                     "A levél azt bizonyítja, hogy Gábor nem bízott benne. Azt nem, hogy Tibor aznap este a boltban volt.",
-                    "A bizalmatlanság nem nyit kaput, és nem rántja meg a létrát. Ehhez ember kell, aki ott van.",
+                    "A bizalmatlanság nem nyit kaput, és létrát sem ránt meg.",
                   ],
                 },
                 { label: "Tovább", steps: [] },
@@ -173,7 +173,7 @@ export const ch09: Chapter = {
       steps: [
         "A kártya mellett szürke ragasztónyom: a rendőrségi pecsét helye. Annak idején ő ragasztotta fel.",
         "A kulcs a zsebében van. A kezét rajta tartja, de nem veszi elő.",
-        "Amit egy ügyvéd egyedül, nappal, tanú nélkül mozdít el odabent, azt a tárgyaláson neki kell megmagyaráznia.",
+        "Nappal ez csak egy poros bolt volna. Estig vár.",
       ],
     },
     {
@@ -195,7 +195,6 @@ export const ch09: Chapter = {
       steps: [
         "Az Elefántos ház sarkán, vaskaron a kis elefánt. Egy rég bezárt fűszerbolt cégére.",
         "A hetvenes években fehérre mázolták. Azóta visszakapta a szürkéjét, mintha semmi sem történt volna vele.",
-        "Van, amit ennyi év után még helyre lehet hozni.",
       ],
     },
     {
@@ -204,8 +203,8 @@ export const ch09: Chapter = {
       at: "fountain",
       label: "A sziklakút",
       steps: [
-        "Repedt mészkő, amelyből úgy buggyan a víz, mintha a tér alól törne fel. A csatorna alján tavalyi falevelek.",
-        "Azon a szombat hajnalon a kút el volt zárva. Ő a kocsiból kiszállva azt hitte, az egész tér alszik.",
+        "Repedt mészkő, mintha a tér alól törte volna föl valami. Tavasztól őszig ebből buggyan a víz. Most száraz.",
+        "Azon a szombat hajnalon sem folyt. Ő a kocsiból kiszállva azt hitte, az egész tér alszik.",
       ],
     },
     {
@@ -250,7 +249,7 @@ export const ch09: Chapter = {
       label: "A pult",
       steps: [
         "A réz lábtartó fényesre koptatva. 2006-ban itt álltak vállt vállnak vetve, füstben.",
-        "A cigarettát azóta kitiltották. A falak még emlékeznek rá.",
+        "A cigarettát azóta kitiltották, a szaga maradt.",
       ],
     },
     {
@@ -266,7 +265,7 @@ export const ch09: Chapter = {
       at: "clock",
       label: "A falióra",
       steps: [
-        "A falióra öt óra negyvenet mutat. A karóráján öt óra harminc van.",
+        "A falióra négy óra negyvenet mutat. A karóráján fél öt van.",
         "Tíz perc. Elromlott órán a különbség nem szokott ilyen kerek lenni.",
       ],
     },
@@ -277,7 +276,7 @@ export const ch09: Chapter = {
       label: "Az ablak melletti asztal",
       steps: [
         "A viaszosvásznon egymásba érő karikák: korsók nyoma, sok évé.",
-        "Aki itt ül, a szobának hátat fordíthat. Aki szégyelli magát, az ilyen helyet keres.",
+        "Innen hátat lehet fordítani a többieknek. Aki szégyelli magát, ilyen helyet keres.",
       ],
     },
     {
@@ -370,10 +369,10 @@ export const ch09: Chapter = {
       steps: [
         {
           if: flag("ch09_stop"),
-          then: ["A mai menetrend. Az ő péntekéhez a 2006-os kell, azt Kelemen doktornő kéri ki."],
+          then: ["A mai menetrend. Ahhoz a péntekhez a 2006-os kell, azt Kelemen doktornő kéri ki."],
           else: [
             "Vasvázas váró. A söröző pontosan szemben van, az úttest túloldalán.",
-            "A kifüggesztett menetrend a mai. Nyolc év alatt bármi változhatott rajta, és aki ma leolvassa, az a bíróságon semmit sem mond vele.",
+            "A kifüggesztett menetrend a mai. Nyolc év alatt bármi változhatott rajta: a bíróságon ez semmit sem ér.",
             { sfx: "phone" },
             "Üzenetet küld Kelemennek: kérje ki a közlekedési vállalat irattárából a 2006. áprilisi menetrendet, pecséttel.",
             { flag: "ch09_stop" },
@@ -390,7 +389,7 @@ export const ch09: Chapter = {
         "Aki a belvárosból jön, itt száll le. A söröző ajtaja innen néhány tucat lépés.",
         {
           if: has("receipt"),
-          then: ["A csapos szerint negyed tíz után érkezett, busszal. Ennél az oszlopnál léphetett le."],
+          then: ["A csapos szerint negyed tíz után érkezett, busszal. Ennél az oszlopnál szállhatott le."],
         },
       ],
     },
@@ -403,7 +402,7 @@ export const ch09: Chapter = {
         "Az üvegben kézzel írt karton: NINCS HITEL. Alatta konzervek, tejeszacskók, egy láda krumpli.",
         {
           if: has("receipt"),
-          then: ["A szomszéd ajtó mögött valaki mégis hitelez. Csak a nevet fölírja, igazolványból."],
+          then: ["A szomszéd ajtó mögött valaki mégis hitelez. Csak fölírja a nevet, igazolványból."],
         },
       ],
     },
@@ -414,7 +413,7 @@ export const ch09: Chapter = {
       label: "A tízemeletes",
       steps: [
         "Sötétszürke toronyház, fehér erkélyekkel. A tetejéről ellátni a tévétoronyig.",
-        "A 2006-os aktában egyetlen uránvárosi tanú sincs. Ennyi ablak, és senki nem kopogott be egyik mögé sem.",
+        "A 2006-os aktában egyetlen uránvárosi tanú sincs. Ennyi lakás, és senki nem kopogott be egyikbe sem.",
       ],
     },
     {
@@ -425,7 +424,7 @@ export const ch09: Chapter = {
       steps: [
         "Tizenkettes lépcsőház, emeletenként három csengő. A negyediknél, megfakulva, még ott a név: BARÁTH.",
         "Nyolc éve itt tartott házkutatást. Iratokat keresett, meg egy könyvet. A könyv nem volt fönt.",
-        "A névtáblát azóta senki sem kaparta le. Vagy nem akarta.",
+        "A névtáblát azóta sem vette le senki.",
       ],
     },
     {
@@ -499,7 +498,7 @@ export const ch09: Chapter = {
             once: true,
             steps: [
               {
-                say: "Negyven éve itt lakom. A menetrendből is láttam már vagy százfélét.",
+                say: "Negyven éve itt lakom. Menetrendet is láttam már vagy százfélét.",
                 who: "townwoman",
                 name: "Asszony a megállóban",
               },
@@ -521,7 +520,7 @@ export const ch09: Chapter = {
                 who: "townwoman",
                 name: "Asszony a megállóban",
               },
-              "Amit az emberek a letartóztatás után emlékeznek, az már az újságból is van.",
+              "Amire az emberek a letartóztatás után emlékeznek, abban már az újság is benne van.",
               { goto: "ura_woman" },
             ],
           },
@@ -532,7 +531,7 @@ export const ch09: Chapter = {
 
     ura_witness: [
       "Kötött mellény, fehér bajusz, szemüveg. A pad a lépcsőházzal szemben áll, és láthatóan az övé.",
-      { say: "Maga az ügyvéd, aki a Tibiért jár? Hallom a boltban.", who: "oldman", name: "A bácsi a padon" },
+      { say: "Maga az ügyvéd, aki a Tibiért jár? Hallottam a boltban.", who: "oldman", name: "A bácsi a padon" },
       {
         say: "Írjon föl tanúnak. Én mindent tudok arról az estéről. Szegény ember, segíteni kell rajta.",
         who: "oldman",
@@ -541,7 +540,7 @@ export const ch09: Chapter = {
       "A védő leül mellé. A segíteni akaró tanútól jobban fél, mint a hallgatagtól.",
       { puzzle: "ch09_witness" },
       { say: "Jó, jó. Lehet, hogy összekevertem egy-két estét. Nyolc év.", who: "oldman", name: "A bácsi a padon" },
-      "Nem írja föl tanúnak. Aki jót akar mondani, és rosszul mondja, azt az ügyész a saját tanújává teszi.",
+      "Nem írja föl tanúnak. Az ügyész két perc alatt a vád tanúját csinálná belőle.",
       { ev: "ch09_sieved" },
       { flag: "ch09_sieved" },
     ],
@@ -596,7 +595,7 @@ export const ch09: Chapter = {
       "„Fényképezze le, és kérje meg őket, hogy tegyék el lezárva.”",
       "„Amit maga zsebre tesz, arra a tárgyaláson azt mondják: a zsebéből került elő.”",
       { say: "Tudom. Nyomozó koromban én is ezt mondtam volna.", who: "defender" },
-      "„Ezért mondom. Maga még mindig úgy nyúl a dolgokhoz, mintha le lehetne foglalni őket.”",
+      "„Ezért mondom. Maga még mindig úgy nyúl a dolgokhoz, mintha lefoglalhatná őket.”",
     ],
 
     // ---------------------------------------------------------------- the café
@@ -619,25 +618,25 @@ export const ch09: Chapter = {
 
     sipos: [
       "Az ablaknál idős úr, lapos sapkája az asztalon. Nyolc év alatt összement, de megismeri: Sipos Ferenc, a postás.",
-      { say: "Maga az, aki a Tibit elvitte. Az én vallomásommal is.", who: "neighbor" },
+      { say: "Maga az, aki a Tibit elvitte. Az én vallomásommal.", who: "neighbor" },
       {
         say: "Igen. És csak azt kérdeztem, amit hallani akartam. Most mást kérdezek. Mi volt aznap a redőnnyel?",
         who: "defender",
       },
-      { say: "A redőnnyel? Semmi. Hatkor lehúzta Gábor, és éjfélig, amíg ott ültem, meg se moccant.", who: "neighbor" },
+      { say: "A redőnnyel? Semmi. Hatkor lehúzta Gábor, és egész este meg se moccant.", who: "neighbor" },
       { say: "Honnan tudja?", who: "defender" },
       {
         say: "A szobám ablaka szemben van, és nyitva volt. Fájt a derekam, éjfél utánig ültem ott a rádióval.",
         who: "neighbor",
       },
       {
-        say: "Azt a redőnyt, ha fölhúzzák, a halott is meghallja. Se redőny, se csengő. Egész este semmi.",
+        say: "Azt a redőnyt, ha fölhúzzák, a halott is meghallja. Se redőny, se csengő. Semmi.",
         who: "neighbor",
       },
       { say: "Ezt akkor miért nem mondta?", who: "defender" },
       { say: "Azt kérdezte, láttam-e Baráth urat. Láttam. Mást nem kérdezett.", who: "neighbor" },
       { ev: "ch09_quiet" },
-      { say: "A Tibi nekem minden télen fölhordta a szenet. Maga meg gyilkosnak írta.", who: "neighbor" },
+      { say: "A Tibi nekem minden télen fölhordta a szenet. Maga meg leírta gyilkosnak.", who: "neighbor" },
       "A védő nem mondja, hogy a jelentés óvatosan fogalmazott. Aki olvasta, gyilkost olvasott ki belőle.",
       nudge,
     ],
@@ -645,7 +644,7 @@ export const ch09: Chapter = {
     // ----------------------------------------------------------- the caretaker
     caretaker_first: [
       "Kopasz, vastag bajuszú ember, a derékszíján akkora kulcscsomóval, hogy féloldalasan áll tőle.",
-      { say: "Ha a boltot akarja megvenni, nem nálam kell érdeklődni. Az perben áll.", who: "caretaker" },
+      { say: "Ha a boltot akarja megvenni, nem nálam kell érdeklődni. Az per alatt van.", who: "caretaker" },
       { say: "Nem venni akarom. Baráth Tibor ügyében járok.", who: "defender" },
       "A kulcsok elhallgatnak. A férfi hosszan nézi, először a cipőjét, aztán az arcát.",
       {
@@ -664,7 +663,7 @@ export const ch09: Chapter = {
       },
       { say: "És kinek volt hozzá kulcsa?", who: "defender" },
       { say: "Kapukulcsot csak a lakók kaptak. Baráthnak sosem volt.", who: "caretaker" },
-      { say: "Harminc évig járt ide a társához.", who: "defender" },
+      { say: "Hosszú évekig járt ide a társához.", who: "defender" },
       {
         say: "Az utcai ajtón járt, a boltba. Egyszer kért kapukulcsot, régen. Mondtam neki: majd ha itt lakik.",
         who: "caretaker",
@@ -746,7 +745,7 @@ export const ch09: Chapter = {
       "Elővesz a mappából négy lapot, és a vendégkönyv mellé teríti a kőasztalon.",
       { puzzle: "ch09_hand" },
       "Ugyanaz a ferde vonás, ötször. És az ötödik itt kelt, Pécsett, április 21-én: a gyilkosság napján.",
-      "Egyezni látszik. Hogy ugyanaz a kéz írta-e, azt írásszakértő mondhatja ki, az eredetiről.",
+      "Egyezni látszik. Hogy ugyanaz a kéz írta-e, azt írásszakértő mondhatja ki, az eredetiből.",
       { ev: "ch09_hand" },
       { say: "Ezt a könyvet nem viszem el. Lefényképezem, maga pedig tegye borítékba.", who: "defender" },
       {
@@ -770,11 +769,11 @@ export const ch09: Chapter = {
         say: "Fél tizenegy körül nyikorgott az udvari szoba ajtaja. Azt hittem, kimegy egyet szívni.",
         who: "pensioner",
       },
-      { say: "Reggel hatkor, kapunyitáskor ment el. Reggeli nélkül, pedig kifizette.", who: "pensioner" },
+      { say: "Reggel hatkor, kapunyitáskor ment el. Reggeli nélkül.", who: "pensioner" },
       { say: "Ezt miért nem mondta akkor?", who: "defender" },
       { say: "Mert akkor hazudtam. Maguk meg elhitték.", who: "pensioner" },
       "A rendőrök akkor még elöl voltak, a boltnál. A házat csak hétkor kezdték végigkérdezni. A hét órát ő maga hagyta jóvá.",
-      "Szalvétára lerajzolja az udvart. Az udvari vendégszoba ajtaja hat lépésre van a bolt hátsó küszöbétől.",
+      "Szalvétára lerajzolja az udvart: a vendégszoba ajtajától hat lépés a bolt hátsó küszöbe.",
       { ev: "ch09_night" },
       "A dobozt már vinné vissza, amikor megáll a keze. Az alján, hajcsatok között, rézkarikán egy kulcs.",
       {
@@ -843,17 +842,20 @@ export const ch09: Chapter = {
       { say: "Egy kávét. És 2006. április 21-ét.", who: "defender" },
       { say: "A kávé kétszáznyolcvan. A másik nincs a táblán.", who: "barkeep" },
       { say: "Baráth Tibor. Itt fizetett, 21:38-kor. A blokkon nincs név.", who: "defender" },
-      { say: "A fia járt itt egyszer azzal a cetlivel. Mondtam neki, itt naponta száz arc megfordul.", who: "barkeep" },
+      {
+        say: "A fia járt itt egyszer azzal a cetlivel. Mondtam neki, itt naponta száz ember megfordul.",
+        who: "barkeep",
+      },
       { say: "És tényleg nem emlékezett?", who: "defender" },
       "A törlőruha megáll a pohárban.",
       { say: "Maga az, aki elvitte. Benne volt az újságban a képe. Most meg azt kérdi, emlékszem-e?", who: "barkeep" },
       { say: "Azt kérdezem, mit jegyzett fel.", who: "defender" },
       {
-        say: "Aki fizet, azt elfelejtem. Aki nem, azt fölírom. A faliórát meg tíz perccel előre szoktam állítani.",
+        say: "Aki fizet, azt elfelejtem. Aki nem, azt fölírom. És ne a faliórát nézze, azt tíz perccel előre állítom.",
         who: "barkeep",
       },
       {
-        say: "Húsz éve csinálom, hogy záróra előtt elinduljanak haza. A pénztárgépet a szervizes állítja, az pontos.",
+        say: "Húsz éve így csinálom, hogy záróra előtt elinduljanak haza. A pénztárgépet a szervizes állítja, az pontos.",
         who: "barkeep",
       },
       "A pult végén, a törlőruha alól egy vastag, ragacsos füzet sarka kandikál ki.",
@@ -886,7 +888,7 @@ export const ch09: Chapter = {
             if: has("receipt"),
             once: true,
             steps: [
-              "A csapos a csapok fölött az ablak felé néz, sokáig.",
+              "A csapos az ablak felé néz, sokáig.",
               { say: "Van még, ami eszembe jut. De azt nem a pultnál mondom, ahol mindenki hallja.", who: "barkeep" },
               { say: "Leírom magának. Rendesen, aláírva. Estére meglesz.", who: "barkeep" },
               { goto: "barkeep_more" },
@@ -915,15 +917,15 @@ export const ch09: Chapter = {
       "Megnyálazza a hüvelykujját. 2006, április. Nevek, összegek, vastag áthúzások. Egy sor nincs áthúzva.",
       "„Ápr. 21. Baráth T. – 380 Ft. Gábor kifizeti. 9.50.” Alatta reszketeg aláírás.",
       {
-        say: "Nem volt nála elég a számlára. Visszaszólt az ajtóból: a többit majd Gábor kifizeti. Ezt írtam be.",
+        say: "Nem volt nála elég a számlára. Azt mondta, a többit majd Gábor kifizeti. Ezt írtam be, ő meg aláírta.",
         who: "barkeep",
       },
       {
-        say: "Először láttam. Idegennek nem hitelezek: elkértem az igazolványát, abból írtam föl a nevét.",
+        say: "Akkor láttam először. Idegennek szóra nem hitelezek: elkértem az igazolványát, abból írtam föl a nevét.",
         who: "barkeep",
       },
       {
-        say: "Negyed tíz után szállt le a buszról. Három felest, rá két korsót. Úgy itta, mint aki büntet.",
+        say: "Negyed tíz után szállt le a buszról. Három felest, rá két korsót. Úgy itta, mint aki magát bünteti.",
         who: "barkeep",
       },
       "Gábor. Aki akkor még élt, és akiről ebben a teremben senki sem tudta, hogy nem éri meg a reggelt.",
@@ -933,16 +935,16 @@ export const ch09: Chapter = {
       { sfx: "camera" },
       "Lefényképezi a lapot meg a két órát. A csapos barna borítékba csúsztatja a füzetet, leragasztja, és ráírja a dátumot.",
       { say: "Ezt ne tegye a kályhába. Az ügyészség le fogja foglalni.", who: "defender" },
-      { say: "Az ügyészség. Na, ez egyszer legalább nem a hitelt kéri rajtam számon.", who: "barkeep" },
+      { say: "Az ügyészség. Ennyien még sose voltak kíváncsiak erre a füzetre.", who: "barkeep" },
       nudge,
     ],
 
     walk_home: [
       "Az ajtóban megáll. Hideg az este, a járdán munkából hazafelé tartók. Stoppert nem hozott, azt majd este.",
-      "Előbb az útvonal kell: a legrövidebb, amin egy ember a sörözőtől a kapuig eljuthat.",
+      "Előbb az útvonal kell: a legrövidebb, amelyen egy ember a sörözőtől a kapuig eljuthat.",
       { puzzle: "ch09_route" },
       { ev: "ch09_route" },
-      "Végigmegy rajta a kocsival, ahol lehet, aztán a végét gyalog. A sarkokat felírja.",
+      "Ahol lehet, kocsival megy végig rajta, a végén gyalog. A sarkokat felírja.",
       { sfx: "footstep" },
       { move: { set: "square", spawn: "car" } },
       "A Jókai téren már hosszúak az árnyékok.",
@@ -959,7 +961,7 @@ export const ch09: Chapter = {
       "Baráth hazudott arról, hol volt. És a jelentés, amely ebből gyilkost csinált, a nyomozó aláírásával ment az ügyészségre.",
       "Sokáig nézi a saját nevét az akta borítóján.",
       { say: "A sorrend még nem bizonyíték, fiam. De legalább a hézagokat most nem maga töltötte ki.", who: "chief" },
-      "A hang a fejében szól, a telefon a zsebében néma. A nap lemegy a Ferencesek utcája végén.",
+      "A hang a fejében szól, a telefon hallgat. A nap lemegy a Ferencesek utcája végén.",
       "A csomagtartóból kiveszi a fotókat, egy mérőszalagot és egy zseblámpát.",
       { sfx: "paper" },
       { flag: "ch09_done" },
@@ -974,7 +976,7 @@ export const ch09: Chapter = {
     },
     ch09_quiet: {
       name: "A postás éjszakája",
-      text: "Sipos Ferenc: a redőnyt Weisz hatkor húzta le, éjfél utánig nem mozdult. Szemben, nyitott ablaknál ült éjfél utánig: redőnyt, csengőt nem hallott.",
+      text: "Sipos Ferenc: a redőnyt Weisz hatkor lehúzta. Ő szemben, nyitott ablaknál ült éjfél utánig: se redőnyt, se csengőt nem hallott.",
     },
     ch09_key: {
       name: "Kulcs a vendég fiókjából",
@@ -990,7 +992,7 @@ export const ch09: Chapter = {
     },
     ch09_hand: {
       name: "Öt zöld K",
-      text: "Isztambul, Kairó, Buenos Aires, Tokió és a pécsi vendégkönyv K-ja egyezni látszik. Kimondani írásszakértőnek kell, eredetiről.",
+      text: "Isztambul, Kairó, Buenos Aires, Tokió és a pécsi vendégkönyv K-ja egyezni látszik. Kimondani írásszakértőnek kell, az eredetiekből.",
     },
     ch09_night: {
       name: "A panziós emlékezete",
@@ -1153,7 +1155,7 @@ export const ch09: Chapter = {
     ch09_hand: {
       kind: "connect",
       title: "Öt zöld K",
-      intro: "Ha egy kéztől valók, mit mond el az öt lap a gazdájáról? Mindegyikhez azt, amit az a lap elbír.",
+      intro: "Ha egy kéztől valók, mit mond el az öt lap a gazdájáról? Mindegyikhez azt tegye, amit az a lap elbír.",
       left: [
         "Isztambul, Osman füzete: „K. — 100 USD”",
         "Kairó, vendégkönyv: „04.22. — K. — 19-es”",
@@ -1272,7 +1274,7 @@ export const ch09: Chapter = {
 
   objectives: [
     { text: "Kérdezze a közös képviselőt a kapuról.", done: { ev: "gate" } },
-    { text: "Kérdezze a panziót: ki aludt az udvarban 2006. április 21-én?", done: { ev: "register" } },
+    { text: "Kérdezze meg a panzióst: ki aludt az udvarban 2006. április 21-én?", done: { ev: "register" } },
     { text: "A kávézóban ül a postás, aki a bolttal szemben lakik.", done: { ev: "ch09_quiet" } },
     {
       text: "Menjen ki kocsival Uránvárosba, a sörözőbe.",

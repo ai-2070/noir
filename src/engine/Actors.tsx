@@ -11,7 +11,7 @@ import { advanceThrough } from "../ui/transition";
 import { applyFrame, basePose, climb, idle, makeFrame, STRIDE, talk, walk } from "./animate";
 import { sfx } from "./audio";
 import { resolve } from "./collision";
-import { cuesFor, speaking } from "./cues";
+import { cuesFor, speaking, type Cues } from "./cues";
 import { axis, mouse } from "./input";
 import type { AABB } from "./kit";
 import { toon } from "./materials";
@@ -21,6 +21,7 @@ import { C } from "./palette";
 import { NO_OUTLINE } from "./layers";
 import { showThrough } from "./PixelRenderer";
 import { rig } from "./rig";
+import { TALL, type Subject } from "./staging";
 
 const damp = (a: number, b: number, lambda: number, dt: number) =>
   THREE.MathUtils.lerp(a, b, 1 - Math.exp(-lambda * dt));
@@ -126,6 +127,23 @@ function ladderOf(def: SetDef) {
   /** A point `out` in front of the ladder, on the side one climbs. */
   const at = (out: number) => ({ x: ladder.x - Math.sin(yaw) * out, z: ladder.z - Math.cos(yaw) * out });
   return { yaw, at, foot: at(1.15) };
+}
+
+/** Everyone the running script is about, and what it is looking at, for the camera to keep in sight. */
+function castOf(def: SetDef, chapter: Chapter, g: GameState, cues: Cues, at: THREE.Vector3): Subject[] {
+  const cast: Subject[] = [];
+  const see = (id: string, tall: number) => {
+    const p = def.spots[id]?.pos;
+    // somebody across the square is heard, not looked at
+    if (p && Math.hypot(p.x - at.x, p.z - at.z) < 14) cast.push({ x: p.x, z: p.z, tall });
+  };
+  const actors = activeActors(chapter, g.set, g);
+  for (const spot of cues.spots) see(spot, TALL / 2);
+  for (const a of actors) if (cues.speakers.has(a.who) && a.who !== g.dialogue?.who) see(a.at, TALL);
+  cast.push({ x: at.x, z: at.z, tall: TALL });
+  const speaker = actors.find((a) => a.who === g.dialogue?.who);
+  if (speaker) see(speaker.at, TALL);
+  return cast;
 }
 
 export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; who: CharacterId }) {
@@ -337,6 +355,7 @@ export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; w
     // the contact shadow stays on the boards while he climbs
     if (shadow.current) shadow.current.position.y = s.rung > 0 ? -s.pos.y : 0;
     rig.target.copy(s.pos);
+    rig.cast = g.phase === "play" && (g.dialogue || g.choice) && !g.view ? castOf(def, chapter, g, cues, s.pos) : [];
 
     g.setNearby(free ? nearestHotspot(activeHotspots(chapter, g.set, g), def.spots, s.pos.x, s.pos.z, s.yaw) : null);
   });

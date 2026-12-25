@@ -1,5 +1,5 @@
 /**
- * Uránváros, Pécs, on a bright February morning in 2014: the estate built for
+ * Uránváros, Pécs, on a clear February afternoon in 2014, the sun already low: the estate built for
  * the uranium miners, seen across its main road, looking north to the Mecsek.
  * The stop toward town is on the near pavement; opposite it the unnamed beer
  * hall on the ground floor of a block, the stop from town beside the crossing,
@@ -16,7 +16,7 @@ import { rig } from "../engine/rig";
 import { rng } from "../engine/textures";
 import { extra } from "./court-people";
 import * as P from "./pecs-centre-parts";
-import { grassTexture } from "./pecs-centre-textures";
+import { lawnTexture } from "./pecs-centre-textures";
 import { shell } from "./shell";
 import * as T from "./uranvaros-textures";
 
@@ -25,45 +25,70 @@ const WHITE = "#ffffff";
 /** The zebra crossing runs from here to here along x. */
 const ZEBRA = [0.2, 3.4] as const;
 
+/** Toward the sun: south-west, a hand above the roofs. */
+const SUN = new THREE.Vector3(-0.6, 0.56, 0.62);
+
 /** The articulated Ikarus of the city's lines, nose toward +x, doors on +z. */
 function bus() {
   const k = new Kit();
-  const cream = toon(C.grey6);
-  const blue = toon(C.blue3);
-  const glass = toon(C.blue1);
+  const cream = toon(C.grey5);
   const dark = toon(C.ink2);
-  const section = (x0: number, x1: number) => {
+  const tyre = toon(C.ink1);
+  const chrome = toon(C.grey3);
+  const face = (map: THREE.Texture) => toon(WHITE, { map });
+  const section = (x0: number, x1: number, seed: number) => {
     const w = x1 - x0;
     const cx = (x0 + x1) / 2;
-    k.box(w, 0.95, 2.4, cx, 0.45, 0, cream);
-    k.box(w + 0.04, 0.55, 2.44, cx, 1.4, 0, blue);
-    k.box(w - 0.06, 1.2, 2.36, cx, 1.95, 0, glass);
-    k.box(w, 0.42, 2.42, cx, 3.15, 0, cream);
-    k.box(w - 0.4, 0.12, 2.1, cx, 3.57, 0, toon(C.grey5));
-    for (let x = x0 + 0.06; x < x1; x += (w - 0.12) / Math.round(w / 1.4)) k.box(0.12, 1.2, 2.42, x, 1.95, 0, cream);
+    k.box(w, 3.1, 2.4, cx, 0.45, 0, cream);
+    // the roof curves in on both sides
+    k.taper(w, 0.26, 2.42, [w - 0.16, 1.9], cx, 3.55, 0, toon(C.grey5));
+    k.decal(w - 0.2, 1.88, cx, 3.82, 0, face(T.busRoof(w, seed)));
+    k.box(w + 0.02, 0.07, 2.5, cx, 3.5, 0, toon(C.grey3));
+    for (const s of [-1, 1]) {
+      const turn = { rot: [0, s > 0 ? 0 : Math.PI, 0] as [number, number, number] };
+      k.panel(w, 3.1, cx, 2.0, s * 1.215, face(T.busSide(w, seed)), turn);
+      k.panel(w - 0.3, 1.25, cx, 2.62, s * 1.23, P.unlit(T.busWindows(w - 0.3, seed + s), 0.95), turn);
+      k.box(w + 0.02, 0.05, 0.05, cx, 1.86, s * 1.23, chrome, { cast: false });
+      k.box(w - 0.1, 0.16, 2.3, cx, 0.34, 0, dark, { cast: false });
+    }
   };
-  section(-7.4, -1.6);
-  section(-0.6, 7.0);
+  section(-7.4, -1.6, 21);
+  section(-0.6, 7.0, 34);
   // the concertina between the two halves
-  for (let x = -1.55; x < -0.65; x += 0.22) k.box(0.12, 3.0, 2.3, x + 0.06, 0.5, 0, dark);
-  k.box(1.0, 2.8, 2.1, -1.1, 0.55, 0, toon(C.ink4));
+  for (let i = 0; i < 5; i++) k.box(0.1, 3.0 - (i % 2) * 0.16, 2.3 - (i % 2) * 0.16, -1.5 + i * 0.2, 0.55, 0, dark);
+  k.box(1.0, 2.7, 2.0, -1.1, 0.55, 0, toon(C.ink3));
   for (const x of [-5.6, 0.9, 5.0]) {
-    for (const z of [-1.1, 1.1]) {
-      k.cyl(0.55, 0.55, 0.3, x, 0.4, z, toon(C.ink1), 12, { rot: [Math.PI / 2, 0, 0] });
-      k.cyl(0.24, 0.24, 0.34, x, 0.38, z, toon(C.grey4), 8, { rot: [Math.PI / 2, 0, 0] });
+    for (const z of [-1.06, 1.06]) {
+      // the arch, the tyre deep in it, the hub
+      k.box(1.5, 0.78, 0.34, x, 0.32, z, dark, { cast: false });
+      k.cyl(0.52, 0.52, 0.3, x, 0.37, z * 1.06, tyre, 14, { rot: [Math.PI / 2, 0, 0] });
+      k.cyl(0.24, 0.24, 0.34, x, 0.36, z * 1.08, chrome, 9, { rot: [Math.PI / 2, 0, 0] });
+      k.cyl(0.09, 0.09, 0.38, x, 0.34, z * 1.08, tyre, 6, { rot: [Math.PI / 2, 0, 0] });
     }
   }
-  for (const x of [-4.2, 2.8, 6.2]) {
-    k.box(1.05, 2.45, 0.06, x, 0.55, 1.22, dark);
-    for (const dx of [-0.26, 0.26]) k.box(0.4, 2.0, 0.05, x + dx, 0.8, 1.25, glass);
+  // four-leaved doors on the kerb side
+  for (const x of [-4.2, 2.8, 6.1]) {
+    k.box(1.4, 2.55, 0.06, x, 0.5, 1.24, dark);
+    for (const dx of [-0.5, -0.17, 0.17, 0.5]) k.box(0.27, 2.2, 0.05, x + dx, 0.7, 1.27, glow(C.wood5, 0.8));
   }
-  // windscreen, the destination box above it, lamps
-  k.box(0.1, 1.5, 2.2, 7.0, 1.6, 0, glass);
-  k.box(0.12, 0.36, 1.5, 7.0, 3.15, 0, dark);
-  for (const z of [-0.8, 0.8]) {
-    k.box(0.08, 0.22, 0.36, 7.03, 0.75, z, toon(C.light));
-    k.box(0.08, 0.5, 0.24, -7.43, 0.9, z, toon(C.red3));
+  // the front: a great screen in two panes, the lit blind above, lamps below
+  k.box(0.1, 1.45, 2.16, 7.0, 1.72, 0, toon(C.blue1));
+  for (const z of [-0.55, 0.45])
+    k.box(0.04, 1.1, 0.16, 7.05, 1.85, z, toon(C.blue3), { rot: [0.3, 0, 0], cast: false });
+  k.box(0.13, 1.45, 0.07, 7.0, 1.72, 0, dark);
+  k.box(0.12, 0.34, 1.5, 7.02, 3.2, 0, dark);
+  k.box(0.05, 0.2, 1.2, 7.08, 3.27, 0, glow(C.brass3, 1.1), { cast: false });
+  k.box(0.1, 0.3, 2.44, 7.04, 0.42, 0, toon(C.grey2));
+  k.box(0.05, 0.14, 0.7, 7.05, 1.2, 0, dark);
+  for (const z of [-0.85, 0.85]) {
+    k.cyl(0.17, 0.17, 0.08, 7.05, 0.96, z, glow(C.light, 1.7), 10, { rot: [0, 0, Math.PI / 2] });
+    k.box(0.05, 0.12, 0.2, 7.06, 0.72, z, toon(C.wood6));
+    k.box(0.08, 0.42, 0.2, -7.43, 0.95, z, glow(C.red4, 1.1));
+    // mirrors out on their arms
+    k.box(0.4, 0.05, 0.05, 7.2, 2.95, z * 1.42, dark, { cast: false });
+    k.box(0.1, 0.5, 0.26, 7.4, 2.5, z * 1.46, dark);
   }
+  k.box(0.06, 1.0, 1.7, -7.42, 2.1, 0, toon(C.blue0));
   return k.build();
 }
 
@@ -82,16 +107,15 @@ export const buildUranvaros: SetBuilder = () => {
   // ======================================================================
   // Ground: the near pavement, the road, the far pavement, the courtyard
   // ======================================================================
-  floor(-24, 24, -30, -4.55, flat(T.yardTexture()), 4);
-  floor(-24, 24, -4.55, FRONT, flat(T.roadTexture()), 4);
+  floor(-24, 24, -30, FRONT, toon(C.ink4), 4);
   frontRail(-24, 24, FRONT);
-  const pave = flat(T.paveTexture());
-  k.decal(48, 2.6, 0, 0.012, 1.65, pave, { worldUV: [4, 4] });
-  k.decal(48, 2.1, 0, 0.012, -5.6, pave, { worldUV: [4, 4] });
+  {
+    const { x0, x1, z0, z1 } = T.GROUND;
+    const at = [x1 - x0, z1 - z0, (x0 + x1) / 2] as const;
+    k.decal(...at, 0.006, (z0 + z1) / 2, flat(T.estateGround()));
+    k.decal(...at, 0.016, (z0 + z1) / 2, P.unlit(T.iceTexture(), 0.95));
+  }
   for (const z of [0.3, -4.55]) k.box(48, 0.14, 0.16, 0, 0, z, concrete);
-  for (let x = -22; x < 23; x += 2.4) if (x < -0.8 || x > 4) k.decal(1.2, 0.1, x, 0.016, -2.1, toon(C.grey6));
-  for (let z = -4.2; z < 0.1; z += 0.75)
-    k.decal(ZEBRA[1] - ZEBRA[0], 0.4, (ZEBRA[0] + ZEBRA[1]) / 2, 0.018, z, toon(C.grey6));
   // the road is crossed at the crossing and nowhere else
   for (let x = -13.5; x < ZEBRA[0] - 0.5; x += 1) k.collide(x, -2.1, 1.05, 4.2);
   for (let x = ZEBRA[1] + 0.9; x <= 13.6; x += 1) k.collide(x, -2.1, 1.05, 4.2);
@@ -107,17 +131,17 @@ export const buildUranvaros: SetBuilder = () => {
     [-20, -8, 9, 6],
     [20, -6, 8, 4],
   ] as const) {
-    k.decal(w, d, x, 0.02, z, flat(grassTexture(false)), {});
+    k.decal(w, d, x, 0.024, z, flat(lawnTexture(true)), { worldUV: [8, 4] });
     k.box(w, 0.08, 0.1, x, 0, z + d / 2, concreteDk);
   }
   for (const [x, z, n] of [
     [-12.6, -10.4, 4],
     [11.6, -9.6, 3],
-    [-13, 2.2, 3],
+    [-13.6, 1.0, 2],
     [2.8, -10.8, 2],
   ])
     for (let i = 0; i < n!; i++)
-      k.sphere(0.4 + r() * 0.4, x! + (r() - 0.5) * 1.6, -0.12, z! + r() * 0.5, toon(C.grey5), {
+      k.sphere(0.4 + r() * 0.4, x! + (r() - 0.5) * 1.6, -0.12, z! + r() * 0.5, toon(C.grey4), {
         squash: [1.6, 0.45, 1],
       });
 
@@ -209,12 +233,16 @@ export const buildUranvaros: SetBuilder = () => {
     // the beer hall: brown door, yellow curtained windows, a mug on a bracket
     k.box(1.3, 2.5, 0.14, -7.0, 0, z + 0.04, toon(C.wood2));
     k.box(1.1, 2.3, 0.1, -7.0, 0.02, z + 0.1, toon(C.wood3));
-    k.box(0.5, 0.6, 0.06, -7.0, 1.5, z + 0.17, glow(C.wood6, 1.1));
+    k.box(0.5, 0.6, 0.06, -7.0, 1.5, z + 0.17, glow(C.brass3, 1.2));
+    // a bare bulb over the step, lit early
+    k.box(0.06, 0.06, 0.4, -7.0, 2.78, z + 0.24, iron, { cast: false });
+    k.cyl(0.2, 0.07, 0.14, -7.0, 2.68, z + 0.42, iron, 8);
+    k.sphere(0.1, -7.0, 2.62, z + 0.42, glow(C.skin1, 2.4));
     k.box(0.08, 0.2, 0.08, -6.6, 1.1, z + 0.2, toon(C.brass2));
     for (const x of [-9.3, -5.2]) {
       k.box(1.7, 1.3, 0.1, x, 1.0, z + 0.04, toon(C.wood2));
-      k.box(1.5, 1.1, 0.08, x, 1.1, z + 0.08, toon(C.brass1, { emissive: C.wood2 }));
-      k.box(1.5, 0.4, 0.04, x, 1.7, z + 0.13, toon(C.wood7));
+      k.box(1.5, 1.1, 0.08, x, 1.1, z + 0.08, glow(C.brass2, 0.95));
+      k.box(1.5, 0.4, 0.04, x, 1.7, z + 0.13, glow(C.wood5, 0.9));
       k.box(0.08, 1.1, 0.05, x, 1.1, z + 0.14, toon(C.wood2));
     }
     k.box(0.08, 0.08, 0.7, -6.0, 3.0, z + 0.36, iron);
@@ -225,7 +253,7 @@ export const buildUranvaros: SetBuilder = () => {
 
     // the shop: lit window of tins and bottles, an awning, the card in the glass
     k.box(3.8, 2.1, 0.1, -12.0, 0.7, z + 0.04, toon(C.grey6));
-    k.box(3.6, 1.9, 0.08, -12.0, 0.8, z + 0.08, toon(C.blue1));
+    k.box(3.6, 1.9, 0.08, -12.0, 0.8, z + 0.08, glow(C.wood7, 0.8));
     for (const y of [0.95, 1.55, 2.15]) {
       k.box(3.5, 0.06, 0.1, -12.0, y, z + 0.14, toon(C.wood5));
       for (let i = 0; i < 12; i++)
@@ -341,6 +369,23 @@ export const buildUranvaros: SetBuilder = () => {
     k.panel(w, 8.8, x, 7.4, z + 0.01, flat(T.panelTexture("slab", 8, 4, C.grey5, C.grey3, 61)));
     k.box(w + 0.3, 0.3, 4.4, x, 11.8, z - 2.02, toon(C.grey2));
     k.box(w, 0.18, 0.16, x, 3.0, z + 0.08, concrete);
+    // somebody home, here and there: [bay, storey from the top]
+    for (const [bay, f] of [
+      [0, 3],
+      [2, 1],
+      [4, 2],
+      [5, 0],
+      [7, 3],
+      [3, 3],
+    ] as const)
+      k.panel(
+        1.1,
+        1.1,
+        x - w / 2 + (bay * 38.4 + 19.2) / 16,
+        11.8 - (f * 35.2 + 18) / 16,
+        z + 0.03,
+        P.unlit(T.litWindow(bay * 5 + f), 0.95),
+      );
     // balconies in two columns, with what people keep on them
     for (const bx of [x - 6, x + 6]) {
       for (let f = 0; f < 4; f++) {
@@ -380,6 +425,22 @@ export const buildUranvaros: SetBuilder = () => {
       k.box(2.6, 0.8, 0.5, x, 0.45 + f * 1.9, z + 0.24, toon(C.grey6));
       k.box(2.7, 0.1, 0.6, x, 0.35 + f * 1.9, z + 0.24, concreteDk);
     }
+    for (const [bay, f] of [
+      [0, 1],
+      [2, 3],
+      [0, 6],
+      [2, 7],
+      [2, 0],
+      [0, 8],
+    ] as const)
+      k.panel(
+        1.1,
+        0.8,
+        x - 3.6 + (bay * 38.4 + 19.2) / 16,
+        17.25 - (f * 30.4 + 15.7) / 16,
+        z + 0.02,
+        P.unlit(T.litWindow(bay * 7 + f + 40, 1.1, 0.8), 0.95),
+      );
     // the rounded housing on the roof
     k.cyl(0.9, 0.9, 4.0, x, 16.3, z - 2.5, toon(C.grey5), 12, { rot: [0, 0, Math.PI / 2] });
 
@@ -427,21 +488,27 @@ export const buildUranvaros: SetBuilder = () => {
   k.collide(9.2, 1.45, 4.0, 1.9);
 
   // ======================================================================
-  // Light: a low February sun from the south-east
+  // Light: a low February sun from the south-west, let in between the blocks
+  // across the road, and the lamps that are on already
   // ======================================================================
   {
     const aim = v(0, 0, -6);
     k.lights.push({
       kind: "spot",
-      pos: aim.clone().addScaledVector(v(0.55, 0.55, 0.62).normalize(), 42),
+      pos: aim.clone().addScaledVector(SUN.clone().normalize(), 42),
       target: aim,
-      color: "#ffe6c0",
-      intensity: 2.4,
+      color: "#ffd6a6",
+      intensity: 3.4,
       distance: 0,
       decay: 0,
       angle: 0.56,
       shadow: true,
     });
+    const lamplight = (x: number, y: number, z: number, intensity: number, distance: number) =>
+      k.lights.push({ kind: "point", pos: v(x, y, z), color: "#ffb765", intensity, distance, decay: 1.5 });
+    lamplight(-7.0, 2.4, -5.7, 9, 6.5);
+    lamplight(-12.0, 1.9, -5.6, 7, 5.5);
+    lamplight(3.0, 2.3, -10.4, 5, 4.5);
   }
 
   const group = k.build();
@@ -453,6 +520,20 @@ export const buildUranvaros: SetBuilder = () => {
   ikarus.rotation.y = Math.PI;
   const passing = P.movingCar(C.brass2, { hatch: true });
   group.add(ikarus, passing);
+  // the blocks on the south side of the road, never seen: one gap lets the sun
+  // on to the crossing and the playground, the other on to the beer hall
+  group.add(
+    P.unseen((u) => {
+      const m = toon(C.ink1);
+      const block = (a: number, b: number, h: number) => u.box(b - a, h, 2, (a + b) / 2, 0, 8, m);
+      block(-44, -18.9, 15);
+      block(-15.5, -13.3, 13.2);
+      block(-14.9, -14.3, 14.6);
+      block(-8.6, 1.5, 15.6);
+      block(-6.5, -4.5, 16.8);
+      block(1.4, 44, 12.4);
+    }),
+  );
 
   /** The detective is on the crossing, or about to be. */
   const crossing = () => {
@@ -487,6 +568,13 @@ export const buildUranvaros: SetBuilder = () => {
     [-9, -5.6, 13],
   ])
     movers.push(P.pigeonMover(px!, pz!, seed!));
+  // stoves, and the breath of those who stand about
+  movers.push(
+    P.plume(-12.7, 4.8, -9.4, { height: 5, lean: 0.8, seed: 3, ink: C.grey5 }),
+    P.plume(-6.1, 4.8, -9.2, { height: 5.5, lean: 0.8, seed: 8, ink: C.grey5 }),
+    P.plume(-3.62, 2.72, 1.3, { height: 0.7, lean: 0.5, count: 5, seed: 5, ink: C.blue5, size: 2, opacity: 0.35 }),
+    P.plume(-8.3, 2.85, -5.75, { height: 0.9, lean: 0.5, count: 7, seed: 6, ink: C.blue5, size: 2, opacity: 0.4 }),
+  );
   group.add(...movers.map((m) => m.object));
 
   return {
@@ -501,10 +589,10 @@ export const buildUranvaros: SetBuilder = () => {
       pub: { x: -7.0, z: -5.6, yaw: 0 },
       stop: { x: -1.4, z: 1.4, yaw: -Math.PI / 2 },
     },
-    cameraBounds: { minX: -6.5, maxX: 6.5, minZ: -10, maxZ: -2 },
-    views: { arrival: { pos: v(3, 11, 25), target: v(-1, 5.5, -13), fov: 37 } },
+    cameraBounds: { minX: -6.5, maxX: 6.5, minZ: -10, maxZ: -4.9 },
+    views: { arrival: { pos: v(3, 11, 24.4), target: v(-1, 5.9, -13), fov: 37 } },
     ambience: "uranvaros",
-    fill: { sky: "#9aa4c8", ground: "#5e5058", intensity: 2.6 },
+    fill: { sky: "#8f97bc", ground: "#5c4852", intensity: 2.5 },
     dust: [],
     animate: (t, dt) => {
       for (const m of movers) m.update(t);

@@ -340,14 +340,12 @@ const PLACES = {
     },
   },
 
-  /** Jókai tér by day: the fountain, sparrows, talk at the café tables. */
+  /** Jókai tér on a February day, the fountain drained: sparrows, talk at the café tables. */
   square: {
     level: 1.55,
     space: [1.8, 0.5],
     build(r) {
       r.bed({ kind: "brown", type: "lowpass", f: 220, g: 0.06 });
-      const water = r.bed({ type: "bandpass", f: 2400, q: 0.7, g: 0.018, pan: -0.35 });
-      r.lfo(0.31, 500, water.filter.frequency);
       r.bed({ kind: "pink", type: "bandpass", f: 900, q: 0.8, g: 0.022 });
       babble(r, 2, 0.028, 1100, 0.5);
       r.every(r.between(1, 4), (t) => {

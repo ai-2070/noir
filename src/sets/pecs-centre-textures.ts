@@ -6,7 +6,7 @@
  */
 import { C } from "../engine/palette";
 import { line, pick, rect, rng } from "../engine/textures";
-import { mecsek, skyBands, surface } from "./pecs-centre-parts";
+import { hash, mecsek, noise, paintTexels, skyBands, step, surface } from "./pecs-centre-parts";
 import { drawSignText, signTextWidth } from "./signs";
 
 type Ctx = CanvasRenderingContext2D;
@@ -15,34 +15,187 @@ type Ctx = CanvasRenderingContext2D;
 // Ground
 // ---------------------------------------------------------------------------
 
-export function asphaltTexture(wet: boolean) {
-  return surface(`pc-asphalt-${wet}`, 4, 4, true, (ctx, W, H) => {
-    const r = rng(31);
-    rect(ctx, 0, 0, W, H, C.grey1);
-    for (let i = 0; i < 260; i++)
-      rect(ctx, Math.floor(r() * W), Math.floor(r() * H), 1, 1, pick(r, [C.grey0, C.grey2, C.grey0, C.ink4]));
-    if (wet)
-      for (let i = 0; i < 7; i++)
-        rect(ctx, Math.floor(r() * 50), Math.floor(r() * H), 6 + Math.floor(r() * 10), 1, C.blue1);
+/** The whole square is painted in one piece, so that no stain or crack repeats. */
+export const GROUND = { x0: -24, x1: 24, z0: -30, z1: 3 } as const;
+
+/** How far a point stands in front of the county hall (west) or the town hall (east). */
+const offWest = (x: number, z: number) => (x + 15.6) * 0.795 + (z + 4.6) * 0.606;
+const offEast = (x: number, z: number) => (16.3 - x) * 0.795 + (z + 2.8) * 0.606;
+const inGarden = (x: number, z: number) => Math.abs(x) < 8.6 && z > -7.6 && z < 1.0 && Math.abs(x) - 7.4 < 1 - z;
+
+/** Crazy paving: which stone a point lies on, and how near it is to a joint. */
+function stoneAt(x: number, y: number, seed: number) {
+  let a = 9;
+  let b = 9;
+  let id = 0;
+  const cx = Math.floor(x);
+  const cy = Math.floor(y);
+  for (let j = cy - 1; j <= cy + 1; j++)
+    for (let i = cx - 1; i <= cx + 1; i++) {
+      const d = Math.hypot(i + 0.15 + hash(i, j, seed) * 0.7 - x, j + 0.15 + hash(i, j, seed + 1) * 0.7 - y);
+      if (d < a) {
+        b = a;
+        a = d;
+        id = hash(i, j, seed + 2);
+      } else if (d < b) b = d;
+    }
+  return { id, joint: b - a };
+}
+
+/** Where the night's rain still stands: centre and half-axes, in units. */
+const PUDDLES: readonly (readonly [number, number, number, number])[] = [
+  [-10.3, -7.6, 1.5, 0.7],
+  [-9.6, 2.5, 1.2, 0.45],
+  [-12.6, -2.2, 0.8, 0.9],
+  [3.9, 2.1, 2.3, 0.55],
+  [10.3, 1.2, 1.3, 0.8],
+  [12.9, 2.2, 1.1, 0.5],
+  [15.4, 0.7, 0.9, 0.6],
+  [12.3, -7.4, 1.3, 0.6],
+  [-1.6, -8.9, 1.7, 0.55],
+  [6.6, -8.4, 1.0, 0.6],
+  [-0.4, -5.4, 1.2, 0.5],
+  [1.0, -2.6, 1.1, 0.6],
+  [-17.5, 1.6, 1.4, 0.5],
+];
+
+/** Above 0 inside a puddle, growing to 1 at its middle. */
+function pool(x: number, z: number) {
+  const wx = x + (noise(x * 1.1, z * 1.6, 91) - 0.5) * 1.6 + (noise(x * 3.1, z * 5, 93) - 0.5) * 0.7;
+  const wz = z + (noise(x * 1.3, z * 1.4, 92) - 0.5) * 0.9 + (noise(x * 3.3, z * 4, 94) - 0.5) * 0.4;
+  let deep = 0;
+  for (const [px, pz, rx, rz] of PUDDLES) deep = Math.max(deep, 1 - Math.hypot((wx - px) / rx, (wz - pz) / rz));
+  return deep;
+}
+
+/**
+ * April 2006, the morning's wet not yet off it: patched asphalt with its
+ * wheel tracks drying, slabs under the houses, crazy paving in the garden.
+ */
+export function wetSquareTexture() {
+  const { x0, x1, z0, z1 } = GROUND;
+  return surface("pc-ground-2006", x1 - x0, z1 - z0, false, (ctx, W, H) => {
+    const road = [C.grey0, C.grey1, C.grey1, C.grey2, C.grey2, C.grey3];
+    const slab = [C.grey1, C.grey2, C.grey2, C.grey3, C.grey3, C.grey4];
+    const crazy = [C.grey1, C.grey2, C.grey3, C.grey3, C.grey4, C.grey4];
+    // [x, z, w, d]: trenches dug and filled again
+    const patches = [
+      [-3.6, 1.7, 2.6, 0.9],
+      [6.8, 1.5, 1.7, 1.2],
+      [-9.0, -5.6, 1.1, 2.4],
+      [9.6, -9.3, 2.6, 1.0],
+      [2.2, -9.6, 1.5, 0.8],
+    ] as const;
+    paintTexels(ctx, W, H, (px, py) => {
+      const x = x0 + (px + 0.5) / 16;
+      const z = z0 + (py + 0.5) / 16;
+      const damp = noise(x * 0.42, z * 0.62, 11);
+      const grain = hash(px, py, 5);
+      const near = pool(x, z);
+      const wet = near > -0.25 ? 0.24 : 0;
+      // round the puddles a film of water that catches a thread of sky
+      if (wet && near > -0.1 && hash(px >> 2, py, 6) < 0.04) return C.blue1;
+      if (inGarden(x, z)) {
+        const s = stoneAt(x * 1.15, z * 1.5, 31);
+        if (s.joint < 0.09) return grain < 0.12 ? C.green2 : C.ink5;
+        const edge = s.joint < 0.17 ? -0.12 : 0;
+        return step(crazy, 0.24 + s.id * 0.44 + (damp - 0.5) * 0.62 - wet + edge + (grain < 0.07 ? -0.17 : 0));
+      }
+      const west = offWest(x, z);
+      const east = offEast(x, z);
+      if (Math.min(west, east) < 2.4) {
+        const off = west < east ? west : east;
+        const along = west < east ? (z + 4.6) * 0.795 - (x + 15.6) * 0.606 : (z + 2.8) * 0.795 - (16.3 - x) * 0.606;
+        if (off > 2.2) return grain < 0.2 ? C.grey2 : C.grey3;
+        const row = Math.floor(off / 0.55);
+        const u = along / 1.05 + (row % 2) * 0.5;
+        if (off / 0.55 - row < 0.11 || u - Math.floor(u) < 0.06) return C.ink3;
+        return step(slab, 0.3 + hash(Math.floor(u), row, 7) * 0.4 + (damp - 0.5) * 0.6 - wet);
+      }
+      for (const [cx, cz, w, d] of patches) {
+        const dx = Math.abs(x - cx) - w / 2;
+        const dz = Math.abs(z - cz) - d / 2;
+        if (dx < 0 && dz < 0)
+          return dx > -0.07 || dz > -0.07 ? C.ink4 : grain < 0.1 ? C.ink4 : grain > 0.93 ? C.grey1 : C.grey0;
+      }
+      // two rows of setts along the garden, where the gutter runs
+      if (inGarden(x * 0.93, (z + 3.3) * 0.93 - 3.3))
+        return px % 4 === 0 || py % 4 === 0 ? C.ink5 : step(slab, 0.2 + hash(px >> 2, py >> 2, 8) * 0.45 - wet);
+      // the worn crossing into the garden
+      if (Math.abs(x) < 2.75 && z > 1.35 && ((x + 40) / 0.95) % 1 < 0.5 && noise(x * 3, z * 3, 21) > 0.4)
+        return grain < 0.25 ? C.grey1 : C.grey3;
+      // wheel tracks, where the traffic has begun to dry the road
+      const lane = (d: number) => Math.max(0, 1 - Math.abs(Math.abs(d) - 0.75) / 0.42);
+      const track = Math.max(
+        z > 1 ? lane(z - 2) : 0,
+        z < -7.6 ? lane(z + 9.6) : 0,
+        Math.abs(x) > 8.8 && z < 1 ? lane(Math.abs(x) - 10.4) : 0,
+      );
+      const crack = Math.abs(noise(x * 0.8, z * 0.8, 61) - 0.5) < 0.008;
+      if (crack) return C.ink4;
+      return step(
+        road,
+        0.34 + (damp - 0.5) * 0.75 + track * 0.16 - wet + (grain < 0.08 ? -0.17 : grain > 0.95 ? 0.17 : 0),
+      );
+    });
+    // iron covers and drains
+    for (const [x, z, round] of [
+      [-6.6, 1.9, 1],
+      [8.0, 2.4, 0],
+      [-0.6, -9.9, 1],
+      [-9.0, -1.6, 0],
+      [9.2, -4.4, 0],
+    ] as const) {
+      const px = Math.round((x - x0) * 16);
+      const py = Math.round((z - z0) * 16);
+      rect(ctx, px - 6, py - 5, 13, 11, C.ink2);
+      if (round) for (const cx of [px - 6, px + 6]) for (const cy of [py - 5, py + 5]) rect(ctx, cx, cy, 1, 1, C.ink4);
+      for (let i = 0; i < 4; i++) rect(ctx, px - 4, py - 3 + i * 2, 9, 1, i % 2 ? C.grey1 : C.grey0);
+    }
   });
 }
 
-/** The garden's irregular pinkish paving, as in the 2004 and 2005 photographs. */
-export function crazyPavingTexture() {
-  return surface("pc-crazy", 4, 4, true, (ctx, W, H) => {
-    const r = rng(77);
-    rect(ctx, 0, 0, W, H, C.grey2);
-    for (let row = 0; row < 8; row++) {
-      let x = row % 2 ? -5 : 0;
-      while (x < W) {
-        const w = 7 + Math.floor(r() * 9);
-        const tone = pick(r, [C.grey3, C.grey4, C.grey3, "#a8603a", C.grey3]);
-        rect(ctx, x, row * 8, w - 1, 7, tone === "#a8603a" ? C.grey2 : tone);
-        if (tone === "#a8603a") rect(ctx, x + 1, row * 8 + 1, w - 3, 5, C.grey3);
-        rect(ctx, x, row * 8, w - 1, 1, C.grey4);
-        x += w;
+/**
+ * What the standing water shows from the play camera: the sky, and upside down
+ * the pale fronts, the dome and the column. A clear texture laid over the
+ * ground, kept out of the light so that it shines in the shade.
+ */
+export function mirrorTexture() {
+  const { x0, x1, z0, z1 } = GROUND;
+  /** A ray off the water climbs this much for each unit it runs north. */
+  const climb = 1.48;
+  // [x0, x1, z, bottom, top, light ink, dark ink]
+  const things: readonly (readonly [number, number, number, number, number, string, string])[] = [
+    [-7.4, -6.4, -7.0, 2, 4, C.green2, C.green1],
+    [3.3, 3.9, -4.3, 2.2, 6.8, C.grey5, C.grey3],
+    [2.7, 4.5, -4.3, 0, 2.3, C.grey4, C.grey2],
+    [5.4, 7.6, -2.0, 0, 2.9, C.green2, C.green0],
+    [8.0, 9.4, -6.0, 1.6, 5.6, C.green2, C.green0],
+    [-9.7, -8.7, -7.6, 3.9, 4.7, C.grey6, C.grey5],
+    [-9.4, -9.0, -7.6, 0, 3.9, C.ink2, C.ink2],
+    [8.4, 9.4, 1.55, 3.9, 4.7, C.grey6, C.grey5],
+    [-3.7, 3.7, -15.6, 6.0, 8.6, C.green4, C.green3],
+    [-5.7, 5.7, -12.3, 1.1, 5.1, C.grey4, C.wood5],
+    [-9.5, 9.5, -11.6, 0, 1.1, C.grey5, C.grey4],
+  ];
+  return surface("pc-mirror-2006", x1 - x0, z1 - z0, false, (ctx, W, H) => {
+    paintTexels(ctx, W, H, (px, py) => {
+      const x = x0 + (px + 0.5) / 16;
+      const z = z0 + (py + 0.5) / 16;
+      const deep = pool(x, z);
+      if (deep <= 0.12) return null;
+      if (deep < 0.17) return C.ink4;
+      // ripples shift whole rows of the picture by a texel or two
+      const rx = x + (hash(0, py, 71) < 0.3 ? 0.12 : 0);
+      for (const [a, b, tz, low, top, light, dark] of things) {
+        const y = (z - tz) * climb;
+        if (tz < z && rx > a && rx < b && y >= low && y < top)
+          return noise(rx * 2.2, y * 1.7, 72) > 0.42 ? light : dark;
       }
-    }
+      const cloud = noise(rx * 0.5, z * 0.9, 73);
+      if (deep > 0.45 && hash(px >> 3, py, 74) < 0.04) return C.blue4;
+      return cloud > 0.66 ? C.blue3 : cloud > 0.46 ? C.blue2 : cloud > 0.36 ? C.blue1 : C.blue0;
+    });
   });
 }
 
@@ -83,19 +236,16 @@ export function slabsTexture(snow: boolean) {
   });
 }
 
-export function grassTexture(snow: boolean) {
-  return surface(`pc-grass-${snow}`, 2, 2, true, (ctx, W, H) => {
-    const r = rng(9);
-    rect(ctx, 0, 0, W, H, snow ? C.grey6 : C.green3);
-    for (let i = 0; i < 90; i++)
-      rect(
-        ctx,
-        Math.floor(r() * W),
-        Math.floor(r() * H),
-        1,
-        1 + Math.floor(r() * 2),
-        snow ? pick(r, [C.blue5, C.grey5, C.green4]) : pick(r, [C.green2, C.green4, C.green4]),
-      );
+/** Grass in tufts, thin where people cut the corner; `winter` leaves it straw and mud. */
+export function lawnTexture(winter = false) {
+  return surface(`pc-lawn-${winter}`, 8, 4, true, (ctx, W, H) => {
+    const ramp = winter
+      ? [C.grey1, C.green2, C.grey1, C.green3, C.grey2, C.brass1, C.grey3]
+      : [C.green0, C.green1, C.green2, C.green2, C.green3, C.green3, C.green4];
+    paintTexels(ctx, W, H, (x, y) => {
+      const blade = hash(x, y >> 1, 3);
+      return step(ramp, 0.12 + noise(x / 15, y / 9, 13) * 0.62 + blade * (winter ? 0.2 : 0.3));
+    });
   });
 }
 
@@ -423,6 +573,26 @@ export function lettering(text: string, fg: string, bg: string, scale = 1) {
 export const SKY = { w: 84, h: 32 };
 
 /**
+ * The rain going off to the east: a heavy lid of cloud, its torn lower edge
+ * lit from the side, and under it a strip of clean evening-yellow sky.
+ */
+function rainSky(ctx: Ctx, W: number, horizon: number) {
+  const lid = [C.ink4, C.ink5, C.blue1, C.blue2, C.grey2, C.grey3];
+  const clear = [C.blue3, C.blue4, C.blue5, C.grey6, C.skin1, C.skin1];
+  paintTexels(ctx, W, horizon, (x, y) => {
+    const t = y / horizon;
+    // banks of cloud, stretched along the wind and flatter toward the horizon
+    const body = noise(x / 62, (y / 15) * (0.6 + t), 41) * 0.75 + noise(x / 17, y / 5, 43) * 0.25;
+    const cover = body - 0.12 + (0.62 - t) * 0.85;
+    const stipple = ((x + y) % 2) * 0.03;
+    if (cover < 0.4) return step(clear, (t - 0.42) * 1.75 + stipple);
+    if (cover < 0.46 + stipple) return t > 0.5 ? C.skin0 : C.grey5;
+    if (cover < 0.52 + stipple) return t > 0.5 ? C.grey4 : C.grey3;
+    return step(lid, 0.98 - (cover - 0.5) * 1.25 + (noise(x / 23, y / 6, 47) - 0.5) * 0.5 + stipple);
+  });
+}
+
+/**
  * April after a wet night, or a December evening. The horizon sits a little
  * over half way down: below it the town climbs the foot of the hill.
  */
@@ -435,29 +605,12 @@ export function skyTexture(night: boolean) {
     (ctx, W, H) => {
       const r = rng(2006);
       const horizon = Math.floor(H * 0.62);
-      skyBands(
-        ctx,
-        W,
-        horizon,
-        night
-          ? [C.ink2, C.ink3, C.blue0, C.blue0, C.blue1, C.ink5, C.dusk0]
-          : [C.blue2, C.blue3, C.blue3, C.blue4, C.blue4, C.blue5, C.grey6],
-      );
+      if (night) skyBands(ctx, W, horizon, [C.ink2, C.ink3, C.blue0, C.blue0, C.blue1, C.ink5, C.dusk0]);
+      else rainSky(ctx, W, horizon);
       rect(ctx, 0, horizon, W, H - horizon, night ? C.ink2 : C.grey3);
-      if (!night) {
-        // broken rain cloud moving off
-        for (let i = 0; i < 46; i++) {
-          const x = Math.floor(r() * W);
-          const y = 6 + Math.floor(r() * (horizon - 54));
-          const w = 20 + Math.floor(r() * 46);
-          rect(ctx, x, y, w, 3, C.grey5);
-          rect(ctx, x + 5, y - 3, w - 14, 3, C.grey6);
-          rect(ctx, x + 3, y + 3, w - 6, 2, C.blue4);
-        }
-      } else {
+      if (night)
         for (let i = 0; i < 90; i++)
           rect(ctx, Math.floor(r() * W), Math.floor(r() * horizon * 0.5), 1, 1, r() < 0.2 ? C.blue5 : C.blue3);
-      }
       mecsek(
         ctx,
         W,
@@ -466,7 +619,7 @@ export function skyTexture(night: boolean) {
         Math.floor(W * 0.34),
         night
           ? { far: C.ink3, near: C.ink2, houses: [C.ink4, C.blue0], lights: true }
-          : { far: C.blue2, near: C.green3, houses: [C.grey5, C.grey6, C.red4, C.wood6], lights: false },
+          : { far: C.blue1, near: C.green2, houses: [C.grey3, C.grey4, C.red3, C.wood5], lights: false },
         1,
       );
       // the roofs of the old town along the foot of the picture
@@ -480,9 +633,9 @@ export function skyTexture(night: boolean) {
           top,
           w,
           H - top,
-          night ? pick(r, [C.ink3, C.ink4]) : pick(r, [C.grey5, C.wood7, C.grey4, C.grey6]),
+          night ? pick(r, [C.ink3, C.ink4]) : pick(r, [C.grey3, C.wood5, C.grey2, C.grey4]),
         );
-        rect(ctx, x - 1, top - 4, w + 2, 4, night ? C.ink4 : pick(r, [C.red3, C.red4, C.wood4]));
+        rect(ctx, x - 1, top - 4, w + 2, 4, night ? C.ink4 : pick(r, [C.red2, C.red3, C.wood3]));
         if (night) rect(ctx, x - 1, top - 4, w + 2, 1, C.blue4);
         for (let wx = x + 2; wx < x + w - 3; wx += 5)
           for (let wy = top + 3; wy < top + 18; wy += 6)

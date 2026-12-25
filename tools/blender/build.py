@@ -27,7 +27,7 @@ def run(kind):
         module.check()
     path = os.path.join(OUT, f"{kind}.glb")
     lib.export(path)
-    lib.shrink(path, byte_normals=kind == "characters")
+    lib.shrink(path, quantize=kind == "characters")
     total = sum(stats.values())
     top = ", ".join(f"{k} {v}" for k, v in sorted(stats.items(), key=lambda kv: -kv[1])[:5])
     print(f"NOIR {kind}: {len(stats)} models, {total} triangles, {os.path.getsize(path)} bytes; heaviest: {top}")

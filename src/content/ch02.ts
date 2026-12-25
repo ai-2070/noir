@@ -50,9 +50,9 @@ export const ch02: Chapter = {
     // before the first line: the recap of a game resumed mid-arrival reads it
     { flag: "ch02_square" },
     { view: "arrival" },
-    "Pécs, Széchenyi tér. Az éjszakai eső után még sötétek a kövek, fölöttük a dzsámi zöld kupolája.",
+    "Pécs, Széchenyi tér. Borús szombat délután, a kövek még sötétek az éjszakai esőtől. Fölöttük a dzsámi zöld kupolája.",
     "A Jókai tér innen néhány perc, a Ferencesek utcája felé. Ami pénteken ott történt, annak egy-egy darabját itt is láthatta valaki.",
-    "A kapitányságra menet megáll, és leteszi a kocsit a téren. A virágos kint van, a taxisok is.",
+    "A kapitányságra menet leteszi a kocsit a téren. A virágos kint van, a taxisok is.",
     { view: null },
   ],
 
@@ -100,15 +100,15 @@ export const ch02: Chapter = {
             {
               if: weather,
               then: [
-                "Leül a pad szélére. A virágos és a taxis két órát mond ugyanarról az egy napról.",
+                "Leül a pad szélére. A virágos délelőtti esőről beszélt, a taxis hajnaliról.",
                 "A bolt fogasán pedig hajnalban még nyirkos volt a ballonkabát egyik válla. A másik száraz.",
                 { puzzle: "ch02_coat" },
                 { ev: "ch02_coat" },
-                "Weisz péntek délelőtt kint járt, nyitvatartás alatt. Valakit elkísért, vagy a dolga nem várhatott.",
-                "Egy antikvárius nem zárja be a boltot reggel, csak nagyon fontos vevő kedvéért. Vagy nem vevő kedvéért.",
+                "Weisz péntek délelőtt kint járt, nyitvatartás alatt, egy asszonnyal.",
+                "Egy antikvárius délelőtt nem zárja be a boltot, legföljebb nagyon fontos vevő kedvéért. Vagy nem vevő kedvéért.",
               ],
               else: [
-                "Leül egy percre. A boltban a fogason nyirkos kabát lógott; hogy mikor ázhatott el, ahhoz az eget kellene ismernie.",
+                "Leül egy percre. A bolt fogasán nyirkos kabát lógott. Hogy mikor ázott el, csak az tudhatja, aki látta az eget.",
                 {
                   if: { not: { flag: "ch02_rain_am" } },
                   then: ["Aki egész nap kint áll: a virágárus."],
@@ -127,7 +127,7 @@ export const ch02: Chapter = {
       label: "A dzsámi",
       steps: [
         "Gázi Kászim pasa dzsámija a XVI. századból, ma a belvárosi plébániatemplom. A kupola csúcsán a félhold fölött kereszt.",
-        "Aki itt nőtt fel, annak ez nem látványosság, hanem tájékozódás: a dombnak fölfelé, a templomtól lefelé.",
+        "A pécsi ember nem nézi, csak igazodik hozzá: följebb a hegy, lejjebb a pályaudvar.",
       ],
     },
     {
@@ -137,7 +137,7 @@ export const ch02: Chapter = {
       label: "A Szentháromság-szobor",
       steps: [
         "Fehér kő, lépcsős talapzat, a tetején aranyozott sugárkoszorú. Az eső lemosta róla a galambokat.",
-        "A lépcsőjén ülni szoktak, várakozni. Pénteken délelőtt aligha ült itt bárki.",
+        "A lépcsőjén ülni szoktak, várakozni. Péntek délelőtt aligha ült itt bárki.",
       ],
     },
     {
@@ -147,7 +147,7 @@ export const ch02: Chapter = {
       label: "A megyeháza",
       steps: [
         "A megyeháza. A sarkán kerek torony, piros kupolával, az alján kávéház, fehér előtetővel.",
-        "Odabent ilyenkor senki sincs. Szombaton a megye nem intéz semmit, a halottai annál inkább.",
+        "Odabent ilyenkor senki sincs. A hivatal megvárja a hétfőt. A gyilkosság nem.",
       ],
     },
     {
@@ -166,8 +166,8 @@ export const ch02: Chapter = {
       at: "fountain",
       label: "A Zsolnay-kút",
       steps: [
-        "Ökörfejek, eozinmáz. A zöld arany színbe játszik, ahogy elmozdul előtte.",
-        "Egy tanú is így néz ki sokszor: ahonnan kérdezik, olyan színe van.",
+        "Ökörfejek, eozinmáz. A zöld aranyba játszik, ahogy elmozdul előtte.",
+        "A tanúk is ilyenek: más a színük, ha máshonnan kérdezik őket.",
       ],
     },
     {
@@ -236,7 +236,7 @@ export const ch02: Chapter = {
       steps: [
         {
           if: { ev: "ch02_contract" },
-          then: ["A szerződés és a banki levél az aktában. A dossziéban nem maradt más, csak villanyszámlák."],
+          then: ["A szerződés és a banki levél az aktában. A dossziéban már csak villanyszámlák maradtak."],
           else: [
             "Egy kartondosszié a bolt fiókjából. Benne a társasági szerződés, 1991-es keltezéssel.",
             "A lapok közé egy kétszer összehajtott banki levél csúszott. A címzettje nem Weisz.",
@@ -244,7 +244,7 @@ export const ch02: Chapter = {
             { ev: "ch02_contract" },
             { ev: "ch02_bank" },
             "A banki levelet Baráthnak írták. Mit keres Weisz fiókjában?",
-            "Valaki odaadta neki, hogy olvassa el. Aki ilyet odaad, az segítséget kér.",
+            "Valaki odaadta neki, hogy olvassa el. Ilyen levelet az ember annak mutat meg, akitől segítséget kér.",
           ],
         },
       ],
@@ -310,7 +310,7 @@ export const ch02: Chapter = {
           then: ["A tükörben üres szék, hideg lámpa. Odaát valaki lekapcsolta a magnót."],
           else: [
             "A tükör mögül nézve Baráth kisebbnek látszik. A poharát forgatja, a tányérján érintetlen zsemle.",
-            "Aki fél a börtöntől, az az ajtót nézi. Ez az ember az asztalt nézi.",
+            "Aki a börtöntől fél, az ajtót nézi. Baráth az asztalt.",
           ],
         },
       ],
@@ -319,7 +319,7 @@ export const ch02: Chapter = {
       id: "ch02.recorder",
       set: "station",
       at: "recorder",
-      label: "A diktafon",
+      label: "A magnó",
       steps: [
         "Kétorsós magnó, piros lámpával. A felvételt jegyzőkönyvbe gépelik, a tanú aláírja minden oldalát.",
         "A nyomozó megnézi, forog-e a szalag. Forog.",
@@ -331,7 +331,7 @@ export const ch02: Chapter = {
       at: "window",
       label: "Az ablak",
       steps: [
-        "Az eső elállt, a város szürke. Valahol lent a belvárosban a Jókai tér kövei lassan száradnak.",
+        "Szürke tetők, alacsony felhők. A Jókai tér innen nem látszik.",
         "A bolt redőnyén most rendőrségi szalag. A szombati vevők megállnak, olvasnak, továbbmennek.",
       ],
     },
@@ -342,7 +342,7 @@ export const ch02: Chapter = {
       label: "A kávéfőző",
       steps: [
         "A kotyogós kávéfőző a kapitányság egyetlen megbízható berendezése.",
-        "A nyomozó tölt magának. A harmadik ma, és még csak délután van.",
+        "A nyomozó tölt magának. Ma ez a harmadik, és még csak délután van.",
       ],
     },
     {
@@ -367,7 +367,7 @@ export const ch02: Chapter = {
             {
               if: { ev: "ch02_notebook" },
               then: [{ goto: "travel_call" }],
-              else: ["Előbb meg kell tudnia, kit keres. Weisz holmija ott van a lefoglalt asztalon."],
+              else: ["Előbb meg kell tudnia, kit keres. Weisz holmija ott van az asztalon, lefoglalva."],
             },
           ],
           else: ["A készülék hallgat. Most nem telefonálni kell, hanem kérdezni."],
@@ -454,7 +454,7 @@ export const ch02: Chapter = {
     arrive_station: [
       { flag: "ch02_in" },
       "A Baranya Megyei Rendőr-főkapitányságon szombat délután is ég a villany.",
-      "Emberölésben a megyei főkapitányság nyomoz. A Jókai téri halott is az övék, és a nyomozóra osztották.",
+      "Emberölésben a megyei főkapitányság nyomoz. A Jókai téri ügyet a nyomozóra szignálták.",
       "Hajnali negyed öt óta talpon van. A kabátján még ott a bolt porszaga.",
       "A padon a takarítónő ül, kendőben. Mellette a Ferencesek utcájának egyik lakója gyűrögeti a sapkáját.",
       { say: "Megjött, fiam? Baráthot behoztuk. Ott ül a kettesben, és a kezét nézi.", who: "chief" },
@@ -463,23 +463,23 @@ export const ch02: Chapter = {
         who: "chief",
       },
       {
-        say: "Hallgassa meg. Aztán a többieket. A bolt iratait a szekrényre tettem. Aki társ, annak papírja is van.",
+        say: "Hallgassa meg. Aztán a többieket. A bolt iratait a szekrényre tettem. Ahol társ van, ott papír is van.",
         who: "chief",
       },
     ],
     florist_first: [
       { say: "Tulipán, nárcisz, uram? Szombat délután már olcsóbban adom.", who: "florist", name: "A virágárus" },
       { say: "Rendőrségtől vagyok. Tegnap is itt árult?", who: "detective" },
-      { say: "Reggel héttől. Ha ég, ha esik.", who: "florist", name: "A virágárus" },
+      { say: "Reggel héttől. Ha esik, ha fúj.", who: "florist", name: "A virágárus" },
       { say: "És esett?", who: "detective" },
       {
-        say: "Kilenc után rákezdett, tizenegy előtt elállt. Tudom, mert a vödröket hordtam ki-be. Utána estig egy csepp sem.",
+        say: "Kilenc után rákezdte, tizenegy előtt elállt. Tudom, mert a vödröket hordtam ki-be. Utána estig egy csepp sem.",
         who: "florist",
         name: "A virágárus",
       },
       { say: "Az antikváriust, Weisz urat látta?", who: "detective" },
       {
-        say: "Az eső alatt. Vízért mentem a Jókai térre: a Ferencesek sarkán állt egy asszonnyal. Barna kabátban, ernyővel.",
+        say: "Az eső alatt. Vízért mentem a Jókai térre: a Ferencesek sarkán állt, ernyő alatt, egy barna kabátos asszonnyal.",
         who: "florist",
         name: "A virágárus",
       },
@@ -489,7 +489,7 @@ export const ch02: Chapter = {
         name: "A virágárus",
       },
       { say: "Az asszony arcát látta?", who: "detective" },
-      { say: "Az ernyő eltakarta. Nem is néztem, mert jött a vevő.", who: "florist", name: "A virágárus" },
+      { say: "Az ernyő eltakarta. Nem is néztem, siettem vissza a vízzel.", who: "florist", name: "A virágárus" },
       { flag: "ch02_rain_am" },
       { goto: "florist_menu" },
     ],
@@ -535,7 +535,7 @@ export const ch02: Chapter = {
             once: true,
             steps: [
               {
-                say: "Uram, én az utast nézem, nem a sarkot. Onnan este nem jött senki taxiért.",
+                say: "Én az utast nézem, főnök, nem a sarkot. Onnan este nem jött senki taxiért.",
                 who: "cabbie",
                 name: "A taxis",
               },
@@ -552,7 +552,7 @@ export const ch02: Chapter = {
                 name: "A taxis",
               },
               {
-                say: "Aki oda megy, buszra ül. Annyiért, amennyit én kérek, ott egy estét végig lehet inni.",
+                say: "Oda busszal mennek. Amennyit én kérek, abból ott egy estét végig lehet inni.",
                 who: "cabbie",
                 name: "A taxis",
               },
@@ -579,7 +579,7 @@ export const ch02: Chapter = {
         say: "Hetvenhatban egy állami antikváriumban kezdtünk, ő volt a főnököm. Kilencvenegyben a társa lettem.",
         who: "barath",
       },
-      { say: "Reggel együtt kávéztunk, este együtt húztuk le a redőnyt. Harminc évig.", who: "barath" },
+      { say: "Reggel együtt kávéztunk, este együtt húztuk le a redőnyt.", who: "barath" },
       { flag: "ch02_sat" },
       { goto: "barath_menu" },
     ],
@@ -621,10 +621,10 @@ export const ch02: Chapter = {
                 say: "Az a felső polcon van. Mindig a felső polcon van. Gábor nem adja el, inkább meghal.",
                 who: "barath",
               },
-              "Aztán meghallja, amit mondott, és a tenyerébe temeti az arcát.",
+              "Aztán meghallja, mit mondott, és a tenyerébe temeti az arcát.",
               { say: "Nincs a polcon.", who: "detective" },
               { say: "Hogy érti, hogy nincs?", who: "barath" },
-              "A csodálkozás igazinak látszik. A jó színész csodálkozása is igazinak látszik.",
+              "A csodálkozás igazinak látszik. Egy jó színészé is annak látszana.",
               { goto: "barath_menu" },
             ],
           },
@@ -642,7 +642,7 @@ export const ch02: Chapter = {
             once: true,
             steps: [
               { say: "Gábort? Senki. Vitatkozni lehetett vele, haragudni rá nem.", who: "barath" },
-              { say: "Aki a könyvet akarta, az pénzzel jött volna. Gábor meg elküldte volna. Ennyi.", who: "barath" },
+              { say: "Aki a könyvet akarta, az pénzzel jött volna. Gábor meg elküldte volna.", who: "barath" },
               { goto: "barath_menu" },
             ],
           },
@@ -659,7 +659,7 @@ export const ch02: Chapter = {
                 say: "Gábor tartotta a keresztvíz alá. Mondta is: ha én nem leszek, majd ő ad neki tanácsot.",
                 who: "barath",
               },
-              "Elhallgat. A sorrendet ebben a mondatban senki sem így tervezte.",
+              "Elhallgat. Nem ebben a sorrendben tervezték.",
               { goto: "barath_menu" },
             ],
           },
@@ -699,7 +699,7 @@ export const ch02: Chapter = {
         who: "detective",
       },
       { say: "Nem kell védő. Nem én voltam.", who: "barath" },
-      { say: "Akkor is kap. Ez nem kedvesség. Törvény.", who: "detective" },
+      { say: "Akkor is kap. Ez nem kedvesség, hanem törvény.", who: "detective" },
       {
         choice: [
           {
@@ -713,7 +713,7 @@ export const ch02: Chapter = {
           {
             label: "Miért hazudott?",
             steps: [
-              { say: "Mert aki az igazat mondja, attól még tovább kérdeznek.", who: "barath" },
+              { say: "Mert az igazságra mindig jön még egy kérdés.", who: "barath" },
               { say: "Akkor mondja el az igazat, és én abbahagyom.", who: "detective" },
               "Baráth sokáig nézi a nyomozót. A szája kinyílik, aztán becsukódik.",
               { say: "Nem hagyná abba.", who: "barath" },
@@ -731,7 +731,7 @@ export const ch02: Chapter = {
       "Őrizetbe véve: Baráth Tibor.",
       "Ő váltig állítja: „Nem én voltam. Higgye el, nyomozó úr. Nem én.”",
       {
-        say: "Higgyem el? Maga négyszer mondott mást, mint ami volt.",
+        say: "Higgyem el? Ma négyszer mondott mást, mint ami volt.",
         who: "detective",
       },
       "Az őr a vállára teszi a kezét. Baráth feláll, és a székét visszatolja az asztal alá, szépen, egyenesen.",
@@ -749,7 +749,7 @@ export const ch02: Chapter = {
       "A főkönyvben egy betű áll: M.",
       "A szomszédok szerint egy nő járt a boltba az utolsó hetekben — csendes, negyvenes, Weisz régi ismerőse.",
       "Azóta senki sem látta.",
-      "A takarítónő a folyosóról még visszaszól: Weisz úr úgy hívta, hogy „kislány”.",
+      "A takarítónő a folyosón még hozzáteszi: Weisz úr úgy hívta, hogy „kislány”.",
       { say: "Ha M. ott volt, látott valamit. Ha elment, vitt valamit. Mindkettő a maga dolga.", who: "chief" },
     ],
 
@@ -807,7 +807,7 @@ export const ch02: Chapter = {
               },
               { puzzle: "ch02_clock" },
               { ev: "neighbor" },
-              "Pár perccel kilenc után. A férfi, aki állítólag nyolctól otthon ült egyedül, a bolt előtt ment el.",
+              "Pár perccel kilenc után, a bolt előtt. Baráth szerint akkor már egy órája otthon ült.",
               "Csakhogy egy szomszéd látta őt kilenc után a belvárosban.",
               { goto: "neighbor_menu" },
             ],
@@ -816,7 +816,10 @@ export const ch02: Chapter = {
             label: "Égett-e a boltban a villany?",
             once: true,
             steps: [
-              { say: "Azt nem néztem. A kuka fedelét néztem, mert rozsdás, és be szokott csípni.", who: "neighbor" },
+              {
+                say: "Azt nem néztem. A kuka fedelét néztem, mert rozsdás, és odacsípi az ember ujját.",
+                who: "neighbor",
+              },
               { say: "Ha tudom, hogy ilyesmi lesz, az ablakot nézem, uram, nem a kukát.", who: "neighbor" },
               { goto: "neighbor_menu" },
             ],
@@ -830,7 +833,7 @@ export const ch02: Chapter = {
                 who: "neighbor",
               },
               {
-                say: "Régi ismerős lehetett. Weisz úr az ajtóig kísérte. Vevőt sosem kísért az ajtóig.",
+                say: "Régi ismerős lehetett. Weisz úr az ajtóig kísérte. Vevőt sose szokott.",
                 who: "neighbor",
               },
               { goto: "neighbor_menu" },
@@ -849,7 +852,7 @@ export const ch02: Chapter = {
                 who: "neighbor",
               },
               {
-                say: "Volt egy, amit még a vevőknek se vett le. A felső polcon. Azt mondta, az nem eladó, az őrzi a boltot.",
+                say: "Volt egy a felső polcon, amit vevőnek se vett le. Azt mondta, az nem eladó, az őrzi a boltot.",
                 who: "neighbor",
               },
               { goto: "neighbor_menu" },
@@ -862,7 +865,7 @@ export const ch02: Chapter = {
 
     // ----------------------------------------------------------------- cleaner
     cleaner_first: [
-      "A takarítónő a kendőjébe törli a szemét. Kezében még most is a boltkulcs, zsinóron.",
+      "A takarítónő a kendőjébe törli a szemét. A boltkulcsot most sem engedi el.",
       { say: "Hétfőn, szerdán, szombaton jövök, hajnalban, mielőtt kinyitnak.", who: "cleaner" },
       { say: "A redőny lent volt, a zár ép. A saját kulcsommal nyitottam ki.", who: "cleaner" },
       { say: "Azt hittem, elaludt a könyvei között. Volt már rá példa.", who: "cleaner" },
@@ -905,7 +908,7 @@ export const ch02: Chapter = {
             steps: [
               { say: "Rendes ember. Nekem mindig kezet ad, pedig vizes a kezem.", who: "cleaner" },
               {
-                say: "Az utóbbi időben sokat telefonált, halkan. Aki halkan telefonál, azt a bank hívta.",
+                say: "Az utóbbi időben sokat telefonált, halkan. Így csak a bankkal beszél az ember.",
                 who: "cleaner",
               },
               { goto: "cleaner_menu" },
@@ -919,7 +922,7 @@ export const ch02: Chapter = {
                 say: "A barna csomagolópapír elfogyott. Szerdán még fél tekercs volt. Én tudom, én hordom ki.",
                 who: "cleaner",
               },
-              "A nyomozó felírja: barna papír, fél tekercs. Nem tudja még, mire való.",
+              "A nyomozó felírja: barna papír, fél tekercs. Hogy mire kellett, azt még nem tudja.",
               { goto: "cleaner_menu" },
             ],
           },
@@ -940,7 +943,7 @@ export const ch02: Chapter = {
                 say: "Aki harminc évig együtt kávézik valakivel, az vagy a barátja, vagy az örököse. Néha mindkettő.",
                 who: "chief",
               },
-              { say: "Ne gondolkozzon helyette. Kérdezze addig, amíg ő maga nem mond ellent magának.", who: "chief" },
+              { say: "Ne gondolkozzon helyette. Addig kérdezze, amíg saját magának nem mond ellent.", who: "chief" },
               { goto: "chief_menu" },
             ],
           },
@@ -954,7 +957,7 @@ export const ch02: Chapter = {
                 ],
                 else: [
                   {
-                    say: "Aki hazudik, azt nem a hangja buktatja le, hanem a többiek. A szomszéd, a papír, a kulcs.",
+                    say: "A hazug embert nem a hangja buktatja le, hanem a többiek. Most a szomszéd meg a papír.",
                     who: "chief",
                   },
                   { say: "A postás a padon. A bolt iratai a szekrényen. Menjen, ne engem nézzen.", who: "chief" },
@@ -1056,7 +1059,7 @@ export const ch02: Chapter = {
             once: true,
             steps: [
               {
-                say: "Zárás után, esés a létráról, ütés a polc élétől. Az órát boncolás után se várja percre.",
+                say: "Zárás után halt meg: leesett a létráról, és beütötte a fejét a polc élébe. Percet a boncolás után se várjon.",
                 who: "policeman",
               },
               { goto: "duty" },
@@ -1090,7 +1093,7 @@ export const ch02: Chapter = {
           { sfx: "phone" },
           "Az utazási irodában szombaton is van ügyelet. Egy fáradt női hang lapozni kezd.",
           "„Weisz Gábor… igen. Csütörtökön vette, készpénzben. Budapest–Isztambul, péntekre.”",
-          "„Az utas neve Márta. A hölgy is bejött vele. Csak oda szólt a jegy, visszaútra nem kértek semmit.”",
+          "„Az utas neve Márta. A hölgy is bejött vele. Csak oda szólt a jegy, visszautat nem kértek.”",
           "„A hölgy azt kérdezte, mikor kell a reptéren lenni, és mennyi poggyászt vihet magával.”",
           "Hétfőn a légitársaság faxon megerősíti: Márta felszállt a pénteki gépre.",
           { ev: "ch02_passenger" },
@@ -1134,7 +1137,7 @@ export const ch02: Chapter = {
     },
     ch02_quarrel: {
       name: "A pénteki veszekedés",
-      text: "Sipos Ferenc fél öt körül hallotta. Baráth: „Add el, Gábor!… mindent!” Weisz: „Amíg én élek, nem.”",
+      text: "Sipos Ferenc fél öt körül hallotta. Baráth: „Add el, Gábor! A sarkot, a könyvet, mindent!” Weisz: „Amíg én élek, nem.”",
     },
     ch02_keys: {
       name: "Három kulcs",
@@ -1301,7 +1304,7 @@ export const ch02: Chapter = {
           lie: 0,
           evidence: ["ch02_contract"],
           broken:
-            "„Gábor íratta bele, kilencvenegyben. Azt mondta, neki nincs senkije: ha meghal, vegyem meg a részét, és vigyem a boltot.”",
+            "„Gábor íratta bele, kilencvenegyben. Azt mondta, neki egy unokahúga van, azt se látta húsz éve: ha meghal, vegyem meg a részét, és vigyem a boltot.”",
           fail: "„És ebből honnan tudhattam volna?” Olyat mutasson, amin ott a saját aláírása.",
         },
         {
@@ -1318,7 +1321,7 @@ export const ch02: Chapter = {
       ],
       hints: [
         "Fiam, minden hazugsághoz külön tanú van: a postás, a bank, a szerződés, megint a postás.",
-        "A veszekedést hallották. A kezességet a banki levél mondja ki. A részt a szerződés. Az estét a látó.",
+        "A veszekedést hallották. A kezességet a banki levél mondja ki. A részt a szerződés. Az estét az, aki az utcán látta.",
         "Sorban: „csak beszélgettünk” – veszekedés; „nincs szükségem” – bank; „fogalmam sincs” – szerződés; „otthon” – a postás, aki este látta.",
       ],
       solution:
@@ -1345,8 +1348,8 @@ export const ch02: Chapter = {
 
   objectives: [
     { text: "Hallgassa meg Baráth Tibort a kettes szobában.", done: { flag: "ch02_alibi" }, when: interviewing },
-    { text: "Kérdezze a postást a padon a veszekedésről.", when: interviewing, done: { ev: "ch02_quarrel" } },
-    { text: "Kérdezze a postást, látta-e Baráthot este.", when: interviewing, done: { ev: "neighbor" } },
+    { text: "Kérdezze meg a postást a padon a veszekedésről.", when: interviewing, done: { ev: "ch02_quarrel" } },
+    { text: "Kérdezze meg a postást, látta-e Baráthot este.", when: interviewing, done: { ev: "neighbor" } },
     {
       text: "Nézze át a bolt iratait a szekrényen.",
       when: interviewing,

@@ -61,7 +61,7 @@ export const ch03: Chapter = {
           if: { flag: "ch03_inside" },
           then: [{ move: { set: "bazaar" } }],
           else: [
-            "Negyedóra kaptató Mahmutpaşa boltjai között, ruhaállványok és teherhordók hátán tornyosuló bálák közt.",
+            "Negyedóra kaptató Mahmutpaşa boltjai között, ruhaállványokat és bála alatt görnyedő hordárokat kerülgetve.",
             { flag: "ch03_inside" },
             { move: { set: "bazaar" } },
             "Odabent festett boltívek, réz, szőnyeg, lámpások. Valahol üvegpoharak csörögnek egy tálcán.",
@@ -129,7 +129,7 @@ export const ch03: Chapter = {
       label: "A torony a túlparton",
       steps: [
         "A Galata-torony. Genovaiak rakták hatszáz évnél is régebben, a tetejéről sokáig tűzőrök lesték a várost.",
-        "Onnan az egész öböl belátható. A nyomozó most egyetlen embert szeretne látni belőle.",
+        "Onnan az egész öböl belátható. A nyomozónak elég volna egyetlen asszony.",
       ],
     },
     {
@@ -139,7 +139,7 @@ export const ch03: Chapter = {
       label: "A halsütő",
       steps: [
         "Faszén fölött sül a makréla, a füst egyenesen a nyomozó ingébe megy. Ez volt az a sült hal, amit már a taxiban érzett.",
-        "Fél kenyér, egy szelet hal, hagyma, papírba csavarva. Az árus nem kérdez semmit, csak citromot nyom rá.",
+        "Fél kenyér, egy szelet hal, hagyma, papírba csavarva. Az árus nem kérdez semmit, csak citromot facsar rá.",
       ],
     },
     {
@@ -162,7 +162,7 @@ export const ch03: Chapter = {
         {
           if: { ev: "entry_stamp" },
           then: [
-            "Aki péntek este hat körül száll le, a bazárt már aligha találja nyitva. Márta leghamarabb szombat reggel juthatott oda.",
+            "Márta pénteken hat óra tájt jutott ki a reptérről. A bazárt már aligha érte nyitva: leghamarabb szombat reggel mehetett oda.",
           ],
         },
       ],
@@ -180,7 +180,7 @@ export const ch03: Chapter = {
               label: "Fizet a nyúlnak",
               steps: [
                 "A nyúl sokáig szaglászik, aztán kitol egy rózsaszín cédulát: „Sabır acıdır, meyvesi tatlıdır.”",
-                "A gazdája németre fordítja: a türelem keserű, a gyümölcse édes. Az ügyész ezt nem venné fel bizonyítéknak.",
+                "A gazdája németre fordítja: a türelem keserű, a gyümölcse édes. Az ügyész ezt nem fogadná el bizonyítéknak.",
               ],
             },
             { label: "Továbbmegy", steps: [] },
@@ -242,7 +242,7 @@ export const ch03: Chapter = {
             "Tűre szúrt nyugta, szombati dátummal. Egy Verne-kötet ára, kifizetve.",
             { ev: "ch03_greenk" },
             "Osman füzetében egy sor más tintával íródott: zölddel. A nagy K szárát ferde vonás keresztezi.",
-            "A nyomozó megjegyzi a vonást. Az ilyet ritkán tanulja az ember: a keze csinálja magától.",
+            "A nyomozó megjegyzi a vonást. Az ilyet nem tanulja az ember: a keze csinálja magától.",
           ],
           else: [
             "Osman a pultra könyököl, mintha a testével takarná. Így nem lehet körülnézni.",
@@ -345,7 +345,7 @@ export const ch03: Chapter = {
       label: "A csorgókút",
       steps: [
         "Márványtál, vékony vízsugár. A boltosok itt öblítik a teáspoharakat, ha a teás nem figyel.",
-        "A nyomozó megmossa a kezét. A víz hideg, és egy percre a Jókai téri kő nedves szagát hozza vissza.",
+        "A nyomozó megmossa a kezét. A víz hideg, és egy percre a nedves Jókai téri kövek szagát hozza vissza.",
       ],
     },
     {
@@ -380,7 +380,7 @@ export const ch03: Chapter = {
               if: { flag: "ch03_quay" },
               then: [{ goto: "leave" }],
               else: [
-                "A magas úr hajtókáján szezámmag volt. Aki szimitet árul a hídfőnél, az talán emlékszik rá.",
+                "A magas úr hajtókáján szezámmag volt. A szimitárus a hídfőnél talán emlékszik rá.",
                 { goto: "gate_out" },
               ],
             },
@@ -388,7 +388,7 @@ export const ch03: Chapter = {
           else: [
             {
               if: { flag: "ch03_found" },
-              then: ["Még nem mehet. A nő nyoma itt még nincs a végén."],
+              then: ["Még nem mehet. A nő nyomának itt még nincs vége."],
               else: ["Még nem mehet. Előbb meg kell találnia Osmant. A teás talán segít."],
             },
             { goto: "gate_out" },
@@ -440,7 +440,7 @@ export const ch03: Chapter = {
                 who: "youth",
                 name: "A szimitárus",
               },
-              "Aki így felel, az bármire emlékszik. Kérdezni akkor érdemes, ha van mire, és tudni kell, hogyan.",
+              "Ez az ember bármire emlékszik, amire kérik. Akkor érdemes visszajönni, ha már van mit kérdezni tőle.",
               { goto: "simit_shop" },
             ],
           },
@@ -450,7 +450,7 @@ export const ch03: Chapter = {
     ],
 
     witness: [
-      "Aki a hídfőtől gyalog megy a bazárba, a piros kocsi előtt megy el. Ha a magas úr erre jött, itt is elment.",
+      "A hídfőtől a bazárba a piros kocsi előtt visz az út. Ha a magas úr gyalog jött, itt ment el.",
       { say: "Magas európai? Hétfőn? Bey, hétfőn sok volt.", who: "youth", name: "A szimitárus" },
       "A nyomozó nem ír le senkit. Csak azt kérdezi: ki volt hétfőn az, akire emlékszik?",
       {
@@ -465,13 +465,13 @@ export const ch03: Chapter = {
       "A nyomozó mindent leír, a kérdéssel együtt. A noteszben most sok mondat áll, és nem mind ér ugyanannyit.",
       { puzzle: "ch03_witness" },
       { ev: "ch03_simit" },
-      "Ami magától jött, vagy a sugallat ellenére, az megáll. A többi a kérdező szava, tévedés, vagy másé.",
+      "Ami magától jött, vagy a sugallat ellenére, az megáll. A többi a kérdező szava, tévedés vagy szóbeszéd.",
       { flag: "ch03_quay" },
     ],
 
     simit_after: [
       {
-        say: "Még valami, bey? Kérdezzen bátran, amit kérdez, arra emlékezni fogok.",
+        say: "Még valami, bey? Kérdezzen bátran: amit kérdez, arra emlékezni fogok.",
         who: "youth",
         name: "A szimitárus",
       },
@@ -499,7 +499,7 @@ export const ch03: Chapter = {
                 then: [
                   "A nyomozó nem ír le senkit. Azt kérdezi: a hétvégén látott-e olyat, aki ült itt, és nem etetett.",
                   {
-                    say: "Aki nem etet, az kevés. Vasárnap délután egy asszony ült a lépcsőn. Idegen. Csöndes.",
+                    say: "Olyan kevés van. Vasárnap délután egy asszony ült a lépcsőn. Idegen. Csöndes.",
                     who: "florist",
                     name: "A galambeledel-árus",
                   },
@@ -659,7 +659,7 @@ export const ch03: Chapter = {
                 who: "teaboy",
               },
               {
-                say: "Ha elég volt, a kanalat keresztbe fekteti a poháron. Aki nem fekteti, annak töltök, amíg bírja.",
+                say: "Ha elég volt, a kanalat keresztbe fekteti a poháron. Különben töltök, amíg bírja.",
                 who: "teaboy",
               },
               "A nyomozó megjegyzi. Eddig azt hitte, a kanál arra való, hogy keverjenek vele.",
@@ -674,14 +674,14 @@ export const ch03: Chapter = {
     // ------------------------------------------------------------------ carpet
     carpet_man: [
       "„Magas? Hétfőn gyújtott rá valaki a kútnál. Rossz volt a gyufája, kétszer is eltört.”",
-      "„A dobozon madarak voltak. Nem a mi gyárunkban készült, a mienkre félhold van nyomtatva.”",
+      "„A dobozon madarak voltak. Nem török gyufa volt, a mienken félhold van.”",
       "„Galamb volt, három. Többet nem láttam, nem is vett tőlem semmit.”",
     ],
 
     // ----------------------------------------------------------------- officer
     officer_first: [
       "Az őrs egyetlen asztal, egy ventilátor és egy monitor. Aydın hadnagy a harmadik teáját issza.",
-      "Az öreg főnök Pécsről telefonált az ügyében. Hogy kit kért meg, azt a nyomozó sosem tudja meg.",
+      "Az öreg főnök Pécsről már telefonált az ügyében. Hogy kit kért meg, azt a nyomozó sosem tudja meg.",
       {
         say: "Maga magyar. Maguk mindig sietnek. A beléptetés adatait ma reggel kértem le a repülőtérről.",
         who: "officer",
@@ -735,13 +735,13 @@ export const ch03: Chapter = {
     ],
 
     chief_call: [
-      "Aydın odatolja az asztali telefont, és mutatja: röviden. A vonal sercen, aztán Pécs szól bele.",
+      "Aydın odatolja az asztali telefont, és mutatja: röviden. A vonal recseg, aztán Pécs szól bele.",
       {
         say: "Na, fiam, süt a nap? Itt esik. Az ügyész nyárra vádat akar, és azt mondja, a nő mellékszál.",
         who: "chief",
       },
       {
-        say: "Baráth most azt mondja, sétált, de hogy merre, azt nem. Aki így takargat egy estét, az szégyell valamit.",
+        say: "Baráth most azt mondja, sétált, de hogy merre, azt nem. Szerintem szégyell valamit.",
         who: "chief",
       },
       {
@@ -755,7 +755,7 @@ export const ch03: Chapter = {
             label: "Hogyan kérdezze Osmant?",
             steps: [
               {
-                say: "Aki teát ad, annak igazat adjon cserébe. Mondja meg neki, mi történt a barátjával, mielőtt bármit kér.",
+                say: "A teáért adjon neki igazat cserébe. Mondja meg, mi történt a barátjával, mielőtt bármit kér.",
                 who: "chief",
               },
               { say: "Aztán hagyja egy percre magára. Amit akkor nem őriz, azt nézze meg.", who: "chief" },
@@ -768,7 +768,7 @@ export const ch03: Chapter = {
                 say: "Akkor megtudja, hogy az. Nem azért ment ki, hogy igaza legyen, hanem hogy tudja, mi történt.",
                 who: "chief",
               },
-              "A nyomozó ezt felírja. Aztán nem húzza alá.",
+              "Egy darabig csak a vonal recseg. Egyikük sem szól.",
             ],
           },
         ],
@@ -863,7 +863,7 @@ export const ch03: Chapter = {
       { say: "Kérem. Hagyjon egy percet a teámmal.", who: "osman" },
       "Osman hátramegy a kannához. A pult magára marad.",
       { flag: "ch03_told" },
-      "Ilyen hírt senki sem fogad ugyanazzal az arccal. Se jó tanú, se rossz.",
+      "Ezt az arcot a nyomozó nem írja fel. Nem az aktára tartozik.",
     ],
     postcard: [
       "Osman egy kartondobozból sárgult képeslapot vesz elő: a pécsi Széchenyi tér, a kupolás templommal.",
@@ -909,7 +909,7 @@ export const ch03: Chapter = {
       { say: "Én meg megmondtam neki: Kairó. A szállót nem mondtam. Az Isten látja, azt nem mondtam.", who: "osman" },
       "Hétfő. Gábor addigra három napja halott volt. Vagy még pénteken küldte, vagy a magas úr hazudott.",
       {
-        say: "A hajtókáján szezámmag volt. Aki a hídfőtől gyalog jön föl ide, az reggel útközben szimitet eszik.",
+        say: "A hajtókáján szezámmag volt. A hídfőtől jöhetett, gyalog. Ott reggel mindenki szimitet eszik.",
         who: "osman",
       },
       { ev: "ch03_windsor" },
@@ -933,7 +933,7 @@ export const ch03: Chapter = {
             steps: [
               { say: "Saját töltőtolla volt, zöld tintával. Az enyémet nem akarta.", who: "osman" },
               {
-                say: "Aki a saját tollát hordja, az azt akarja, hogy ne felejtsék el. Vagy csak finnyás.",
+                say: "Vagy azt akarta, hogy ne felejtsem el, vagy csak finnyás.",
                 who: "osman",
               },
               { goto: "osman_after" },
@@ -1003,7 +1003,7 @@ export const ch03: Chapter = {
             once: true,
             steps: [
               {
-                say: "A jó kötés olyan, mint a jó hazugság: a gerinc tartja. Ha a gerinc megrogyik, minden kiesik.",
+                say: "A jó kötés olyan, mint a jó hazugság: a gerinc tartja. Ha az megroggyan, kiesnek a lapok.",
                 who: "binder",
               },
               {
@@ -1027,7 +1027,7 @@ export const ch03: Chapter = {
                 say: "Osman most mondta el, sírt közben. Gábor tíz évig vitatkozott velem a ragasztóról. Igaza volt.",
                 who: "binder",
               },
-              { say: "Akkor maga nem kereskedő. Maga az igazat keresi. Nézze meg, amit nézni kell.", who: "binder" },
+              { say: "Akkor maga nem könyvért jött. Nézze meg, amit nézni kell.", who: "binder" },
               { flag: "ch03_binder_trust" },
               { goto: "binder_talk" },
             ],
@@ -1038,7 +1038,7 @@ export const ch03: Chapter = {
             if: { ev: "ch03_greenk" },
             steps: [
               {
-                say: "Láttam, Osman megmutatta. Jó tinta, nem bazári. Aki ilyennel ír, az tölti a tollát, és hordja magával az üveget is.",
+                say: "Láttam, Osman megmutatta. Jó tinta, nem bazári. Az ilyen ember magával hordja az üveget is.",
                 who: "binder",
               },
               {
@@ -1050,7 +1050,7 @@ export const ch03: Chapter = {
                 who: "binder",
               },
               {
-                say: "Ha valahol még egyszer meglátja, ne a szépségét nézze. Azt, hogy honnan indul, és merre fut ki.",
+                say: "Ha valahol még egyszer meglátja, ne a szépségét nézze, hanem hogy honnan indul, és merre fut ki.",
                 who: "binder",
               },
               { goto: "binder_talk" },
@@ -1069,7 +1069,7 @@ export const ch03: Chapter = {
                   { ev: "ch03_book" },
                   { say: "Látta? Nem az, amit maga keres. De ezt valaki nagyon szerette.", who: "binder" },
                   "A nyomozó az előzéken a ceruzás sort nézi. Az „M” hurkát ugyanaz a kéz húzta, mint a főkönyvben.",
-                  "A naptárát is a nyomozó elé teszi: nem akarja, hogy később mást mondjanak helyette.",
+                  "Selim a naptárát is elé teszi. Nem akarja, hogy később más mondja el helyette.",
                   { ev: "ch03_binderlog" },
                 ],
                 else: [
@@ -1091,13 +1091,13 @@ export const ch03: Chapter = {
     leave: [
       "Estefelé a boltosok leeresztik a rácsokat. A lámpások alatt a teás még egy utolsó kört visz, pedig senki nem kérte.",
       "A nyomozó zsebében egy lepecsételt nyomtatvány, egy lerajzolt zöld K és az Osmantól kapott gyufásdoboz. Az ügyész egyiket sem kérte.",
-      "A nyomozó a tarkóját törli. A magas úr minden jel szerint oda tart, ahová a nő: Kairóba.",
+      "A tarkóját törli. A magas úr minden jel szerint oda tart, ahová a nő: Kairóba.",
       {
         choice: [
           {
             label: "Indulás Kairóba",
             steps: [
-              "Osman a kapuig kíséri, pedig az üzletet sosem hagyja ott.",
+              "Osman a kapuig kíséri, pedig az üzletet sosem szokta magára hagyni.",
               { say: "Ha megtalálja a lányt, mondja meg neki: a teája ki van fizetve.", who: "osman" },
               { stamp: "ISZTAMBUL" },
               { end: true },

@@ -87,6 +87,7 @@ class Builder:
         return self
 
     def mesh(self, mat, verts, faces, smooth=False):
+        """mat: one ink, or a list with an ink for each face."""
         r, t = self.stack[-1]
         self.parts.append((mat, [add3(_apply(r, v), t) for v in verts], faces, smooth))
 
@@ -249,41 +250,44 @@ class Builder:
         faces += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
         self.mesh(mat, verts, faces)
 
-    def arc(self, mat, rings, a0, a1, n=8, th=0.025, inner=None, sq=1.0):
+    def arc(self, mat, rings, a0, a1, n=8, th=0.025, inner=None, sq=1.0, paint=None, bump=None, lip=True):
         """
         Open shell spanning angles a0..a1 (0 = front, +pi/2 = +x), given
         thickness so it reads from both sides. rings: (y, rx, rz[, x[, z[, a0, a1]]]).
+        paint(angle, k) inks the outside of row k there; bump(angle, k) pushes ring k out.
+        lip=False leaves the top edge open, where it runs on into something else.
         """
         inner = inner or mat
         if rings[0][0] > rings[-1][0]:
             rings = rings[::-1]
         outer_v, inner_v = [], []
-        for ring in rings:
+        at = lambda ring, u: ring[5] + (ring[6] - ring[5]) * u if len(ring) > 6 else a0 + (a1 - a0) * u
+        for k, ring in enumerate(rings):
             y, rx, rz = ring[0], ring[1], ring[2]
             ox = ring[3] if len(ring) > 3 else 0.0
             oz = ring[4] if len(ring) > 4 else 0.0
-            b0 = ring[5] if len(ring) > 5 else a0
-            b1 = ring[6] if len(ring) > 6 else a1
             for i in range(n + 1):
-                a = b0 + (b1 - b0) * i / n
+                a = at(ring, i / n)
                 s, c = math.sin(a), math.cos(a)
                 if sq != 1.0:
                     s = math.copysign(abs(s) ** sq, s)
                     c = math.copysign(abs(c) ** sq, c)
-                outer_v.append((ox + rx * s, y, oz + rz * c))
-                inner_v.append((ox + (rx - th) * s, y, oz + (rz - th) * c))
+                out = bump(a, k) if bump else 0.0
+                outer_v.append((ox + (rx + out) * s, y, oz + (rz + out) * c))
+                inner_v.append((ox + (rx + out - th) * s, y, oz + (rz + out - th) * c))
         w = n + 1
         k_max = len(rings) - 1
-        outer_f, inner_f = [], []
+        outer_f, inner_f, inks = [], [], []
         for k in range(k_max):
             for i in range(n):
                 a, b, c, d = k * w + i, k * w + i + 1, (k + 1) * w + i + 1, (k + 1) * w + i
                 outer_f.append((a, b, c, d))
+                inks.append(paint(at(rings[k], (i + 0.5) / n), k) if paint else mat)
                 inner_f.append((d, c, b, a))
-        self.mesh(mat, outer_v, outer_f)
+        self.mesh(inks, outer_v, outer_f)
         self.mesh(inner, inner_v, inner_f)
         # rim strips: top, bottom and the two cut edges
-        for k, flip in ((0, True), (k_max, False)):
+        for k, flip in ((0, True), (k_max, False))[: 2 if lip else 1]:
             for i in range(n):
                 q = [outer_v[k * w + i], outer_v[k * w + i + 1], inner_v[k * w + i + 1], inner_v[k * w + i]]
                 self.mesh(mat, q[::-1] if flip else q, [(0, 1, 2, 3)])
@@ -344,11 +348,12 @@ def empty(name, parent=None, location=(0, 0, 0)):
     return obj
 
 
-def shrink(path, byte_normals):
+def shrink(path, quantize):
     """
     Rewrite an exported GLB: bare named materials, and optionally normals as
-    normalised bytes (KHR_mesh_quantization). Props keep float normals because
-    Kit merges them with three's own float geometry.
+    normalised bytes and positions as normalised shorts, scaled back up by their
+    node (KHR_mesh_quantization). Props stay in floats because Kit merges them
+    with three's own float geometry.
     """
     data = open(path, "rb").read()
     n = struct.unpack("<I", data[12:16])[0]
@@ -359,7 +364,17 @@ def shrink(path, byte_normals):
     ]
     for mesh in doc["meshes"]:
         mesh.pop("name", None)
-    normals = {p["attributes"]["NORMAL"] for m in doc["meshes"] for p in m["primitives"]} if byte_normals else set()
+    normals, positions = set(), {}
+    if quantize:
+        for node in doc["nodes"]:
+            if "mesh" not in node:
+                continue
+            prims = [p["attributes"] for p in doc["meshes"][node["mesh"]]["primitives"]]
+            reach = max(abs(v) for a in prims for end in ("min", "max") for v in doc["accessors"][a["POSITION"]][end])
+            assert not {"scale", "rotation", "matrix"} & node.keys(), "mesh nodes are plain"
+            node["scale"] = [reach] * 3
+            normals |= {a["NORMAL"] for a in prims}
+            positions |= {a["POSITION"]: reach for a in prims}
     out = bytearray()
     views = []
     for i, acc in enumerate(doc["accessors"]):
@@ -379,6 +394,15 @@ def shrink(path, byte_normals):
             acc["componentType"] = 5120
             acc["normalized"] = True
             new["byteStride"] = 4
+        elif i in positions:
+            floats = struct.unpack(f"<{acc['count'] * 3}f", raw)
+            shorts = [max(-32767, min(32767, round(c / positions[i] * 32767))) for c in floats]
+            raw = b"".join(struct.pack("<hhhxx", *shorts[k : k + 3]) for k in range(0, len(shorts), 3))
+            acc["componentType"] = 5122
+            acc["normalized"] = True
+            acc["min"] = [min(shorts[e::3]) for e in range(3)]
+            acc["max"] = [max(shorts[e::3]) for e in range(3)]
+            new["byteStride"] = 8
         out += bytes(-len(out) % 4)
         new["byteOffset"] = len(out)
         new["byteLength"] = len(raw)
@@ -406,15 +430,17 @@ def emit(name, builder, parent=None, origin=(0, 0, 0)):
     global _mesh_count
     verts, faces, mat_index, smooth, slots = [], [], [], [], []
     for mat, pverts, pfaces, psmooth in builder.parts:
-        if mat not in slots:
-            slots.append(mat)
+        inks = mat if isinstance(mat, list) else [mat] * len(pfaces)
+        for ink in inks:
+            if ink not in slots:
+                slots.append(ink)
         base = len(verts)
         for v in pverts:
             x, y, z = sub3(v, origin)
             verts.append((x, -z, y))
-        for f in pfaces:
+        for f, ink in zip(pfaces, inks):
             faces.append(tuple(base + i for i in f))
-            mat_index.append(slots.index(mat))
+            mat_index.append(slots.index(ink))
             smooth.append(psmooth)
     mesh = bpy.data.meshes.new(f"g{_mesh_count}")
     _mesh_count += 1

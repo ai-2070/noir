@@ -25,6 +25,7 @@ BASE = dict(
     skin="skin0",
     top="wood4",  # coat / jacket
     trim=None,  # lapels, collar, cuffs
+    fold=None,  # the hollows of a coat's folds
     sleeve=None,
     forearm=None,  # bare forearms when rolled up
     hand=None,  # gloves
@@ -65,6 +66,9 @@ BASE = dict(
     check=None,  # second colour of a checked shirt
     pipe=False,
     face=(1.0, 1.0),  # (breadth, length) of the face
+    gaunt=False,  # hollow cheeks
+    shut=False,  # eyes closed
+    temples=None,  # hair gone lighter at the sides
     nose=1.0,
     shawl=None,
     bag=None,  # a doctor's bag in the right hand
@@ -95,23 +99,33 @@ SHADE = {
     "blue3": "blue2", "blue4": "blue3", "grey0": "ink4", "grey1": "grey0", "grey2": "grey1", "grey3": "grey2",
     "grey4": "grey3", "grey5": "grey4", "grey6": "grey5", "wood2": "wood1", "wood3": "wood2", "wood4": "wood3",
     "wood6": "wood5", "red2": "red1", "red3": "red2", "green2": "green1", "green3": "green2", "green4": "green3",
-    "brass1": "brass0", "dusk0": "ink5", "dusk1": "dusk0",
+    "brass1": "brass0", "dusk0": "ink5", "dusk1": "dusk0", "wood5": "wood4", "ink5": "ink4", "red1": "red0",
+    "green1": "green0", "blue5": "blue4", "ink2": "ink1", "brass2": "brass1", "brass3": "brass2", "wood7": "wood6",
+    "skin1": "skin0", "skin0": "wood7",
 }
 
+
+def lower(ink, steps=1):
+    for _ in range(steps):
+        ink = SHADE.get(ink, ink)
+    return ink
+
+
 PEOPLE = {
-    # The lead, 2006: long tan coat, dark fedora tipped low. The one oxblood hat band
-    # in the game, and the belt, flap and cuffs that draw lines across him side on.
+    # The lead, 2006: long tan coat hanging straight and open, dark fedora tipped low
+    # with the one oxblood hat band in the game.
     "detective": spec(
-        top="wood6", trim="wood5", coat=(0.86, "wood6"), tie="red3", collar_up=True, epaulettes="wood4",
-        sx=0.54, chest=(0.53, 0.35), waist=(0.45, 0.31), bulk=1.1, storm=("wood5", "wood3"), cuff="wood3",
-        belt="wood3", buckle="brass2", sleeve="wood4",
-        hat=("fedora", "grey0", "red2"), hair=("short", "wood1"), legs="ink4", shoes="wood1", buttons="wood2",
+        top="wood6", trim="wood5", coat=(0.80, "wood6"), tie="red3", collar_up=True, epaulettes="wood5",
+        sx=0.50, chest=(0.47, 0.30), waist=(0.365, 0.275), bulk=1.04, storm=("wood6", "wood5"), cuff="wood4",
+        sleeve="wood5", fold="wood4", hat=("fedora", "grey0", "red2"), hair=("short", "wood1"), legs="ink4", shoes="wood1",
+        buttons="wood2",
     ),
-    # The same man in 2014: greyer, dark overcoat, hatless. His scarf keeps the oxblood.
+    # The same man in 2014: hatless and greying, in a navy overcoat. His scarf keeps the oxblood.
     "defender": spec(
-        top="grey2", trim="grey3", coat=(0.84, "grey2"), tie="blue1", scarf="red3", hair=("receding", "grey4"),
-        sx=0.53, chest=(0.52, 0.34), waist=(0.45, 0.31), bulk=1.08, cuff="grey3",
-        brows="grey2", beard=("stubble", "grey2"), legs="ink3", stoop=0.03, buttons="grey3", face=(0.97, 1.06),
+        top="blue1", trim="blue0", coat=(0.70, "blue1"), tie="ink4", scarf="red3", hair=("receding", "grey3"),
+        sx=0.49, chest=(0.46, 0.30), waist=(0.37, 0.28), bulk=1.02, cuff="blue0", sleeve="blue0", shirt="grey6",
+        brows="grey1", beard=("stubble", None), temples="grey4", legs="ink4", stoop=0.045, buttons="ink3",
+        face=(0.97, 1.06), gaunt=True,
     ),
     "chief": spec(
         top="wood3", trim="wood2", vest="brass1", chest=(0.54, 0.31), waist=(0.47, 0.30), belly=0.07, sx=0.52,
@@ -125,9 +139,9 @@ PEOPLE = {
     ),
     "weisz": spec(
         top="brass1", trim="brass0", torso=1.06, stoop=0.04, chest=(0.43, 0.25), waist=(0.36, 0.23), shirt="grey6",
-        bow="red3", legs="grey1", hair=("bald", "grey4"), brows="grey5", beard=("short", "grey5"),
-        glasses="brass2", shoes="wood2", buttons="wood2", patches="wood2", skin="skin1", face=(0.92, 1.04),
-        nose=1.2,
+        bow="red3", legs="grey1", hair=("bald", "grey3"), brows="grey3", beard=("short", "grey3"),
+        glasses="brass1", shoes="wood2", buttons="wood2", patches="wood2", skin="wood7", face=(0.92, 1.04),
+        nose=1.2, shut=True,
     ),
     "marta": spec(
         **FEMALE, top="dusk0", trim="dusk1", coat=(0.82, "dusk0"), skirt=(0.50, "ink4"), legs="grey1",
@@ -153,8 +167,8 @@ PEOPLE = {
     "sergeant": spec(
         top="blue1", trim="blue0", shirt="blue4", tie="ink2", legs="blue0", belt="ink1", buckle="grey5",
         hat=("peaked", "blue1", "ink1"), badge="brass3", epaulettes="brass2", holster="ink2", hair=("short", "grey2"),
-        brows="grey2", sx=0.52, bulk=1.08, buttons="brass2", moustache=("walrus", "grey4"), face=(1.1, 1.0),
-        belly=0.04,
+        brows="grey1", sx=0.52, bulk=1.08, buttons="brass2", moustache=("thick", "grey2"), face=(1.08, 1.0),
+        belly=0.04, skin="wood7",
     ),
     "coroner": spec(
         top="grey5", trim="grey4", coat=(0.78, "grey5"), shirt="blue4", tie="ink4", legs="ink4", hair=("short", "grey3"),
@@ -190,7 +204,7 @@ PEOPLE = {
     ),
     "aldana": spec(
         top="red2", trim="ink3", chest=(0.49, 0.29), waist=(0.40, 0.27), belly=0.05, skin="wood7", shirt="grey6",
-        tie="brass2", legs="ink3", hair=("slick", "grey4"), brows="grey2", moustache=("thin", "grey2"), belt="ink3",
+        tie="brass2", legs="ink3", hair=("slick", "grey4"), brows="grey2", moustache=("thin", "grey1"), belt="ink3",
         buckle="red2", pocket="brass3", shoes="ink1", face=(1.06, 1.02),
     ),
     "bartender": spec(
@@ -311,6 +325,7 @@ PEOPLE.update({
     ),
 })
 
+HANG = (0.025, 0.07)  # how much wider and deeper a man's coat gets with each unit it falls
 N = 8  # torso cross-section sides; phase pi/8 gives a flat front
 
 
@@ -337,14 +352,21 @@ class Rig:
             (h + 0.20 * L, wx + b * 0.5, wz + b * 0.7, 0, b * 0.6),
             (h + 0.45 * L, (wx + cx) / 2, (wz + cz) / 2 + b * 0.3, 0, b * 0.3 + st * 0.2),
             (h + 0.68 * L, cx, cz, 0, st * 0.5),
-            (h + 0.87 * L, cx * 1.05, cz * 0.86, 0, st * 0.8),
-            (h + 0.96 * L, cx * 0.66, cz * 0.66, 0, st * 0.9),
-            (h + 1.01 * L, 0.13, 0.12, 0, st),
+            (h + 0.84 * L, cx * 1.02, cz * 0.90, 0, st * 0.8),
+            (h + 0.93 * L, cx * 0.72, cz * 0.68, 0, st * 0.9),
+            (h + 1.02 * L, 0.125, 0.12, 0, st),
         ]
+        if s["coat"] and s["sex"] == "m":
+            # a coat hides the waist: from the chest it falls to the hem in one line,
+            # so that no change of light crosses the hips
+            chest = self.profile[3][0]
+            for i in range(3):
+                y, rx, rz, x, z = self.profile[i]
+                self.profile[i] = (y, cx + HANG[0] * (chest - y), cz + HANG[1] * (chest - y), x, z)
         self.parts = {
             j: Builder()
             for j in (
-                "hips torso head upperArmL foreArmL upperArmR foreArmR thighL shinL thighR shinR tail".split()
+                "hips torso head near far upperArmL foreArmL upperArmR foreArmR thighL shinL thighR shinR tail".split()
             )
         }
 
@@ -362,6 +384,21 @@ class Rig:
     def front(self, y):
         r = self.ring_at(y)
         return r[4] + r[2] * math.cos(math.pi / N) ** 0.82
+
+    def back(self, y):
+        r = self.ring_at(y)
+        return r[4] - r[2] * math.cos(math.pi / N) ** 0.82
+
+    def strip_back(self, b, mat, stations, off=0.012, th=0.03):
+        """The same as strip, down the back."""
+        for (y0, a0, b0), (y1, a1, b1) in zip(stations, stations[1:]):
+            z0, z1 = self.back(y0) - off, self.back(y1) - off
+            b.hexa(
+                mat,
+                [(b0, y0, z0), (a0, y0, z0), (a0, y0, z0 + th), (b0, y0, z0 + th)],
+                [(b1, y1, z1), (a1, y1, z1), (a1, y1, z1 + th), (b1, y1, z1 + th)],
+                omit="B",
+            )
 
     def strip(self, b, mat, stations, off=0.012, th=0.03):
         """A band lying on the torso front. stations: (y, x_left, x_right), rising."""
@@ -396,7 +433,7 @@ def torso(r):
     sh = r.sx
     # shoulder caps so a raised or splayed arm never shows a gap
     for side in (-1, 1):
-        b.ball(sleeve_of(s), (side * (sh - 0.045), r.sy + 0.0, s["stoop"] * 0.7), (0.12, 0.11, 0.13), n=6, m=4)
+        b.ball(sleeve_of(s), (side * (sh - 0.045), r.sy + 0.0, s["stoop"] * 0.7), (0.12, 0.10, 0.125), n=6, m=4)
 
     if s["check"]:
         for i in (-2, -1, 1, 2):
@@ -404,6 +441,15 @@ def torso(r):
             r.strip(b, s["check"], [(h + t * L, x - 0.022, x + 0.022) for t in (0.04, 0.2, 0.45, 0.68, 0.84)], off=0.008)
         for t in (0.32, 0.58, 0.78):
             r.band(b, s["check"], h + t * L, h + t * L + 0.045, grow=0.006)
+
+    if s["open_front"]:
+        # the back is cut in two: a seam down the middle, a soft fold under each shoulder blade
+        lo = s["fold"] or lower(top)
+        r.strip_back(b, lo, [(h + t * L, -0.02, 0.02) for t in (0.0, 0.2, 0.45, 0.68, 0.84, 0.93)], off=0.008)
+        for side in (-1, 1):
+            st = [(h + t * L, *sorted((side * a, side * c))) for t, a, c in
+                  ((0.0, 0.15, 0.21), (0.2, 0.15, 0.20), (0.45, 0.17, 0.205), (0.64, 0.19, 0.20))]
+            r.strip_back(b, lo, st, off=0.008)
 
     if s["vest"]:
         v = s["vest"]
@@ -464,17 +510,16 @@ def torso(r):
             b.box(s["epaulettes"], (side * (sh - 0.09), r.sy + 0.135, s["stoop"] * 0.7), (0.22, 0.05, 0.13),
                   rot=(0, 0, -side * 0.16))
     if s["belt"]:
-        deep = 0.17 if s["storm"] else 0.15
-        r.band(b, s["belt"], h + 0.06 * L, h + deep * L, grow=0.045 if s["storm"] else 0.028)
+        r.band(b, s["belt"], h + 0.06 * L, h + 0.15 * L, grow=0.028)
         y = h + 0.11 * L
-        b.box(s["buckle"], (0, y, r.front(y) + (0.05 if s["storm"] else 0.035)), (0.11, 0.09, 0.03))
+        b.box(s["buckle"], (0, y, r.front(y) + 0.035), (0.11, 0.09, 0.03))
     if s["braces"]:
         for side in (-1, 1):
             st = [(h + t * L, *sorted((side * 0.15, side * 0.23))) for t in (0.02, 0.2, 0.45, 0.68, 0.87, 0.96)]
             r.strip(b, s["braces"], st, off=0.022)
     if s["storm"]:
         cloth, edge = s["storm"]
-        for y0, y1, mat, grow in ((r.sy - 0.27, r.sy - 0.20, edge, 0.075), (r.sy - 0.20, r.sy + 0.12, cloth, 0.06)):
+        for y0, y1, mat, grow in ((r.sy - 0.26, r.sy - 0.215, edge, 0.045), (r.sy - 0.215, r.sy + 0.10, cloth, 0.04)):
             rings = []
             for y in (y0, (y0 + y1) / 2, y1):
                 ring = r.ring_at(y)
@@ -490,6 +535,10 @@ def torso(r):
         b.box("ink1", (-sh * 0.62, r.sy + 0.03, r.front(r.sy) + 0.06), (0.11, 0.16, 0.08))
         b.tube("ink0", (-sh * 0.62, r.sy - 0.04, r.front(r.sy) + 0.08), (-0.06, h + 0.62 * L, r.front(h + 0.62 * L) + 0.07),
                0.016, n=4)
+    if s["open_front"] and not s["collar_up"]:
+        # the turned-down collar, which is what shows of a jacket from behind
+        b.arc(trim, [(neck - 0.10, 0.215, 0.195, 0, s["stoop"] - 0.01), (neck - 0.02, 0.185, 0.175, 0, s["stoop"] - 0.01),
+                     (neck + 0.025, 0.145, 0.14, 0, s["stoop"])], 0.8, TAU - 0.8, n=8, th=0.03)
     if s["collar_up"]:
         b.arc(trim, [(neck - 0.07, 0.19, 0.18, 0, s["stoop"]), (neck + 0.11, 0.235, 0.22, 0, s["stoop"] - 0.01)],
               0.75, TAU - 0.75, n=8, th=0.035)
@@ -507,8 +556,10 @@ def torso(r):
         r.strip(b, sc, [(h + 0.35 * L, -0.02, 0.02), (h + 0.62 * L, -0.2, 0.2), (r.sy - 0.1, -0.3, 0.3)], off=0.075)
     if s["scarf"]:
         sc = s["scarf"]
-        b.loft(sc, [(neck - 0.08, 0.19, 0.18, 0, s["stoop"]), (neck + 0.05, 0.14, 0.135, 0, s["stoop"])], n=8)
-        r.strip(b, sc, [(h + 0.42 * L, 0.05, 0.19), (h + 0.72 * L, 0.04, 0.18), (h + 0.93 * L, 0.01, 0.13)], off=0.055)
+        b.loft(sc, [(neck - 0.06, 0.175, 0.17, 0, s["stoop"]), (neck + 0.03, 0.178, 0.175, 0, s["stoop"]),
+                    (neck + 0.085, 0.135, 0.135, 0, s["stoop"])], n=8)
+        r.strip(b, sc, [(h + 0.40 * L, 0.05, 0.17), (h + 0.72 * L, 0.045, 0.165), (h + 0.93 * L, 0.02, 0.13)], off=0.055)
+        r.strip(b, lower(sc), [(h + 0.37 * L, 0.05, 0.17), (h + 0.40 * L, 0.05, 0.17)], off=0.055)
     if s["apron"] and s["bib"]:
         r.strip(b, s["apron"], [(h + 0.02 * L, -0.22, 0.22), (h + 0.2 * L, -0.21, 0.21), (h + 0.45 * L, -0.19, 0.19),
                                 (h + 0.68 * L, -0.16, 0.16)], off=0.045)
@@ -590,6 +641,8 @@ def tail(r):
         col = s["top"]
         b.loft(col, [(h - 0.2, wx + 0.035, wz + 0.035 + bl * 0.3), (top_y, w0, d0, 0, o0)], n=N, sq=0.82,
                caps=(True, False))
+        if s["open_front"]:
+            b.box(lower(col), (0, h - 0.03, -(wz + 0.025)), (0.04, 0.33, 0.04), rot=(0.04, 0, 0))
     if s["apron"]:
         col = s["apron"]
         low = 0.58
@@ -601,26 +654,41 @@ def tail(r):
 
 
 def drape(r, top_y, w0, d0, o0):
-    """A man's long coat below the waist: straight sides, open over the trousers, a back vent."""
+    """
+    A man's long coat below the waist: it hangs straight from the chest, open over
+    the trousers, in shallow folds, with a vent up the back seam.
+    """
     s, b, h = r.s, r.parts["tail"], r.hip
-    wx, wz = s["waist"]
     hem, col = s["coat"]
     trim = s["trim"] or col
-    # (y, half-width, half-depth, half-angle of the front opening)
-    steps = ((hem, wx + 0.045, wz + 0.085, 0.36), (hem + (h - hem) * 0.45, wx + 0.04, wz + 0.075, 0.30),
-             (h - 0.06, wx + 0.035, wz + 0.05, 0.14))
-    rings = [(y, rx, rz, 0, 0, gap, TAU - gap) for y, rx, rz, gap in steps]
-    rings.append((top_y, w0, d0, 0, o0, 0.03, TAU - 0.03))
-    b.arc(col, rings, 0, TAU, n=14, th=0.04, sq=0.72)
-    b.box(trim, (0, (hem + h - 0.3) / 2, -(wz + 0.075)), (0.035, h - 0.3 - hem, 0.03), rot=(0.02, 0, 0))
+    lo = s["fold"] or lower(col)
+    # (y, half-angle of the front opening)
+    wide = lambda y: w0 + HANG[0] * (top_y - y)
+    deep = lambda y: d0 + HANG[1] * (top_y - y)
+    steps = ((hem, 0.36), (hem + (h - hem) * 0.45, 0.30), (h - 0.06, 0.14), (top_y, 0.03))
+    rings = [(y, wide(y), deep(y), 0, 0, gap, TAU - gap) for y, gap in steps]
+
+    def fold(a):
+        """1 in the hollow of a fold, 0 on its ridge."""
+        away = abs(math.remainder(a - math.pi, TAU))  # from the back seam
+        return 1.0 if 0.42 < away < 0.62 or 1.15 < away < 1.38 else 0.0
+
+    b.arc(col, rings, 0, TAU, n=30, th=0.04, inner=lower(col, 2), sq=0.72, paint=lambda a, k: lo if fold(a) else col,
+          bump=lambda a, k: -0.022 * fold(a) * (3 - k) / 3, lip=False)
+    # the back seam, opening into the vent
+    back = lambda y: -deep(y)
+    split = hem + (h - hem) * 0.62
+    b.hexa(lower(col, 3), [(0.05, hem - 0.004, back(hem) - 0.012), (-0.05, hem - 0.004, back(hem) - 0.012),
+                           (-0.05, hem, back(hem) + 0.03), (0.05, hem, back(hem) + 0.03)],
+           [(0.012, split, back(split) - 0.012), (-0.012, split, back(split) - 0.012),
+            (-0.012, split, back(split) + 0.03), (0.012, split, back(split) + 0.03)])
+    b.hexa(lo, [(0.02, split, back(split) - 0.01), (-0.02, split, back(split) - 0.01),
+                (-0.02, split, back(split) + 0.03), (0.02, split, back(split) + 0.03)],
+           [(0.02, top_y, -d0 + o0 - 0.006), (-0.02, top_y, -d0 + o0 - 0.006),
+            (-0.02, top_y, -d0 + o0 + 0.03), (0.02, top_y, -d0 + o0 + 0.03)])
     for side in (-1, 1):
-        b.box(trim, (side * (wx * 0.66), h - 0.12, wz + 0.055), (0.17, 0.05, 0.04), rot=(0, side * 0.4, 0))
-        if s["storm"]:
-            # slanted welt pockets on the flanks, where the profile needs a line
-            b.box("wood4", (side * (wx + 0.05), h - 0.2, 0.05), (0.04, 0.07, 0.26), rot=(0.5, 0, 0))
-    if s["belt"]:
-        # the loose end of the belt, tucked through and hanging
-        b.box(s["belt"], (-wx * 0.42, h - 0.1, wz + 0.085), (0.075, 0.3, 0.035), rot=(-0.06, 0, -0.14))
+        # flap pockets, set where the hands go
+        b.box(trim, (side * (w0 * 0.78), h - 0.13, d0 * 0.80 + 0.02), (0.19, 0.06, 0.05), rot=(0, side * 0.75, 0))
 
 
 def legs(r, side, tag):
@@ -646,6 +714,10 @@ def legs(r, side, tag):
         n=8,
         sq=0.85,
     )
+    if s["robe"]:
+        # hidden inside the robe on his feet; seated, the cloth falls from the knees to the ankles
+        shin.loft(lower(tcol), [(0.24, 0.205, 0.20, x, 0.01), (k - 0.02, 0.185, 0.175, x, 0.0), (k + 0.12, 0.12, 0.12, x, 0)],
+                  n=8, sq=0.8)
     thin = 0.8 if female_legs else 1.0
     shin.loft(
         col,
@@ -692,9 +764,9 @@ def arms(r, side, tag):
     fore = r.parts[f"foreArm{tag}"]
     sx, sy, z = side * r.sx, r.sy, s["stoop"] * 0.6
     ey = sy - 0.52
-    ex = sx + side * (SPLAY * 0.6 if s["sex"] == "m" else SPLAY)
+    ex = sx + side * SPLAY * (0.35 if s["sex"] == "m" else 0.8)
     wy = ey - 0.47
-    wx = ex + side * 0.045
+    wx = ex + side * 0.012
     upper.loft(
         sleeve,
         [
@@ -772,188 +844,400 @@ def tray(b, x, y, z):
         b.cyl("grey6", 0.05, 0.047, 0.025, x + dx, low + 0.105, z + dz, n=6)
 
 
+# ---------------------------------------------------------------------------
+# Heads. A face is eight pixels wide in play but fills a sixth of the picture
+# from the top of the ladder, so it is modelled in planes: brow, sockets,
+# cheekbones, muzzle and jaw, with the hollows inked a step darker.
+# ---------------------------------------------------------------------------
+
+# (height, half-breadth, front, back) from the jaw up, heights above the neck base
+SKULL = (
+    (0.055, 0.062, 0.150, 0.010),
+    (0.082, 0.098, 0.178, 0.060),
+    (0.116, 0.130, 0.176, 0.110),
+    (0.150, 0.150, 0.184, 0.140),
+    (0.186, 0.166, 0.187, 0.160),
+    (0.224, 0.183, 0.190, 0.180),
+    (0.258, 0.190, 0.189, 0.195),
+    (0.292, 0.190, 0.186, 0.200),
+    (0.322, 0.192, 0.194, 0.205),
+    (0.350, 0.195, 0.204, 0.208),
+    (0.405, 0.196, 0.197, 0.210),
+    (0.460, 0.170, 0.168, 0.186),
+    (0.500, 0.110, 0.106, 0.124),
+    (0.520, 0.030, 0.030, 0.034),
+)
+# how far the flesh stands off that oval, by row, at these angles from the nose
+TURN = tuple(math.radians(d) for d in (0, 12, 24, 36, 52, 70, 90))
+FLESH = {
+    1: (0.007, 0.005, -0.002, -0.004, -0.004, 0, 0),
+    2: (-0.011, -0.007, -0.006, -0.010, -0.008, 0, 0),
+    3: (0.004, 0.002, -0.006, -0.014, -0.014, -0.006, 0),
+    4: (0.000, -0.003, -0.009, -0.011, -0.008, -0.004, 0),
+    5: (0.000, -0.003, 0.000, 0.006, 0.009, 0.004, 0),
+    6: (-0.002, -0.013, -0.017, -0.004, 0.006, 0.002, 0),
+    7: (-0.004, -0.019, -0.026, -0.016, -0.002, 0, 0),
+    8: (0.002, -0.009, -0.014, -0.008, 0.002, 0, 0),
+    9: (0.002, 0.006, 0.007, 0.007, 0.004, 0, 0),
+}
+
+
+class Face:
+    """The surface of one person's head: where things on it go."""
+
+    def __init__(self, r):
+        s = r.s
+        self.n = r.neck
+        self.zc = s["stoop"] * 1.35
+        self.f = 0.94 if s["sex"] == "f" else 1.0
+        self.soft = 0.6 if s["sex"] == "f" or s["small"] else 1.0
+        self.wide, self.long = s["face"]
+
+    def row(self, y):
+        """(half-breadth, front, back) of the skull at an unstretched height."""
+        if y <= SKULL[0][0]:
+            return SKULL[0][1:]
+        for a, b in zip(SKULL, SKULL[1:]):
+            if y <= b[0]:
+                t = (y - a[0]) / (b[0] - a[0])
+                return tuple(a[i] + (b[i] - a[i]) * t for i in (1, 2, 3))
+        return SKULL[-1][1:]
+
+    def flesh(self, a, y):
+        a = abs(math.remainder(a, TAU))
+        if a >= TURN[-1]:
+            return 0.0
+        i = next(i for i in range(len(TURN) - 1) if a <= TURN[i + 1])
+        u = (a - TURN[i]) / (TURN[i + 1] - TURN[i])
+        zero = (0,) * len(TURN)
+        k = max((k for k in range(len(SKULL)) if SKULL[k][0] <= y), default=0)
+        k1 = min(k + 1, len(SKULL) - 1)
+        t = 0.0 if k1 == k else (y - SKULL[k][0]) / (SKULL[k1][0] - SKULL[k][0])
+        at = lambda q: FLESH.get(q, zero)[i] * (1 - u) + FLESH.get(q, zero)[i + 1] * u
+        return (at(k) * (1 - t) + at(k1) * t) * self.soft
+
+    def breadth(self, y):
+        """Breadth acts below the brow, so hats still fit the crown."""
+        k = 1.0 if y < 0.3 else max(0.0, 1 - (y - 0.3) / 0.08)
+        return 1 + (self.wide - 1) * k - (0.08 if self.soft < 1 and y < 0.2 else 0.0)
+
+    def height(self, y):
+        return self.n + (y if y >= 0.3 else 0.3 - (0.3 - y) * self.long)
+
+    def point(self, a, y, grow=0.0, lift=0.0):
+        """On the head at angle a from the nose and height y, `grow` off the skin."""
+        w, front, back = self.row(y)
+        s, c = math.sin(a), math.cos(a)
+        x = (w * self.breadth(y) + grow) * math.copysign(abs(s) ** 0.92, s)
+        z = (front + grow) * c**0.8 + self.flesh(a, y) if c > 0 else -(back + grow) * abs(c) ** 0.9
+        return (x * self.f, self.height(y) + lift * max(0.0, y - 0.33) / 0.19, self.zc + z * self.f)
+
+    def z(self, x, y):
+        """Depth of the skin in front at breadth x."""
+        w = self.row(y)[0] * self.breadth(y) * self.f
+        a = math.asin(min(1.0, (min(1.0, abs(x) / w)) ** (1 / 0.92)))
+        return self.point(a, y)[2]
+
+    def shell(self, b, turns, low, high, rows, grow, paint, lift=0.0, ease=1.0):
+        """
+        A skin of hair over the head between heights low(a) and high(a), as deep as
+        grow(a, t). Without high(a) it runs up and closes over the crown.
+        """
+        whole = high is None
+        grid = []
+        for a in turns:
+            y0, y1 = low(a), 0.52 if whole else high(a)
+            col = [self.point(a, y0, -0.006)]
+            for k in range(rows + 1):
+                t = 1 - (1 - k / rows) ** ease
+                col.append(self.point(a, y0 + (y1 - y0) * t, grow(a, t), lift))
+            if not whole:
+                col.append(self.point(a, y1, -0.006, lift))
+            grid.append(col)
+        n, m = len(turns), len(grid[0])
+        closed = abs(turns[-1] - turns[0]) > TAU * 0.85
+        verts = [v for col in grid for v in col]
+        faces, inks = [], []
+        for i in range(n if closed else n - 1):
+            j = (i + 1) % n
+            mid = turns[i] + (((turns[j] - turns[i]) % TAU) / 2)
+            for k in range(m - 1):
+                quad = (i * m + k, j * m + k, j * m + k + 1, i * m + k + 1)
+                c = [sum(verts[q][e] for q in quad) / 4 for e in range(3)]
+                faces.append(quad)
+                inks.append(paint(mid, c[0], c[1] - self.n, k == 0))
+        if whole:
+            faces.append(tuple(i * m + m - 1 for i in range(n)))
+            inks.append(paint(0.0, 0.0, 0.53, False))
+        b.mesh(inks, verts, faces, smooth=True)
+
+
 def head(r):
     s, b = r.s, r.parts["head"]
-    n = r.neck
-    zc = s["stoop"] + s["stoop"] * 0.35
-    f = 0.94 if s["sex"] == "f" else 1.0
+    near, far = r.parts["near"], r.parts["far"]
+    fc = Face(r)
+    n, zc, f = fc.n, fc.zc, fc.f
     skin = s["skin"]
-    wide, long = s["face"]
-    b.loft(skin, [(n - 0.09, 0.098 * f, 0.098 * f, 0, s["stoop"]), (n + 0.13, 0.088 * f, 0.09 * f, 0, zc)], n=8,
+    dim = lower(skin)
+    deep = lower(skin, 2)
+    b.loft(dim, [(n - 0.09, 0.098 * f, 0.098 * f, 0, s["stoop"]), (n + 0.13, 0.088 * f, 0.09 * f, 0, zc)], n=8,
            smooth=True)
 
-    def ring(y, rx, rz, oz=0.0):
-        # breadth and length of face act below the brow, so hats still fit the crown
-        if y < 0.3:
-            rx *= wide
-            y = 0.3 - (0.3 - y) * long
-        return (n + y, rx * f, rz * f, 0, zc + oz)
+    # the skull, one mesh, so its planes run into each other
+    turns = [math.radians(d) for d in (0, 12, 24, 36, 52, 70, 90, 115, 145, 180, 215, 245, 270, 290, 308, 324, 336, 348)]
+    m = len(turns)
+    verts = [fc.point(a, row[0]) for row in SKULL for a in turns]
+    faces, inks = [tuple(reversed(range(m)))], [dim]
+    stubble = bool(s["beard"]) and s["beard"][0] == "stubble"
+    for k in range(len(SKULL) - 1):
+        for i in range(m):
+            j = (i + 1) % m
+            faces.append((k * m + i, k * m + j, (k + 1) * m + j, (k + 1) * m + i))
+            side = min(i, m - 1 - i)  # counted from the nose outward: 0 is the quad beside it
+            socket = k == 7 and side in (1, 2)
+            hollow = s["gaunt"] and k in (2, 3, 4) and side in (3, 4)
+            shadow = stubble and (k < 3 and side < 5 or k == 3 and side > 1 and side < 5)
+            inks.append(dim if k == 0 or socket or hollow or shadow else skin)
+    faces.append(tuple(range((len(SKULL) - 1) * m, len(SKULL) * m)))
+    inks.append(skin)
+    b.mesh(inks, verts, faces, smooth=True)
 
-    skull = [
-        ring(0.065, 0.085, 0.09, 0.075),
-        ring(0.125, 0.155, 0.158, 0.028),
-        ring(0.235, 0.190, 0.192, 0.006),
-        ring(0.375, 0.198, 0.205, -0.004),
-        ring(0.465, 0.165, 0.175, -0.008),
-        ring(0.515, 0.085, 0.095, -0.01),
+    # nose: a bridge, a tip that catches the light, wings and a shaded underside
+    k = s["nose"] * (0.86 if s["sex"] == "f" else 1.0)
+    top, tip, wing = 0.322, 0.210, 0.196
+    y = lambda v: fc.height(v)
+    z0 = fc.z(0, 0.25)
+    pts = [
+        (-0.014, y(top), fc.z(0, top) - 0.004), (0.014, y(top), fc.z(0, top) - 0.004),
+        (-0.017 * k, y(tip), z0 + 0.052 * k), (0.017 * k, y(tip), z0 + 0.052 * k),
+        (-0.038 * k, y(wing), z0 + 0.004), (0.038 * k, y(wing), z0 + 0.004),
+        (-0.016 * k, y(0.186), z0 + 0.030 * k), (0.016 * k, y(0.186), z0 + 0.030 * k),
+        (-0.030 * k, y(0.182), z0 - 0.012), (0.030 * k, y(0.182), z0 - 0.012),
+        (-0.024, y(0.272), fc.z(0.03, 0.272) - 0.006), (0.024, y(0.272), fc.z(0.03, 0.272) - 0.006),
     ]
-    b.loft(skin, skull, n=10, phase=math.pi / 10, smooth=True)
-    front = zc + 0.188 * f
+    b.mesh([skin, skin, skin, skin, skin, dim, dim, dim],
+           pts,
+           [(2, 3, 1, 0), (1, 3, 11), (3, 5, 11), (0, 10, 2), (10, 4, 2), (6, 7, 3, 2), (7, 9, 5, 3), (8, 6, 2, 4)])
+    b.mesh(deep, pts, [(8, 9, 7, 6)])
 
-    # eyes, brows, nose, mouth, ears: each at least a pixel at the play camera
     for side in (-1, 1):
-        ex = side * 0.083 * f
-        b.box("ink2", (ex, n + 0.283, front + 0.004), (0.05, 0.056, 0.03))
-        tilt = side * 0.24 if s["sad"] else -side * 0.08
-        b.box(s["brows"] or s["hair"][1], (ex + side * 0.008, n + 0.358 - (0.006 if s["sad"] else 0), front + 0.008),
-              (0.115, 0.034, 0.042), rot=(0, side * 0.2, -tilt))
-        b.box(skin, (side * 0.198 * f, n + 0.265, zc - 0.025), (0.05, 0.11, 0.08), rot=(0, side * 0.3, 0))
-    nose = zc + 0.19 * f
-    k = s["nose"]
-    low = n + 0.19 - 0.03 * (long - 1) * 4
-    b.hexa(
-        skin,
-        [(-0.04 * k, low, nose + 0.04 * k), (0.04 * k, low, nose + 0.04 * k), (0.035 * k, low + 0.015, nose - 0.04),
-         (-0.035 * k, low + 0.015, nose - 0.04)],
-        [(-0.02, n + 0.3, nose + 0.006), (0.02, n + 0.3, nose + 0.006), (0.02, n + 0.3, nose - 0.04),
-         (-0.02, n + 0.3, nose - 0.04)],
-    )
-    if not s["moustache"] or s["moustache"][0] == "thin":
-        lip = s["lips"] or ("wood4" if skin != "wood6" else "wood3")
-        y = 0.3 - (0.3 - 0.128) * long
-        b.box(lip, (0, n + y, zc + 0.028 + 0.158 * f - 0.002), (0.105 if s["lips"] else 0.1, 0.034, 0.028))
-
-    hair(r, zc, f, front)
-    facial_hair(r, zc, f, front)
+        ear(b, fc, side, skin, dim)
+        brow(b, s, fc, side)
+        eye(near, far, s, fc, side, skin, deep)
+    mouth(near, far, s, fc, skin)
+    hair(r, fc)
+    facial_hair(r, fc)
     if s["glasses"]:
-        g = s["glasses"]
-        z = front + 0.03
-        for side in (-1, 1):
-            x = side * 0.096 * f
-            b.box(g, (x, n + 0.335, z), (0.15, 0.016, 0.02))
-            b.box(g, (x, n + 0.228, z), (0.12, 0.014, 0.02))
-            for dx in (-0.07, 0.07):
-                b.box(g, (x + dx, n + 0.282, z), (0.012, 0.1, 0.02))
-            b.tube(g, (side * 0.168 * f, n + 0.315, z), (side * 0.215 * f, n + 0.30, zc - 0.02), 0.011, n=4)
-        b.box(g, (0, n + 0.315, z), (0.05, 0.016, 0.02))
-        b.box("blue5", (-0.14 * f, n + 0.318, z + 0.006), (0.028, 0.028, 0.012))
+        glasses(near, far, s["glasses"], fc)
     if s["pipe"]:
-        base = (0.045, n + 0.125, front - 0.01)
-        tip = (0.15, n + 0.08, front + 0.14)
-        b.tube("wood2", base, tip, 0.022, n=5)
-        b.cyl("wood3", 0.048, 0.038, 0.09, tip[0], tip[1] - 0.025, tip[2], n=6)
+        base = (0.045, y(0.140), fc.z(0.045, 0.14) - 0.01)
+        end = (0.15, n + 0.09, base[2] + 0.13)
+        b.tube("wood2", base, end, 0.02, n=5)
+        b.cyl("wood3", 0.046, 0.036, 0.09, end[0], end[1] - 0.025, end[2], n=6)
     if s["hat"]:
         hat(r, zc)
 
 
-def hair(r, zc, f, front):
+def ear(b, fc, side, skin, dim):
+    x, y0, y1, z = side * 0.186 * fc.f * fc.breadth(0.26), fc.height(0.205), fc.height(0.325), fc.zc - 0.02
+    out = side * 0.036
+    pts = [(x, y0, z + 0.012), (x, y0 + 0.03, z + 0.034), (x, y1 - 0.02, z + 0.030), (x, y1, z - 0.006),
+           (x, y1 - 0.03, z - 0.040), (x, y0 + 0.03, z - 0.024)]
+    rim = [(p[0] + out * (0.5 if i in (1, 2) else 1.0), p[1], p[2] - 0.006) for i, p in enumerate(pts)]
+    faces = [(i, i + 6, (i + 1) % 6 + 6, (i + 1) % 6) for i in range(6)] + [tuple(range(6, 12))]
+    if side > 0:
+        faces = [tuple(reversed(face)) for face in faces]
+    b.mesh([skin] * 6 + [dim], pts + rim, faces)
+
+
+def brow(b, s, fc, side):
+    ink = s["brows"] or s["hair"][1]
+    tilt = -0.012 if s["sad"] else 0.007  # which end is the higher
+    thick = 0.021 if s["sex"] == "f" else 0.031
+    stations = ((0.034, 0.347 - tilt, thick), (0.090, 0.359, thick * 0.95), (0.138, 0.347 + tilt * 0.4, thick * 0.5))
+    for (xa, ya, ha), (xb, yb, hb) in zip(stations, stations[1:]):
+        lo, hi = ((xa, ya, ha), (xb, yb, hb)) if side > 0 else ((-xb, yb, hb), (-xa, ya, ha))
+        corner = lambda p, v, d: (p[0] * fc.f, fc.n + p[1] + v * p[2] / 2, fc.z(p[0] * fc.f, p[1]) + d)
+        b.hexa(ink, [corner(lo, -1, 0.014), corner(hi, -1, 0.014), corner(hi, -1, -0.02), corner(lo, -1, -0.02)],
+               [corner(lo, 1, 0.012), corner(hi, 1, 0.012), corner(hi, 1, -0.02), corner(lo, 1, -0.02)], omit="B")
+
+
+EYE = (0.080, 0.284)
+
+
+def eye(near, far, s, fc, side, skin, deep):
+    x, y = side * EYE[0] * fc.f, EYE[1]
+    z = fc.z(x, y)
+    turn = side * 0.28  # it follows the curve of the face
+    at = fc.height(y)
+    if s["shut"]:
+        for part, thick in ((near, 0.011), (far, 0.024)):
+            part.box(skin, (x, at + 0.004, z + 0.002), (0.066, 0.034, 0.02), rot=(-0.2, turn, 0))
+            part.box("wood2", (x, at - 0.012, z + 0.006), (0.066, thick, 0.022), rot=(0, turn, side * 0.12))
+        return
+    far.box("ink2", (x, at, z + 0.004), (0.052, 0.050, 0.03), rot=(0, turn, 0))
+    # close to: the ball in shadow under its lid, an iris, the lid's crease and the pouch below
+    near.box("grey5", (x, at - 0.003, z + 0.001), (0.066, 0.034, 0.02), rot=(0, turn, 0))
+    near.box("ink3" if s["skin"] != "skin1" or s["hair"][1].startswith("ink") else "blue1", (x, at - 0.001, z + 0.006),
+             (0.034, 0.036, 0.02), rot=(0, turn, 0))
+    near.box("ink2", (x, at + 0.019, z + 0.007), (0.080, 0.017, 0.026), rot=(0, turn, -side * 0.10))
+    near.box(deep, (x + side * 0.004, at - 0.027, z + 0.003), (0.062, 0.010, 0.02), rot=(0, turn, side * 0.10))
+    if s["lips"]:
+        near.box("ink2", (x + side * 0.040, at + 0.022, z - 0.002), (0.022, 0.012, 0.02), rot=(0, turn, side * 0.5))
+
+
+def mouth(near, far, s, fc, skin):
+    whiskers = s["moustache"] and s["moustache"][0] != "thin"
+    y = 0.146
+    z = fc.z(0, y)
+    at = fc.height(y)
+    dark = "wood4" if skin != "wood6" else "wood3"
+    if not whiskers:
+        far.box(s["lips"] or dark, (0, at, z - 0.002), (0.105 if s["lips"] else 0.1, 0.034, 0.028))
+    lip = s["lips"] or lower(skin, 2)
+    # the parting of the lips, turned down a little at the corners, with the lips either side
+    near.box(lower(dark) if s["lips"] is None else "red2", (0, at, z + 0.003), (0.082, 0.011, 0.02))
+    for side in (-1, 1):
+        near.box(lower(dark) if s["lips"] is None else "red2", (side * 0.047, at - 0.004, z - 0.008), (0.024, 0.010, 0.02),
+                 rot=(0, side * 0.4, -side * 0.35))
+        if not whiskers:
+            near.box(lip, (side * 0.018, at + 0.011, z + 0.002), (0.040, 0.014, 0.022), rot=(0, side * 0.15, -side * 0.18))
+    near.box(lip, (0, at - 0.014, z + 0.002), (0.062, 0.017, 0.024))
+
+
+def glasses(near, far, ink, fc):
+    y = fc.height(EYE[1] + 0.004)
+    z = fc.z(0, 0.262) + 0.020  # resting on the bridge of the nose
+    for side in (-1, 1):
+        x = side * 0.083 * fc.f
+        temple = (side * 0.194 * fc.f * fc.breadth(0.29), fc.height(0.302), fc.zc + 0.0)
+        # far off: a heavy top rim, and the cheek seen through the lens
+        far.box(ink, (x, y + 0.042, z), (0.150, 0.026, 0.022))
+        far.box(ink, (x, y - 0.046, z), (0.110, 0.020, 0.020))
+        far.box(ink, (x + side * 0.070, y, z), (0.022, 0.09, 0.022))
+        far.tube(ink, (x + side * 0.074, y + 0.03, z), temple, 0.014, n=4)
+        # close to: round lenses in a wire rim, one with the light in it
+        rim = [(x + 0.062 * math.cos(TAU * i / 12), y + 0.050 * math.sin(TAU * i / 12),
+                z - 0.030 * max(0.0, side * math.cos(TAU * i / 12)) ** 2) for i in range(13)]
+        near.path(ink, rim, 0.0105, n=4)
+        near.tube(ink, (x + side * 0.061, y + 0.016, z - 0.030), temple, 0.008, n=4)
+        near.tube("blue5", (x - 0.034, y + 0.008, z + 0.002), (x - 0.012, y + 0.030, z + 0.002), 0.007, n=4)
+    near.path(ink, [(-0.024, y + 0.016, z), (0, y + 0.024, z + 0.006), (0.024, y + 0.016, z)], 0.0085, n=4)
+    far.box(ink, (0, y + 0.036, z), (0.05, 0.020, 0.020))
+
+
+# hairlines: (degrees from the nose, height) down one side, joined up by straight runs
+LINES = {
+    "short": ((0, 0.432), (22, 0.440), (45, 0.425), (64, 0.385), (76, 0.235), (88, 0.300), (106, 0.310), (122, 0.180), (180, 0.140)),
+    "crop": ((0, 0.440), (30, 0.450), (52, 0.440), (66, 0.390), (78, 0.300), (106, 0.320), (124, 0.230), (180, 0.200)),
+    "slick": ((0, 0.425), (20, 0.452), (42, 0.465), (62, 0.400), (77, 0.240), (90, 0.300), (106, 0.300), (122, 0.150), (180, 0.110)),
+    "receding": ((0, 0.446), (16, 0.460), (34, 0.492), (52, 0.470), (68, 0.385), (77, 0.230), (90, 0.300), (106, 0.305), (122, 0.160), (180, 0.120)),
+    "drawn": ((0, 0.440), (30, 0.435), (55, 0.390), (75, 0.300), (92, 0.280), (120, 0.160), (180, 0.140)),
+    "bob": ((0, 0.405), (24, 0.400), (44, 0.360), (56, 0.150), (75, 0.085), (120, 0.070), (180, 0.070)),
+}
+LINES["parted"] = LINES["short"]
+LINES["tuft"] = LINES["short"]
+LINES["curly"] = LINES["drawn"]
+LINES["bun"] = LINES["drawn"]
+# a second ink for the strands: down the ramp for light hair, up it for dark
+STRANDS = {"ink0": "ink3", "ink1": "ink3", "ink2": "ink4", "wood1": "wood2", "wood2": "wood3", "wood4": "wood3"}
+
+
+def hair(r, fc):
     s, b = r.s, r.parts["head"]
     style, col = s["hair"]
-    n = r.neck
+    n, zc, f = fc.n, fc.zc, fc.f
+    strand = STRANDS.get(col, lower(col))
+    sides = s["temples"] or col
+    nape = lower(col)
 
-    def ring(y, rx, rz, oz=0.0, *span):
-        return (n + y, rx * f, rz * f, 0, zc + oz, *span)
+    if style in ("bald", "fringe"):
+        # a crescent from temple to temple, thinning toward its upper edge
+        lean = style == "bald"
+        turns = [math.radians(d) for d in range(68, 293, 14)]
+        away = lambda a: abs(math.degrees(math.remainder(a, TAU)))
+        low = lambda a: 0.235 if away(a) < 80 else (0.315 if away(a) < 112 else 0.165)
+        high = lambda a: 0.375 + (0.045 if lean else 0.02) * min(1.0, (away(a) - 68) / 60)
+        fc.shell(b, turns, low, high, 3, lambda a, t: 0.038 - 0.014 * t if lean else 0.046 - 0.014 * t,
+                 lambda a, x, y, rim: strand if rim or int(math.degrees(a) / 14) % 3 == 0 else col)
+        return
 
-    def cap(y_front=0.43, lift=0.0, back=0.0):
-        # crown: a lid whose front edge is the hairline
-        b.loft(
-            col,
-            [
-                ring(y_front, 0.197, 0.195, -0.028 - back),
-                ring(0.49 + lift, 0.18, 0.18, -0.026 - back),
-                ring(0.545 + lift, 0.095, 0.105, -0.02 - back),
-            ],
-            n=10,
-            smooth=True,
-        )
+    line = LINES[style]
 
-    def sides(lo, hi=0.45, gap=1.05, grow=0.02):
-        b.arc(
-            col,
-            [
-                ring(lo, 0.172 + grow, 0.18 + grow, -0.012, gap + 0.35, TAU - gap - 0.35),
-                ring(0.27, 0.198 + grow, 0.202 + grow, -0.012, gap + 0.25, TAU - gap - 0.25),
-                ring(hi, 0.188 + grow, 0.19 + grow, -0.016, gap - 0.15, TAU - gap + 0.15),
-            ],
-            gap,
-            TAU - gap,
-            n=10,
-            th=0.04,
-        )
+    def low(a):
+        d = abs(math.degrees(math.remainder(a, TAU)))
+        for (d0, y0), (d1, y1) in zip(line, line[1:]):
+            if d <= d1:
+                return y0 + (y1 - y0) * (d - d0) / (d1 - d0)
+        return line[-1][1]
 
-    if style == "short":
-        sides(0.19)
-        cap(0.435)
-    elif style == "crop":
-        sides(0.25, grow=0.008)
-        cap(0.44, -0.012)
-    elif style == "parted":
-        sides(0.18)
-        cap(0.43, 0.012)
-        b.box(col, (0.07, n + 0.51, zc + 0.08), (0.2, 0.06, 0.17), rot=(0.25, 0, -0.22))
-    elif style == "slick":
-        sides(0.13, gap=1.15)
-        cap(0.425, 0.022, 0.012)
-        b.box(col, (0, n + 0.505, zc + 0.11), (0.2, 0.06, 0.11), rot=(0.42, 0, 0))
-    elif style == "receding":
-        sides(0.18, gap=0.95)
-        cap(0.45, -0.005, 0.05)
-    elif style == "bald":
-        sides(0.15, 0.43, gap=1.15, grow=0.035)
-    elif style == "fringe":
-        sides(0.16, 0.41, gap=1.2, grow=0.042)
-    elif style == "tuft":
-        sides(0.2, gap=1.0)
-        cap(0.43)
-    elif style == "bun":
-        sides(0.12, gap=1.0, grow=0.03)
-        cap(0.425, 0.018)
-        b.ball(col, (0, n + 0.2, zc - 0.235), (0.135, 0.12, 0.11), n=8, m=4)
-    elif style == "bob":
-        sides(0.08, gap=0.92, grow=0.055)
-        cap(0.42, 0.028)
-        b.box(col, (-0.07, n + 0.445, zc + 0.15), (0.24, 0.07, 0.08), rot=(0.1, 0, 0.2))
+    # (depth at the sides, depth on top, lift of the crown)
+    side_d, top_d, lift = {
+        "short": (0.018, 0.022, 0.022), "crop": (0.009, 0.012, 0.008), "parted": (0.022, 0.030, 0.034),
+        "slick": (0.020, 0.024, 0.030), "receding": (0.022, 0.018, 0.020), "tuft": (0.018, 0.018, 0.018),
+        "bun": (0.022, 0.024, 0.026), "bob": (0.050, 0.034, 0.034), "curly": (0.034, 0.030, 0.026),
+    }[style]
+    part = 0.078 if style in ("parted", "receding") else None
+
+    def paint(a, x, y, rim):
+        back = abs(math.remainder(a, TAU)) > 2.1
+        if back and y < 0.235:
+            return nape
+        if part and y > 0.44 and abs(x + part) < 0.024 and not back:
+            return strand  # the parting
+        if y > 0.45:
+            return strand if int((x + 0.4) / 0.052) % 4 == 1 else col
+        if not back and y < 0.40 and abs(math.remainder(a, TAU)) > 0.9:
+            return sides
+        return strand if int(math.degrees(a % TAU) / 15) % 4 == 2 else (sides if back and y < 0.33 else col)
+
+    turns = [math.radians(d) for d in range(0, 360, 15)]
+    # combed over from the parting, the hair stands higher on one side
+    full = lambda a: 0.012 if part and 0 < math.remainder(a, TAU) < 1.4 else 0.0
+    fc.shell(b, turns, low, None, 7, lambda a, t: side_d + (top_d - side_d) * t + full(a) * math.sin(math.pi * min(1, t)),
+             paint, lift=lift, ease=1.7)
+
+    if style == "bun":
+        b.ball(strand, (0, n + 0.225, zc - 0.215), (0.075, 0.07, 0.05), n=8, m=4)
+        b.ball(col, (0, n + 0.225, zc - 0.265), (0.115, 0.105, 0.085), n=9, m=5, smooth=True)
     elif style == "curly":
-        sides(0.16, gap=1.0, grow=0.045)
-        cap(0.43, 0.01)
         for i in range(9):
             a = TAU * i / 9
-            b.ball(col, (0.175 * math.sin(a), n + 0.47 - 0.05 * (1 - math.cos(a)) / 2, zc - 0.02 + 0.175 * math.cos(a)),
-                   0.085, n=6, m=3)
+            b.ball(col if i % 2 else strand,
+                   (0.165 * math.sin(a), n + 0.475 - 0.05 * (1 - math.cos(a)) / 2, zc - 0.02 + 0.165 * math.cos(a)), 0.08, n=6, m=3)
 
 
-def facial_hair(r, zc, f, front):
+def facial_hair(r, fc):
     s, b = r.s, r.parts["head"]
-    n = r.neck
     if s["moustache"]:
         style, col = s["moustache"]
-        z = front + 0.018
-        if style == "thin":
-            b.box(col, (0, n + 0.168, z - 0.005), (0.13, 0.026, 0.035))
-        elif style == "thick":
-            for side in (-1, 1):
-                b.box(col, (side * 0.047, n + 0.162, z), (0.105, 0.05, 0.055), rot=(0, 0, -side * 0.2))
-        else:  # walrus
-            for side in (-1, 1):
-                b.box(col, (side * 0.055, n + 0.152, z), (0.125, 0.07, 0.07), rot=(0, 0, -side * 0.35))
-                b.box(col, (side * 0.11, n + 0.1, z - 0.02), (0.05, 0.085, 0.05))
-    if not s["beard"]:
+        # one half of it as (x, top, bottom), from under the nose outward
+        half, out = {
+            "thin": (((0.004, 0.190, 0.170), (0.036, 0.187, 0.167), (0.070, 0.172, 0.158)), 0.014),
+            "thick": (((0.003, 0.186, 0.152), (0.044, 0.183, 0.142), (0.086, 0.160, 0.130)), 0.036),
+            "walrus": (((0.003, 0.188, 0.140), (0.048, 0.186, 0.124), (0.090, 0.164, 0.098), (0.102, 0.128, 0.080)), 0.052),
+        }[style]
+        for side in (-1, 1):
+            for p, q in zip(half, half[1:]):
+                lo, hi = (p, q) if side > 0 else (q, p)
+                at = lambda c, e, d: (side * c[0], fc.height(c[e]), fc.z(c[0], c[e]) + d)
+                b.hexa(col, [at(lo, 2, out), at(hi, 2, out), at(hi, 2, -0.02), at(lo, 2, -0.02)],
+                       [at(lo, 1, out * 0.7), at(hi, 1, out * 0.7), at(hi, 1, -0.02), at(lo, 1, -0.02)], omit="B")
+    if not s["beard"] or s["beard"][0] == "stubble":
         return
     style, col = s["beard"]
-
-    def ring(y, rx, rz, oz, *span):
-        return (n + y, rx * f, rz * f, 0, zc + oz, *span)
-
-    if style == "stubble":
-        b.arc(col, [ring(0.06, 0.098, 0.103, 0.076), ring(0.12, 0.162, 0.166, 0.028)], -1.5, 1.5, n=6, th=0.02)
-    elif style == "short":
-        b.arc(col, [ring(0.01, 0.072, 0.08, 0.1), ring(0.06, 0.12, 0.128, 0.078), ring(0.118, 0.175, 0.18, 0.028)],
-              -1.6, 1.6, n=8, th=0.04)
-    elif style == "full":
-        b.loft(col, [(n - 0.17, 0.02, 0.015, 0, zc + 0.165), (n - 0.06, 0.11, 0.06, 0, zc + 0.16),
-                     (n + 0.05, 0.158 * f, 0.11, 0, zc + 0.11), (n + 0.125, 0.17 * f, 0.09, 0, zc + 0.1)], n=8)
-        for side in (-1, 1):
-            b.box(col, (side * 0.165, n + 0.17, zc + 0.06), (0.07, 0.16, 0.12))
+    dim = lower(col)
+    turns = [math.radians(d) for d in range(-84, 85, 14)]
+    away = lambda a: abs(math.degrees(a))
+    high = lambda a: 0.122 if away(a) < 20 else (0.150 if away(a) < 40 else 0.170 + 0.110 * ((away(a) - 40) / 44) ** 1.4)
+    deep = 0.036 if style == "short" else 0.046
+    fc.shell(b, turns, lambda a: 0.052 + 0.10 * (away(a) / 84) ** 2, high, 3, lambda a, t: deep * (1 - 0.35 * t),
+             lambda a, x, y, rim: dim if rim or int((x + 0.4) / 0.045) % 3 == 0 else col)
+    # what hangs below the chin
+    drop = 0.055 if style == "short" else 0.20
+    z = fc.z(0, 0.09)
+    b.loft(col, [(fc.n + 0.07 - drop, 0.03, 0.02, 0, z - 0.03), (fc.n + 0.07 - drop * 0.5, 0.085, 0.05, 0, z - 0.035),
+                 (fc.n + 0.085, 0.105 * fc.f, 0.075, 0, z - 0.055)], n=8, smooth=True)
 
 
 def hat(r, zc):
@@ -1051,7 +1335,8 @@ def model(cid):
     torso(r)
     tail(r)
     head(r)
-    enlarge(r.parts["head"], (0, r.neck, r.s["stoop"]), HEAD)
+    for part in ("head", "near", "far"):
+        enlarge(r.parts[part], (0, r.neck, r.s["stoop"]), HEAD)
     for side, tag in ((-1, "L"), (1, "R")):
         arms(r, side, tag)
         legs(r, side, tag)
@@ -1065,7 +1350,7 @@ def shrink(r, origins):
     neck, st = r.neck, r.s["stoop"]
     at = squash((0, neck, st))
     for name, part in r.parts.items():
-        move = (lambda v: (v[0] * k, at[1] + (v[1] - neck) * k, at[2] + (v[2] - st) * k)) if name == "head" else squash
+        move = (lambda v: (v[0] * k, at[1] + (v[1] - neck) * k, at[2] + (v[2] - st) * k)) if name in ("head", "near", "far") else squash
         part.parts = [(m, [move(v) for v in verts], faces, smooth) for m, verts, faces, smooth in part.parts]
     return {joint: (parent, squash(origin)) for joint, (parent, origin) in origins.items()}
 
@@ -1089,5 +1374,9 @@ def build():
             nodes[joint] = empty(f"{cid}__{joint}", nodes[parent] if parent else root, local)
             if r.parts[joint].parts:
                 emit(f"{cid}__{joint}_mesh", r.parts[joint], nodes[joint], origin)
+            if joint == "head":
+                # the features twice: drawn fine for a close view, and bold for the play camera
+                for detail in ("near", "far"):
+                    emit(f"{cid}__{detail}", r.parts[detail], nodes[joint], origin)
         stats[cid] = sum(p.triangles() for p in r.parts.values())
     return stats

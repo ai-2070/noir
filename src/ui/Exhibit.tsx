@@ -1,10 +1,11 @@
-/** What a verdict or the stopwatch looks like, over the scene while its line is up. */
-import { useEffect, useRef, useState } from "react";
+/** A verdict, the stopwatch or a piece of evidence, over the scene while its line is up. */
+import { useEffect, useRef, type ReactNode } from "react";
 import { useGame } from "../core/game";
 import { exhibitFor, type ExhibitKind } from "./exhibits";
-import { reducedMotion } from "./keys";
 import { useUi } from "./state";
+import { Fax, Funeral, Hands, Match, Plan, Receipt } from "./ExhibitPapers";
 import { T } from "./text";
+import { useRun } from "./useRun";
 
 /** A pocket stopwatch in art pixels; `turn` is the hand, 0 to 1 round the dial. */
 function Stopwatch({ turn }: { turn: number }) {
@@ -41,24 +42,8 @@ function Stopwatch({ turn }: { turn: number }) {
 const WALK_MIN = 26;
 const RUN_MS = 1400;
 
-/** 0 to 1 over the run, in coarse steps like the rest of the picture. */
-function useRun() {
-  const [t, setT] = useState(() => (reducedMotion() ? 1 : 0));
-  useEffect(() => {
-    if (reducedMotion()) return;
-    const start = performance.now();
-    const id = setInterval(() => {
-      const n = Math.min(1, (performance.now() - start) / RUN_MS);
-      setT(n);
-      if (n >= 1) clearInterval(id);
-    }, 50);
-    return () => clearInterval(id);
-  }, []);
-  return t;
-}
-
 function Walk() {
-  const t = useRun();
+  const t = useRun(RUN_MS);
   const minutes = Math.round(t * WALK_MIN);
   return (
     <div className="exhibit-card exhibit-walk pixel-frame">
@@ -76,7 +61,7 @@ function Walk() {
 const GATE = 22 / WALK_MIN;
 
 function Gate() {
-  const t = useRun();
+  const t = useRun(RUN_MS);
   return (
     <div className="exhibit-card exhibit-gate pixel-frame">
       <div className="exhibit-line">
@@ -114,7 +99,18 @@ function Verdict({ kind }: { kind: "guilty" | "acquittal" }) {
   );
 }
 
-const body = (kind: ExhibitKind) => (kind === "walk" ? <Walk /> : kind === "gate" ? <Gate /> : <Verdict kind={kind} />);
+const BODY: Record<ExhibitKind, () => ReactNode> = {
+  guilty: () => <Verdict kind="guilty" />,
+  acquittal: () => <Verdict kind="acquittal" />,
+  walk: () => <Walk />,
+  gate: () => <Gate />,
+  receipt: () => <Receipt />,
+  plan: () => <Plan />,
+  fax: () => <Fax />,
+  hands: () => <Hands />,
+  funeral: () => <Funeral />,
+  match: () => <Match />,
+};
 
 export function Exhibit() {
   const kind = useGame((s) => (s.dialogue ? exhibitFor(s.dialogue.text) : null));
@@ -123,7 +119,7 @@ export function Exhibit() {
   return (
     // keyed by what it shows, so a second line about the same thing does not replay it
     <div className="exhibit" key={kind} role="status">
-      {body(kind)}
+      {BODY[kind]()}
     </div>
   );
 }

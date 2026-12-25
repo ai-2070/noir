@@ -22,17 +22,45 @@ function flake(r: () => number, rx: number, rz: number, thick: number) {
   return new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false }).rotateX(-Math.PI / 2);
 }
 
+/** Last year's leaves, blown into a corner and left there. */
+export function leaves(k: Kit, x: number, z: number, w: number, d: number, count: number, seed: number, y = 0.03) {
+  const r = rng(seed);
+  const tones = [C.wood3, C.wood4, C.wood5, C.brass0, C.wood4];
+  for (let i = 0; i < count; i++)
+    k.decal(
+      0.1 + r() * 0.08,
+      0.07 + r() * 0.05,
+      x + (r() - 0.5) * w,
+      y + r() * 0.02,
+      z + (r() - 0.5) * d,
+      toon(tones[Math.floor(r() * tones.length)]!),
+      { rot: [0, 0, r() * 3] },
+    );
+}
+
+/** A skin of old ice: grey-blue, white where it has cracked, rime round the rim. */
+export function ice(k: Kit, x: number, z: number, w: number, d: number, y = 0.03) {
+  k.decal(w + 0.1, d * 0.72, x, y, z, toon(C.grey4));
+  k.decal(w * 0.7, d + 0.1, x, y + 0.001, z, toon(C.grey4));
+  k.decal(w, d * 0.6, x, y + 0.003, z, toon(C.blue2));
+  k.decal(w * 0.6, d, x, y + 0.004, z, toon(C.blue2));
+  k.decal(w * 0.5, 0.06, x - w * 0.12, y + 0.007, z - d * 0.12, toon(C.blue4), { rot: [0, 0, 0.4] });
+  k.decal(w * 0.3, 0.06, x + w * 0.16, y + 0.007, z + d * 0.18, toon(C.blue4), { rot: [0, 0, -0.5] });
+}
+
 /**
  * The two-part fountain: limestone heaved out of the paving like a split crust,
- * each half a stack of flakes tipped up toward the water welling between them.
+ * each half a stack of flakes tipped up toward the cleft where the water wells
+ * in summer. Both visits fall in February, when it is drained: dry stone,
+ * leaves in the split, a little ice where the thaw ran down.
  */
 export function rockFountain(k: Kit) {
   const r = rng(2001);
-  // the paving round it is wet and dark
-  k.cyl(1.55, 1.55, 0.012, 0.05, 0, 0.1, toon(C.grey2), 11, { cast: false });
-  k.cyl(1.25, 1.25, 0.012, 0.05, 0.008, 0.1, toon(C.grey1), 9, { cast: false });
-  // the split: dark, with water standing in it
-  k.box(0.55, 0.08, 1.9, 0.12, 0.02, 0.05, toon(C.blue2), { rot: [0, 0.22, 0], cast: false });
+  // years of lime have left a pale ring where the water ran, a dark stain inside it
+  k.cyl(1.55, 1.55, 0.012, 0.05, 0, 0.1, toon(C.grey4), 11, { cast: false });
+  k.cyl(1.4, 1.4, 0.012, 0.05, 0.006, 0.1, toon(C.grey2), 9, { cast: false });
+  // the split: empty, its bed in shadow
+  k.box(0.55, 0.06, 1.9, 0.12, 0.02, 0.05, toon(C.ink4), { rot: [0, 0.22, 0], cast: false });
   // bed faces alternate dark and pale so that every layer shows its edge
   const stone = [C.grey2, C.skin0, C.grey3, C.grey5, C.grey4, C.grey6];
   for (const [side, rx, rz, height] of [
@@ -64,50 +92,85 @@ export function rockFountain(k: Kit) {
       );
     }
   }
-  // the spring at the lip and the thread of water running down the front
-  for (let i = 0; i < 9; i++) {
-    const t = i / 8;
-    const y = 0.62 * (1 - t) * (1 - t) + 0.08;
-    k.box(0.14, 0.1, 0.2, 0.12 + (r() - 0.5) * 0.1, y, -0.35 + t * 1.45, toon(i % 3 ? C.blue4 : C.blue5), {
+  // the dry mouth of the spring, the lime it has left down the front, leaves, ice
+  k.box(0.2, 0.14, 0.2, 0.12, 0.5, -0.4, toon(C.ink2), { cast: false });
+  for (let i = 0; i < 6; i++) {
+    const t = i / 5;
+    k.box(0.12, 0.07, 0.2, 0.12 + (r() - 0.5) * 0.08, 0.5 * (1 - t) * (1 - t) + 0.08, -0.3 + t * 0.9, toon(C.grey3), {
       cast: false,
     });
   }
-  k.sphere(0.17, 0.12, 0.7, -0.38, toon(C.blue4, { emissive: C.blue1 }), { squash: [1.3, 0.55, 1.1] });
+  leaves(k, 0.14, 0.45, 0.5, 1.0, 26, 71, 0.1);
+  leaves(k, -0.7, 0.95, 1.5, 0.4, 14, 72);
+  ice(k, 0.35, 1.05, 0.62, 0.34, 0.034);
   k.collide(0.1, 0.1, 2.9, 2.2);
 }
 
-/** The shallow walkable channel between two points along one axis. */
+/** The shallow walkable channel between two points along one axis, drained for the winter. */
 export function channel(k: Kit, x0: number, x1: number, z0: number, z1: number) {
   const alongX = Math.abs(x1 - x0) >= Math.abs(z1 - z0);
   const len = alongX ? Math.abs(x1 - x0) : Math.abs(z1 - z0);
   const cx = (x0 + x1) / 2;
   const cz = (z0 + z1) / 2;
   const [w, d] = alongX ? [len, 0.56] : [0.56, len];
-  k.decal(w, d, cx, 0.012, cz, toon(C.grey2));
-  k.decal(alongX ? w : 0.32, alongX ? 0.32 : d, cx, 0.02, cz, toon(C.blue1));
+  const strip = (across: number, off: number, y: number, ink: string) =>
+    k.decal(alongX ? w : across, alongX ? across : d, cx + (alongX ? 0 : off), y, cz + (alongX ? off : 0), toon(ink));
+  // the stone lip, the far wall of the cut in shadow, its near wall catching light, the bed
+  strip(0.56, 0, 0.012, C.grey4);
+  strip(0.34, 0, 0.018, C.grey1);
+  strip(0.09, -0.12, 0.022, C.ink3);
+  strip(0.05, 0.155, 0.022, C.grey5);
   const r = rng(Math.round(len * 31));
-  for (let i = 0; i < len * 3; i++) {
-    const t = r() - 0.5;
-    const s = (r() - 0.5) * 0.2;
+  for (let i = 0; i < len * 2; i++) {
+    const t = (r() - 0.5) * len;
     k.decal(
-      alongX ? 0.25 : 0.07,
-      alongX ? 0.07 : 0.25,
-      cx + (alongX ? t * len : s),
-      0.028,
-      cz + (alongX ? s : t * len),
-      toon(C.blue3),
+      alongX ? 0.3 : 0.12,
+      alongX ? 0.06 : 0.3,
+      cx + (alongX ? t : 0),
+      0.024,
+      cz + (alongX ? 0.04 : t),
+      toon(C.grey2),
     );
   }
+  // drifts of leaves, thickest where the channel turns
+  const drifts = alongX ? [-0.46, -0.31, -0.02, 0.17, 0.44] : [0.3];
+  for (const [i, at] of drifts.entries())
+    leaves(
+      k,
+      cx + (alongX ? at * len : 0),
+      cz + (alongX ? 0.03 : at * len),
+      alongX ? 1.1 : 0.26,
+      alongX ? 0.26 : 0.8,
+      15,
+      200 + i,
+    );
 }
 
-/** Stone-rimmed rectangular basin at the south end of the channel. */
+/** Stone-rimmed rectangular basin at the south end of the channel, empty but for leaves and a little ice. */
 export function basin(k: Kit, w: number, d: number) {
-  k.decal(w - 0.3, d - 0.3, 0, 0.03, 0, toon(C.blue1));
+  k.decal(w - 0.3, d - 0.3, 0, 0.03, 0, toon(C.grey2));
   const r = rng(8);
-  for (let i = 0; i < 14; i++)
-    k.decal(0.28, 0.07, (r() - 0.5) * (w - 0.7), 0.04, (r() - 0.5) * (d - 0.6), toon(r() < 0.3 ? C.blue4 : C.blue3));
+  // tide lines and the stain where the last of the water dried
+  k.decal(w - 0.7, d - 0.75, 0.05, 0.032, 0.04, toon(C.grey1));
+  k.decal(w - 0.9, d - 0.95, 0.1, 0.034, 0.06, toon(C.grey2));
+  for (let i = 0; i < 22; i++)
+    k.decal(
+      0.12 + r() * 0.2,
+      0.06,
+      (r() - 0.5) * (w - 0.6),
+      0.037,
+      (r() - 0.5) * (d - 0.55),
+      toon(r() < 0.5 ? C.grey1 : C.grey3),
+    );
+  k.box(0.26, 0.03, 0.26, 0.2, 0.03, 0.05, toon(C.ink2), { cast: false });
+  ice(k, -0.55, 0.16, 0.95, 0.5, 0.042);
+  leaves(k, w / 2 - 0.55, -d / 2 + 0.42, 0.8, 0.4, 34, 91, 0.04);
+  leaves(k, -w / 2 + 0.6, d / 2 - 0.36, 0.7, 0.24, 14, 92, 0.05);
   for (const sz of [-1, 1]) k.box(w, 0.24, 0.2, 0, 0, sz * (d / 2 - 0.1), toon(C.grey4));
   for (const sx of [-1, 1]) k.box(0.2, 0.24, d - 0.4, sx * (w / 2 - 0.1), 0, 0, toon(C.grey4));
+  // rime along the rim that the sun does not reach
+  for (let i = 0; i < 12; i++)
+    k.box(0.1 + r() * 0.18, 0.02, 0.05, (r() - 0.5) * (w - 0.3), 0.235, d / 2 - 0.17, toon(C.grey6), { cast: false });
   k.collide(0, 0, w, d);
 }
 
@@ -148,54 +211,51 @@ export function gateLeaf(k: Kit, w: number) {
     k.cyl(0.18, 0.18, 0.05, x, 0.52, 0, toon(C.ink3), 8, { rot: [Math.PI / 2, 0, 0] });
 }
 
-/** A modest conical linden in a square planter. */
-export function linden(k: Kit, seed: number) {
+/** Limbs forking up and out from a point, thinner at each fork: a tree in February. */
+function limbs(k: Kit, seed: number, y: number, len: number, thick: number, spread: number, forks: number) {
   const r = rng(seed);
+  const bark = toon(C.wood2);
+  const twig = toon(C.wood3);
+  const grow = (from: THREE.Vector3, dir: THREE.Vector3, l: number, t: number, left: number) => {
+    const to = from.clone().addScaledVector(dir, l);
+    const geo = new THREE.CylinderGeometry(t * 0.62, t, l, 5);
+    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir));
+    const mid = from.clone().lerp(to, 0.5);
+    k.add(geo, mid.x, mid.y, mid.z, left > 1 ? bark : twig);
+    if (left === 0) return;
+    const n = left > 1 ? 3 : 2;
+    const turn = r() * 6.28;
+    for (let i = 0; i < n; i++) {
+      const a = turn + (i / n) * 6.28 + (r() - 0.5) * 0.7;
+      const out = spread * (0.75 + r() * 0.5);
+      const next = dir
+        .clone()
+        .add(new THREE.Vector3(Math.cos(a) * out, 0.12, Math.sin(a) * out))
+        .normalize();
+      grow(to, next, l * (0.66 + r() * 0.16), Math.max(0.028, t * 0.6), left - 1);
+    }
+  };
+  grow(new THREE.Vector3(0, y, 0), new THREE.Vector3(0, 1, 0), len, thick, forks);
+}
+
+/** A modest linden in a square planter, bare. */
+export function linden(k: Kit, seed: number) {
   k.box(1.7, 0.5, 1.7, 0, 0, 0, toon(C.grey3));
   k.box(1.5, 0.04, 1.5, 0, 0.5, 0, toon(C.wood1));
-  k.cyl(0.14, 0.22, 2.0, 0, 0.5, 0, toon(C.wood2), 7);
-  const leaves = [C.green2, C.green3, C.green3, C.green4];
-  for (let i = 0; i < 22; i++) {
-    const t = i / 22;
-    const rad = 1.35 * (1 - t * 0.75);
-    const a = i * 2.4 + r();
-    k.sphere(
-      0.55 - t * 0.2,
-      Math.cos(a) * rad * 0.65,
-      2.3 + t * 2.3 + (r() - 0.5) * 0.3,
-      Math.sin(a) * rad * 0.65,
-      toon(leaves[Math.floor(r() * leaves.length)]),
-      { squash: [1, 0.8, 1] },
-    );
-  }
+  leaves(k, 0, 0, 1.3, 1.3, 26, seed, 0.56);
+  limbs(k, seed, 0.5, 1.9, 0.2, 0.55, 4);
   k.collide(0, 0, 1.7, 1.7);
 }
 
-/** A courtyard fig or walnut: spreading, low. */
+/** The courtyard's old walnut: spreading, low, bare. */
 export function yardTree(k: Kit, seed: number) {
-  const r = rng(seed);
-  k.cyl(0.16, 0.26, 1.7, 0, 0, 0, toon(C.wood2), 6, { rot: [0, 0, 0.08] });
-  for (const [x, z] of [
-    [-0.5, 0.2],
-    [0.55, -0.1],
-  ])
-    k.cyl(0.07, 0.11, 1.1, x * 0.5, 1.4, z * 0.5, toon(C.wood2), 5, { rot: [z, 0, -x] });
-  for (let i = 0; i < 26; i++) {
-    const a = r() * 6.28;
-    const d = Math.sqrt(r()) * 1.6;
-    k.sphere(
-      0.42 + r() * 0.2,
-      Math.cos(a) * d,
-      2.55 + r() * 0.9 - d * 0.25,
-      Math.sin(a) * d * 0.8,
-      toon(r() < 0.45 ? C.green3 : r() < 0.6 ? C.green4 : C.green2),
-      { squash: [1, 0.65, 1] },
-    );
-  }
+  limbs(k, seed, 0, 1.6, 0.27, 0.85, 4);
+  leaves(k, 0.3, 0.2, 3.4, 2.4, 40, seed);
   k.collide(0, 0, 0.8, 0.8);
 }
 
-export function pot(k: Kit, seed: number, scale = 1) {
+/** A clay pot; in `winter` whatever is evergreen, and nothing in flower. */
+export function pot(k: Kit, seed: number, scale = 1, winter = false) {
   const r = rng(seed);
   k.cyl(0.34 * scale, 0.24 * scale, 0.5 * scale, 0, 0, 0, toon(C.red3), 8);
   k.cyl(0.38 * scale, 0.38 * scale, 0.07 * scale, 0, 0.47 * scale, 0, toon(C.wood5), 8);
@@ -205,9 +265,10 @@ export function pot(k: Kit, seed: number, scale = 1) {
       (r() - 0.5) * 0.4 * scale,
       (0.62 + r() * 0.4) * scale,
       (r() - 0.5) * 0.4 * scale,
-      toon(r() < 0.5 ? C.green3 : C.green4),
+      toon(winter ? (r() < 0.6 ? C.green2 : C.green3) : r() < 0.5 ? C.green3 : C.green4),
     );
   }
+  if (winter) return;
   for (let i = 0; i < 3; i++)
     k.sphere(
       0.07 * scale,

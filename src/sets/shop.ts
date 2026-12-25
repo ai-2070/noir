@@ -530,8 +530,9 @@ export const buildShop: SetBuilder = (variant) => {
   k.spot("counter", -6.9, 2.1, -5.4);
   k.spot("ledger", -5.0, 2.0, -5.45);
   k.spot("cleaner", -7.0, 0, -2.0, { face: 0.9 });
-  k.spot("policeman", -4.2, 0, -7.9, { face: 0.5 });
-  k.spot("coroner", -1.9, 0, -6.5, { face: 1.66 });
+  // seen from the top of the ladder these two stand clear of the street door and of each other
+  k.spot("policeman", -3.95, 0, -8.45, { face: 0.6 });
+  k.spot("coroner", -2.05, 0, -6.4, { face: 1.5 });
   k.spot("desk", -3.2, 1.9, -0.7);
   k.spot("basket", -1.15, 1.1, -0.15);
   if (bare) k.spot("lamp", BARE_LAMP.x, 0.9, BARE_LAMP.z);
@@ -615,7 +616,7 @@ export const buildShop: SetBuilder = (variant) => {
     k.light({ kind: "point", pos: [1.0, 4.3, -5.0], color: "#ffc98a", intensity: 4.5, distance: 6, decay: 1.5 });
     k.light({ kind: "point", pos: [7.7, 3.0, -9.0], color: "#7f9bd0", intensity: 3, distance: 5, decay: 1.4 });
     // daylight spilling in at the street door, and the middle of the floor
-    k.light({ kind: "point", pos: [DOOR_X, 3.6, -7.6], color: "#c9dbe6", intensity: 9, distance: 8, decay: 1.4 });
+    k.light({ kind: "point", pos: [DOOR_X, 4.7, -7.0], color: "#c9dbe6", intensity: 9, distance: 8, decay: 1.4 });
     k.light({ kind: "point", pos: [-1.0, 4.4, -1.4], color: "#f4dcb2", intensity: 11, distance: 10, decay: 1.4 });
   } else {
     // The torch's hard cone, and the second shadow of the set: it throws the

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { SetDef, ViewDef } from "../core/types";
+import type { Subject } from "./staging";
 
 /**
  * Shared, non-reactive render state. React never re-renders on this; the
@@ -28,6 +29,10 @@ export const rig = {
   set: null as SetDef | null,
   /** When set, the camera leaves the play rig and looks from this view. */
   view: null as ViewDef | null,
+  /** Who and what the running script is about, least important first; empty when nobody speaks. */
+  cast: [] as Subject[],
+  /** What the interface covers while a line is up, in CSS pixels (written by the overlay). */
+  covered: { text: Infinity, cardRight: 0, cardBottom: 0 },
   /** Set true to snap the camera to the player on the next frame. */
   snap: true,
   /** Dev aid: set to teleport the player on the next frame. */

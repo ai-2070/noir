@@ -1158,6 +1158,110 @@ kbd {
   margin-right: -0.08em;
 }
 
+/* the papers of the retrial: laid on the table, so they carry the puzzle papers' own art pixel */
+.exhibit > * {
+  --u: min(var(--px), 100vw / 420, 100vh / 240);
+}
+
+.exhibit > .pz-receipt {
+  width: calc(var(--u) * 120);
+}
+
+.exhibit > .pz-receipt,
+.exhibit-fax,
+.exhibit-sheet {
+  animation: laid 0.3s steps(5);
+}
+
+.exhibit-till {
+  list-style: none;
+  text-align: left;
+}
+
+.exhibit-till li,
+.exhibit-fax p {
+  font-size: calc(max(var(--ui) * 8, 19px) * var(--text));
+  line-height: 1.35;
+}
+
+.exhibit-till li:last-child {
+  margin-top: calc(var(--u) * 3);
+  padding-top: calc(var(--u) * 3);
+  border-top: var(--u) dashed var(--ink-5, #4a3a52);
+}
+
+.exhibit-ring {
+  padding: 0 calc(var(--u) * 2);
+  color: #6a1f22;
+  outline: var(--u) solid #bb3f33;
+}
+
+.exhibit-fax {
+  width: min(calc(var(--u) * 190), calc(100vw - var(--ui) * 20));
+}
+
+.exhibit-fax .exhibit-written {
+  margin-top: calc(var(--u) * 5);
+  font-size: calc(max(var(--ui) * 11, 24px) * var(--text));
+  color: #22304a;
+}
+
+.exhibit-sheet {
+  background: #ece4d4;
+  box-shadow:
+    0 0 0 var(--u) var(--ink-0),
+    calc(var(--u) * 3) calc(var(--u) * 3) 0 var(--u) rgb(10 8 13 / 0.6);
+}
+
+.exhibit-bag {
+  position: relative;
+}
+
+.exhibit-bag p {
+  position: absolute;
+  top: calc(var(--u) * 5);
+  left: calc(var(--u) * 5);
+  color: #1c1724;
+  font-size: calc(var(--u) * 7);
+  line-height: 1.2;
+}
+
+.exhibit-hands {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: calc(var(--u) * 5) calc(var(--u) * 6);
+}
+
+.exhibit-hands figure {
+  margin: 0;
+  padding: calc(var(--u) * 2);
+  background: #ece4d4;
+  box-shadow:
+    0 0 0 var(--u) var(--ink-0),
+    calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--u) rgb(10 8 13 / 0.6);
+  animation: laid 0.3s steps(5) backwards;
+}
+
+.exhibit-hands canvas {
+  display: block;
+  margin-inline: auto;
+  scale: 1;
+}
+
+.exhibit-hands figcaption {
+  text-align: center;
+  color: #272031;
+  font-size: calc(max(var(--ui) * 6, 16px) * var(--text));
+}
+
+@keyframes laid {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--u) * -10);
+    rotate: -3deg;
+  }
+}
+
 /* ---------- the open file ---------- */
 
 .journal-veil {
@@ -1870,6 +1974,8 @@ kbd {
   .slam .stamp,
   .exhibit-card,
   .exhibit-verdict,
+  .exhibit > *,
+  .exhibit-hands figure,
   .journal-veil {
     animation: none;
   }

@@ -13,9 +13,9 @@ import type { SetBuilder } from "../core/types";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
 import { C } from "../engine/palette";
-import { NO_OUTLINE } from "../engine/layers";
 import { rng } from "../engine/textures";
 import { extra } from "./court-people";
+import { plume, unseen, type Mover } from "./pecs-centre-parts";
 import * as P from "./props";
 import { shell } from "./shell";
 import * as S from "./square-parts";
@@ -23,6 +23,54 @@ import * as T from "./square-textures";
 
 const FRONT = 3;
 const WHITE = "#ffffff";
+
+/** Where the sun stands as the windows of the east side give it back. */
+const GLANCE = new THREE.Vector3(9, 21, 31);
+
+/**
+ * The reflections those windows throw: a wall in front of the light, never
+ * drawn, pierced so that a paned patch falls on each place worth walking to.
+ */
+function glances() {
+  const Z = 9;
+  const wall = new THREE.Shape();
+  wall.moveTo(-60, -10).lineTo(60, -10).lineTo(60, 60).lineTo(-60, 60).closePath();
+  /** Where the ray to a point passes the wall. */
+  const through = (p: THREE.Vector3) => {
+    const t = (GLANCE.z - Z) / (GLANCE.z - p.z);
+    return new THREE.Vector2(GLANCE.x + (p.x - GLANCE.x) * t, GLANCE.y + (p.y - GLANCE.y) * t);
+  };
+  /** A window of `cols` by `rows` panes, spread from a corner along two edges. */
+  const window = (o: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3, cols: number, rows: number) => {
+    for (let i = 0; i < cols; i++)
+      for (let j = 0; j < rows; j++) {
+        const at = (u: number, w: number) =>
+          through(
+            o
+              .clone()
+              .addScaledVector(a, u / cols)
+              .addScaledVector(b, w / rows),
+          );
+        const g = 0.07;
+        wall.holes.push(
+          new THREE.Path([at(i + g, j + g), at(i + 1 - g, j + g), at(i + 1 - g, j + 1 - g), at(i + g, j + 1 - g)]),
+        );
+      }
+  };
+  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  // the shop's door and window with the name above them
+  window(v(0.9, 0.3, -6), v(5, 0, 0), v(0.5, 3.8, 0), 3, 2);
+  // the paving between the bench and the carved stone
+  window(v(1.0, 0, 1.6), v(2.4, 0, 0), v(-0.5, 0, -2.5), 2, 3);
+  // the gate, and the man with the keys
+  window(v(-11.9, 0, 1.5), v(4.6, 0, 0), v(-0.4, 0, -2.4), 3, 2);
+  // across the yard: the old woman's chair and the door of the pension
+  window(v(-17.4, 0, -6.6), v(4.4, 0, 0), v(-0.4, 0, -2.6), 3, 2);
+  window(v(-17.6, 0.2, -11), v(3.2, 0, 0), v(0.3, 3, 0), 2, 2);
+  // the back door of the shop
+  window(v(-10.3, 0.2, -11), v(2.2, 0, 0), v(0.3, 2.7, 0), 2, 2);
+  return unseen((u) => u.add(new THREE.ShapeGeometry(wall), 0, 0, Z, toon(C.ink1)));
+}
 
 export const buildSquare: SetBuilder = (variant) => {
   const night = variant.includes("night");
@@ -68,6 +116,10 @@ export const buildSquare: SetBuilder = (variant) => {
   // Ground
   // ======================================================================
   floor(-5, 18, -6, FRONT, toon(WHITE, { map: T.limestoneTexture() }), 4);
+  if (!night) {
+    const { x0, x1, z0, z1 } = T.PAVED;
+    k.decal(x1 - x0, z1 - z0, (x0 + x1) / 2, 0.006, (z0 + z1) / 2, flat(T.thawingLimestone()));
+  }
   floor(6, T.NO2.x0, -30, -6, toon(WHITE, { map: T.settsTexture(true) }), 2);
   floor(-22.4, -5, -1.5, FRONT, toon(WHITE, { map: T.settsTexture() }), 2);
   floor(-22.4, -5, -11, -1.5, toon(WHITE, { map: T.yardTexture() }), 4);
@@ -90,7 +142,7 @@ export const buildSquare: SetBuilder = (variant) => {
     [6.4, -12.2, 62],
   ]) {
     k.push(x, 0, z);
-    S.pot(k, seed, 1.15);
+    S.pot(k, seed, 1.15, true);
     k.pop();
   }
   // ground under the far houses, so no gap shows between the roofs
@@ -144,7 +196,7 @@ export const buildSquare: SetBuilder = (variant) => {
       [3.55, 32],
     ]) {
       k.push(x, 0, -5.55);
-      S.pot(k, s, 0.85);
+      S.pot(k, s, 0.85, true);
       k.pop();
     }
     k.push(0.75, 2.5, -5.98);
@@ -246,7 +298,7 @@ export const buildSquare: SetBuilder = (variant) => {
       [-6.6, 6],
     ]) {
       k.push(x, 3.48, -10.7);
-      S.pot(k, s, 0.55);
+      S.pot(k, s, 0.55, true);
       k.pop();
     }
     k.box(0.8, 0.75, 0.05, -9.9, 3.65, -10.38, toon(C.red3));
@@ -271,7 +323,7 @@ export const buildSquare: SetBuilder = (variant) => {
     for (const px of [20, 36 + 26, 112]) {
       const x = x0 + (px + 8) / 16;
       k.box(1.2, 0.22, 0.3, x, 4.0, -10.82, toon(C.wood4));
-      for (let i = 0; i < 6; i++) k.sphere(0.1, x - 0.45 + i * 0.18, 4.28, -10.82, toon(i % 2 ? C.red5 : C.green4));
+      for (let i = 0; i < 6; i++) k.sphere(0.1, x - 0.45 + i * 0.18, 4.28, -10.82, toon(i % 2 ? C.dusk0 : C.green3));
     }
     k.box(1.9, 0.16, 0.55, door, 0, -10.72, toon(C.grey3));
     k.decal(1.3, 0.7, door, 0.18, -10.6, toon(C.red2));
@@ -382,7 +434,7 @@ export const buildSquare: SetBuilder = (variant) => {
       [-18.6, -2.35, 9],
     ]) {
       k.push(x, 0, z);
-      S.pot(k, s, x < -18 && z > -3 ? 1.1 : 0.95);
+      S.pot(k, s, x < -18 && z > -3 ? 1.1 : 0.95, true);
       k.pop();
     }
     // a washing line from the tree to the wall
@@ -414,7 +466,7 @@ export const buildSquare: SetBuilder = (variant) => {
       [-20.4, 22],
     ]) {
       k.push(x, 0, -0.75);
-      S.pot(k, s, 1.05);
+      S.pot(k, s, 1.05, true);
       k.pop();
     }
     k.push(-21.2, 0, 0.6);
@@ -503,7 +555,7 @@ export const buildSquare: SetBuilder = (variant) => {
     S.linden(k, 88);
     k.pop();
     k.push(14.0, 0, -5.55);
-    S.pot(k, 44, 1.1);
+    S.pot(k, 44, 1.1, true);
     k.pop();
     k.prop("bicycle", 16.2, 0, -5.45, 0, { collide: true });
 
@@ -609,17 +661,18 @@ export const buildSquare: SetBuilder = (variant) => {
   // ======================================================================
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const aim = v(-2, 0, -5);
-  // by day a low February sun from the south-east side, so everything throws a long shadow
-  const from = (night ? v(-0.35, 0.72, 0.6) : v(0.74, 0.47, 0.34)).normalize();
+  // by day the February sun stands low over the far end of Ferencesek utcája, where
+  // it will set: it comes down the street into the square, and the rest lies in shade
+  const from = night ? aim.clone().addScaledVector(v(-0.35, 0.72, 0.6).normalize(), 42) : v(8.4, 18.5, -42);
   k.lights.push({
     kind: "spot",
-    pos: aim.clone().addScaledVector(from, 42),
+    pos: from,
     target: aim,
-    color: night ? "#7f9fe0" : "#ffcb8c",
-    intensity: night ? 0.65 : 3.0,
+    color: night ? "#7f9fe0" : "#ffc98a",
+    intensity: night ? 0.65 : 6.4,
     distance: 0,
     decay: 0,
-    angle: 0.56,
+    angle: night ? 0.56 : 0.62,
     shadow: true,
   });
   if (night) {
@@ -663,19 +716,30 @@ export const buildSquare: SetBuilder = (variant) => {
     });
   } else {
     // warmth spilling from the café
-    k.lights.push({ kind: "point", pos: v(-2.4, 2.0, -5.0), color: "#ffc27a", intensity: 4, distance: 6, decay: 1.5 });
+    k.lights.push({ kind: "point", pos: v(-2.4, 2.0, -5.0), color: "#ffb765", intensity: 9, distance: 7, decay: 1.5 });
+    // and the windows of the houses across the square, which throw the sun back
+    k.lights.push({
+      kind: "spot",
+      pos: GLANCE,
+      target: v(0, 0, -5),
+      color: "#ffd39a",
+      intensity: 4.4,
+      distance: 0,
+      decay: 0,
+      angle: 0.56,
+      shadow: true,
+    });
   }
 
-  // water glints running down the channel
   const group = k.build();
-  const glints: THREE.Mesh[] = [];
-  const geo = new THREE.PlaneGeometry(0.16, 0.07).rotateX(-Math.PI / 2);
-  for (let i = 0; i < 5; i++) {
-    const m = new THREE.Mesh(geo, glow(night ? C.blue3 : C.blue5, 1));
-    m.layers.set(NO_OUTLINE);
-    m.position.set(0.8 + i * 1.3, 0.04, 0.95);
-    glints.push(m);
-    group.add(m);
+  const movers: Mover[] = [];
+  if (!night) {
+    group.add(glances());
+    movers.push(
+      plume(-4, 10.2, -9.8, { height: 5, lean: -0.7, seed: 2, ink: C.grey5 }),
+      plume(12.2, 9.6, -9.4, { height: 5, lean: -0.7, seed: 7, ink: C.grey5 }),
+    );
+    group.add(...movers.map((m) => m.object));
   }
 
   return {
@@ -694,14 +758,10 @@ export const buildSquare: SetBuilder = (variant) => {
     ambience: night ? "night" : "square",
     fill: night
       ? { sky: "#33427a", ground: "#1e1630", intensity: 2.0 }
-      : { sky: "#9691b8", ground: "#5e4446", intensity: 2.5 },
+      : { sky: "#9a9fc0", ground: "#66525a", intensity: 3.2 },
     smoke: night ? [] : [v(-0.54, 1.4, -4.0)],
     animate: (t) => {
-      glints.forEach((m, i) => {
-        const u = (t * 0.11 + i / glints.length) % 1;
-        m.position.x = 6.9 - u * 6.2;
-        m.position.z = 0.95 + Math.sin(t * 2 + i * 2) * 0.09;
-      });
+      for (const m of movers) m.update(t);
     },
   };
 };

@@ -26,7 +26,7 @@ export const ch12: Chapter = {
 
   intro: [
     "Advent. A Mecsek felől hó szállingózik, az irodában gyertya ég, a macska a radiátornak dőlve alszik.",
-    "Márta a tárgyalás után visszarepült Tokióba. A kötetet a bíróság megőrzésre neki adta ki. Azóta Weisz örököse, egy unokahúga, írásban Mártának ajándékozta.",
+    "Márta a tárgyalás után visszarepült Tokióba. A kötetet a bíróság megőrzésre neki adta ki. Weisz örököse, egy unokahúg azóta írásban Mártának ajándékozta.",
     "Hetekkel később csomag érkezik az ügyvédi irodába.",
     "Barna papír, tokiói bélyegek.",
   ],
@@ -41,7 +41,7 @@ export const ch12: Chapter = {
       steps: [
         "A feladó nincs rajta, csak a bélyegzés: Sibuja. Nem is kell. A csomózást ismeri.",
         "A zsineget nem vágja el. Kibogozza, ahogy a restaurátortól látta, és a papírt is egyben hajtja félre.",
-        "Alatta selyempapír, alatta még egy réteg. Aki csomagolta, éveket tudott várni, és most sem siette el.",
+        "Alatta selyempapír, alatta még egy réteg. Aki csomagolta, most sem siette el.",
         { sfx: "paper" },
         "Benne a kötet: Utazás a Föld körül nyolczvan nap alatt, 1875.",
         "Mellette Márta kártyája: „Gábor azt akarta volna, hogy olyannál legyen, aki tudja, mit ér. Nem forintban.”",
@@ -74,7 +74,7 @@ export const ch12: Chapter = {
         "Már kabátban van, a sálja félig a nyakán. Éppen a laptopját csukja be.",
         "„A kártalanítási igényt januárban adjuk be” – mondja. „Addig maga egyetlen aktát sem nyit ki.”",
         "Az ajtóból még visszaszól: „Boldog karácsonyt, főnök.”",
-        "Rég nem esett ennyire jól, hogy valaki így szólítja.",
+        "Rég nem szólította így senki.",
       ],
     },
     {
@@ -122,7 +122,7 @@ export const ch12: Chapter = {
       set: "office",
       at: "window",
       label: "Az ablak",
-      steps: ["Hó a tetőkön. Valahol a városban ma este is bezárnak egy vasrácsot, pontban tízkor."],
+      steps: ["Hó a tetőkön. Valahol a városban ma este is bezárnak egy vaskaput, pontban tízkor."],
     },
     {
       id: "ch12.photo",
@@ -173,14 +173,14 @@ export const ch12: Chapter = {
       when: { all: [{ flag: "ch12_opened" }, no("ch12_done")] },
       steps: [
         "Elfújja a gyertyát. A lámpát egy percig még égve hagyja.",
-        "Nincs az asztalán akta. Nyolc év óta először nincs semmi, amitől ne tudna aludni.",
+        "Az asztalán nincs akta. Ma aludni fog.",
         "Lekapcsolja a lámpát.",
         { flag: "ch12_out" },
         { move: { set: "pecs_centre", variant: "advent", spawn: "home" } },
         { view: "arrival" },
         "Széchenyi tér. A burkolaton vékony hó, a koszorún mind a négy gyertya ég.",
         "Nyolc éve autók álltak itt a dzsámi lábánál. Most cipőnyomok futnak keresztül-kasul a havon.",
-        "Nem siet. Ma este sehol sem várja olyasmi, ami ne várhatna.",
+        "Nem siet. Ami várja, az ma mind ráér.",
         { view: null },
       ],
     },
@@ -193,7 +193,7 @@ export const ch12: Chapter = {
       label: "A karácsonyfa",
       steps: [
         "A fa alatt egy kisfiú számolja az égőket. Negyvennél elvéti, és elölről kezdi.",
-        "A védő nem segít neki. Aki elölről kezdi, az pontos akar lenni.",
+        "A védő megvárja, amíg a végére ér.",
       ],
     },
     {
@@ -201,10 +201,7 @@ export const ch12: Chapter = {
       set: "pecs_centre",
       at: "mosque",
       label: "A dzsámi",
-      steps: [
-        "Kivilágítva. A kupola csúcsán félhold és kereszt, egymás fölött: a város mindkettőt megtartotta.",
-        "Ami egyszer megtörtént egy házzal, azt nem lehet kitörölni belőle. Hozzáépíteni lehet.",
-      ],
+      steps: ["Kivilágítva. A kupola csúcsán félhold és kereszt, egymás fölött: a város mindkettőt megtartotta."],
     },
     {
       id: "ch12.sq_wreath",
@@ -212,7 +209,7 @@ export const ch12: Chapter = {
       at: "wreath",
       label: "Az adventi koszorú",
       steps: [
-        "Négy láng a hóesésben. Ma már mind a négy ég; három hete még csak egy égett.",
+        "Négy láng a hóesésben. Tokióban azt hallotta, a halottak fény mellett találnak haza.",
         "Weiszre gondol, aki a boltban sosem gyújtott volna gyertyát: a papír miatt.",
       ],
     },
@@ -223,7 +220,7 @@ export const ch12: Chapter = {
       label: "A bódé",
       steps: [
         "Forralt bor, fahéj. Az asszony papírzacskóba méri a sült gesztenyét, és nem kérdez semmit.",
-        "Jólesik egyszer olyan embernek fizetni, akitől nem kell megtudnia, hol volt aznap este.",
+        "Jólesik olyannak fizetni, akitől nem kell megkérdeznie, hol volt aznap este.",
       ],
     },
     {
@@ -259,7 +256,7 @@ export const ch12: Chapter = {
       done: { flag: "ch12_done" },
     },
     {
-      text: "Ha végzett a téren, induljon haza: a tér bal sarkán.",
+      text: "Ha végzett a téren, induljon haza a tér bal sarkánál.",
       when: { flag: "ch12_out" },
       done: { flag: "ch12_done" },
     },

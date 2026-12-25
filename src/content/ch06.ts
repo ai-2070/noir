@@ -157,7 +157,7 @@ export const ch06: Chapter = {
             "Legalább tizenegy nappal a gyilkosság előtt valaki a kezében tartotta a kötetet, és mérőszalagot tett rá.",
             { ev: "ch06_case" },
           ],
-          else: ["Aki ilyen tokot rendel, az biztos a dolgában. Vagy abban volt."],
+          else: ["Az ilyen tokot nem találomra rendelik. Valaki biztos volt a dolgában."],
         },
       ],
     },
@@ -172,7 +172,7 @@ export const ch06: Chapter = {
           then: [
             "A telefon mellett kézzel vezetett napló, az üzenetrögzítő hívásai is benne. Sato végighúzza az ujját a soron, és fordítja.",
             "„Április 22., szombat, 05:12. Hívó: Keller. Üzenet: »A régiséges halogat. Ma éjjel meglesz. Reggel jelentkezem.«”",
-            { say: "Reggel nem jelentkezett. Azóta sem.", who: "sato" },
+            { say: "Reggel nem jelentkezett. Két nap múlva igen, de már Isztambulból.", who: "sato" },
             "Hajnali öt óra Tokióban. A nyomozót az érdekli, mennyit mutatott akkor a pécsi toronyóra.",
             { puzzle: "ch06_clock" },
             "Péntek este, tíz óra után tizenkét perccel. A bolt ilyenkor már rég zárva volt.",
@@ -266,7 +266,7 @@ export const ch06: Chapter = {
       label: "Az ablak",
       steps: [
         "A reluxa mögött neon villog. Odalent a tokiói pályaudvar vörös téglás homlokzata, a másik irányban a palota árkának sötétje.",
-        "Harmincegy fok éjjel kilenckor. Pécsen most délután kettő, és a Széchenyi téren senki sem gondol Japánra.",
+        "Harmincegy fok, este kilenckor. Pécsett most délután kettő, és a Széchenyi téren senki sem gondol Japánra.",
       ],
     },
     {
@@ -276,7 +276,7 @@ export const ch06: Chapter = {
       label: "Ito üvegszekrénye",
       steps: [
         "Üveg mögött útleírások, régi térképek, néhány Verne japán kiadásban. Mind egyforma távolságra egymástól.",
-        "A középső polcon egy hely üres. Senki nem tett oda semmit, hogy ne látsszék.",
+        "A középső polcon egy hely üres, és senki sem próbálta eltakarni.",
       ],
     },
     {
@@ -318,7 +318,7 @@ export const ch06: Chapter = {
                   ],
                 },
               ],
-              else: ["Aki egy órát sem tölt a panaszossal, annak Tokióban nem lesz második meghívása."],
+              else: ["Ito úr vár. Ha most elmegy, Tokióban nem hívják meg még egyszer."],
             },
           ],
         },
@@ -373,7 +373,7 @@ export const ch06: Chapter = {
       steps: [
         "Fülkében tekercs, alatta egyetlen virágzó ág. Semmi más.",
         "A háziasszony mutatja: a tekercsen fenyő. Az ágat ma reggel vágta.",
-        "Ahol egy tárgy van, ott az ember megnézi. Weisz boltjában ezer volt, és valaki mégis tudta, melyiket kérje.",
+        "Ha csak egyetlen tárgy van, azt megnézi az ember. Weisz boltjában ezer volt, és valaki mégis tudta, melyiket kérje.",
       ],
     },
     {
@@ -389,7 +389,7 @@ export const ch06: Chapter = {
       at: "vending",
       label: "Az italautomata",
       steps: [
-        "Hideg zöld tea, hideg árpatea, hideg kávé dobozban. Az egész gép úgy zúg, mintha maga is izzadna.",
+        "Hideg zöld tea, hideg árpatea, hideg kávé dobozban. Az egész gép úgy zúg, mintha neki is melege volna.",
         "A nyomozó vesz magának egy hideg teát. A visszajárót megszámolja: régi beidegződés.",
       ],
     },
@@ -543,8 +543,8 @@ export const ch06: Chapter = {
       at: "booth",
       label: "A telefonfülke",
       steps: [
-        "Zöld kártyás telefon, a polcon viaszos karika, a küszöbnél elázott gyufaszálak. A seprű még nem járt erre.",
-        "Aki ide beáll, pont a papírbolt ajtaját látja, őt pedig senki sem nézi: hiszen telefonál.",
+        "Zöld kártyás telefon, a polcon egy papírpohár karikája, a küszöbnél elázott gyufaszálak. A seprű még nem járt erre.",
+        "Innen pont a papírbolt ajtajára látni. Aki itt áll, azt senki sem nézi: hiszen telefonál.",
       ],
     },
     {
@@ -554,7 +554,7 @@ export const ch06: Chapter = {
       label: "A kereszteződés",
       steps: [
         "Zöldre vált a lámpa, és minden sarokról egyszerre indulnak. Átlósan is. Senki nem ér hozzá senkihez.",
-        "Mögöttük zöld csíkos vonat dübörög a hídon. Aki itt követ valakit, egy fázis alatt elveszíti. Vagy megtalálja.",
+        "Mögöttük zöld csíkos vonat dübörög a hídon. Itt egyetlen zöld alatt el lehet veszíteni valakit. Vagy meg lehet találni.",
       ],
     },
     {
@@ -575,7 +575,7 @@ export const ch06: Chapter = {
       label: "Az óriás képernyő",
       steps: [
         "Időjárás, harmincegy fok. Aztán az autópályák: negyven kilométeres sor. Obonra mindenki hazaindul a halottaihoz.",
-        "Pécsen ilyenkor még senki sem gondol a temetőre. Az majd novemberben.",
+        "Pécsett ilyenkor még senki sem gondol a temetőre. Az majd novemberben.",
       ],
     },
     {
@@ -585,7 +585,7 @@ export const ch06: Chapter = {
       label: "A levesbár",
       steps: [
         "Jegyautomata, hat szék, gőz. A nyomozó bedob egy ötszázast, és az első gombot nyomja meg. Csípős lesz.",
-        "A mellette ülő hivatalnok hangosan szürcsöl. Itt ez dicséret. A nyomozó egy tál alatt sem tanulja meg.",
+        "A mellette ülő hivatalnok hangosan szürcsöl. Itt ez dicséret. A nyomozónak egy egész tál sem elég, hogy megtanulja.",
       ],
     },
     {
@@ -595,7 +595,7 @@ export const ch06: Chapter = {
       label: "Az ernyőtartó",
       steps: [
         "Átlátszó ernyők, egyforma fehér nyéllel. Néhány száz jenért bármelyik sarkon kapni.",
-        "Aki nem akarja, hogy személyleírást adjanak róla, ilyet vesz: alóla mindent lát, róla meg csak az ernyő marad meg.",
+        "Jó álca: aki alatta áll, mindent lát, a tanú meg csak egy ernyőre emlékszik.",
       ],
     },
     {
@@ -605,7 +605,7 @@ export const ch06: Chapter = {
       label: "A pacsinkószalon",
       steps: [
         "Kinyílik az üvegajtó, és úgy csap ki a zaj, mint egy kazánházból. Odabent sorban ülnek, senki sem néz föl.",
-        "Az ajtó mellett két cserép fenyő: az új gépek tiszteletére. Aki két órára el akar tűnni, ide ül.",
+        "Az ajtó mellett két cserép fenyő: az új gépek tiszteletére. Itt két órára el lehet tűnni.",
       ],
     },
     {
@@ -1050,7 +1050,7 @@ export const ch06: Chapter = {
       },
       { say: "Nem ez a próba, ne féljen. Ez csak tea.", who: "marta" },
       {
-        say: "A próba az, hogy tudja-e már, amit kérdezni fog. Aki csak a könyvet akarja, mindenre bólint.",
+        say: "A próba az, hogy végigjárta-e utánam az utat. Aki csak a könyvet akarja, mindenre rábólint.",
         who: "marta",
       },
       { say: "Mondok magának ezt-azt. Szóljon, ha valami nem igaz.", who: "marta" },
@@ -1059,7 +1059,7 @@ export const ch06: Chapter = {
       { say: "Jó. Maga nem bólintani jött.", who: "marta" },
       { say: "Gábor félt az utolsó hetekben.", who: "marta" },
       {
-        say: "Éjjel kétszer is lement megnézni a hátsó ajtót. Reggel a székét a hátsó ajtó előtt találtam.",
+        say: "Éjjel kétszer is lement megnézni a hátsó ajtót. Reggel a széke ott állt előtte.",
         who: "marta",
       },
       { say: "Azt mondta: ha baj lesz, vidd el, és ne nézz hátra.", who: "marta" },
@@ -1153,9 +1153,9 @@ export const ch06: Chapter = {
             label: "Milyen volt az a péntek reggel?",
             once: true,
             steps: [
-              { say: "Hat előtt már bent volt. Kávét főzött, ami nála csak ünnepnapokon fordult elő.", who: "marta" },
+              { say: "Hat előtt már bent volt. A kávéja ott hűlt mellette, hozzá sem nyúlt.", who: "marta" },
               {
-                say: "A kötet már be volt csomagolva, barna papírba, ferdén. Harminc éven át mindig egyenesen csomagolt.",
+                say: "A kötet már be volt csomagolva, barna papírba, ferdén. Húsz éve ismertem, ferdén még sosem csomagolt.",
                 who: "marta",
               },
               {
@@ -1199,7 +1199,7 @@ export const ch06: Chapter = {
               { say: "A magas ember Tokióban van. Három napja.", who: "detective" },
               "Márta nem rezzen össze. Megigazítja a csészét, hogy a díszes oldala megint kifelé nézzen.",
               {
-                say: "Tudom. Nem láttam, de tudom. Kairó óta érzem. Buenos Airesben aztán ott állt a túloldali járdán.",
+                say: "Tudom. Kairó óta érzem. Buenos Airesben aztán ott állt a túloldali járdán.",
                 who: "marta",
               },
               { say: "Itt még nem láttam. Ez a legrosszabb.", who: "marta" },
@@ -1367,12 +1367,12 @@ export const ch06: Chapter = {
         },
       ],
       hints: [
-        "„Mindegyik apróság egy dolgot mond, fiam: mit tud, mit nem tud, hol állt, és mikor érdemes ott állnia.”",
-        "„A könyvárusnál a mesterségét mondta, mert a címét nem tudja. A fülke a papírbolt ajtajára néz.”",
-        "„Lakása nincs meg, a boltja megvan, és a nő pénteken jön az ívért. Ott fog állni.”",
+        "Mindegyik apróság egy dolgot mond, fiam: mit tud, mit nem tud, hol állt, és mikor érdemes ott állnia.",
+        "A könyvárusnál a mesterségét mondta, mert a címét nem tudja. A fülke a papírbolt ajtajára néz.",
+        "A lakást nem tudja, a boltot igen, és a nő pénteken jön az ívért. Ott fog állni.",
       ],
       solution:
-        "A nő mesterségét tudja, a címét nem. A fülkéből a papírbolt ajtaját látni, és a sok szál hosszú várakozás. A nő pénteken jön az ívért: onnan akarja hazáig követni.",
+        "A nő mesterségét tudja, a címét nem. A fülkéből a papírbolt ajtaját látni, és a sok gyufaszál hosszú várakozásról árulkodik. A nő pénteken jön az ívért: onnan akarja hazáig követni.",
     },
     ch06_route: {
       kind: "route",
@@ -1401,9 +1401,9 @@ export const ch06: Chapter = {
       directions:
         "Észak felé a villogó pacsinkószalonig. Ott keletre, a második sarkon álló italautomatáig. Onnan északra a piros kapuig, keletre a bicikliboltig, végül északra: ahol fenyő hajol a kapura.",
       hints: [
-        "„Fiam, maga Pécsett is tud térkép nélkül járni. Itt is a sarkokat számolja, ne a neveket.”",
-        "„Előbb a pacsinkó, utána az automata, aztán a piros kapu, végül a bicikliknél fordul.”",
-        "„Észak a pacsinkóig, kelet az automatáig, észak a kapuig, kelet a bicikliboltig, észak a fenyőig.”",
+        "Fiam, maga Pécsett is tud térkép nélkül járni. Itt is a sarkokat számolja, ne a neveket.",
+        "Előbb a pacsinkó, utána az automata, aztán a piros kapu, végül a bicikliknél fordul.",
+        "Észak a pacsinkóig, kelet az automatáig, észak a kapuig, kelet a bicikliboltig, észak a fenyőig.",
       ],
       solution:
         "A rendőrőrsről északra a pacsinkóig, keletre a második saroknál álló automatáig, északra a piros kapuig, keletre a bicikliboltig, és északra, ahol a fenyő hajol.",
@@ -1418,9 +1418,9 @@ export const ch06: Chapter = {
       start: "05:12",
       fail: "„A nap Japánban kel előbb, fiam, nem Baranyában.”",
       hints: [
-        "„A két óra közötti különbséget számolja ki, ne a két számot adja össze.”",
-        "„Kilencből kettő: hét óra. Tokió jár elöl.”",
-        "„Öt óra tizenkettőből hét óra: előző este huszonkét óra tizenkettő.”",
+        "A két óra közötti különbséget számolja ki, ne a két számot adja össze.",
+        "Kilencből kettő: hét óra. Tokió jár elöl.",
+        "Öt óra tizenkettőből hét óra: előző este huszonkét óra tizenkettő.",
       ],
       solution:
         "Előző este 22:12. Tokió hét órával jár Pécs előtt, ezt le kell vonni: 05:12-ből 22:12 lesz, április 21-én.",
@@ -1454,12 +1454,12 @@ export const ch06: Chapter = {
       wrong: ["a1", "a4"],
       fail: "Sato megrázza a fejét. „Ezt a védő fél perc alatt megmagyarázza.”",
       hints: [
-        "„Egy ember egyszerre csak egy helyen lehet, fiam. Nézze az órákat.”",
-        "„Ha háromnegyed nyolckor érkezett a vonata, hol járt délután kettőkor? És tizenegykor?”",
-        "„A délutáni átadás is, a pesti vacsora is hamis. Jelölje meg mindkettőt.”",
+        "Egy ember egyszerre csak egy helyen lehet, fiam. Nézze az órákat.",
+        "Ha háromnegyed nyolckor érkezett a vonata, hol járt délután kettőkor? És tizenegykor?",
+        "A délutáni átadás is, a pesti vacsora is hamis. Jelölje meg mindkettőt.",
       ],
       solution:
-        "Kettőkor még úton volt, a vonata csak 19:44-kor ért be: a délutáni átadás kitaláció. Tizenegykor nem lehetett Budapesten, ha nyolctól Pécsett aludt. Az előleget magánál tartotta.",
+        "Kettőkor még úton volt, a vonata csak 19:44-kor ért be: a délutáni átadás kitaláció. Tizenegykor nem lehetett Budapesten, ha este nyolc után Pécsett szállt meg. Az előleget magánál tartotta.",
     },
     ch06_trust: {
       kind: "present",
@@ -1477,7 +1477,7 @@ export const ch06: Chapter = {
           lie: 1,
           evidence: ["entry_stamp", "ch02_passenger"],
           broken: "„Péntek. Igen. Péntek délután már Törökországban voltam.”",
-          fail: "„Ezt honnan vitatná, nyomozó úr? Ott sem volt.”",
+          fail: "„Ezt mire alapozza, nyomozó úr? Ott sem volt.”",
         },
         {
           statements: [
@@ -1503,12 +1503,12 @@ export const ch06: Chapter = {
         },
       ],
       hints: [
-        "„Nem ellenség ül magával szemben, fiam. Azt akarja hallani, hogy végigjárta utána az utat.”",
-        "„Mikor lépte át a határt, mit adott el Isztambulban, és mit kapott Kairóban. Mindhárom az aktában van.”",
-        "„Sorban: a szombati indulás ellen a pecsét, Gábor kötete ellen az eladott könyv, az »egy sort sem« ellen a fax.”",
+        "Nem ellenség ül magával szemben, fiam. Azt akarja hallani, hogy végigjárta utána az utat.",
+        "Mikor lépte át a határt, mit adott el Isztambulban, és mit kapott Kairóban. Mindhárom az aktában van.",
+        "Sorban: a szombati indulás ellen a pecsét, Gábor kötete ellen az eladott könyv, az „egy sort sem” ellen a fax.",
       ],
       solution:
-        "Nem szombaton indult, hanem pénteken: ott a pecsét. Nem Gábor kötetét adta el, hanem a sajátját. És kapott tőle egy sort: a faxot. Mindhárom próbára a saját útja felel.",
+        "Nem szombaton indult, hanem pénteken: ott a pecsét. Nem Gábor kötetét adta el, hanem a sajátját. És kapott tőle egy sort: a faxot. Aki végigjárta utána az utat, mindhármat tudja.",
     },
     ch06_letter: {
       kind: "assemble",
@@ -1525,9 +1525,9 @@ export const ch06: Chapter = {
       ],
       fail: "Márta a fejét rázza. „Ő nem így írt.”",
       hints: [
-        "„Megszólítás fölül, keltezés alul. Közte előbb az, ami történt, utána a teendő.”",
-        "„Látogató, mérés, baj esetén elvinni, és utána kinek ne szóljon.”",
-        "„Márta; a tokiói úr embere; megmérte; ha baj lesz; Tibornak egy szót se; G.”",
+        "Megszólítás fölül, keltezés alul. Közte előbb az, ami történt, utána a teendő.",
+        "Látogató, mérés, baj esetén elvinni, és utána kinek ne szóljon.",
+        "Márta; a tokiói úr embere; megmérte; ha baj lesz; Tibornak egy szót se; G.",
       ],
       solution:
         "Megszólítás, a tokiói úr embere, aki megmérte a kötetet, „ha baj lesz, vidd el”, és „Tibornak egy szót se”. Tehát Márta nem lopott: megőrzött. És Weisz a vevő emberétől félt, nem a társától.",

@@ -3,10 +3,13 @@
  * every set, move and view is actually rendered. Puzzles are solved through the
  * store; this checks the story and the engine, not the puzzle screens.
  *
- *   bun tools/playthrough.ts [--shots <dir>] [--seed 1] [--from ch05]
+ *   bun tools/playthrough.ts [--shots <dir>] [--seed 1] [--from ch05] [--to ch08]
+ *
+ * `--from` and `--to` play a part of it: parts can run side by side, though the
+ * frame rates they report are then too low.
  *
  * Reports page errors, network requests, soft locks and each new scene's frame
- * rate. Exits non-zero if the end card is not reached.
+ * rate. Exits non-zero if the end card (or the end of `--to`) is not reached.
  */
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -20,7 +23,12 @@ import { build } from "./build";
 declare const __noir: any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const { values: a } = parseArgs({
-  options: { shots: { type: "string" }, seed: { type: "string", default: "1" }, from: { type: "string" } },
+  options: {
+    shots: { type: "string" },
+    seed: { type: "string", default: "1" },
+    from: { type: "string" },
+    to: { type: "string" },
+  },
 });
 
 const CHROME = process.env.CHROME_PATH ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
@@ -94,6 +102,10 @@ try {
       }
       if (s.chapter !== chapter) {
         if (chapter) console.log(`  ${chapter} done after ${chapterActions} actions`);
+        if (chapter && chapter === a.to) {
+          ok = true;
+          break;
+        }
         chapter = s.chapter;
         chapterActions = 0;
       }
@@ -156,7 +168,9 @@ try {
       }
       idle = 0;
     }
-    console.log(`${ok ? "reached the end card" : "DID NOT FINISH"} after ${actions} actions, ${seen.size} scenes`);
+    console.log(
+      `${ok ? (chapter === a.to ? `reached the end of ${a.to}` : "reached the end card") : "DID NOT FINISH"} after ${actions} actions, ${seen.size} scenes`,
+    );
     if (shots && ok) {
       await sleep(5000);
       await page.screenshot({ path: join(shots, "end.png") as `${string}.png` });

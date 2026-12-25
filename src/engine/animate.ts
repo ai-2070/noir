@@ -108,6 +108,9 @@ function toward(f: Frame, j: Joint, x: number, z: number, amount: number) {
 
 type Habit = (f: Frame, t: number, seated: boolean) => void;
 
+/** Seated, their long skirts lie along the lap and fall from the knee. */
+const ROBED: ReadonlySet<ModelId> = new Set<ModelId>(["oldclerk", "judge", "osman"]);
+
 /**
  * Nobody stands to attention: the weight is on one leg, the other knee gives a
  * little, the toes turn out and one elbow is more bent than the other. Which
@@ -131,15 +134,15 @@ function stance(f: Frame, who: ModelId) {
   f[`foreArm${free}`][0] -= 0.14 * much;
 }
 
-/** Hands resting in the coat pockets: the elbows kink back, the hands come forward. */
-const pockets: Habit = (f, _, seated) => {
+/** Arms hanging their full length down the seams of the coat. */
+const atHisSides: Habit = (f, _, seated) => {
   if (seated) return;
-  f.upperArmL[0] += 0.16;
-  f.upperArmR[0] += 0.16;
-  f.foreArmL[0] -= 0.42;
-  f.foreArmR[0] -= 0.42;
-  f.foreArmL[2] += 0.14;
-  f.foreArmR[2] -= 0.14;
+  f.upperArmL[0] += 0.07;
+  f.upperArmR[0] += 0.05;
+  f.foreArmL[0] += 0.06;
+  f.foreArmR[0] += 0.08;
+  f.foreArmL[2] += 0.05;
+  f.foreArmR[2] -= 0.05;
 };
 
 /** A hand up to the brim to settle the hat. */
@@ -227,8 +230,8 @@ const wipes: Habit = (f, t) => {
 };
 
 const HABITS: Partial<Record<ModelId, Habit[]>> = {
-  detective: [pockets, sway(0.03, 0.7), glance(0.3, 0.4), hatBrim],
-  defender: [pockets, sway(0.03, 0.55), glance(0.2, 0.3), handToFace(17, 2.4, 0.08)],
+  detective: [atHisSides, sway(0.03, 0.7), glance(0.3, 0.4), hatBrim],
+  defender: [atHisSides, sway(0.03, 0.55), glance(0.2, 0.3), handToFace(17, 2.4, 0.08)],
   chief: [handToFace(9, 2.6), sway(0.02, 0.45), glance(0.1, 0.25)],
   barath: [handiwork(6, 0.07), glance(0.3, 0.7)],
   weisz: [sway(0.02, 0.5), glance(0.15, 0.4)],
@@ -364,6 +367,15 @@ export function idle(f: Frame, who: ModelId, t: number, seated: boolean, calm = 
   f.upperArmR[2] += 0.012 * breath;
   f.head[0] += 0.012 * breath;
   if (!seated) stance(f, who);
+  else if (ROBED.has(who)) {
+    f.tail[0] = -1.3;
+    f.hang = 0.46;
+    f.thighL[2] = -0.04;
+    f.thighR[2] = 0.04;
+    f.shinL[2] = f.shinR[2] = 0;
+    f.foreArmL[2] += 0.22;
+    f.foreArmR[2] -= 0.22;
+  }
   if (calm <= 0) return;
   for (const j of JOINTS) for (let i = 0; i < 3; i++) scratch[j][i] = f[j][i]!;
   for (const habit of HABITS[who] ?? []) habit(scratch, t, seated);

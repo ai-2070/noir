@@ -403,3 +403,16 @@ it exports `canonChanges`.
   a few blocks away and went to Baráth's only once, with a search warrant. The
   old man on the bench repeats rumour and is not summoned; the 2006 timetable is
   asked of the transport company's archive.
+
+## Facts added by the line edit (they bind like the rulings above)
+
+- **February 2014 on Jókai tér.** The rock fountain is drained for the winter. The
+  beer hall scene is at half past four (its clock says 16:40), so the sun can set
+  on the square afterwards.
+- **Weisz's heir.** The niece is mentioned in ch02 (Baráth: „egy unokahúga van, azt
+  se látta húsz éve”) and inherits in ch12.
+- **Keller after the murder** rang Ito two days later, from Istanbul.
+- **The handwriting expert** says the samples come from one hand, and that in Pécs
+  the same hand wrote out the name Keller.
+- **What Baráth told the police in 2006:** first that he was at home, then that he
+  went for a walk, and only at the trial the beer hall.

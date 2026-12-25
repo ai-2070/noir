@@ -77,7 +77,7 @@ export const ch01: Chapter = {
     "Pécs, 2006. április 22., hajnal",
     { sfx: "phone" },
     "A telefon hajnali negyed ötkor szólal meg.",
-    "A nyomozó a harmadik csengetésre veszi föl. Fekve, a sötétben, ceruzát keresve.",
+    "A nyomozó a harmadik csörgésre veszi föl. Fekve, a sötétben, ceruzát keresve.",
     "Az ügyeletes hangja fáradt:",
     { say: "A Jókai Antikvárium, Ferencesek utcája egy.", who: "policeman" },
     { say: "A kis Jókai tér felől nyílik. A takarítónő találta meg. Jöjjön, főnök.", who: "policeman" },
@@ -85,7 +85,7 @@ export const ch01: Chapter = {
     "A kis Jókai téren még nedves a sárgás kőburkolat az éjszakai esőtől.",
     "Szemközt az Elefántos ház spalettái csukva. A szökőkút vájatában megállt a víz.",
     "A bolt cégére fölött kialudt a lámpa: JÓKAI ANTIKVÁRIUM — RÉGI ÉS RITKA KÖNYVEK, FERENCESEK UTCÁJA 1.",
-    "A kirakatban két kötet fatámaszon. Az ajtó nyitva, a küszöbön egy egyenruhás őrmester félreáll.",
+    "A kirakatban két kötet fatámaszon. Az ajtó nyitva, a küszöbről egy egyenruhás őrmester áll félre.",
     "Weisz Gábor, hatvannégy éves, a város legjobb antikváriusa, a létra tövében fekszik a saját boltjában.",
     "A mentőorvos csak a halál beálltát tudja megállapítani.",
     "Összecsukja a táskáját, biccent az orvosszakértőnek, és kimegy a térre rágyújtani.",
@@ -211,7 +211,7 @@ export const ch01: Chapter = {
       steps: [
         {
           if: ev("ch01_afternoon"),
-          then: ["A cetlik most sorban állnak egy bűnjeltasakban. Tibor fél öt körül jött. Weisz hatkor zárt."],
+          then: ["A cetlik most már sorrendben, bűnjeltasakban. Tibor fél öt körül jött. Weisz hatkor zárt."],
           else: [{ goto: "till" }],
         },
       ],
@@ -241,7 +241,7 @@ export const ch01: Chapter = {
           then: ["A zár ép, a redőny föl van húzva. Kint a téren már dereng."],
           else: [
             "A zárnyelv és a tok ép, feszítés nyoma sehol. Fönt görbe rugón rézcsengő lóg.",
-            "A nyomozó egy ujjal megérinti az ajtólapot. A csengő azonnal megszólal, élesen.",
+            "A nyomozó egy ujjal meglöki az ajtólapot. A csengő azonnal megszólal, élesen.",
             "Mindenki odakapja a fejét. Az őrmester a redőnyre mutat: az meg, ha csattan, az egész teret fölveri.",
             { say: "A redőny le volt engedve, mikor a néni jött. Belülről a villany lekapcsolva.", who: "sergeant" },
             "A bolt ajtaja zárva volt, a redőny lehúzva: zárás utáni időpont.",
@@ -312,7 +312,7 @@ export const ch01: Chapter = {
       steps: [
         "Derékig érő könyvespolc a hátsó falnál. A tetején földgömb, a sarka éles, rézveret nélkül.",
         "A sarkon sötét folt és néhány ősz hajszál. A technikus már körberajzolta, mintát vett.",
-        "A létra lábától idáig körülbelül egy ember hossza. Aki onnan hátraesik, ide érkezik a feje.",
+        "A létra lábától idáig nagyjából egy ember hossza. Aki onnan hátraesik, annak ide érkezik a feje.",
       ],
     },
     {
@@ -325,7 +325,7 @@ export const ch01: Chapter = {
         "Szemközt a sárga Elefántos ház, meredek piros tetővel. A sarkán, vaskonzolon, a kis bádogelefánt.",
         "Balra fehér ház nagy, íves kapuval. Középen a millenniumi szökőkút töredezett mészkősziklái.",
         "Az étterem székei összeláncolva. A térre néző ablakok közül egyetlenben sem ég villany.",
-        "Éjjel ez a tér üres. Aki itt átvág, azt legföljebb egy álmatlan ember látja.",
+        "Éjjel ez a tér üres. Legföljebb egy álmatlan ember látja, ki vág át rajta.",
       ],
     },
     {
@@ -345,7 +345,7 @@ export const ch01: Chapter = {
       at: "coat",
       label: "Weisz kabátja",
       steps: [
-        "Barna ballonkabát a fogason, az egyik vállán még nedves folt. Pénteken járt kint az esőben. Hogy mikor, azt a kabát nem mondja meg.",
+        "Barna ballonkabát a fogason, az egyik vállán még nedves a folt. Weisz pénteken kint járt az esőben. Hogy mikor, az ebből nem derül ki.",
         "A technikus a zsebeket már kiforgatta, a leltár a fogasra tűzve: buszbérlet, ceruzacsonk, két mentolcukor.",
         "Kulcs nincs benne. Az utcai ajtó kulcsa a nadrágzsebben volt, a karikán. Udvari kulcs azon sem.",
       ],
@@ -358,7 +358,7 @@ export const ch01: Chapter = {
       steps: [
         "Padlótól a falécig könyv: helytörténet, lexikonok, kották, egy egész sor Jókai.",
         "Itt rend van. Se kihúzott kötet, se feldőlt sor.",
-        "Aki valamit elvitt innen, az pontosan tudta, mit akar, és hol keresse. Ha vitt egyáltalán.",
+        "Ha valaki elvitt innen valamit, az nem keresgélt.",
       ],
     },
     {
@@ -367,9 +367,9 @@ export const ch01: Chapter = {
       at: "cabinet",
       label: "Az üveges szekrény",
       steps: [
-        "Zárható üveges szekrény a ritkaságoknak. Az üveg ép, a zár ép, bent négy bőrkötés.",
-        "Az árcédulák öt- és hatjegyű számok. Egy közönséges betörő ezt törte volna be először.",
-        "Nem közönséges rablás. Vagy nem is rablás.",
+        "Zárható üveges szekrény a ritkaságoknak. Az üveg ép, a zár ép, bent négy bőrkötéses könyv.",
+        "Az árcédulákon öt- és hatjegyű számok. Egy közönséges betörő ezt törte volna be először.",
+        "Rablásnak furcsa. Talán nem is az.",
       ],
     },
 
@@ -411,7 +411,7 @@ export const ch01: Chapter = {
     // ----------------------------------------------------------------- cleaner
     cleaner_first: [
       "Idős asszony ül egy széken, kabátban. A vödör és a felmosó mellette, érintetlenül.",
-      "A kulcsa zsinóron lóg a nyakában, és a kezével fogja, mintha elvehetnék.",
+      "A kulcsa zsinóron lóg a nyakában. Úgy markolja, mintha el akarnák venni tőle.",
       { say: "Az orvos úr mondta, hogy üljek le. Azóta ülök.", who: "cleaner" },
       {
         say: "Szombatonként hajnalban jövök, hétkor már a piacon kell lennem. Felhúztam a redőnyt, kinyitottam a saját kulcsommal.",
@@ -430,16 +430,12 @@ export const ch01: Chapter = {
             label: "Ki szokott fölmenni a létrára?",
             once: true,
             steps: [
-              { say: "Csak ő. Más nem is mehetett föl.", who: "cleaner" },
+              { say: "Csak ő. Vevőt soha nem engedett a létrára. Még engem se, porolni.", who: "cleaner" },
               {
-                say: "Gábor úr mindig maga ment föl. Vevőt soha nem engedett a létrára. Még engem sem.",
+                say: "Ha valaki kért valamit föntről, Gábor úr hozta le. Akkor is, ha fájt a térde. Főleg akkor.",
                 who: "cleaner",
               },
-              {
-                say: "Ha valaki kért valamit föntről, ő hozta le. Akkor is, ha fájt a térde. Főleg akkor.",
-                who: "cleaner",
-              },
-              "A nyomozó felírja, és aláhúzza egyszer. Aki a létrán volt, az valószínűleg mutatni akart valamit.",
+              "A nyomozó felírja, és aláhúzza. Ha Weisz este fönt állt a létrán, talán kért tőle valaki valamit.",
               { ev: "ch01_habit" },
               { goto: "cleaner_menu" },
             ],
@@ -450,7 +446,7 @@ export const ch01: Chapter = {
             steps: [
               { say: "Annak egy kulcsa van, egyetlenegy. Ott lóg a horgon, az ajtó mellett.", who: "cleaner" },
               {
-                say: "Gábor úr onnan vette le, oda akasztotta vissza. Még a szemetet sem vitte ki nélküle.",
+                say: "Gábor úr onnan vette le, oda akasztotta vissza. Akkor is, ha csak a szemetet vitte ki.",
                 who: "cleaner",
               },
               { say: "Nincs ott? Az nem lehet.", who: "cleaner" },
@@ -501,9 +497,9 @@ export const ch01: Chapter = {
     // ----------------------------------------------------------------- coroner
     coroner_first: [
       "Ősz, sovány ember, a szemüvege a homlokára tolva. A kesztyűjét már lehúzta.",
-      { say: "Orvosszakértő. Maga az ügy gazdája? Akkor előre szólok.", who: "coroner" },
+      { say: "Maga viszi az ügyet? Akkor előre szólok.", who: "coroner" },
       {
-        say: "Amit most mondok, előzetes. A boncolás megerősítheti, vagy az ellenkezőjét mondhatja.",
+        say: "Amit most mondok, előzetes. A boncolás vagy megerősíti, vagy megcáfolja.",
         who: "coroner",
       },
       {
@@ -535,7 +531,7 @@ export const ch01: Chapter = {
                 say: "Annyit látok: a jobb keze körme alatt faszálka, az ujjbegyein horzsolás. Kapaszkodott.",
                 who: "coroner",
               },
-              { say: "Aki elájul, az nem kapaszkodik.", who: "coroner" },
+              { say: "Ájult ember nem kapaszkodik.", who: "coroner" },
               { goto: "coroner_menu" },
             ],
           },
@@ -545,10 +541,10 @@ export const ch01: Chapter = {
             steps: [
               { say: "Azt majd a boncolásnál látom. Itt a helyszínen nem találgatok.", who: "coroner" },
               {
-                say: "Ha a családja kérdezi: mondja azt, hogy nem volt rá ideje félni. Azt hiszem, igaz.",
+                say: "Ha a családja kérdezi, mondja azt, hogy félni sem volt ideje. Azt hiszem, igaz.",
                 who: "coroner",
               },
-              { say: "Családja nincs.", who: "sergeant" },
+              { say: "Közeli hozzátartozója nincs.", who: "sergeant" },
               { say: "Akkor magának mondtam.", who: "coroner" },
               { goto: "coroner_menu" },
             ],
@@ -614,7 +610,7 @@ export const ch01: Chapter = {
             who: "sergeant",
           },
           {
-            say: "A nénit meg az orvos urat se hagyja ki. Ha mind megvan, megírom a jelentést, és átnézheti.",
+            say: "Meg beszéljen a nénivel és az orvos úrral. Ha mind megvan, megírom a jelentést, és átnézheti.",
             who: "sergeant",
           },
         ],
@@ -625,12 +621,12 @@ export const ch01: Chapter = {
     // ----------------------------------------------------------------- shelves
     shelves: [
       { say: "A létrát lefényképeztük és beporoztuk. Föl lehet menni, csak óvatosan.", who: "sergeant" },
-      "A nyomozó a kesztyűs kezét a korlátra teszi, és fokról fokra fölmegy. Fönt a por szaga erősebb.",
+      "A nyomozó a kesztyűs kezét a korlátra teszi, és fokról fokra fölmegy. Fönt erősebb a porszag.",
       { view: "ladder_top" },
       "Innen az egész utcai oldal egyetlen pillantással befogható: a kirakat, az ajtó, fölötte a rézcsengő.",
-      "Aki itt állt, úgy nézhetett le a boltjára, mint hajóskapitány a fedélzetre.",
+      "Weisz innen úgy nézhetett le a boltjára, mint hajóskapitány a fedélzetre.",
       { view: null },
-      "Aztán a polcra néz. A legfelső sorban, karnyújtásnyira, megszakad a gerincek sora.",
+      "Aztán a polc felé fordul. A legfelső sorban, karnyújtásnyira, hézag van a gerincek között.",
       { puzzle: "ch01_dust" },
       { sfx: "camera" },
       "Bizonyíték: A legfelső polcon, magasan, egy kötetnyi üres hely.",
@@ -646,9 +642,9 @@ export const ch01: Chapter = {
     // -------------------------------------------------------------------- body
     body: [
       "A nyomozó a kréta mellé guggol. Előbb csak néz, a kezét a térdén tartja.",
-      "Kötött mellény, ingujj föltűrve, az egyik papucs lecsúszva. Munkaruha. Nem készült sehova, vendégséghez sem öltözött.",
+      "Kötött mellény, föltűrt ingujj, az egyik papucs lecsúszva. Nem készült sehova, és vendéghez sem öltözött.",
       "Az óra a csuklóján még jár. A szemüvege félrecsúszott.",
-      "A létra két lába alatt friss, ívelt karc a parkettán. Így akkor karcol, ha súly van rajta: valaki állt rajta, amikor elmozdult.",
+      "A létra két lába alatt friss, ívelt karc a parkettán. Ilyet csak terhelt létra karcol: állt rajta valaki, amikor elmozdult.",
       "A jobb kéz ujjai begörbülve. A köröm alatt világos faszálka, olyan, mint a létra bükkfája.",
       { say: "Látja a kezét? Nem ájultan jött le onnan. Előzetesen: kapaszkodott.", who: "coroner" },
       { sfx: "camera" },
@@ -681,7 +677,7 @@ export const ch01: Chapter = {
       "Régi pénztárgép, mellette a tűre szúrt cetlik. A fiók nincs kulcsra zárva.",
       "Benne a váltópénz, és gumival átkötve a napi bevétel: negyvenezer forint. Senki nem nyúlt hozzá.",
       "A kézzel írt cetliken se óra, se sorszám. Weisz úgy szúrta föl őket, ahogy jöttek, a technikus meg leemelte és összekeverte.",
-      "A nyomozó egyenként a pultra teríti őket. Aki sorba rakja, látja Weisz péntek délutánját.",
+      "A nyomozó egyenként a pultra teríti őket. Sorba rakva kiadják Weisz péntek délutánját.",
       { puzzle: "ch01_afternoon" },
       { sfx: "paper" },
       "Térkép, cukrász, két kávé, egy kiabálás, hat kötet Jókai, zárás.",
@@ -697,7 +693,7 @@ export const ch01: Chapter = {
       "Az asztal porában ott a helye, egy tiszta kör. Onnan hozták ide.",
       "A nyomozó megemeli a zsinórt. A létra lábáig talán még elér, a legfelső polcig soha.",
       "Ha magasról esik le, a búra elpattan. Ha valaki világítani akar vele odafönt, nem tudja fölvinni.",
-      "Ez nem leesett. Valaki letette ide, és lekapcsolta. Hogy ki és mikor, azt a lámpa nem mondja meg.",
+      "Ez nem leesett. Ezt valaki letette ide, és lekapcsolta.",
       { ev: "ch01_lamp" },
     ],
 
@@ -710,7 +706,7 @@ export const ch01: Chapter = {
       "Az ajtó melletti kulcstáblán az egyik horog üres. Fölötte cédula: UDVAR.",
       { ev: "backdoor" },
       "Leguggol, a zseblámpát laposan a padlóhoz tartja. A küszöb mellett, a repedésben, fehér pálcika.",
-      "Egy gyufaszál, kettétörve. A feje ép: el sem égett.",
+      "Egy gyufaszál, kettétörve. A feje ép: meg sem gyulladt.",
       "Lehet egyhetes is. A nyomozó azért odahívja a technikust: előbb fénykép, aztán boríték.",
       { ev: "ch01_match" },
     ],
@@ -734,8 +730,8 @@ export const ch01: Chapter = {
       { puzzle: "ch01_desk" },
       { sfx: "lock" },
       "A fiók halkan kicsúszik. Felül katalóguscédula, gondosan gépelve, a sarka megpuhult a fogdosástól.",
-      "„Verne: Utazás a Föld körül. Pest, 1875. Saját példány.” Alatta piros ceruzával, kétszer aláhúzva: NEM ELADÓ.",
-      "A nyomozó a főkönyvre gondol. Aki ezt a cédulára írja, miért könyvel el valakitől előleget?",
+      "„Verne: Utazás a Föld körül. Budapest, 1875. Saját példány.” Alatta piros ceruzával, kétszer aláhúzva: NEM ELADÓ.",
+      "A nyomozó a főkönyvre gondol. Aki ezt írja a cédulára, miért könyvel el valakitől előleget?",
       "Alatta fénykép: két fiatalember egy árverési teremben. A hátán: „Tibor és én, az első közös vételünk.”",
       "Felbontott banki boríték, nem Weisznek címezve. Alul vászonkötésű notesz.",
       "A technikus mind a kettőt tasakba csúsztatja. Ezeket a kapitányságon, jegyzőkönyv mellett fogják átlapozni.",
@@ -749,13 +745,13 @@ export const ch01: Chapter = {
     // ------------------------------------------------------------------ report
     report: [
       { say: "Megírtam a jelentés fogalmazványát, főnök. Mielőtt beadom, nézze át.", who: "sergeant" },
-      "Az őrmester gömbölyű betűkkel ír, és szeret kerek történetet. A nyomozó ceruzát vesz elő.",
+      "Az őrmester gömbölyű betűkkel ír, és szereti a kerek történeteket. A nyomozó ceruzát vesz elő.",
       { puzzle: "ch01_report" },
       { sfx: "stamp" },
       "Áthúzza a négy sort, és visszaadja. „Amit nem látott, azt ne írja le. Amit nem tud, az kérdés.”",
       { say: "Értettem. Csak úgy kerekebb volt.", who: "sergeant" },
       "Ami megmarad: egy halott a létránál, egy üres hely a polcon, egy eltűnt kulcs és egy betű a főkönyvben.",
-      "És egy név, amely egy cukrászblokk hátára van írva.",
+      "És egy név, egy cukrászblokk hátán.",
       { flag: "ch01_reported" },
     ],
   },
@@ -795,7 +791,7 @@ export const ch01: Chapter = {
     },
     ch01_habit: {
       name: "A létra szokása",
-      text: "A takarítónő: Weisz mindig maga ment fel a létrára, vevőt soha nem engedett rá.",
+      text: "A takarítónő: Weisz mindig maga ment föl a létrára, vevőt soha nem engedett rá.",
     },
     ch01_telegram: {
       name: "Tokiói távirat",
@@ -840,7 +836,7 @@ export const ch01: Chapter = {
       hints: [
         "Fiam, mindegyik cetli tud valamit az előzőről. Azt keresse, amelyik még semmiről sem tud.",
         "A térkép előbb csak érdekli a vevőt, aztán elkel. A kávét előbb rendelik, aztán hagyják kihűlni.",
-        "Előjegyzés, térképnyugta, cetli a cukrásznak, a kávéblokk, Jókai-nyugta, végül a zárószalag.",
+        "Előjegyzés, térképnyugta, cetli a cukrásznak, cukrászblokk, Jókai-nyugta, végül a zárószalag.",
       ],
       solution:
         "Előbb az előjegyzés, aztán a térkép eladása, a kávérendelés, a kihűlt kávé, a Jókai-nyugta, végül 18:03-kor a zárószalag. A veszekedés fél öt körül volt, és Weisz utána még eladott. Élt, és rendben volt.",
@@ -873,7 +869,7 @@ export const ch01: Chapter = {
         "A KÖTETET NEKI ADJA ÁT STOP",
         "A TÖBBI PÉNZ UTÁNA STOP ITO",
       ],
-      fail: "A mondatok így nem érnek össze. Figyelje, melyik sor hagy félbe egy szót.",
+      fail: "A mondatok így nem érnek össze. Figyelje, melyik sor végén marad félbe a mondat.",
       hints: [
         "Fiam, a távirat spórol a pénzzel, nem az értelemmel. A fejléc elöl, az aláírás hátul.",
         "Az előleg után az jön, kinek adták. Az „Ő” után az, hogy mit fog csinálni.",

@@ -6,6 +6,7 @@
 import { C } from "../engine/palette";
 import { drawPixelText, textWidth } from "../engine/pixelFont";
 import { cached, line, makeCanvas, pick, rect, rng, speckle, toTexture } from "../engine/textures";
+import { hash, noise, paintTexels, step } from "./pecs-centre-parts";
 import { drawSignText, signTextWidth } from "./signs";
 
 type Ctx = CanvasRenderingContext2D;
@@ -78,6 +79,70 @@ export function limestoneTexture() {
         if (!inBand) continue;
         rect(ctx, x, y, 2, 2, pick(r, [C.grey3, C.grey3, C.grey2, C.grey4]));
         rect(ctx, x + 1, y + 1, 1, 1, C.grey2);
+      }
+    }
+  });
+}
+
+export const PAVED = { x0: -5, x1: 18, z0: -6, z1: 3 } as const;
+
+/**
+ * The same paving by day, in one piece so that no crack repeats: the yellow
+ * limestone of 2001 gone grey and uneven, darker where the frost is coming out
+ * of it, lifted at the corners, patched here and there with cement.
+ */
+export function thawingLimestone() {
+  const { x0, x1, z0, z1 } = PAVED;
+  return surface("sq-limestone-thaw", x1 - x0, z1 - z0, false, (ctx, W, H) => {
+    const slab = [C.grey2, C.grey2, C.grey3, C.grey3, C.grey4, C.grey4, C.grey4, C.grey5];
+    const sett = [C.ink5, C.grey1, C.grey1, C.grey2, C.grey2, C.grey3];
+    const cement = [
+      [3.6, -3.4],
+      [11.8, -4.6],
+      [-3.4, 2.0],
+      [8.9, 2.3],
+    ] as const;
+    paintTexels(ctx, W, H, (px, py) => {
+      const x = x0 + (px + 0.5) / U;
+      const z = z0 + (py + 0.5) / U;
+      const damp = noise(x * 0.45, z * 0.75, 311);
+      const grain = hash(px, py, 25);
+      const speck = grain < 0.07 ? -0.14 : grain > 0.94 ? 0.12 : 0;
+      const bx = Math.floor(px / 32);
+      const by = Math.floor(py / 32);
+      const ix = px % 32;
+      const iy = py % 32;
+      if (ix < 4 || iy < 4) {
+        if (px % 2 === 1 && py % 2 === 1) return C.ink5;
+        return step(sett, 0.42 + (hash(px >> 1, py >> 1, 27) - 0.5) * 0.5 + (damp - 0.5) * 0.7);
+      }
+      // two or three slabs to a bay, split where the stone chose to
+      const split = 14 + Math.floor(hash(bx, by, 28) * 10);
+      const cut = 13 + Math.floor(hash(bx, by, 29) * 10);
+      const low = iy >= split;
+      const right = low && ix >= cut;
+      if (iy === split || (low && ix === cut) || iy === 31 || ix === 31) return grain < 0.3 ? C.ink5 : C.grey1;
+      if (cement.some(([cx, cz]) => Math.hypot((x - cx) * 0.8, z - cz) < 0.55 + noise(x * 2, z * 2, 33) * 0.5))
+        return step([C.grey1, C.grey2, C.grey2, C.grey3], 0.5 + (damp - 0.5) * 0.6 + speck);
+      const own = hash(bx * 3 + (low ? 1 : 0) + (right ? 1 : 0), by, 30);
+      // a yellower stone now and then, as they came from the quarry
+      if (own > 0.7 && damp > 0.4) return grain < 0.12 ? C.grey3 : grain > 0.9 ? C.grey5 : C.skin0;
+      return step(slab, 0.42 + (own - 0.5) * 0.5 + (damp - 0.5) * 0.85 + speck);
+    });
+    // the cracks run on from slab to slab, with a lit lip
+    const r = rng(2014);
+    for (let i = 0; i < 24; i++) {
+      let x = r() * W;
+      let y = r() * H;
+      let turn = r() * 6.28;
+      for (let j = 0; j < 4 + r() * 5; j++) {
+        turn += (r() - 0.5) * 1.1;
+        const nx = x + Math.cos(turn) * (4 + r() * 5);
+        const ny = y + Math.sin(turn) * (3 + r() * 4);
+        line(ctx, x, y + 1, nx, ny + 1, C.grey4);
+        line(ctx, x, y, nx, ny, C.ink5);
+        x = nx;
+        y = ny;
       }
     }
   });
