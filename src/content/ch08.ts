@@ -38,7 +38,7 @@ const reread: Step[] = [
   { puzzle: "ch08_judgment" },
   { ev: "ch08_gaps" },
   "A mellékletben a boncjegyzőkönyv: a halántékseb az alsó polc élébe illik. A halál percét az orvos sem tudja.",
-  "A lámpa kapcsolóján elkent, azonosíthatatlan nyom, Baráth ujjlenyomata sehol. Akkor nem tartotta érdekesnek.",
+  "A lámpa kapcsolóján elkent, azonosíthatatlan nyom, senkihez sem köthető, Baráthhoz sem. Akkor nem tartotta érdekesnek.",
   "Három mondat alatt nincs semmi. Ugyanez a három tartotta össze a történetet, amit ő vitt be az ügyészségre.",
   "De a négy részlet nyolc év után is kiáll a sorból:",
   "Márta már a gyilkosság előtt elutazott.",

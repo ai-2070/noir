@@ -170,7 +170,8 @@ export function Curtain() {
           )}
         </div>
       )}
-      {card && <CardKeys key={card.title + (card.sub ?? "")} />}
+      {/* siblings need keys of their own, or React leaves the earlier card standing */}
+      {card && <CardKeys key={`keys ${card.title}${card.sub ?? ""}`} />}
     </div>
   );
 }

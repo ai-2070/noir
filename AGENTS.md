@@ -110,7 +110,7 @@ This file takes over R3F's loop with `useFrame(..., 1)`. Each frame it:
    - adds 4×4 Bayer dither at amplitude 0.026 and looks the result up in the
      palette LUT.
 
-Keys 1–4 toggle pixelation, outlines, palette and dither (`fx` in the store),
+With the help card open, keys 1–4 toggle pixelation, outlines, palette and dither (`fx` in the store),
 which lets you compare against the raw render.
 
 Layer `NO_OUTLINE` (1) is visible to the main camera but excluded from the

@@ -49,7 +49,7 @@ const KINDS: Kinds = {
 
 const HELP: Record<PuzzleKind, string> = {
   quiz: "Kattintson a válaszra, vagy nyomja meg a számát.",
-  present: "Jelölje meg a hazugságot, válasszon hozzá bizonyítékot, majd mutassa be.",
+  present: "Jelölje meg a hibás sort, válasszon hozzá bizonyítékot, majd mutassa be.",
   order: "Húzza a helyére, vagy: kiválaszt (Enter), mozgat (↑ ↓), letesz (Enter).",
   lock: "Tekerés: ↑ ↓ vagy görgő. Beírni is lehet. Nyitás: Enter.",
   compare: "Jelöléshez kattintson a sorra (vagy Enter); még egyszer: a jel lekerül.",
@@ -198,8 +198,9 @@ function Puzzle({ id, def }: { id: string; def: PuzzleDef | undefined }) {
         if (isConfirm(e) && !e.repeat && performance.now() - solvedAt.current > 350) solve(id);
         return consume();
       }
-      // the key that closed the last line of dialogue must not act on the puzzle
-      if (isConfirm(e) && (e.repeat || performance.now() - openedAt.current < 250)) return consume();
+      // the key that closed the last line of dialogue, or a second tap of it, must not act on
+      // the puzzle: the first answer has focus, so a stray Space would pick it
+      if (isConfirm(e) && (e.repeat || performance.now() - openedAt.current < 600)) return consume();
       if (e.key === "Tab") {
         const all = focusables(fileOpen ? (root.querySelector<HTMLElement>(".pz-file") ?? root) : root);
         const at = all.indexOf(document.activeElement as HTMLElement);

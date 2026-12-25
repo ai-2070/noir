@@ -294,6 +294,13 @@ kbd {
   animation: goal 0.9s steps(3);
 }
 
+/* once the case is closed nothing sits above the goal, so it needs no rule */
+.hud-card.closed .hud-goal {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
 @keyframes goal {
   from {
     background: var(--oxblood-dk);

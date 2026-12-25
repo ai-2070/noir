@@ -330,7 +330,7 @@ export const ch10: Chapter = {
         { sfx: "paper" },
         "A védő kezében ott a kairói fax: péntek, 19:42 — „Vidd el. Nálad biztonságban lesz.”",
         {
-          say: "Megint én vagyok az ügyész, fiam. Este küldte: „Vidd el.” Akkor estig a polcon volt a könyv, nem?",
+          say: "Most én vagyok az ügyész, fiam. Este küldte: „Vidd el.” Akkor estig a polcon volt a könyv, nem?",
           who: "chief",
         },
         {
@@ -595,6 +595,10 @@ export const ch10: Chapter = {
       "Ezután csak az udvarra nyíló házakból lehet bejutni.",
       { say: "Kapukulcsot csak a lakók kaptak. Baráthnak sosem volt.", who: "caretaker" },
       { say: "A boltnak sem volt. A bolt az utcáról nyílik, minek neki kapukulcs?", who: "caretaker" },
+      {
+        say: "Csengő sincs a kapun. Zárás után hiába zörög bárki, a boltba nem hallatszik.",
+        who: "caretaker",
+      },
       { say: "Minden zárást beírok. Ha valami szokatlan van, azt is. Itt az a péntek.", who: "caretaker" },
       { sfx: "page" },
       "„Ápr. 21., péntek. 22.00: kapu zárva. W. úr az udvari ajtajában, jó éjt köszön.”",
@@ -666,7 +670,7 @@ export const ch10: Chapter = {
       { ev: "walk" },
       "Az aktában két papír: Baráth bírósági tárgyaláson is hivatkozott, de „hiteltelennek” minősített blokkja — uránvárosi söröző, 21:38 —",
       "ezért hazudta az otthonlétet: szégyellte, hogy a veszekedés után leitta magát.",
-      "A másik papírhoz előbb idő kell.",
+      "A másik papír várhat: előbb az órák.",
       "Kelemen doktornő még délután átküldte a 2006-os menetrendet a közlekedési vállalat irattárából.",
       "Befelé, a sörözővel szemközti megállóból: 21:31, aztán csak 22:01. Kifelé, a templomtól: 21:08, Uránvárosban 21:19.",
       "A 21:08-as egybevág a csapos negyed tízével. A befelé menőt meg jobb most végiggondolni, mielőtt az ügyész hozza szóba.",

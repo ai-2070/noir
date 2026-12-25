@@ -184,7 +184,7 @@ export const ch11: Chapter = {
         { say: "Az utolsó forintját a pulton hagyta. Buszra se maradt neki. Gyalog indult, láttam.", who: "barkeep" },
         "A kapuzárás.",
         {
-          say: "„22.00: kapu zárva. W. úr az udvari ajtajában, jó éjt köszön.” Aznap este írtam. Baráth úrnak kapukulcsa sosem volt.",
+          say: "„22.00: kapu zárva. W. úr az udvari ajtajában, jó éjt köszön.” Aznap este írtam. Baráth úrnak kapukulcsa sosem volt, a kapun pedig csengő sincs.",
           who: "caretaker",
         },
         "A panzió alaprajza.",
@@ -194,7 +194,7 @@ export const ch11: Chapter = {
         "A megismételt jogsegélykérelmekre végre jött válasz: a szállodai faxnapló, a török határadat és a japán hívásnapló.",
         "Péntek, 19:42: „Vidd el. Nálad biztonságban lesz.” Két és fél órával később Keller Tokióba telefonál: „Ma éjjel meglesz.”",
         "Az írásszakértő szerint a két vendégkönyv, a tokiói elismervény és a Buenos Aires-i levél aláírása egy kéztől való. Zöld tinta, ferde vonás.",
-        "Az arcképszakértő szerint a temetési fotó hátsó sorában Keller áll. És előkerül egy 2006-os bűnjeltasak: törött gyufaszál a hátsó küszöbről.",
+        "Az arcképszakértő szerint a temetési fotó hátsó sorában Keller áll. És előkerül egy 2006-os bűnjeltasak: törött gyufaszál a hátsó küszöbről. Weisz nem dohányzott.",
         { ev: "ch11_expert" },
         { ev: "ch11_experiment" },
         "Az ügyész végig jegyzetel. Aztán leteszi a tollat, és feláll.",
@@ -541,7 +541,7 @@ export const ch11: Chapter = {
         "A kapunapló és a stopper: a kapu 22:00-kor zárt, ő leghamarabb 22:04-re ért volna oda.",
       ],
       solution:
-        "A kapunapló és a stopper. A kapu 22:00-kor zárt, kulcsa nem volt hozzá, gyalog pedig leghamarabb 22:04-re ért volna oda. Az udvarba nem jutott volna be.",
+        "A kapunapló és a stopper. A kapu 22:00-kor zárt, kulcsa nem volt hozzá, csengő nincs rajta, gyalog pedig leghamarabb 22:04-re ért volna oda. Az udvarba nem jutott volna be.",
     },
   },
 

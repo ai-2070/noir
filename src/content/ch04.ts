@@ -994,7 +994,7 @@ export const ch04: Chapter = {
             steps: [
               "A nyomozó fölteszi a lábát a ládára. A kefe ütemre jár, és a férfi beszélni kezd, mert némán dolgozni illetlenség.",
               {
-                say: "Ült itt előbb is európai. Magas, kabátban, pedig már akkor is meleg volt. Szerdán reggel: szerdán fizetem a helypénzt.",
+                say: "Ült itt maga előtt is európai. Magas, kabátban, pedig már akkor is meleg volt. Szerdán reggel: szerdán fizetem a helypénzt.",
                 who: "youth",
                 name: "A cipőtisztító",
               },
@@ -1348,8 +1348,8 @@ export const ch04: Chapter = {
             "Aki nálunk megszáll, az beírja magát a könyvbe.",
           ],
           lie: 1,
-          evidence: ["ch04_greenk", "ch04_timeline"],
-          broken: "Hany úr a zöld betűre néz, aztán a lift felé. „Jó. Volt egy K. nevű úr. Sok ember jár itt, uram.”",
+          evidence: ["ch04_greenk", "ch04_timeline", "ch04_key21", "ch04_memo"],
+          broken: "Hany úr a papírra néz, aztán a lift felé. „Jó. Volt egy K. nevű úr. Sok ember jár itt, uram.”",
           fail: "„Ettől még senki sem érdeklődött.” Mutasson olyat, ami szerint itt volt az az ember.",
         },
         {
@@ -1481,7 +1481,7 @@ export const ch04: Chapter = {
       done: { flag: "ch04_printed" },
     },
     { text: "Ellenőrizze a fax idejét a gép naplójában.", when: { flag: "ch04_printed" }, done: { flag: "ch04_a2" } },
-    { text: "Menjen fel a lifttel a 21-es szobába.", when: { flag: "ch04_a2" }, done: { ev: "ch04_aldana" } },
+    { text: "Kutassa át a 21-es szobát, ahol a hölgy lakott.", when: { flag: "ch04_a2" }, done: { ev: "ch04_aldana" } },
     {
       text: "Az utcán is láthatták a magas urat. Kérdezze meg a cipőtisztítót a kapu mellett.",
       when: { flag: "ch04_met" },

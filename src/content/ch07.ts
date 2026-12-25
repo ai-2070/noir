@@ -42,7 +42,7 @@ export const ch07: Chapter = {
     { card: { title: "Pécs — a tárgyalás, 2006 ősze", sub: "Baranya Megyei Bíróság" } },
     "A nyomozó a folyosón ül, kezében a négy várossal teli akta.",
     "A tárgyalás előtt még elküldte az őrmestert a Három Galambba. A panziós azt mondta, külföldi nem aludt nála.",
-    "A vendégkönyv lapját az őrmester azért lemásolta. A másolat a negyedik kötet végére került.",
+    "A vendégkönyv lapját az őrmester azért lemásolta. A másolat a vádemelés után érkezett meg, és a negyedik kötet végére fűzték.",
     "Az első napon a vádlottat hallgatták ki. A nyomozó nem volt bent: aki még nem vallott, az nem ülhet a teremben.",
     "A veszekedést Baráth beismerte, a bántalmazást tagadta. Az estéjéről megint mást mondott, mint tavasszal.",
     "Ma a tanúk következnek. A sorban a harmadik a nyomozó.",
@@ -361,7 +361,6 @@ export const ch07: Chapter = {
             label: "Keller aznap Pécsett aludt",
             steps: [
               { say: "Aludt. Maga is mondja: aludt. Látott egy panziószámla bárkit is a boltban?", who: "prosecutor" },
-              "De a könyv megkerült, az előleg ügye polgári per lett, és az ügyészt a pécsi este érdekli, nem a tokiói trezor.",
               { say: "Keller úr ellen Tokióban sikkasztás miatt folyik eljárás. Az az ő dolguk.", who: "prosecutor" },
             ],
           },

@@ -1214,17 +1214,17 @@ export const ch05: Chapter = {
         "köszönöm a tokiói címet.",
         "Ha a hölgy ott van, ahová küldte,",
         "a kötetre az első ajánlat a magáé.",
-        "Szerdán este repülök; addig, ha magyarok kérdeznék, maga nem ismer engem.",
+        "Cserébe annyit kérek: ha magyarok kérdeznék, maga nem ismer engem.",
         "— K.",
       ],
       fail: "Így a foszlányok nem adnak ki levelet.",
       hints: [
         "„Levél elején megszólítás, a végén aláírás. A két szélét tegye le először.”",
-        "„Előbb a köszönet, aztán a feltétel meg az ígéret. Az utazás a vége felé jön.”",
-        "„Megszólítás, cím, »Ha a hölgy…«, ajánlat, szerda, magyarok, K.”",
+        "„Előbb a köszönet, aztán az ajánlat. A »cserébe« csak valami után jöhet.”",
+        "„Megszólítás, köszönet, »Ha a hölgy…«, ajánlat, »Cserébe…«, K.”",
       ],
       solution:
-        "Megszólítás, köszönet a tokiói címért, az ígéret a kötetről, a szerdai repülő, a figyelmeztetés és a K. Aldana tehát megadta a címet, és most fél.",
+        "Megszólítás, köszönet a tokiói címért, az ígéret a kötetről, a kérés cserébe és a K. Aldana tehát megadta a címet, és most fél.",
     },
     ch05_aldana: {
       kind: "present",

@@ -345,7 +345,7 @@ export const buildOffice: SetBuilder = (variant) => {
     k.collide(-3.2, zf + 0.2, 2.4, 0.4);
     at("door", "Door", -3.2, 2.6, -9.6);
     for (const [line, y] of [
-      ["ÜGYVÉD", 2.8],
+      ["ÜGYVÉDI", 2.8],
       ["IRODA", 1.75],
     ] as const) {
       k.push(-3.2, y, zf + 0.16);
