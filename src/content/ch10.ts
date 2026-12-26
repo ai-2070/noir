@@ -1,0 +1,972 @@
+/**
+ * ch10 — The room. Pécs 2014, the shop at night. The climax; never cut.
+ *
+ * Restore the room from the 2006 photographs (search), then the draft's three
+ * tests, each performed before it is asked: the sightline from the ladder, the
+ * empty shelf, and the walk to the courtyard gate (clock + quiz). The defender
+ * then answers his own younger self (present), and walks the dead man's last
+ * minute.
+ *
+ * What closes the draft's holes: the courtyard door locks from either side and
+ * Weisz's key is gone; the block manager's book has the gate locked at 22:00
+ * with Weisz alive in his doorway; only residents had gate keys; Baráth left
+ * the beer hall on foot with no money; Keller's 22:12 call puts the meeting
+ * after the gate closed.
+ */
+import type { Chapter, Cond, Step } from "../core/types";
+import { paintShopPhoto, SHOP_PHOTO_H, SHOP_PHOTO_TARGETS, SHOP_PHOTO_W } from "../sets/shop-photo";
+
+export const canonChanges = [
+  {
+    was: "A leesett lámpát a krétarajz mellé.",
+    now: "A lámpát a krétarajz mellé.",
+    why: "A lámpa épen, kikapcsolva feküdt a földön: nem leesett, hanem letették.",
+  },
+  {
+    was: "Az udvari ajtót 2006-ban belülről zárva találták — a támadó távozáskor fordította rá a kulcsot, Weisz kulcsát, és az udvar felé menekült.",
+    now: "Az udvari ajtót 2006-ban kulcsra zárva találták, a kulcs nem volt a zárban — a támadó távozáskor kívülről fordította rá a kulcsot, Weisz kulcsát, és az udvar felé menekült.",
+    why: "Aki távozáskor zárja be, az kívülről zárja: a „belülről zárva” ellentmond a mondat másik felének.",
+  },
+];
+
+const flag = (f: string): Cond => ({ flag: f });
+const no = (f: string): Cond => ({ not: { flag: f } });
+/** Between two beats of the story. */
+const during = (from: string, until: string): Cond => ({ all: [flag(from), no(until)] });
+
+const NIGHT_SQUARE = { set: "square", variant: "night", spawn: "courtyard" } as const;
+
+/** Each restored object checks whether it was the last one. */
+const restoredCheck: Step = {
+  if: { all: [flag("ch10_ladder"), flag("ch10_lamp"), flag("ch10_ledger")] },
+  then: [{ goto: "restored" }],
+};
+
+export const ch10: Chapter = {
+  id: "ch10",
+  title: "A bolt — éjjel, nyolc évvel később",
+  dateline: "Pécs, 2014",
+  set: "shop",
+  variant: "2014-bare",
+  player: "defender",
+
+  intro: [
+    { sfx: "lock" },
+    "A kulcs ugyanúgy fordul, mint régen.",
+    "Porszag, könyvszag — és a harmadik szag már a múlté.",
+    { cue: "shop_door" },
+    "A védő behúzza maga mögött az ajtót, a csengő még egyet csendül. A Jókai téren egyetlen lámpa ég, a sárgás kőlapok nedvesek.",
+    "A védő leteszi a földre az aktát, a helyszíni fotókat, egy mérőszalagot és egy zseblámpát.",
+    "A zseblámpa fénye végigfut a könyvgerinceken. Azóta itt senki nem nyúlt semmihez, csak a por dolgozott.",
+    "Amit ma éjjel lát, az a bíróság előtt nem bizonyíték.",
+    "Arra jó, hogy tudja, mit kérjen. Ha a szoba ellentmond az aktának, reggel beírják az indítványba a bizonyítási kísérletet.",
+    "Ma éjjel egyvalakit kell meggyőznie: azt az embert, aki nyolc éve ezt az aktát összerakta.",
+    "A fülében az öreg főnök hangja, pedig nem telefonál senki.",
+    { say: "Ne a válasszal kezdje, fiam. Rakja vissza a szobát, aztán hallgassa meg, mit mond.", who: "chief" },
+    "Mindent oda, ahol 2006. április 22-én hajnalban volt: a létrát a polchoz.",
+    "A lámpát a krétarajz mellé.",
+    "A főkönyvet a pultra.",
+    "A fotók szerint, centire pontosan.",
+    "Az akta tetejére két lapot tesz: a 2006-os lefoglalási jegyzőkönyvet és a söröző csaposának friss nyilatkozatát.",
+    { ev: "ch10_keys" },
+    { ev: "ch10_barkeep" },
+  ],
+
+  hotspots: [
+    // ------------------------------------------------------------- restoring
+    {
+      id: "ch10.photos",
+      set: "shop",
+      at: "desk",
+      label: "A helyszíni fotók",
+      when: no("ch10_photos"),
+      steps: [
+        "A fotókat felveszi a földről, és sorban Weisz íróasztalára teríti. A sarkukon a helyszínelő számozása.",
+        "Az egyik nagy felvétel az egész boltot mutatja, ahogy 2006. április 22-én reggel állt.",
+        "Nyolc éve látta utoljára így. Akkor csak a testet nézte.",
+        { puzzle: "ch10_photo" },
+        { ev: "ch10_photos" },
+        "A létra a hiányzó kötet alatt. A lámpa a földön, a krétarajz mellett. A főkönyv a pulton, nyitva.",
+        "És a hátsó ajtó melletti horgon, ahol az udvari kulcs lógott, semmi.",
+        "Mérőszalag, kréta, türelem.",
+        { flag: "ch10_photos" },
+      ],
+    },
+    {
+      id: "ch10.ladder",
+      set: "shop",
+      at: "ladder",
+      label: "A létrát a polchoz",
+      when: no("ch10_ladder"),
+      steps: [
+        {
+          if: flag("ch10_photos"),
+          then: [
+            "A deszkán négy világos folt: itt állt a létra négy lába. A fotón ugyanott.",
+            "Centiméterre a helyére igazítja, és kétszer is lemér mindent: a polc élétől, a faltól, a pulttól.",
+            "Kopott fa, fényesre taposott fokok. Aki itt dolgozott, ezen állt naponta tízszer.",
+            "A takarítónő annak idején azt mondta: Weisz úr mindig maga ment fel. Vevőt soha nem engedett a létrára.",
+            "A nyomozó ezt akkor felírta. Nem kérdezte meg magától, miért lehet fontos.",
+            { flag: "ch10_ladder" },
+            restoredCheck,
+          ],
+          else: ["Nem emlékezetből. Előbb a fotók: az íróasztalon terítheti ki őket."],
+        },
+      ],
+    },
+    {
+      id: "ch10.lamp",
+      set: "shop",
+      at: "lamp",
+      label: "A lámpát a kréta mellé",
+      when: no("ch10_lamp"),
+      steps: [
+        {
+          if: flag("ch10_photos"),
+          then: [
+            "Zöld búrás olvasólámpa. A fotón a földön fekszik a krétarajz mellett, kikapcsolva.",
+            "A védő centiről centire igazítja: a búra egy arasznyira legyen a vonaltól.",
+            "Az íróasztalon még látszik a tiszta karika, ahol évekig állt. Onnan húzódik idáig a zsinórja.",
+            "Megemeli, és kifeszíti a zsinórt: a létra lábáig alig ér, a legfelső polcig soha.",
+            "Aki a polc tetejére ment, nem vihette magával. És ha leesik, attól még égve marad.",
+            "Valaki lekapcsolta.",
+            { flag: "ch10_lamp" },
+            restoredCheck,
+          ],
+          else: ["A lámpa helyét a fotó mondja meg, nem az emlékezet."],
+        },
+      ],
+    },
+    {
+      id: "ch10.ledger",
+      set: "shop",
+      at: "ledger",
+      label: "A főkönyvet a pultra",
+      when: no("ch10_ledger"),
+      steps: [
+        {
+          if: flag("ch10_photos"),
+          then: [
+            { sfx: "page" },
+            "A főkönyv nehéz, vászonhátú. A pulton a helyére igazítja, és az utolsó lapnál nyitja ki.",
+            "„M. — Isztambul? — péntek este.” Alatta: „¥ — előleg, Ito, Tokió.”",
+            "Akkor azt olvasta ki belőle, hogy Weisz titkol valamit a társa elől. Titkolt is.",
+            "Ma már azt is tudja, ki volt neki M.: a kislány, aki tizenkilenc évesen elszakított egy előzéklapot, és akit mégsem zavart el.",
+            "A „péntek este” a közvetítő: akkorra ígérte magát. Ezért kellett a könyvnek már reggel elmennie.",
+            "A bolt papírjai között pedig nincs elismervény az előlegről. Se Weisz aláírása, se bélyegző. A pénz sosem ért ide.",
+            "Az összeget a név kedvéért írta be: ha baj éri, legyen leírva, ki küldet a könyvért.",
+            { flag: "ch10_ledger" },
+            restoredCheck,
+          ],
+          else: [
+            "A főkönyv még nincs a helyén. Előbb a fotók: azokon látszik, hol feküdt, és melyik lapnál volt nyitva.",
+          ],
+        },
+      ],
+    },
+
+    // ----------------------------------------------------------- looking round
+    {
+      id: "ch10.window",
+      set: "shop",
+      at: "window",
+      label: "Az ablak a térre",
+      when: no("ch10_g0"),
+      steps: [
+        "Az üvegen túl, a tér túlfelén a sárga Elefántos ház, sarkán a kis bádogelefánt. A kőlapokon lámpafény.",
+        "Nyolc éve is kinézett innen, a rendőrautó kék fényében. Akkor a kezét figyelte, hogy ne remegjen.",
+        "A téren most senki. A város alszik. Egy ember a börtönben talán nem.",
+      ],
+    },
+    {
+      id: "ch10.streetdoor",
+      set: "shop",
+      at: "door_street",
+      label: "Az utcai ajtó",
+      when: no("ch10_g0"),
+      steps: [
+        "A védő belülről résnyire nyitja az ajtót. A rugón lógó csengő élesen megszólal, aztán visszalendülve még egyszer.",
+        "Félig lehúzza a redőnyt, aztán visszalöki. A lamellák úgy dörögnek, hogy a tér túlfelén felugat egy kutya.",
+        "Ezt az ajtót nem lehet észrevétlenül kinyitni. Annak sem, akinek kulcsa van hozzá.",
+        "Sipos úr az ablakában ült, szemben. Aznap este ebből a zajból semmit nem hallott.",
+      ],
+    },
+    {
+      id: "ch10.keyhook",
+      set: "shop",
+      at: "keyhook",
+      label: "A kulcstábla",
+      when: no("ch10_g0"),
+      steps: [
+        "A hátsó ajtó mellett kulcstábla. Két kulcs lóg rajta, a harmadik horog üres, fölötte a cédula.",
+        "A horog alatt a fán fényes folt: ahol az udvari kulcs éveken át a deszkához koccant.",
+        "2006-ban a kulcs nem került elő. Nem volt a testen, nem volt a boltban, és Baráthnál sem.",
+        "Akkor ez egy sor volt a jegyzőkönyvben. A sort senki nem olvasta el kétszer.",
+        "Egy panziós cipősdobozában nyolc évig hevert egy cédula nélküli kulcs. Hogy az lógott-e itt, ma éjjel nem derül ki.",
+      ],
+    },
+    {
+      id: "ch10.backlook",
+      set: "shop",
+      at: "door_courtyard",
+      label: "A hátsó ajtó",
+      when: no("ch10_t1"),
+      steps: [
+        "Az udvari ajtó a polcsorok mögött van, a bolt legsötétebb zugában. Zseblámpa nélkül nem is látni.",
+        "Márta azt mondta, Weisz az utolsó hetekben éjjel kétszer is lement megnézni. Ettől az ajtótól félt.",
+      ],
+    },
+    {
+      id: "ch10.lowshelf",
+      set: "shop",
+      at: "shelf_low",
+      label: "Az alsó polc",
+      when: no("ch10_g0"),
+      steps: [
+        "Derékig érő könyvespolc, a sarka kemény tölgy. A halántéksérülés ehhez az élhez illett, a szakértő is leírta.",
+        "Díszkötéses Jókai, régi útleírások, egy csonka lexikon. A cédulákon apró, dőlt betűk.",
+        "Az egyik cédulán ceruzával: „Mártának félretenni.” A könyv még mindig itt áll.",
+      ],
+    },
+    {
+      id: "ch10.basket",
+      set: "shop",
+      at: "basket",
+      label: "A papírkosár",
+      when: no("ch10_g0"),
+      steps: [
+        "Gyűrött, nyolcéves papírgalacsinok. Amit akkor fontosnak találtak benne, bűnjelzacskóban van, jegyzékbe véve.",
+        "A lista rendben van. A helyszínelők jól dolgoztak. A hiba nem náluk történt.",
+      ],
+    },
+
+    {
+      id: "ch10.cellar",
+      set: "shop",
+      at: "cellar",
+      label: "A pinceajtó",
+      when: no("ch10_g0"),
+      steps: [
+        "A padlóban csapóajtó, rajta lakat. A zseblámpa fényében ujjnyi por ül a vasaláson.",
+        "Nyolc év pora. De a 2006-os fotón is por van rajta: az még régebbi.",
+        "Innen 2006-ban sem jött föl senki.",
+      ],
+    },
+
+    // ------------------------------------------------------------------ test I
+    {
+      id: "ch10.climb",
+      set: "shop",
+      at: "ladder_foot",
+      label: "Fel a létrára",
+      when: during("ch10_restored", "ch10_t1"),
+      steps: [
+        { card: { title: "Rekonstrukció I. — a látószög" } },
+        "A vád szerint Baráth az utcai ajtón jött be a saját kulcsával, Weisz pedig a létrán állt, háttal.",
+        "A védő felmászik a létrára, oda, ahol Weisz állt a legfelső polcnál.",
+        { sfx: "footstep" },
+        "Az ötödik fok megreccsen. A létrát lent senki sem fogja. Erre gondol, amíg feljebb lép.",
+        { view: "ladder_top" },
+        "Lenéz.",
+        "Előbb azt veszi számba, mit lát innen. Aztán azt, hogy mit nem.",
+        "Honnan jött a támadó?",
+        { puzzle: "ch10_t1" },
+        { ev: "sightline" },
+        "A létráról pontosan rálátni az utcai ajtóra — az ajtó fölött csengő, a redőny hangos.",
+        "Aki ott jön be, azt Weisz látja és hallja.",
+        "Nincs meglepetés, nincs hátulról érkező dulakodás.",
+        "A krétarajz viszont a létra túloldalán van — Weisz a polc takarásából érkező támadó elől esett rossz irányba.",
+        "Onnan, ahonnan a létrán senkit sem vár az ember. Csak azt, akit ő maga engedett be.",
+        "Nyolc éve is állt idefönt, és látta az ajtót. Nem írta fel.",
+        { view: null },
+        "Lassan lemászik. A térde sem a régi.",
+        "Az udvari ajtót 2006-ban kulcsra zárva találták, a kulcs nem volt a zárban —",
+        "a támadó távozáskor kívülről fordította rá a kulcsot, Weisz kulcsát, és az udvar felé menekült.",
+        "A vád ezt sosem vizsgálta: minek is, ott volt a kulcsos társ.",
+        "Ezt most kézzel is meg kell nézni. Nem a fotón: a záron.",
+        { flag: "ch10_t1" },
+      ],
+    },
+    {
+      id: "ch10.lock",
+      set: "shop",
+      at: "door_courtyard",
+      label: "Az udvari ajtó zárja",
+      when: during("ch10_t1", "ch10_lock"),
+      steps: [
+        "A deszkaajtón nyolcéves ragasztónyom: a rendőrségi pecsét helye. A lefoglalást 2006 őszén megszüntették.",
+        "Régi bevésett zár, kulcslyuk belül is, kívül is. Nem csapózár: magától nem záródik, kulcs nélkül nyitva marad.",
+        "Fölötte rézretesz, hátrahúzva, ahogy a fotón is. Miután a tettes kiment, nem volt bent, aki betolja.",
+        { sfx: "lock" },
+        "A védő kilép a küszöbre, behúzza maga mögött az ajtót, és zseblámpával kívülről is belenéz a kulcslyukba.",
+        "Aki kívülről fordítja rá a kulcsot, ugyanolyan zárat hagy maga után, mint aki belülről. Ránézésre nincs különbség.",
+        "A 2006-os jelentés csak annyit írt: kulcsra zárva. Hogy melyik oldalról, azt senki sem kérdezte.",
+        "Ő sem. Aláírta.",
+        "Marad a kulcs. Ha nincs a zárban, és nincs a kulcstáblán, akkor valaki elvitte magával.",
+        "Hogy a panziós dobozában talált kulcs ezt a zárat nyitja-e, a bíróság zárszakértője próbálja majd ki. Nem ő.",
+        { flag: "ch10_lock" },
+      ],
+    },
+
+    // ----------------------------------------------------------------- test II
+    {
+      id: "ch10.shelf",
+      set: "shop",
+      at: "shelf_top",
+      label: "Az üres hely a polcon",
+      when: during("ch10_lock", "ch10_t2"),
+      steps: [
+        { card: { title: "Rekonstrukció II. — az üres hely" } },
+        "Második kérdés.",
+        { sfx: "footstep" },
+        "A védő még egyszer felmászik. Most nem lefelé néz, hanem maga elé.",
+        "Weisz a létra tetején állt, a legfelső polcnál — az üres helynél.",
+        "Felnyúl. Az ujja alatt vastag a por, csak egy könyvtalpnyi téglalapban vékonyabb, mint körülötte.",
+        "A cédula még ott van a polc élén: Verne Gyula, Utazás a Föld körül nyolczvan nap alatt, első magyar kiadás, 1875.",
+        "A vád szerint a tettes ezért jött: elvinni az 1875-ös Vernét.",
+        "Dulakodás, esés, a tettes leemeli a kötetet és elviszi.",
+        "Mi volt a legfelső polcon a gyilkosság éjjelén?",
+        { puzzle: "ch10_t2" },
+        "Csakhogy.",
+        { sfx: "paper" },
+        "A védő kezében ott a kairói fax: péntek, 19:42 — „Vidd el. Nálad biztonságban lesz.”",
+        {
+          say: "Most én vagyok az ügyész, fiam. Este küldte: „Vidd el.” Akkor estig a polcon volt a könyv, nem?",
+          who: "chief",
+        },
+        {
+          say: "Nem, főnök. Reggel elment Mártával, délután ő már Törökországban volt. A fax már útközben ment utána.",
+          who: "defender",
+        },
+        { ev: "empty_shelf" },
+        "Ha a polc már üres volt… akkor Weisz miért állt mégis a létrán, éjjel?",
+        "Mert hallotta, hogy valaki az üres helyet keresi majd.",
+        "Fel akarta mutatni: nincs itt. Elvitték. Hiába jöttél.",
+        "Ez volt a szokása: amit kértek tőle, azt maga vette le. Márta is egyetlenegyszer mehetett föl, és akkor is ő fogta alul a létrát.",
+        "Aznap éjjel is fölment. Nem egy könyvért: hogy megmutassa a puszta deszkát.",
+        { flag: "ch10_t2" },
+      ],
+    },
+
+    // ---------------------------------------------------------------- test III
+    {
+      id: "ch10.outside",
+      set: "shop",
+      at: "door_courtyard",
+      label: "Ki az udvarra",
+      when: during("ch10_t2", "ch10_t3"),
+      steps: [
+        {
+          if: flag("ch10_yard"),
+          then: [{ move: NIGHT_SQUARE }],
+          else: [
+            { card: { title: "Rekonstrukció III. — az idő" } },
+            "A támadó üres polcot talált.",
+            "Nem tolvaj volt, aki talált — hanem valaki, aki jogosnak hitt járandóságért jött, és nem kapta meg.",
+            "A düh forrása: a csalódás.",
+            "Utolsó kérdés: ki fért hozzá az udvarhoz azon az éjjelen?",
+            "A védő éjfélkor kiáll az udvarra, és méri az időt.",
+            { flag: "ch10_yard" },
+            { move: NIGHT_SQUARE },
+            "Az udvar sötét, csak a hátsó ajtó fölött ég egy lámpa. A lépcsőn egy macska felkapja a fejét, aztán visszahajtja.",
+            "Kulcscsomó csörren. A közös képviselő a kapun kívül várja, télikabátban, papucsban. Az egyik kapuszárnyat kitárta.",
+            "A védő este telefonált neki.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "ch10.caretaker",
+      set: "square",
+      at: "caretaker",
+      label: "A közös képviselő",
+      steps: [{ if: flag("ch10_gate"), then: [{ goto: "caretaker_talk" }], else: [{ goto: "caretaker_first" }] }],
+    },
+    {
+      id: "ch10.gate",
+      set: "square",
+      at: "gate",
+      label: "A kapu",
+      steps: [
+        {
+          if: flag("ch10_t3"),
+          then: ["A vasrács mozdulatlan. A tetején lándzsahegyek, a zárban még a képviselő kulcsa is nehezen fordul."],
+          else: [
+            {
+              if: flag("ch10_gate"),
+              then: [{ goto: "stopwatch" }],
+              else: [
+                "Magas vaskapu, a zárszekrénye belül. Előbb azt kell megtudni, hogy aznap este bezárták-e, és mikor.",
+                "A képviselő a füzetével a lámpa alatt vár.",
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "ch10.pension",
+      set: "square",
+      at: "pension_door",
+      label: "A panzió ajtaja",
+      steps: [
+        "Az ajtó fölött kopott tábla, rajta három galamb. A küszöbtől néhány lépés a bolt hátsó ajtaja.",
+        "Márta is ezt mondta: ha Gábor este lámpát gyújtott, innen látni lehetett.",
+        "Aki itt száll meg, annak a kapu nem akadály. Már belül van.",
+      ],
+    },
+    {
+      id: "ch10.back",
+      set: "square",
+      at: "courtyard_door",
+      label: "Vissza a boltba",
+      steps: [
+        {
+          if: flag("ch10_t3"),
+          then: [{ move: { set: "shop", variant: "2014", spawn: "courtyard" } }],
+          else: ["Még nem megy vissza. Az udvarban maradt egy kérdés, és arra órával kell felelni."],
+        },
+      ],
+    },
+
+    // ------------------------------------------------------------- objections
+    {
+      id: "ch10.objections",
+      set: "shop",
+      at: "counter",
+      label: "A vád érvei",
+      when: during("ch10_t3", "ch10_g0"),
+      steps: [
+        "A pult mögé ül, Weisz székére. Egy próba még hátravan, és ez a legnehezebb: mit felelne erre a vád?",
+        "Nem kell messzire mennie érte. A vád érveit nyolc éve ő maga adta az ügyész kezébe.",
+        "A zseblámpa fényén túl ott áll a másik: hosszú, világos ballonkabát, mélyen húzott kalap. Fiatalabb, és biztos a dolgában.",
+        {
+          say: "Szép éjszakai színház, ügyvéd úr. De a bíróság nem a szobának hisz. Mondok három okot, amiért Baráth mégis megtehette.",
+          who: "detective",
+        },
+        { puzzle: "ch10_rebuttal" },
+        "A fiatalabbik leveszi a kalapját, és sokáig forgatja a kezében.",
+        { say: "Ha ezt akkor megkérdezem, mást írok alá.", who: "detective" },
+        { say: "Egyet viszont nem bizonyított. Azt, hogy Keller tette.", who: "detective" },
+        {
+          say: "Nem is nekem kell. Nekem azt kell megmutatnom, hogy Baráth nem tehette. Kellert keressék azok, akiknek ez a dolguk.",
+          who: "defender",
+        },
+        { card: { title: "Ami valójában történt — 2006. április 21., éjjel" } },
+        "Amit most lejátszik, az nem ítélet. Az az egyetlen sorrend, amelyben a szoba minden tárgya a helyére kerül.",
+        "Keller, a közvetítő, aznap érkezik Pécsre Ito úr előlegével a zsebében.",
+        "A kötetet jött átvenni — a saját jutalékáért.",
+        "A kötet ekkor már úton van: Weisz péntek reggel Márta kezébe adta.",
+        "Weisz azonban aznap este faxol Mártának: vidd el.",
+        "Az antikvárius megérezte, hogy a vevő mögött álló közvetítő nem az, akinek mondja magát —",
+        "a jutalék mellé a kötetet is el akarta tüntetni, s az előleggel együtt eltűnni.",
+        "A védő most végigjárja a halott utolsó óráját. Az íróasztaltól indul.",
+        { flag: "ch10_g0" },
+      ],
+    },
+
+    // ------------------------------------------------------- the last minute
+    {
+      id: "ch10.wait",
+      set: "shop",
+      at: "desk",
+      label: "Ahol Weisz várt",
+      when: during("ch10_g0", "ch10_g1"),
+      steps: [
+        "Tíz óra után Weisz itt ül, a zöld lámpa alatt. A fax régen elment, a könyv messze jár.",
+        "Márciusban még azt írta, nyáron megiszik Osmannal egy egész kanna teát Isztambulban. Ma este csak a hátsó ajtót figyeli.",
+        "Tizenkét perccel tíz után a panzióból valaki Tokiót hívja: „A régiséges halogat. Ma éjjel meglesz.”",
+        { flag: "ch10_g1" },
+      ],
+    },
+    {
+      id: "ch10.knock",
+      set: "shop",
+      at: "door_courtyard",
+      label: "A kopogás",
+      when: during("ch10_g1", "ch10_g2"),
+      steps: [
+        { sfx: "knock" },
+        "Három halk koppanás. Nem a tér felől: a hátsó ajtón.",
+        "Keller éjjel átmegy a panzióból az udvaron.",
+        "Weisz beengedi — üzletfél.",
+        "Magas, sovány ember, fehér tincs a bal halántékán. A küszöbön rágyújtana. Az első gyufa eltörik. A skatulyán három galamb.",
+        "Weisz nem kínálja hellyel. Ez az ember már kétszer járt nála, és Weisz mindkétszer hazaküldte Mártát, mielőtt leültette.",
+        { flag: "ch10_g2" },
+      ],
+    },
+    {
+      id: "ch10.lastclimb",
+      set: "shop",
+      at: "ladder_foot",
+      label: "Fel, utoljára",
+      when: during("ch10_g2", "ch10_g3"),
+      steps: [
+        "A közvetítő a borítékot mutatja. Weisz nem nyúl érte. Nem magyarázkodik: a létrához lép.",
+        "A zöld lámpát a létra lábához viszi, a búrát fölfelé billenti. A zsinór éppen addig ér.",
+        "Aztán felmászik a létrára, és megmutatja az üres polcot: nincs itt.",
+        { view: "ladder_top" },
+        "Nem lesz üzlet.",
+        "Menjen haza.",
+        "Weisz ezt látta utoljára.",
+        "Alatta, a polcsor takarásában, mozdul valami.",
+        { view: null },
+        { flag: "ch10_g3" },
+      ],
+    },
+    {
+      id: "ch10.fall",
+      set: "shop",
+      at: "body",
+      label: "A létra lába",
+      when: during("ch10_g3", "ch10_g4"),
+      steps: [
+        { view: null },
+        "A rántás a létrán.",
+        { sfx: "knock" },
+        "Az esés — a halánték és a polc éle.",
+        "Amikor Márta állt odafönt, ő fogta alul a létrát, két kézzel. Őalatta nem fogta senki.",
+        { flag: "ch10_g4" },
+      ],
+    },
+    {
+      id: "ch10.key",
+      set: "shop",
+      at: "keyhook",
+      label: "Az üres horog",
+      when: during("ch10_g4", "ch10_g5"),
+      steps: [
+        "Keller egy percig áll fölötte. A boríték még a kezében. Aztán eszébe jut, hogy a lámpa fénye az udvarra is kilátszik.",
+        "Lekapcsolja a lámpát, és leakasztja a kulcsot a horogról.",
+        "Keller nem gyilkolni jött; pánikba esett, Weisz kulcsával bezárta maga mögött az udvari ajtót, és hajnalban elutazott.",
+        "Ha a fiókban maradt kulcs ez, akkor a panzióban hagyta. Egy kulcs a sok közül, gondolhatta.",
+        { sfx: "lock" },
+        { flag: "ch10_g5" },
+      ],
+    },
+    {
+      id: "ch10.end",
+      set: "shop",
+      at: "exit",
+      label: "Hajnalodik",
+      when: during("ch10_g5", "ch10_done"),
+      steps: [
+        "Az előleg nála.",
+        "A kötet sehol.",
+        "Az akta pedig megtalálta a tökéletes gyanúsítottat: a veszekedő, hazudó, öröklő társat.",
+        "Nyolc évig ült ártatlan ember azért, mert az akta minden kérdésére volt válasz —",
+        "csak épp senki sem kérdezte meg a szobát.",
+        "Ennek a nyolc évnek az első napját ő írta alá.",
+        "A védő összeszedi a fotókat, a mérőszalagot, a zseblámpát. A létrát a polcnál hagyja: a bíróságnak így kell.",
+        "Az ablakon túl pirkad. Van mit megírni, mire kinyit az ügyészség.",
+        { flag: "ch10_done" },
+        { end: true },
+      ],
+    },
+  ],
+
+  actors: [
+    { who: "caretaker", set: "square", at: "caretaker", pose: "stand" },
+    // the younger self who argues the prosecution's side
+    { who: "detective", set: "shop", at: "policeman", pose: "stand", when: during("ch10_t3", "ch10_g0") },
+    // the last minute: the player walks Weisz's part; the visitor and the fall are shown
+    { who: "keller", set: "shop", at: "door_courtyard", pose: "stand", when: during("ch10_g2", "ch10_g3") },
+    { who: "keller", set: "shop", at: "ladder_foot", pose: "stand", when: during("ch10_g3", "ch10_g5") },
+    { who: "weisz", set: "shop", at: "body", pose: "lie", when: during("ch10_g4", "ch10_done") },
+  ],
+
+  scripts: {
+    restored: [
+      // the lane-built room is bare until here; this is where it becomes 2006 again
+      { move: { set: "shop", variant: "2014" } },
+      "A mérőszalagot összecsavarja. A bolt úgy áll, mint nyolc éve hajnalban, csak a test hiányzik.",
+      "A szobát nem lehet megvesztegetni, és a szoba nem felejt.",
+      "Három kérdés.",
+      "Három válasz.",
+      "Első kérdés: honnan jött a támadó?",
+      { flag: "ch10_restored" },
+    ],
+    caretaker_first: [
+      "A közös képviselő köhög egyet, és a hóna alól vastag, kockás füzetet vesz elő.",
+      {
+        say: "Tízkor zárom. Akkor is tízkor zártam, most is. Benne van a házirendben, abból nem engedek.",
+        who: "caretaker",
+      },
+      "A belső udvar kapuját a közös képviselő este tízkor zárja, nyolc éve változatlan házirend szerint.",
+      "Ezután csak az udvarra nyíló házakból lehet bejutni.",
+      { say: "Kapukulcsot csak a lakók kaptak. Baráthnak sosem volt.", who: "caretaker" },
+      { say: "A boltnak sem volt. A bolt az utcáról nyílik, minek neki kapukulcs?", who: "caretaker" },
+      {
+        say: "Csengő sincs a kapun. Zárás után hiába zörög bárki, a boltba nem hallatszik.",
+        who: "caretaker",
+      },
+      { say: "Minden zárást beírok. Ha valami szokatlan van, azt is. Itt az a péntek.", who: "caretaker" },
+      { sfx: "page" },
+      "„Ápr. 21., péntek. 22.00: kapu zárva. W. úr az udvari ajtajában, jó éjt köszön.”",
+      "Alatta, ugyanazzal a golyóstollal: „Ápr. 22. 6.00: nyitás. Rendőrök a boltban.”",
+      { ev: "ch10_gatebook" },
+      "Tízkor Weisz Gábor még élt. Ott állt a saját ajtajában, és köszönt.",
+      { flag: "ch10_gate" },
+      { goto: "caretaker_talk" },
+    ],
+    caretaker_talk: [
+      {
+        choice: [
+          {
+            label: "Miért csak most kerül elő?",
+            once: true,
+            steps: [
+              {
+                say: "Azt kérdezték, láttam-e idegent az udvaron. Nem láttam. A kapuról nem kérdezett senki.",
+                who: "caretaker",
+              },
+              {
+                say: "Aztán azt írta az újság: a társa, saját kulccsal, az utcáról. Akkor minek vittem volna?",
+                who: "caretaker",
+              },
+              "A védő nem felel. Az a mondat az ő jelentéséből került az újságba.",
+              { goto: "caretaker_talk" },
+            ],
+          },
+          {
+            label: "Biztosan tízkor zárt?",
+            once: true,
+            steps: [
+              {
+                say: "A rádió mellől indulok. Amikor bemondja a tíz órát, fordítom a kulcsot.",
+                who: "caretaker",
+              },
+              {
+                say: "Ha késtem volna, azt is beírtam volna. Februárban egyszer késtem: influenza. Megnézheti.",
+                who: "caretaker",
+              },
+              "A védő fellapozza. Februárban ott áll: „22.20, bocsánat.”",
+              { goto: "caretaker_talk" },
+            ],
+          },
+          {
+            label: "Át lehet jutni a kapun?",
+            once: true,
+            steps: [
+              {
+                say: "Zárva? A tetején lándzsahegyek. Egy diák egyszer megpróbálta, a nadrágja ott maradt rajtuk.",
+                who: "caretaker",
+              },
+              { say: "Józanul, húszévesen. Ötvenévesen, pár sör után? Azt megnéztem volna.", who: "caretaker" },
+              { goto: "caretaker_talk" },
+            ],
+          },
+          { label: "Elég ennyi", steps: [] },
+        ],
+      },
+    ],
+    stopwatch: [
+      "A védő a kapunál előveszi a stoppert. A kijelzőn még ott a ma esti mérés: mielőtt a boltba ment, végigjárta az utat.",
+      "A védő végigsétálja az utat az uránvárosi sörözőtől az udvari kapuig.",
+      "Stopperrel.",
+      "A legrövidebb úton, sietve: a Tüzér utca, a Megyeri tér, a Kórház tér, a ferences templom, és be a kapualjba.",
+      "Nem futott, de nem is nézelődött. Egy megbántott, ittas ember ennél csak lassabban mehetett.",
+      { sfx: "stopwatch" },
+      "Huszonhat perc.",
+      { ev: "walk" },
+      "Az aktában két papír: Baráth bírósági tárgyaláson is hivatkozott, de „hiteltelennek” minősített blokkja — uránvárosi söröző, 21:38 —",
+      "ezért hazudta az otthonlétet: szégyellte, hogy a veszekedés után leitta magát.",
+      "A másik papír várhat: előbb az órák.",
+      "Kelemen doktornő még délután átküldte a 2006-os menetrendet a közlekedési vállalat irattárából.",
+      "Befelé, a sörözővel szemközti megállóból: 21:31, aztán csak 22:01. Kifelé, a templomtól: 21:08, Uránvárosban 21:19.",
+      "A 21:08-as egybevág a csapos negyed tízével. A befelé menőt meg jobb most végiggondolni, mielőtt az ügyész hozza szóba.",
+      { ev: "ch10_timetable" },
+      { puzzle: "ch10_clock" },
+      "Baráth legkorábban 22:04-re ért volna oda.",
+      "Négy perccel a kapuzárás után.",
+      "Ki jutott be az udvarról a boltba?",
+      { puzzle: "ch10_t3" },
+      "És az Interpol-számla: Keller panziója — az udvarra nyíló épületben.",
+      { say: "És a vendég, fiam? Róla 2006-ban is volt papírja, mégis félretették. Ma mitől ér többet?", who: "chief" },
+      { puzzle: "ch10_p3" },
+      "A panzió ablaka sötét. Aki onnan jött, annak nem kellett átjutnia a kapun: az ajtaja az udvarra nyílik.",
+      "És van a dolognak egy másik fele is. Aki tíz után a hátsó ajtót kívülről zárta be, az az udvarban maradt.",
+      "Ott aludt, vagy ott rekedt reggelig. Baráthnak az udvarban ágya nem volt, a kapuhoz kulcsa sem. Az utcai ajtóhoz volt.",
+      "Csakhogy az utcai redőny éjfél utánig nem mozdult.",
+      { say: "Ezt a füzetet most le kell adnom valahol?", who: "caretaker" },
+      {
+        say: "Reggel lefényképezzük, és kérjük az ügyészséget, hogy foglalja le. Addig ne adja ki a kezéből.",
+        who: "defender",
+      },
+      "A képviselő a füzetet a kabátja alá gombolja, és úgy tartja, mint aki csecsemőt visz.",
+      { flag: "ch10_t3" },
+    ],
+  },
+
+  evidence: {
+    ch10_photos: {
+      name: "Helyszíni fotók, 2006",
+      text: "Létra a polchézag alatt. Olvasólámpa a földön, kikapcsolva. Főkönyv a pulton. A kulcstáblán az udvari kulcs horga üres. A pinceajtón lakat, a por érintetlen.",
+    },
+    ch10_keys: {
+      name: "Lefoglalási jegyzőkönyv: kulcsok",
+      text: "Baráth kulcscsomóján a bolt utcai kulcsa. Udvari kulcs nem került elő sem nála, sem a lakásán, sem Weisz zsebében, sem a boltban.",
+    },
+    ch10_timetable: {
+      name: "A 2006-os buszmenetrend",
+      text: "Kifelé: 21:08 a templomtól, 21:19 Uránvárosban. Befelé: 21:31, majd csak 22:01; a menetidő 11 perc, a megállótól a kapu még 3 perc.",
+    },
+    ch10_barkeep: {
+      name: "A csapos nyilatkozata",
+      text: "„Negyed tíz után szállt le a buszról. 21:38-kor fizetett, az utolsó forintját a pulton hagyta. Gyalog indult haza – láttam.”",
+    },
+    ch10_gatebook: {
+      name: "Kapunapló, 2006. április 21.",
+      text: "„22.00: kapu zárva. W. úr az udvari ajtajában, jó éjt köszön.” „Ápr. 22. 6.00: nyitás.” A közös képviselő saját kezű, aznapi bejegyzése.",
+    },
+    sightline: {
+      name: "A látószög a létráról",
+      text: "A létra tetejéről az utcai ajtó, a csengő és a redőny teljesen látható. Az udvari ajtót a polcsor eltakarja.",
+    },
+    empty_shelf: {
+      name: "A Verne helye már üres volt",
+      text: "A gyilkosság éjjelén a legfelső polcon a Verne helye üres volt: Márta még pénteken elvitte a kötetet. Weisz az üres helyet mutatta meg valakinek.",
+    },
+    walk: {
+      name: "A séta stopperrel",
+      text: "Az uránvárosi sörözőtől az udvari kapuig a legrövidebb úton, sietve: 26 perc.",
+    },
+  },
+
+  puzzles: {
+    ch10_photo: {
+      kind: "search",
+      title: "A felvétel, 2006. április 22.",
+      intro:
+        "Öt dolgot keressen: hol állt a létra, hol feküdt a lámpa, hol a főkönyv, mi hiányzik a hátsó ajtó mellől, és mi zárta a pincét.",
+      width: SHOP_PHOTO_W,
+      height: SHOP_PHOTO_H,
+      paint: paintShopPhoto,
+      // the places are worked out from the set itself, in this order
+      targets: [
+        "Hézag a felső polcon. A létra pontosan alatta áll.",
+        "A lámpa a krétarajz mellett fekszik, a búrája sötét.",
+        "A főkönyv a pulton, az utolsó lapnál kinyitva.",
+        "A harmadik horog üres: az udvari ajtó kulcsa nincs sehol.",
+        "Lakat a pinceajtón, rajta érintetlen por.",
+      ].map((found, i) => ({ ...SHOP_PHOTO_TARGETS[i]!, found })),
+      hints: [
+        "Fiam, a fotó nem hazudik, csak sokat mutat. Menjen végig rajta balról jobbra, lassan.",
+        "A padlón a lakat és a lámpa, a polc tetején a hézag, a pulton a könyv. A kulcsnak csak a helye van meg.",
+        "Jobb alul a lakat, fent a polc hézaga, lent a zöld lámpa, balra a pult teteje, az ajtó mellett az üres horog.",
+      ],
+      solution:
+        "A hézag a polcon, alatta a létra; a lámpa a krétarajz mellett; a főkönyv a pulton; a harmadik horog üres; és a pincén érintetlen a por. A két utolsó mondja meg, merre ment a tettes, és merre nem.",
+    },
+
+    ch10_t1: {
+      kind: "quiz",
+      title: "Rekonstrukció I. — a látószög",
+      intro:
+        "A vád: Baráth az utcai ajtón jött, Weisz háttal állt a létrán. Az ajtó fölött csengő, a hátsó ajtó előtt két magas polcsor, a pincén lakat.",
+      question: "Honnan jött a támadó?",
+      options: [
+        {
+          text: "Az utcai ajtón, kulccsal — ahogy a vád állítja",
+          fail: "A szoba mást mond. A létráról az utcai ajtó tisztán látszik és hallatszik — onnan nem lehet meglepni. Nézd meg újra.",
+        },
+        { text: "A hátsó, udvari ajtón — a polcok takarásából", correct: true },
+        {
+          text: "A pincéből, a padló csapóajtaján át, a pult mögül",
+          fail: "A pinceajtót kívülről lakat zárta, a por érintetlen volt rajta. A szoba mást mond. Nézd meg újra.",
+        },
+        {
+          text: "Bentről: zárás előtt elbújt, és a sötétben kivárt",
+          fail: "Hatkor Weisz maga zárt, és ekkora boltban nincs hol órákig lapulni. A szoba mást mond. Nézd meg újra.",
+        },
+      ],
+      hints: [
+        "Fiam, ne a vádiratot olvassa. Azt mondja meg, mit látott odafönt, és mit nem.",
+        "Az utcai ajtó fölött csengő, a redőny dörög. A pincén lakat, a por érintetlen.",
+        "Egyetlen ajtót takarnak el a polcok. A hátsó, udvari ajtót.",
+      ],
+      solution:
+        "A hátsó, udvari ajtón. A létra tetejéről az utcai ajtó és a csengő tisztán látszik, a pincén lakat volt. Egyetlen ajtót takar a polc.",
+    },
+
+    ch10_t2: {
+      kind: "quiz",
+      title: "Rekonstrukció II. — az üres hely",
+      intro: "Weisz a legfelső polcnál állt, az üres helynél. Az aktában a kairói fax: péntek, 19:42, „Vidd el.”",
+      question: "Mi volt a legfelső polcon a gyilkosság éjjelén?",
+      options: [
+        {
+          text: "A Verne-kötet — a tettes azt vitte el, ahogy a vád is mondja",
+          fail: "A fax péntek este ment el, Márta pecsétje szombat előtti. A kötet útja dokumentált. A szoba — és a fax — mást mond. Nézd meg újra.",
+        },
+        {
+          text: "Márta saját, későbbi kiadása, amelyet cserébe hagyott ott",
+          fail: "A sajátját Márta Isztambulban adta el, útiköltségre. A szoba mást mond. Nézd meg újra.",
+        },
+        {
+          text: "Egy másik Verne, csalinak téve az első kiadás helyére",
+          fail: "A porban egyetlen kötet helye látszik, és üres. Csalit senki sem talált a boltban. Nézd meg újra.",
+        },
+        { text: "Semmi. Üres hely. Weisz már pénteken Mártának adta a kötetet", correct: true },
+      ],
+      hints: [
+        "Fiam, ne azt kérdezze, mit akart a tettes. Azt, hogy a könyv hol volt aznap este.",
+        "Márta pénteken már külföldön volt, és a kötet Tokióban, trezorban került elő.",
+        "Semmi nem volt ott. A könyvet Márta már pénteken elvitte.",
+      ],
+      solution:
+        "Semmi. Weisz a kötetet péntek reggel Mártának adta, és délután már Törökországban járt vele. A tettes a Verne helyét találta üresen.",
+    },
+
+    ch10_clock: {
+      kind: "clock",
+      title: "A blokk, a busz és a stopper",
+      intro:
+        "A blokk 21:38. Gyalog, sietve 26 perc a kapuig. Busz befelé 21:31-kor és 22:01-kor: 11 perc, a megállótól még 3.",
+      question: "Ha Baráth a fizetés percében elindul, akár gyalog, akár busszal: mikor érhet leghamarabb a kapuhoz?",
+      answer: "22:04",
+      start: "21:38",
+      fail: "Számolja ki mind a két utat, és azt vegye, amelyik előbb ér a kapuhoz.",
+      hints: [
+        "Fiam, két útja volt: gyalog vagy busszal. Számolja ki mind a kettőt, aztán vegye a korábbit.",
+        "A 21:31-es már elment. A következővel: 22:01, meg 11, meg 3. Gyalog: 21:38 meg 26.",
+        "Gyalog 22:04, busszal 22:15. A leghamarabbi tehát 22:04.",
+      ],
+      solution:
+        "22:04. Gyalog 21:38 meg 26 perc. Busszal csak a 22:01-essel mehetett volna, és 22:15-re ért volna oda. A legjobb esetben is négy perccel a kapuzárás után.",
+    },
+
+    ch10_t3: {
+      kind: "quiz",
+      title: "Rekonstrukció III. — az idő",
+      intro: "A kapu tízkor zárt. Baráth gyalog leghamarabb 22:04-re ért volna oda. Weisz tízkor még élt.",
+      question: "Ki jutott be az udvarról a boltba?",
+      options: [
+        {
+          text: "Baráth — mégis odaérhetett, ha sietett, és útközben taxit fogott",
+          fail: "A kapu 22:00-kor zárt. Baráth blokkja 21:38, az út 26 perc. A matematika nem vallomás — nem lehet megfélemlíteni. A szoba mást mond.",
+        },
+        {
+          text: "Egy lakó, akinek saját kapukulcsa volt, és aznap későn ért haza",
+          fail: "Kulcsa lett volna, oka nem. Aki a Verne helyét találta üresen, az a kötetért jött. Nézd meg újra.",
+        },
+        { text: "Keller — a panziója az udvarra nyílik, és aznap éjjel ott aludt", correct: true },
+      ],
+      hints: [
+        "Fiam, a kapu nem kérdez nevet. Ki volt tíz után a kapun belül?",
+        "Baráthnak nem volt kapukulcsa, és négy percet késett volna. Valaki más ott aludt, az udvarban.",
+        "Keller: a panziója ajtaja az udvarra nyílik.",
+      ],
+      solution:
+        "Keller. A kapu tízkor zárt, Baráth leghamarabb 22:04-re ért volna oda, kulcsa nem volt. Keller a panzióban aludt, az ajtaja az udvarra nyílik.",
+    },
+
+    ch10_p3: {
+      kind: "compare",
+      title: "A vendég: mi áll már biztosan?",
+      intro: "Az ügyész minden sort külön feszeget majd. Jelölje meg, amit ma még nem mondhat bizonyítottnak.",
+      docs: [
+        {
+          title: "Jegyzet a panzió vendégéről",
+          style: "paper",
+          lines: [
+            { id: "g_name", text: "A panzió eredeti könyvében: „Keller”." },
+            { id: "g_time", text: "Április 21-én, 20.10-kor érkezett." },
+            { id: "g_door", text: "A szobája ajtaja az udvarra nyílik." },
+            { id: "g_creak", text: "Fél tizenegy körül nyikorgott az ajtó." },
+            { id: "g_cross", text: "Aznap éjjel átment a boltba." },
+            { id: "g_key", text: "A fiókban hagyott kulcs a hátsó ajtót nyitja." },
+            { id: "g_hand", text: "A könyvbeli zöld K az ő keze írása." },
+            { id: "g_left", text: "Hatkor, kapunyitáskor ment el." },
+          ],
+        },
+      ],
+      wrong: ["g_cross", "g_key", "g_hand"],
+      fail: "„Ami mellett nincs tanú, papír vagy elvégzett vizsgálat, azt ne mondja bizonyítottnak. Ami megvan, azt meg ne adja ki a kezéből.”",
+      hints: [
+        "Fiam, a tanú arról beszélhet, amit látott vagy hallott, a szakértő arról, amit megvizsgált. Nézze meg, mi marad ki.",
+        "Három dolog még nincs kész: amit senki sem látott, amit senki nem próbált ki, és amit senki nem vizsgált meg.",
+        "Jelölje: átment a boltba; a fiók kulcsa a hátsó ajtót nyitja; a zöld K az ő keze. Ehhez még próba és szakértő kell.",
+      ],
+      solution:
+        "A könyv, az érkezés, az udvari ajtó, a nyikorgás és a reggeli indulás irattal vagy tanúval áll. Hogy átment, mit nyit a kulcs és ki írta a K-t, azt még senki nem látta vagy vizsgálta. Ne mondja ki előre.",
+    },
+
+    ch10_rebuttal: {
+      kind: "present",
+      title: "A vád három ellenvetése",
+      intro:
+        "A nyolc évvel fiatalabb nyomozó érvel. Körönként egy állítás nem áll meg: jelölje meg, és mutassa fel, mi dönti meg.",
+      speaker: "detective",
+      rounds: [
+        {
+          statements: [
+            "A kulcsot ő vitte el, hogy az udvar felé terelje a gyanút.",
+            "A zár kívülről is ugyanúgy zárható, mint belülről.",
+            "A kulcs a testen sem volt.",
+          ],
+          lie: 0,
+          evidence: ["ch10_keys", "backdoor"],
+          broken:
+            "„Aki az udvar felé terelné a gyanút, nyitva hagyja az ajtót. A bezárt ajtó éppen rá mutatott, a kulcsos társra. Maga ellen senki nem gyárt bizonyítékot.”",
+          fail: "„Ebben nincs mit vitatnia. Azt mondja meg, hol volt az a kulcs, és hol nem.”",
+        },
+        {
+          statements: [
+            "Az út gyalog, sietve is huszonhat perc.",
+            "Taxiba ült. Öt perc az egész, tíz előtt már az udvarban volt.",
+            "A blokkot a sörözőben ütötték, 21:38-kor.",
+          ],
+          lie: 1,
+          evidence: ["ch10_barkeep"],
+          broken:
+            "„Az utolsó forintját a pulton hagyta, és gyalog indult haza. A csapos látta. Taxira nem maradt, buszra sem.”",
+          fail: "„Taxi mindig akad. Azt mondja meg, miből fizette volna, és ki látta elmenni.”",
+        },
+        {
+          statements: [
+            "Akkor még a kapuzárás előtt ölte meg, és csak utána ment inni.",
+            "Weisz a faxot 19:42-kor küldte, addig biztosan élt.",
+            "Pár perccel kilenc után a szomszéd látta a belvárosban.",
+          ],
+          lie: 0,
+          evidence: ["ch10_gatebook", "ch06_call"],
+          broken:
+            "„Tízkor Weisz még jó éjt kíván. 22:12-kor Keller még csak ígéri: ma éjjel meglesz. A találkozó akkor még hátravolt.”",
+          fail: "„Mutasson valamit, amiből látszik, hogy Weisz akkor még élt, és várt valakire.”",
+        },
+      ],
+      hints: [
+        "Fiam, a fiatalabbik nem hazudik szántszándékkal. Ott téved, ahol feltételez, és nem mér.",
+        "Kulcs: a lefoglalási jegyzőkönyv. Taxi: a csapos. Korábbi gyilkosság: tízkor Weisz még élt.",
+        "Rendre: „ő vitte el”: a kulcsok jegyzőkönyve. „Taxiba ült”: a csapos. „előtt ölte meg”: a kapunapló.",
+      ],
+      solution:
+        "A kulcsot nem a gyanú terelésére vitte el: a bezárt ajtó éppen rá mutatott. Taxira nem maradt pénze. És nem ölhetett korábban: tízkor Weisz még élt.",
+    },
+  },
+
+  objectives: [
+    { text: "Terítse ki a helyszíni fotókat Weisz íróasztalán.", done: flag("ch10_photos") },
+    { text: "Állítsa a létrát a polchoz.", when: flag("ch10_photos"), done: flag("ch10_ladder") },
+    { text: "Tegye a lámpát a krétarajz mellé.", when: flag("ch10_photos"), done: flag("ch10_lamp") },
+    { text: "Tegye a főkönyvet a pultra.", when: flag("ch10_photos"), done: flag("ch10_ledger") },
+    { text: "Első próba: másszon fel a létrára.", when: flag("ch10_restored"), done: flag("ch10_t1") },
+    { text: "Nézze meg az udvari ajtó zárját.", when: flag("ch10_t1"), done: flag("ch10_lock") },
+    { text: "Második próba: nyúljon fel az üres helyhez.", when: flag("ch10_lock"), done: flag("ch10_t2") },
+    { text: "Harmadik próba: menjen ki a hátsó ajtón.", when: flag("ch10_t2"), done: flag("ch10_yard") },
+    { text: "Kérdezze a közös képviselőt a kapuról.", when: flag("ch10_yard"), done: flag("ch10_gate") },
+    { text: "Mérje meg az időt a kapunál.", when: flag("ch10_gate"), done: flag("ch10_t3") },
+    {
+      text: "Menjen vissza a boltba, és a pultnál álljon ki a vád érvei ellen.",
+      when: flag("ch10_t3"),
+      done: flag("ch10_g0"),
+    },
+    { text: "Járja végig Weisz utolsó óráját: kezdje az íróasztalnál.", when: flag("ch10_g0"), done: flag("ch10_g1") },
+    { text: "Kopogtak a hátsó ajtón.", when: flag("ch10_g1"), done: flag("ch10_g2") },
+    { text: "Menjen a létrához.", when: flag("ch10_g2"), done: flag("ch10_g3") },
+    { text: "Nézze meg a létra lábát.", when: flag("ch10_g3"), done: flag("ch10_g4") },
+    { text: "Menjen a kulcstáblához.", when: flag("ch10_g4"), done: flag("ch10_g5") },
+    { text: "Az utcai ajtónál fejezze be az éjszakát.", when: flag("ch10_g5"), done: flag("ch10_done") },
+  ],
+};

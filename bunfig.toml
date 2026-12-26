@@ -1,0 +1,10 @@
+[test]
+root = "tests"
+preload = ["./tests/setup.ts"]
+
+[lint]
+ignorePatterns = ["dist/", "brief/"]
+
+[fmt]
+printWidth = 120
+ignorePatterns = ["dist/", "brief/", "src/assets/"]

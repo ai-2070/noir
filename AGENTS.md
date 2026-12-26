@@ -1,25 +1,41 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# Az utolsó példány — a Hungarian noir detective game
 
-## This is NOT the Next.js you know
+A gift game: a 2006 Pécs murder chased across four cities, convicted wrong, and
+overturned in 2014 when the detective, now a defence attorney, reconstructs the
+scene. A real 3D scene (three.js / React Three Fiber) rendered as pixel art.
+The game text is **Hungarian only**; code and comments are English.
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+Read `brief/BRIEF.md` (requirements), `brief/STORY/index.html` (story draft, the
+spine), `docs/STORY-BIBLE.md` (the expanded 4–6 hour game) and `docs/LANES.md`
+(who owns which file, and the authoring APIs).
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+## Stack and commands
 
-<!-- END:nextjs-agent-rules -->
+Bun 1.5 is the runtime, bundler, test runner, linter, formatter and type checker.
+React 19 (React Compiler), R3F 9, three 0.188, zustand 5. No Next.js.
 
-# Noir — The Larkin Job
+```
+bun dev            # dev server with HMR
+bun run build      # dist/az-utolso-peldany.html — one offline file, runs from file://
+bun check          # types        bun lint --no-script    bun fmt
+bun test           # story integrity, playability, reachability, canonical text
+bun tools/shot.ts --ch ch03 --out x.png [--at x,z] [--keys "d:800,e"]   # screenshot
+bun tools/tour.ts --as ch05 --out dir "villa" "villa@-3,1" "shop:2014-bare#ladder_top"   # many at once
+```
 
-A three.js (React Three Fiber) detective vignette that renders a real 3D scene as
-pixel art. Read this before touching the look: most of what makes it read as
-hand-made pixel art is an invariant spread across several files, and breaking
-one of them (a smooth filter, an off-palette colour, a camera that moves by
-fractions of a pixel) breaks the illusion everywhere.
+Open the build with `#explore` for the author's menu of all places (L); it has its own save.
+Open the build with `#dev` for `window.__noir` (`#dev=ch05` starts a chapter).
 
-Stack: Next.js 16 (Turbopack, React Compiler), R3F 9, three 0.186, zustand 5,
-bun, TypeScript 7. `bun dev` to run, `bun run build` to check types.
-`bun run lint` currently fails because typescript-eslint doesn't support TS 7 yet;
-that problem was already in the repo and isn't ours.
+## Layout
+
+```
+src/core/      contract types, game store + story runner
+src/engine/    renderer, world, actors, kit, models, audio, textures
+src/sets/      one file per diorama
+src/content/   one file per chapter (Hungarian story, evidence, puzzles)
+src/ui/        overlay; ui/puzzles/ puzzle components
+tools/         build, screenshot, canon text, tools/blender/ model scripts
+```
 
 ## Art direction
 
@@ -27,16 +43,15 @@ The reference is cosy cutaway pixel art: a lit interior floating in a dark void,
 seen from a high 3/4 view, with dark outlines and chunky texels. This project is
 the **mature take** on it:
 
-- **Setting.** It's 1947, at night, in a private eye's office. The story turns on
-  money, a missing man and a photograph. Keep it adult and understated, with no
-  cartoon gags.
+- **Setting.** Pécs 2006 and 2014, and Istanbul, Cairo, Buenos Aires and Tokyo in 2006. A murder, a missing first edition, a wrong verdict. Adult and
+  understated, no cartoon gags. Each city gets its own palette accent within the
+  noir range.
 - **Low-key lighting.** Light comes from practical sources: banker's lamp, floor
   lamp, sconces, neon through the windows, moonlight through venetian blinds and
   a red darkroom safelight. Pools of warm light sit against cool blue-violet
   shadow, and most of the frame should be in shade.
-- **Realistic proportions.** Characters are adults: Cole is about 2.5 units to
-  the crown, his head is small, he wears a long coat and his fedora is tipped low.
-  Don't make them chibi or give them big heads.
+- **Realistic proportions.** Characters are adults with small heads and real
+  clothes. Don't make them chibi.
 - **A restrained, hue-shifted palette.** Shadows drift toward violet and blue,
   and highlights drift toward amber. Saturation is low, except for neon and the
   safelight, which are used sparingly as accents.
@@ -44,6 +59,8 @@ the **mature take** on it:
   and gradients. It should never look like noise, and it never appears in the void.
 - **Selective outlines.** A silhouette is a darker shade of the surface's own
   hue, never flat black. Convex creases get a one-pixel catch-light.
+- **Out of doors** the camera stands back and low (`src/sets/outdoors.ts`) and places are
+  much larger than rooms, each at the size the author chose, with no void in sight: `docs/OUTDOOR.md`.
 - **Cutaway set.** The front edge of every room is cut open at z = 3 (`FRONT`).
   There are no ceilings. Wall tops get a dark cap, which reads as the cut section.
   Everything outside the set is one flat ink colour (`C.ink1`).
@@ -78,7 +95,7 @@ the **mature take** on it:
 7. **Shadows are hard and low resolution.** Use `shadows="basic"`
    (BasicShadowMap) and never PCF or soft shadows.
 
-## Render pipeline (`components/PixelRenderer.tsx`)
+## Render pipeline (`engine/PixelRenderer.tsx`)
 
 This file takes over R3F's loop with `useFrame(..., 1)`. Each frame it:
 
@@ -97,17 +114,17 @@ This file takes over R3F's loop with `useFrame(..., 1)`. Each frame it:
    - adds 4×4 Bayer dither at amplitude 0.026 and looks the result up in the
      palette LUT.
 
-Keys 1–4 toggle pixelation, outlines, palette and dither (`fx` in the store),
+With the help card open, keys 1–4 toggle pixelation, outlines, palette and dither (`fx` in the store),
 which lets you compare against the raw render.
 
 Layer `NO_OUTLINE` (1) is visible to the main camera but excluded from the
 normal/depth pass. Use it for smoke, dust, blob shadows, the moon occluder and
 anything else that shouldn't draw outlines.
 
-## Lighting (`components/World.tsx`, `level.ts`)
+## Lighting (`engine/World.tsx`, `sets/*.ts`)
 
 - **Ambient.** A hemisphere light (`#46557a` sky, `#24182a` ground, 3.2) gives
-  cool night fill. Everything else is a `LightDef` in `level.ts`.
+  cool night fill. Everything else is a `LightDef` in the set file.
 - **Practicals.** These are warm point lights (`#ffc27a` to `#ffd59a`) with a
   decay of about 1.6. Only a few cast shadows (the desk lamp and the safelight),
   because every shadow-casting point light costs six extra renders.
@@ -121,85 +138,42 @@ anything else that shouldn't draw outlines.
 - **Moon occluder.** Rooms have no ceilings, so an invisible box above the back
   wall stops moonlight from spilling over it. It is `colorWrite`/`depthWrite`
   false, on `NO_OUTLINE`, with `castShadow`. three culls shadow casters by the
-  *view* camera's layers, so a shadow-only layer doesn't work.
-- **Player key light.** Cole carries a dim personal light so he never vanishes
+  _view_ camera's layers, so a shadow-only layer doesn't work.
+- **Player key light.** The detective carries a dim personal light so he never vanishes
   into shade.
 - **Windows.** `CityWindow` is a shader with a skyline, lit windows, a neon blade
   sign and rain. `DustMotes` are one-art-pixel points; divide the size by the
   pixel ratio.
 
-## Building the set (`kit.ts`, `props.ts`, `level.ts`)
+## Air and weather (`engine/effects.ts`, `engine/weather.ts`)
 
-- **Built from primitives.** Static geometry is all primitives built through
-  `Kit`: `push(x, y, z, rotY)` and `pop()` form a transform stack, `box()` puts
-  its *bottom* at y, and the other builders are `cyl`, `sphere`, `panel`
-  (textured quad) and `decal`. Call `collide()` to add an XZ AABB. `build()`
-  merges geometry by material, which keeps the whole set to a few dozen draw
-  calls. Don't add per-prop meshes for static things.
-- **World-space UVs.** `worldUV: [u, v]` projects texture coordinates in world
-  space, so planks and wallpaper line up across separate boxes and keep 16 TPU.
-- **Prop functions.** A prop is a function `(k: Kit, …)` that builds around the
-  current frame's origin. Shared materials live in `M` in `props.ts`, and
-  wood-grain materials come from `grainTexture`.
-- **Textures.** Every texture is procedural, drawn on a canvas by
-  `textures.ts`, and seeded with `rng(seed)`. Text uses the 3×5 bitmap font in
-  `pixelFont.ts`; it's legible at 1 texel per pixel. There are no image assets.
-- **Rooms.** Walls are `T = 0.7` thick. The front edge is z = 3.
-  - Office: x 3 to 19, z −12 to 3.
-  - Reception/lobby: x −12 to 3, z −10 to 3.
-  - Darkroom: x −22 to −12, z −8 to 3.
-  - Stairs: x −5 to −2, descending out of the front edge. `heightAt()` ramps the
-    stairs, and `anchors.exitZ` marks the way out.
-- **Camera.** The camera focus follows `player.z - 4.5` and is clamped to
-  `cameraBounds`, so the frame never drifts into void. Keep important props
-  toward the front of each room: the 56° pitch and FOV 20 show only a limited
-  depth.
+Sets list `fx`, `wind`, `haze`, `cold` and `tread`; the engine runs them on the graphics card
+with one shared wind. See `docs/EFFECTS.md`. Don't write particles by hand in a set.
 
-## Characters (`components/Actors.tsx`)
+## Building the sets
 
-- **Cole (the player).** He wears a tan coat (`#a8845a`) and a dark fedora. He
-  has a walk cycle and a coat-skirt sway, walks at 5.8 and runs at 9.5 with
-  Shift. He collides as a circle against the AABBs.
-- **Interaction.** Cole picks the nearest interactable, biased toward the one he
-  is facing. The default reach is 2.9; set a per-item `reach` for things behind
-  furniture (Vera's is 4.9).
-- **Vera.** She is the receptionist. She types and turns her head to watch Cole.
-- **Ink.** Ink is the cat; its eyes glow when Cole is near.
-- **Other actors.** `Smoke` (16 vertex-alpha points) rises from an ashtray, and
-  `BlobShadow` puts a soft disc under each character, on `NO_OUTLINE`.
+- Static geometry goes through `Kit` (`push/pop`, `box` with its bottom at y,
+  `cyl`, `sphere`, `panel`, `decal`, `prop` for Blender models, `collide`,
+  `spot`, `light`). `build()` merges by material; don't add per-prop meshes for
+  static things.
+- `worldUV: [u, v]` projects textures in world space at 16 texels per unit.
+- Textures are procedural (`engine/textures.ts` helpers, seeded `rng`). Text on
+  signs uses the 3×5 bitmap font (`pixelFont.ts`, Hungarian accents included;
+  accented capitals need two free rows above). No image assets.
+- Walls are `T = 0.7` thick, `WALL_H = 4.6` high; rooms are open toward +Z and
+  have no ceiling. The 56° pitch and FOV 20 show only a limited depth: keep
+  important things toward the front of each room.
 
-## Game, story, UI
+## Characters
 
-- **State.** State lives in a zustand store (`store.ts`): the phase
-  (`title`/`play`/`end`), clues, flags, dialogue, nearby, toast, fx and pixel
-  scale. The `endedAt` field is set when the end card appears, and Enter only
-  restarts after 2.5 s so mashed keys don't skip the ending.
-- **Story** (`story.ts`). There are four clues (matchbook, calendar, ledger,
-  photo). The calendar gates the safe's combination, Vera gives hints and
-  `tryLeave` blocks the stairs until the case is complete. Write dialogue in a
-  terse, hard-boiled first person.
-- **UI** (`Overlay.tsx`, `globals.css`).
-  - All UI is pixel-sized. The renderer sets the CSS variable `--px` to one art
-    pixel in CSS pixels, so size borders, padding and shadows in multiples of
-    `var(--px)`.
-  - Fonts are Silkscreen (`--font-display`, for headings and labels) and VT323
-    (`--font-body`, for dialogue).
-  - UI colours come from the palette inks.
-  - Dialogue types out at 52 characters per second. There is a reduced-motion
-    rule.
-- **Controls.**
-  - WASD or the arrow keys move, and Shift hurries.
-  - E interacts. E, Space or Enter advances dialogue.
-  - 1–4 toggle the effects, and `[` `]` change the pixel scale.
+Adults with realistic proportions (~3.1 units to the top of the head), modelled
+in Blender by `tools/blender/` and posed joint by joint in `engine/Actors.tsx`.
+The detective wears a long tan coat and a fedora tipped low; in 2014 he is
+greyer, in a dark overcoat, hatless.
 
 ## Testing
 
-- **Dev handle.** In development, `window.__noir = { scene, rig, level, game }`
-  is exposed. Set `rig.warp = new Vector3(...)` to teleport Cole on the next
-  frame.
-- **Headless runs.** Visual checks use puppeteer-core with the local Chrome
-  against `bun dev`, driving key presses and taking screenshots. Check changes
-  to look or lighting at 1080p with all of fx on and off.
-- **Performance.** The target is a steady 60 fps at 1080p. Each extra
-  shadow-casting light, or an unmerged static mesh, multiplies across the colour,
-  normal and shadow passes.
+Changes to look or lighting are checked at 1080p with `tools/shot.ts` from the
+play camera. Target is 60 fps at 1080p: each extra shadow light (max two per
+set) or unmerged static mesh multiplies across the colour, normal and shadow
+passes. Ship nothing gray or placeholder-looking.

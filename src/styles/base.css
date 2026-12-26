@@ -1,0 +1,2046 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+button {
+  cursor: pointer;
+}
+
+:root {
+  --font-display: "Tiny5";
+  --font-body: "VT323";
+  /* One art pixel of the scene in CSS px; the renderer rewrites this (zoom keys included). */
+  --px: 2px;
+  /* One art pixel the interface is laid out in; follows the window size only. */
+  --ui: 4px;
+  /* Eight device pixels: Tiny5 is drawn on an eight-pixel em, so its sizes are multiples of this. */
+  --tiny: 8px;
+  /* The text size setting: 1, or larger for reading. Applies to prose, not to headings or keys. */
+  --text: 1;
+
+  --ink-0: #0a080d;
+  --ink-1: #131019;
+  --ink-2: #1c1724;
+  --ink-3: #272031;
+  --ink-5: #4a3a52;
+  --paper: #ece4d4;
+  --paper-soft: #cfc4b6;
+  --paper-dim: #ada197;
+  --grey-1: #544c4c;
+  --grey-2: #6f6562;
+  --grey-3: #8d827b;
+  --brass: #bd9742;
+  --brass-lt: #e6c66a;
+  --oxblood: #922c2a;
+  --oxblood-dk: #47161b;
+  --red: #bb3f33;
+  --red-lt: #e0603f;
+}
+
+html,
+body {
+  background: var(--ink-1);
+  color: var(--paper);
+  overscroll-behavior: none;
+}
+
+.game-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  font-family: var(--font-body), ui-monospace, monospace;
+}
+
+.game-canvas {
+  position: absolute !important;
+  inset: 0;
+}
+
+.game-loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display), monospace;
+  font-size: calc(var(--tiny) * 2);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--oxblood);
+  background: var(--ink-1);
+}
+
+/* Pixel frame: hard outer ink line, violet rule, inner shadow line. */
+.pixel-frame,
+.hud-card,
+.dialogue,
+.prompt-inner,
+.banner {
+  background: color-mix(in srgb, var(--ink-1) 95%, transparent);
+  border: var(--px) solid var(--ink-5);
+  box-shadow:
+    0 0 0 var(--px) var(--ink-0),
+    inset 0 0 0 var(--px) var(--ink-2),
+    calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--px) rgb(10 8 13 / 0.6);
+}
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5em;
+  padding: 0 0.35em;
+  margin-right: 0.45em;
+  font-family: var(--font-display), monospace;
+  font-size: max(calc(var(--tiny) * 2), round(down, 0.75em, var(--tiny)));
+  line-height: 1.55;
+  color: var(--ink-1);
+  background: var(--paper-dim);
+  box-shadow:
+    inset 0 calc(var(--px) * -1) 0 var(--grey-2),
+    0 0 0 var(--px) var(--ink-0);
+}
+
+/* A choosable line: menu entries, dialogue answers. */
+.choice {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: calc(var(--ui) * 0.8) calc(var(--ui) * 3) calc(var(--ui) * 0.8) calc(var(--ui) * 2);
+  text-align: left;
+  line-height: 1.1;
+  color: var(--paper-dim);
+  border-left: calc(var(--ui) * 1.5) solid transparent;
+}
+
+/* asked already: quieter, and ticked at the end of the line */
+.choice.asked {
+  color: var(--grey-3);
+}
+
+.choice.sel {
+  color: var(--paper);
+  background: var(--oxblood-dk);
+  border-left-color: var(--brass-lt);
+}
+
+.choice .tick {
+  flex: none;
+  width: calc(var(--ui) * 6);
+  height: calc(var(--ui) * 5);
+  margin-left: auto;
+  background: var(--brass);
+  clip-path: polygon(
+    0 40%,
+    20% 40%,
+    20% 60%,
+    40% 60%,
+    40% 80%,
+    40% 60%,
+    60% 60%,
+    60% 40%,
+    80% 40%,
+    80% 20%,
+    100% 20%,
+    100% 40%,
+    80% 40%,
+    80% 60%,
+    60% 60%,
+    60% 80%,
+    40% 80%,
+    40% 100%,
+    20% 100%,
+    20% 80%,
+    0 80%
+  );
+}
+
+/* "press to go on" triangle */
+.more {
+  position: absolute;
+  right: calc(var(--ui) * 3);
+  bottom: calc(var(--ui) * 2);
+  width: 0;
+  height: 0;
+  border: calc(var(--ui) * 1.75) solid transparent;
+  border-top-color: var(--brass);
+  border-bottom-width: 0;
+  opacity: 0;
+}
+
+.more.on {
+  opacity: 1;
+  animation: blink 0.9s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- case panel ---------- */
+
+.hud-card {
+  position: absolute;
+  top: calc(var(--ui) * 5);
+  left: calc(var(--ui) * 5);
+  width: calc(max(var(--ui) * 100, 270px) * var(--text));
+  padding: calc(var(--ui) * 3) calc(var(--ui) * 3.5);
+}
+
+.hud-kicker {
+  font-family: var(--font-display), monospace;
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 3.5), var(--tiny)));
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+
+.hud-title {
+  font-family: var(--font-display), monospace;
+  font-size: max(calc(var(--tiny) * 2), round(up, calc(var(--ui) * 5.5), var(--tiny)));
+  color: var(--brass-lt);
+  margin: calc(var(--ui) * 0.5) 0 calc(var(--ui) * 2);
+}
+
+.hud-label {
+  font-family: var(--font-display), monospace;
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 3.5), var(--tiny)));
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--brass);
+  margin-bottom: calc(var(--ui) * 0.5);
+}
+
+.slots {
+  display: grid;
+  gap: calc(var(--ui) * 1);
+}
+
+.slots li,
+.goals li {
+  display: flex;
+  gap: calc(var(--ui) * 2);
+  font-size: calc(max(var(--ui) * 5.75, 16px) * var(--text));
+  line-height: 1;
+  color: var(--grey-3);
+}
+
+.box {
+  flex: none;
+  width: calc(var(--ui) * 3.5);
+  height: calc(var(--ui) * 3.5);
+  margin-top: calc(var(--ui) * 0.75);
+  border: var(--ui) solid var(--ink-5);
+}
+
+.slots li.found {
+  color: var(--paper);
+}
+
+.slots li.found .box {
+  border-color: var(--red);
+  background: var(--red);
+}
+
+.slots li.fresh {
+  animation: fill 0.5s steps(2, jump-none) 6;
+}
+
+.slots li.fresh .box {
+  animation: stamp-box 0.5s steps(4) both;
+}
+
+@keyframes fill {
+  50% {
+    color: var(--brass-lt);
+    background: var(--oxblood-dk);
+  }
+}
+
+@keyframes stamp-box {
+  from {
+    scale: 3;
+  }
+}
+
+.hud-goal {
+  margin-top: calc(var(--ui) * 2.5);
+  padding-top: calc(var(--ui) * 2);
+  border-top: var(--px) solid var(--ink-5);
+  font-size: calc(max(var(--ui) * 6, 17px) * var(--text));
+  line-height: 1;
+  color: var(--paper);
+  animation: goal 0.9s steps(3);
+}
+
+/* once the case is closed nothing sits above the goal, so it needs no rule */
+.hud-card.closed .hud-goal {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+@keyframes goal {
+  from {
+    background: var(--oxblood-dk);
+  }
+}
+
+/* ---------- prompt and glints ---------- */
+
+.prompt,
+.glint {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  visibility: hidden;
+  will-change: transform;
+}
+
+.prompt-inner {
+  position: absolute;
+  translate: -50% 0;
+  bottom: calc(var(--ui) * 2.5);
+  white-space: nowrap;
+  border-color: var(--brass);
+  padding: calc(var(--ui) * 1) calc(var(--ui) * 2.5) calc(var(--ui) * 1) calc(var(--ui) * 2);
+  font-size: calc(max(var(--ui) * 6.5, 18px) * var(--text));
+  line-height: 1;
+  color: var(--paper);
+  animation:
+    appear 0.16s steps(3),
+    bob 1.6s steps(2, jump-none) infinite;
+}
+
+/* the E prompt is put beside what it names (ui/place.ts), with a pointer back to it */
+.prompt-inner.placed {
+  left: 0;
+  top: 0;
+  bottom: auto;
+  translate: none;
+}
+
+.prompt-inner.placed::after {
+  content: "";
+  position: absolute;
+  --tip: calc(var(--ui) * 2);
+  border: var(--tip) solid transparent;
+  filter: drop-shadow(0 var(--px) 0 var(--ink-0));
+}
+
+.prompt-inner[data-side="above"]::after {
+  left: calc(var(--tail) - var(--tip) - var(--px));
+  top: calc(100% + var(--px) * 2);
+  border-top-color: var(--brass-lt);
+  border-bottom-width: 0;
+}
+
+.prompt-inner[data-side="below"]::after {
+  left: calc(var(--tail) - var(--tip) - var(--px));
+  bottom: calc(100% + var(--px) * 2);
+  border-bottom-color: var(--brass-lt);
+  border-top-width: 0;
+}
+
+.prompt-inner[data-side="right"]::after {
+  top: calc(var(--tail) - var(--tip) - var(--px));
+  right: calc(100% + var(--px) * 2);
+  border-right-color: var(--brass-lt);
+  border-left-width: 0;
+}
+
+.prompt-inner[data-side="left"]::after {
+  top: calc(var(--tail) - var(--tip) - var(--px));
+  left: calc(100% + var(--px) * 2);
+  border-left-color: var(--brass-lt);
+  border-right-width: 0;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(calc(var(--px) * -1));
+  }
+}
+
+/* a five-pixel spark, outlined so it reads on lit and dark floor alike */
+.glint i {
+  position: absolute;
+  left: calc(var(--px) * -0.5);
+  top: calc(var(--px) * -0.5);
+  width: var(--px);
+  height: var(--px);
+  background: #fff1d6;
+  box-shadow:
+    var(--px) 0 0 var(--brass),
+    calc(var(--px) * -1) 0 0 var(--brass),
+    0 var(--px) 0 var(--brass),
+    0 calc(var(--px) * -1) 0 var(--brass),
+    calc(var(--px) * 2) 0 0 var(--ink-0),
+    calc(var(--px) * -2) 0 0 var(--ink-0),
+    0 calc(var(--px) * 2) 0 var(--ink-0),
+    0 calc(var(--px) * -2) 0 var(--ink-0);
+  animation: glint 2.4s steps(1) infinite;
+}
+
+@keyframes glint {
+  70% {
+    opacity: 0.45;
+  }
+}
+
+/* ---------- notices ---------- */
+
+.notices {
+  position: absolute;
+  top: calc(var(--ui) * 5);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--ui) * 2.5);
+  width: max-content;
+  /* clear of the case panel on the left, and the same on the right */
+  max-width: calc(100vw - var(--ui) * (30 + 200 * var(--text)));
+  pointer-events: none;
+  z-index: 31;
+}
+
+.banner {
+  padding: calc(var(--ui) * 2.5) calc(var(--ui) * 5) calc(var(--ui) * 3);
+  border-color: var(--red);
+  text-align: center;
+  font-size: calc(var(--ui) * 7.5 * var(--text));
+  line-height: 1;
+  text-wrap: balance;
+  animation: slam-in 0.4s steps(5) both;
+}
+
+.banner-label {
+  font-family: var(--font-display), monospace;
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 4), var(--tiny)));
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--red-lt);
+  margin-bottom: calc(var(--ui) * 1);
+}
+
+@keyframes slam-in {
+  from {
+    opacity: 0;
+    scale: 1.5;
+  }
+}
+
+.notices.aside {
+  /* the puzzle panel's own art pixel and top right corner (puzzles.css) */
+  --u: min(var(--px), 100vw / 420, 100vh / 240);
+  left: auto;
+  top: calc(50vh - var(--u) * 111);
+  right: calc(50vw - var(--u) * 199);
+  translate: none;
+  gap: var(--u);
+  max-width: calc(var(--u) * 250);
+  flex-direction: row;
+  align-items: center;
+}
+
+.notices.aside .toast {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: calc(var(--u) * 250);
+  padding: var(--u) calc(var(--u) * 3);
+}
+
+/* only the newest: the rest are in the file already */
+.notices.aside .toast:not(:last-child) {
+  display: none;
+}
+
+.notices.aside .banner {
+  display: none;
+}
+
+.toast {
+  padding: calc(var(--ui) * 1.5) calc(var(--ui) * 3.5);
+  text-align: center;
+  font-family: var(--font-display), monospace;
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 4 * var(--text)), var(--tiny)));
+  letter-spacing: 0.08em;
+  color: var(--paper);
+  background: var(--oxblood-dk);
+  box-shadow:
+    0 0 0 var(--px) var(--ink-0),
+    inset 0 0 0 var(--px) var(--oxblood);
+  animation: toast 3.6s steps(14) both;
+}
+
+@keyframes toast {
+  0% {
+    opacity: 0;
+    translate: 0 calc(var(--ui) * -3);
+  }
+  8%,
+  82% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- narration bar ---------- */
+
+/* while a line is up, the whole screen is its button */
+.dialogue-catch {
+  position: absolute;
+  inset: 0;
+  z-index: 17;
+  cursor: pointer;
+}
+
+.dialogue {
+  z-index: 18;
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--ui) * 6);
+  translate: -50% 0;
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--ui) * 5);
+  width: min(max(var(--ui) * 300, 640px), calc(100vw - var(--ui) * 16));
+  min-height: calc(var(--ui) * 34);
+  padding: calc(var(--ui) * 4) calc(var(--ui) * 6);
+  cursor: pointer;
+}
+
+.portrait {
+  flex: none;
+  /* the head stands proud of the bar */
+  margin-top: calc(var(--ui) * -22);
+  image-rendering: pixelated;
+  background: var(--ink-3);
+  border: var(--px) solid var(--ink-5);
+  box-shadow: 0 0 0 var(--px) var(--ink-0);
+  box-sizing: content-box;
+}
+
+.dialogue-body {
+  flex: 1;
+  align-self: center;
+}
+
+.speaker {
+  display: inline-block;
+  margin-bottom: calc(var(--ui) * 2);
+  padding: calc(var(--ui) * 0.75) calc(var(--ui) * 3);
+  font-family: var(--font-display), monospace;
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 4.25), var(--tiny)));
+  letter-spacing: 0.12em;
+  color: var(--paper);
+  background: var(--oxblood);
+  box-shadow: 0 0 0 var(--px) var(--ink-0);
+}
+
+.dialogue p {
+  font-size: calc(max(var(--ui) * 9, 20px) * var(--text));
+  line-height: 1.08;
+  color: var(--paper);
+  text-wrap: pretty;
+}
+
+.dialogue p.narration {
+  color: var(--paper-soft);
+}
+
+.dialogue .ghost {
+  visibility: hidden;
+}
+
+.dialogue.choices {
+  display: block;
+  padding: calc(var(--ui) * 3);
+  cursor: default;
+}
+
+.dialogue.choices p.choice-prompt {
+  padding: 0 calc(var(--ui) * 2) calc(var(--ui) * 2);
+  color: var(--paper-soft);
+}
+
+.dialogue.choices .choice {
+  font-size: calc(max(var(--ui) * 8, 19px) * var(--text));
+}
+
+/* ---------- corner: key hints ---------- */
+
+.corner {
+  position: absolute;
+  right: calc(var(--ui) * 4);
+  bottom: calc(var(--ui) * 4);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(var(--ui) * 2);
+  font-size: max(var(--ui) * 5.5, 16px);
+  line-height: 1;
+  color: var(--grey-3);
+  pointer-events: none;
+}
+
+.corner-keys {
+  display: flex;
+  gap: calc(var(--ui) * 4);
+  padding: calc(var(--ui) * 1.25) calc(var(--ui) * 2.5);
+  color: var(--paper-dim);
+  background: color-mix(in srgb, var(--ink-1) 88%, transparent);
+  box-shadow: 0 0 0 var(--px) var(--ink-0);
+  pointer-events: auto;
+}
+
+.corner-keys button {
+  line-height: 1;
+}
+
+.corner-keys button:hover {
+  color: var(--paper);
+}
+
+/* stuck for a while: the way to ask draws a little attention to itself */
+.corner-keys .nudge {
+  color: var(--brass-lt);
+  animation: nudge 1.4s steps(2, jump-none) infinite;
+}
+
+.corner-keys .nudge kbd {
+  background: var(--brass-lt);
+}
+
+@keyframes nudge {
+  50% {
+    translate: 0 calc(var(--ui) * -1);
+  }
+}
+
+.corner.busy .corner-keys {
+  display: none;
+}
+
+.corner-keys kbd {
+  background: var(--grey-3);
+}
+
+.corner-note {
+  color: var(--paper);
+  padding: calc(var(--ui) * 1) calc(var(--ui) * 2);
+  background: color-mix(in srgb, var(--ink-1) 95%, transparent);
+  box-shadow: 0 0 0 var(--px) var(--ink-5);
+}
+
+.corner-muted {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ui) * 2);
+  padding: calc(var(--ui) * 1) calc(var(--ui) * 2);
+  color: var(--red-lt);
+  background: color-mix(in srgb, var(--ink-1) 88%, transparent);
+  box-shadow: 0 0 0 var(--px) var(--ink-0);
+}
+
+/* a struck-out loudspeaker drawn in pixels */
+.speaker-icon {
+  position: relative;
+  width: calc(var(--ui) * 2);
+  height: calc(var(--ui) * 2.5);
+  margin-right: calc(var(--ui) * 2);
+  background: currentcolor;
+}
+
+.speaker-icon::before {
+  content: "";
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  translate: -50% -50%;
+  border: calc(var(--ui) * 2.5) solid transparent;
+  border-right-color: currentcolor;
+}
+
+.speaker-icon::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--ui) * -1);
+  top: 50%;
+  width: calc(var(--ui) * 7);
+  height: var(--ui);
+  rotate: -40deg;
+  background: var(--paper);
+}
+
+/* ---------- title ---------- */
+
+.title-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  padding: calc(var(--ui) * 4) calc(var(--ui) * 16);
+  background: linear-gradient(
+    to right,
+    rgb(10 8 13 / 0.94) 0%,
+    rgb(10 8 13 / 0.82) 34%,
+    rgb(10 8 13 / 0.32) 60%,
+    rgb(10 8 13 / 0.12) 100%
+  );
+}
+
+.title-inner {
+  width: max(var(--ui) * 200, 360px);
+}
+
+.title-cities {
+  font-family: var(--font-display), monospace;
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 3.5), var(--tiny)));
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--grey-3);
+  white-space: nowrap;
+  margin-bottom: calc(var(--ui) * 5);
+}
+
+.title-kicker {
+  font-family: var(--font-display), monospace;
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 4.25), var(--tiny)));
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+
+.title-screen h1 {
+  font-family: var(--font-display), monospace;
+  font-weight: 400;
+  font-size: round(nearest, calc(var(--ui) * 27), var(--tiny));
+  /* room for É and Á, or their accents land in the line above */
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--paper);
+  margin: 0 0 calc(var(--ui) * 2);
+  max-width: calc(var(--ui) * 170);
+  text-shadow:
+    calc(var(--ui) * 1.5) calc(var(--ui) * 1.5) 0 var(--oxblood-dk),
+    calc(var(--ui) * 2.5) calc(var(--ui) * 2.5) 0 var(--ink-0);
+}
+
+.title-sub {
+  font-size: max(var(--ui) * 7.5, 17px);
+  line-height: 1;
+  color: var(--brass-lt);
+}
+
+.title-lines {
+  margin-top: calc(var(--ui) * 4);
+  font-size: max(var(--ui) * 8, 17px);
+  line-height: 1.05;
+  color: var(--paper);
+}
+
+.title-lines p,
+.title-femme {
+  animation: appear 0.8s steps(5) 0.5s backwards;
+}
+
+.title-lines p:nth-child(2) {
+  animation-delay: 1.3s;
+}
+
+.title-lines p:nth-child(3) {
+  animation-delay: 2.1s;
+}
+
+.title-femme {
+  margin-top: calc(var(--ui) * 2);
+  font-size: max(var(--ui) * 8, 17px);
+  color: var(--brass);
+  animation-delay: 3.1s;
+}
+
+.title-dedication {
+  margin-top: calc(var(--ui) * 4);
+  max-width: max(var(--ui) * 160, 350px);
+  font-size: max(var(--ui) * 6, 16px);
+  line-height: 1.05;
+  color: var(--paper-dim);
+  text-wrap: balance;
+}
+
+.menu {
+  display: grid;
+  gap: calc(var(--ui) * 1);
+  width: max(var(--ui) * 120, 350px);
+  margin-top: calc(var(--ui) * 6);
+}
+
+.menu .choice {
+  font-family: var(--font-display), monospace;
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 5.5), var(--tiny)));
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding-top: calc(var(--ui) * 2);
+  padding-bottom: calc(var(--ui) * 2);
+}
+
+.menu-warning {
+  font-size: max(var(--ui) * 6.5, 17px);
+  line-height: 1;
+  color: var(--red-lt);
+  margin-bottom: calc(var(--ui) * 2);
+}
+
+.menu-hint {
+  margin-top: calc(var(--ui) * 2);
+  font-size: max(var(--ui) * 5.5, 16px);
+  color: var(--grey-3);
+}
+
+/* ---------- curtain and title cards ---------- */
+
+.curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: var(--ink-0);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.42s steps(8);
+}
+
+.curtain.down {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.curtain.instant {
+  transition: none;
+}
+
+.card {
+  max-width: calc(100vw - var(--ui) * 40);
+  text-align: center;
+  animation: appear 0.9s steps(7) 0.1s backwards;
+}
+
+.card h2 {
+  font-family: var(--font-display), monospace;
+  font-weight: 400;
+  font-size: round(nearest, calc(var(--ui) * 16.5), var(--tiny));
+  line-height: 1.2;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--paper);
+  text-shadow: 0 calc(var(--ui) * 1.5) 0 var(--oxblood-dk);
+}
+
+.card-rule {
+  width: calc(var(--ui) * 60);
+  height: var(--ui);
+  margin: calc(var(--ui) * 7) auto calc(var(--ui) * 5);
+  background: var(--oxblood);
+}
+
+.card p {
+  font-size: calc(max(var(--ui) * 10, 20px) * var(--text));
+  line-height: 1;
+  color: var(--brass-lt);
+}
+
+.card .more {
+  right: 50%;
+  translate: 50% 0;
+  bottom: calc(var(--ui) * 14);
+  border-width: calc(var(--ui) * 2.5) calc(var(--ui) * 2.5) 0;
+}
+
+/* the way on, in words: a new player does not read a little triangle as a button */
+.card-next {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--ui) * 21);
+  padding: 0 calc(var(--ui) * 8);
+  font-size: max(var(--ui) * 6, 17px);
+  color: var(--paper-dim);
+  animation: appear 0.5s steps(4) 0.6s backwards;
+}
+
+.card-click {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- end card ---------- */
+
+.end-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--ui) * 9);
+  padding: calc(var(--ui) * 8);
+  text-align: center;
+  background: rgb(10 8 13 / 0.93);
+}
+
+.end-screen h2 {
+  font-family: var(--font-display), monospace;
+  font-weight: 400;
+  font-size: round(nearest, calc(var(--ui) * 15.5), var(--tiny));
+  line-height: 1;
+  color: var(--paper);
+  animation: appear 1.2s steps(8) 0.3s backwards;
+}
+
+.end-phrases {
+  display: grid;
+  gap: calc(var(--ui) * 4);
+  justify-items: center;
+  line-height: 1;
+}
+
+.struck {
+  position: relative;
+  font-size: calc(var(--ui) * 11);
+  color: var(--paper-dim);
+  animation:
+    appear 0.8s steps(5) 1.4s backwards,
+    fade-ink 0.6s steps(4) 3.2s backwards;
+}
+
+.struck::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--ui) * -3);
+  top: 48%;
+  width: calc(100% + var(--ui) * 6);
+  height: var(--ui);
+  background: var(--red-lt);
+  animation: strike 0.9s steps(16) 2.8s backwards;
+}
+
+.truth {
+  font-size: calc(var(--ui) * 15);
+  color: var(--brass-lt);
+  animation: appear 1.2s steps(8) 4s backwards;
+}
+
+@keyframes strike {
+  from {
+    width: 0;
+  }
+}
+
+@keyframes fade-ink {
+  from {
+    color: var(--paper);
+  }
+}
+
+.end-dedication {
+  max-width: calc(var(--ui) * 220);
+  font-size: max(var(--ui) * 8, 17px);
+  line-height: 1.1;
+  color: var(--paper-soft);
+  text-wrap: balance;
+  animation: appear 1s steps(6) 5.2s backwards;
+}
+
+.end-christmas {
+  font-family: var(--font-display), monospace;
+  font-size: round(down, calc(var(--ui) * 9), var(--tiny));
+  color: var(--red-lt);
+  animation: appear 1s steps(6) 6s backwards;
+}
+
+.end-screen .end-replay {
+  width: auto;
+  font-size: max(var(--ui) * 6.5, 16px);
+  animation: appear 0.8s steps(5) 6.8s backwards;
+}
+
+.end-screen.full *,
+.end-screen.full *::after {
+  animation: none;
+}
+
+/* ---------- exhibits: verdicts and the stopwatch ---------- */
+
+.exhibit {
+  position: absolute;
+  inset: 0 0 calc(var(--ui) * 55);
+  z-index: 17;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.exhibit-card {
+  animation: appear 0.3s steps(4);
+}
+
+.exhibit-walk {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ui) * 10);
+  padding: calc(var(--ui) * 7) calc(var(--ui) * 12);
+}
+
+.exhibit-walk canvas {
+  width: calc(var(--ui) * 49.5);
+  height: calc(var(--ui) * 58.5);
+  image-rendering: pixelated;
+}
+
+.exhibit-digits {
+  font-family: var(--font-display), monospace;
+  font-size: round(nearest, calc(var(--ui) * 22), var(--tiny));
+  line-height: 1.2;
+  color: var(--paper);
+}
+
+.exhibit-note {
+  font-size: calc(max(var(--ui) * 7, 17px) * var(--text));
+  color: var(--paper-soft);
+}
+
+.exhibit-gate {
+  width: min(calc(var(--ui) * 240), calc(100vw - var(--ui) * 20));
+  padding: calc(var(--ui) * 30) calc(var(--ui) * 16) calc(var(--ui) * 8);
+}
+
+.exhibit-gate b,
+.exhibit-verdict small,
+.exhibit-verdict strong {
+  font-family: var(--font-display), monospace;
+  font-weight: 400;
+}
+
+.exhibit-gate b {
+  display: block;
+  font-size: round(nearest, calc(var(--ui) * 10), var(--tiny));
+  line-height: 1.2;
+}
+
+.exhibit-gate span {
+  font-size: calc(max(var(--ui) * 6, 16px) * var(--text));
+  line-height: 1;
+}
+
+.exhibit-line {
+  position: relative;
+  height: calc(var(--ui) * 5);
+  background: var(--ink-3);
+  box-shadow: 0 0 0 var(--px) var(--ink-0);
+}
+
+.exhibit-walked {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--brass-lt);
+}
+
+.exhibit-walked.late {
+  background: var(--red-lt);
+}
+
+.exhibit-shut {
+  position: absolute;
+  bottom: calc(var(--ui) * -3);
+  width: calc(var(--ui) * 2);
+  height: calc(var(--ui) * 13);
+  translate: -50% 0;
+  background: var(--red-lt);
+  box-shadow: 0 0 0 var(--px) var(--ink-0);
+}
+
+.exhibit-shut b,
+.exhibit-shut span {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  color: var(--red-lt);
+}
+
+.exhibit-shut b {
+  bottom: calc(100% + var(--ui) * 7);
+}
+
+.exhibit-shut span {
+  bottom: calc(100% + var(--ui) * 1);
+}
+
+.exhibit-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: calc(var(--ui) * 6);
+  color: var(--paper);
+}
+
+.exhibit-ends .arrived {
+  text-align: right;
+  color: var(--brass-lt);
+}
+
+.exhibit-ends .not-yet {
+  visibility: hidden;
+}
+
+.exhibit-verdict {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--ui) * 2);
+  padding: calc(var(--ui) * 7) calc(var(--ui) * 18) calc(var(--ui) * 8);
+  color: var(--red-lt);
+  background: color-mix(in srgb, var(--ink-0) 92%, transparent);
+  border: calc(var(--ui) * 3) double currentcolor;
+  box-shadow:
+    0 0 0 var(--ui) var(--ink-0),
+    calc(var(--ui) * 3) calc(var(--ui) * 3) 0 var(--ui) rgb(10 8 13 / 0.6);
+  text-transform: uppercase;
+  rotate: -5deg;
+  animation: slam 0.35s cubic-bezier(0.6, 0, 1, 1) 0.15s backwards;
+}
+
+.exhibit-verdict.acquittal {
+  color: var(--brass-lt);
+}
+
+.exhibit-verdict small {
+  font-size: round(nearest, calc(var(--ui) * 7), var(--tiny));
+  letter-spacing: 0.4em;
+  margin-right: -0.4em;
+  color: var(--paper);
+}
+
+.exhibit-verdict strong {
+  font-size: round(nearest, calc(var(--ui) * 30), var(--tiny));
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  margin-right: -0.08em;
+}
+
+/* the papers of the retrial: laid on the table, so they carry the puzzle papers' own art pixel */
+.exhibit > * {
+  --u: min(var(--px), 100vw / 420, 100vh / 240);
+}
+
+.exhibit > .pz-receipt {
+  width: calc(var(--u) * 120);
+}
+
+.exhibit > .pz-receipt,
+.exhibit-fax,
+.exhibit-sheet {
+  animation: laid 0.3s steps(5);
+}
+
+.exhibit-till {
+  list-style: none;
+  text-align: left;
+}
+
+.exhibit-till li,
+.exhibit-fax p {
+  font-size: calc(max(var(--ui) * 8, 19px) * var(--text));
+  line-height: 1.35;
+}
+
+.exhibit-till li:last-child {
+  margin-top: calc(var(--u) * 3);
+  padding-top: calc(var(--u) * 3);
+  border-top: var(--u) dashed var(--ink-5, #4a3a52);
+}
+
+.exhibit-ring {
+  padding: 0 calc(var(--u) * 2);
+  color: #6a1f22;
+  outline: var(--u) solid #bb3f33;
+}
+
+.exhibit-fax {
+  width: min(calc(var(--u) * 190), calc(100vw - var(--ui) * 20));
+}
+
+.exhibit-fax .exhibit-written {
+  margin-top: calc(var(--u) * 5);
+  font-size: calc(max(var(--ui) * 11, 24px) * var(--text));
+  color: #22304a;
+}
+
+.exhibit-sheet {
+  background: #ece4d4;
+  box-shadow:
+    0 0 0 var(--u) var(--ink-0),
+    calc(var(--u) * 3) calc(var(--u) * 3) 0 var(--u) rgb(10 8 13 / 0.6);
+}
+
+.exhibit-bag {
+  position: relative;
+}
+
+.exhibit-bag p {
+  position: absolute;
+  top: calc(var(--u) * 5);
+  left: calc(var(--u) * 5);
+  color: #1c1724;
+  font-size: calc(var(--u) * 7);
+  line-height: 1.2;
+}
+
+.exhibit-hands {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: calc(var(--u) * 5) calc(var(--u) * 6);
+}
+
+.exhibit-hands figure {
+  margin: 0;
+  padding: calc(var(--u) * 2);
+  background: #ece4d4;
+  box-shadow:
+    0 0 0 var(--u) var(--ink-0),
+    calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--u) rgb(10 8 13 / 0.6);
+  animation: laid 0.3s steps(5) backwards;
+}
+
+.exhibit-hands canvas {
+  display: block;
+  margin-inline: auto;
+  scale: 1;
+}
+
+.exhibit-hands figcaption {
+  text-align: center;
+  color: #272031;
+  font-size: calc(max(var(--ui) * 6, 16px) * var(--text));
+}
+
+@keyframes laid {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--u) * -10);
+    rotate: -3deg;
+  }
+}
+
+/* ---------- the open file ---------- */
+
+.journal-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgb(10 8 13 / 0.94);
+  animation: appear 0.18s steps(3);
+}
+
+/* the corner hints are buttons: above the title screen (15), under the curtain and any open card */
+.corner {
+  z-index: 16;
+}
+
+.journal {
+  display: flex;
+  flex-direction: column;
+  width: min(calc(var(--ui) * 330), calc(100vw - var(--ui) * 14));
+  height: min(calc(var(--ui) * 240), calc(100vh - var(--ui) * 14));
+}
+
+.journal header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: calc(var(--ui) * 4);
+  padding: calc(var(--ui) * 4) calc(var(--ui) * 6) 0;
+  border-bottom: var(--px) solid var(--ink-5);
+}
+
+.journal-title {
+  font-family: var(--font-display), monospace;
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 7), var(--tiny)));
+  color: var(--brass-lt);
+  margin-bottom: calc(var(--ui) * 2);
+}
+
+.journal nav {
+  display: flex;
+  gap: calc(var(--ui) * 2);
+}
+
+.tab {
+  padding: calc(var(--ui) * 2) calc(var(--ui) * 3.5);
+  font-family: var(--font-display), monospace;
+  font-size: max(calc(var(--tiny) * 2), round(down, calc(var(--ui) * 4.5), var(--tiny)));
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--grey-3);
+  background: var(--ink-2);
+}
+
+.tab.sel {
+  color: var(--paper);
+  background: var(--oxblood);
+}
+
+.journal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: calc(var(--ui) * 2) calc(var(--ui) * 7) calc(var(--ui) * 6);
+  scrollbar-color: var(--ink-5) var(--ink-2);
+  /* the covers scroll with the text, so an edge only shows while there is more that way */
+  background:
+    linear-gradient(var(--ink-1) 40%, transparent) top / 100% calc(var(--ui) * 14) no-repeat local,
+    linear-gradient(transparent, var(--ink-1) 60%) bottom / 100% calc(var(--ui) * 14) no-repeat local,
+    linear-gradient(var(--ink-5), transparent) top / 100% calc(var(--ui) * 7) no-repeat scroll,
+    linear-gradient(transparent, var(--ink-5)) bottom / 100% calc(var(--ui) * 7) no-repeat scroll;
+}
+
+.journal h3 {
+  font-family: var(--font-display), monospace;
+  font-weight: 400;
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 4.5), var(--tiny)));
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--brass);
+  margin: calc(var(--ui) * 5) 0 calc(var(--ui) * 3);
+}
+
+.journal h4 {
+  font-weight: 400;
+  font-size: calc(max(var(--ui) * 7.5, 18px) * var(--text));
+  color: var(--paper);
+  padding-bottom: calc(var(--ui) * 1);
+  margin: calc(var(--ui) * 4) 0 calc(var(--ui) * 2.5);
+  border-bottom: var(--px) dashed var(--ink-5);
+}
+
+.journal h4 span {
+  float: right;
+  color: var(--grey-3);
+}
+
+/* an earlier chapter: its heading is the button that opens it */
+.journal .fold {
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: var(--paper-dim);
+}
+
+.journal .fold:hover {
+  color: var(--paper);
+  background: var(--ink-3);
+}
+
+.journal .fold i {
+  display: inline-block;
+  width: calc(var(--ui) * 3);
+  height: calc(var(--ui) * 5);
+  margin-right: calc(var(--ui) * 3);
+  background: var(--brass);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.journal .fold.open i {
+  width: calc(var(--ui) * 5);
+  height: calc(var(--ui) * 3);
+  margin-right: calc(var(--ui) * 1);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.journal dl {
+  display: grid;
+  gap: calc(var(--ui) * 3);
+}
+
+.journal dt {
+  font-size: calc(max(var(--ui) * 6.5, 17px) * var(--text));
+  line-height: 1;
+  color: var(--brass-lt);
+}
+
+.journal dd {
+  font-size: calc(max(var(--ui) * 6.5, 17px) * var(--text));
+  line-height: 1.05;
+  color: var(--paper);
+  text-wrap: pretty;
+}
+
+.journal .dim {
+  font-size: calc(max(var(--ui) * 6.5, 17px) * var(--text));
+  color: var(--grey-3);
+}
+
+.journal .slots li,
+.journal .goals li {
+  font-size: calc(max(var(--ui) * 6.5, 17px) * var(--text));
+}
+
+.goals {
+  display: grid;
+  gap: calc(var(--ui) * 2);
+}
+
+.goals li {
+  color: var(--paper);
+}
+
+.goals li.done {
+  color: var(--grey-2);
+  text-decoration: line-through;
+}
+
+.goals li.done .box {
+  background: var(--ink-5);
+}
+
+.log {
+  display: grid;
+  gap: calc(var(--ui) * 2.5);
+  padding-top: calc(var(--ui) * 4);
+}
+
+.log li {
+  font-size: calc(max(var(--ui) * 6.5, 17px) * var(--text));
+  line-height: 1.05;
+  color: var(--paper);
+}
+
+.log li.narration {
+  color: var(--paper-dim);
+}
+
+.log li.picked {
+  color: var(--brass);
+}
+
+.log b {
+  display: block;
+  font-family: var(--font-display), monospace;
+  font-weight: 400;
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 3.75), var(--tiny)));
+  letter-spacing: 0.1em;
+  color: var(--red);
+}
+
+.journal footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: calc(var(--ui) * 6);
+  padding: calc(var(--ui) * 2.5) calc(var(--ui) * 6);
+  border-top: var(--px) solid var(--ink-5);
+  font-size: max(var(--ui) * 5.5, 16px);
+  color: var(--grey-3);
+}
+
+/* ---------- passport and stamps ---------- */
+
+.passport {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--ui) * 4);
+  padding: calc(var(--ui) * 5);
+  background: var(--paper-soft);
+  box-shadow:
+    inset 0 0 0 var(--ui) var(--paper-dim),
+    0 0 0 var(--px) var(--ink-0);
+}
+
+.passport-slot {
+  display: grid;
+  place-items: center;
+  min-height: calc(var(--ui) * 52);
+  border: var(--ui) dashed var(--paper-dim);
+  font-size: max(var(--ui) * 6, 16px);
+  color: var(--grey-3);
+}
+
+.stamp {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--ui) * 1);
+  padding: calc(var(--ui) * 4) calc(var(--ui) * 7);
+  color: var(--oxblood);
+  border: calc(var(--ui) * 1.5) solid currentcolor;
+  outline: var(--ui) solid currentcolor;
+  outline-offset: var(--ui);
+  rotate: -6deg;
+}
+
+.stamp strong {
+  font-family: var(--font-display), monospace;
+  font-weight: 400;
+  font-size: round(nearest, calc(var(--ui) * 11), var(--tiny));
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.stamp small {
+  font-size: max(var(--ui) * 5.5, 15px);
+  line-height: 1;
+}
+
+.stamp.teal {
+  color: #2f4566;
+}
+
+.stamp.green {
+  color: #24463a;
+  rotate: 5deg;
+}
+
+.stamp.violet {
+  color: #6c4469;
+  rotate: -3deg;
+}
+
+.stamp.red {
+  color: var(--oxblood);
+  rotate: 4deg;
+}
+
+.slam {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.slam-page {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: calc(var(--ui) * 9);
+  width: calc(var(--ui) * 150);
+  height: calc(var(--ui) * 90);
+  background: var(--paper-soft);
+  box-shadow:
+    inset 0 0 0 var(--ui) var(--paper-dim),
+    0 0 0 var(--ui) var(--ink-0),
+    calc(var(--ui) * 3) calc(var(--ui) * 3) 0 var(--ui) rgb(10 8 13 / 0.6);
+  animation:
+    appear 0.2s steps(3) backwards,
+    thud 0.2s steps(1) 0.55s,
+    page-out 0.3s steps(4) 2.7s forwards;
+}
+
+.slam-label {
+  font-family: var(--font-display), monospace;
+  font-size: max(calc(var(--tiny) * 2), round(nearest, calc(var(--ui) * 4.5), var(--tiny)));
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--grey-1);
+}
+
+.slam .stamp {
+  animation: slam 0.35s cubic-bezier(0.6, 0, 1, 1) 0.2s backwards;
+}
+
+@keyframes slam {
+  from {
+    opacity: 0;
+    scale: 3;
+  }
+}
+
+@keyframes thud {
+  0% {
+    translate: 0 calc(var(--ui) * 2);
+  }
+  50% {
+    translate: 0 calc(var(--ui) * -1);
+  }
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- help and settings ---------- */
+
+.help-veil {
+  z-index: 60;
+}
+
+.help {
+  width: min(max(var(--ui) * 340, 860px), calc(100vw - var(--ui) * 10));
+  max-height: calc(100vh - var(--ui) * 8);
+  overflow-y: auto;
+  padding: calc(var(--ui) * 5) calc(var(--ui) * 8);
+  scrollbar-color: var(--ink-5) var(--ink-2);
+}
+
+.help.narrow {
+  width: min(calc(var(--ui) * 220), calc(100vw - var(--ui) * 10));
+}
+
+.help-columns {
+  display: grid;
+  grid-template-columns: minmax(365px, 2fr) 3fr;
+  gap: calc(var(--ui) * 10);
+}
+
+.help .hud-label {
+  margin: calc(var(--ui) * 2) 0 calc(var(--ui) * 1.5);
+}
+
+.help dl + .hud-label {
+  margin-top: calc(var(--ui) * 3.5);
+}
+
+.help dl {
+  display: grid;
+  gap: calc(var(--ui) * 0.5);
+}
+
+.help dl div {
+  display: grid;
+  grid-template-columns: max(var(--ui) * 72, 205px) 1fr;
+  font-size: max(var(--ui) * 6, 16px);
+  line-height: 1.1;
+}
+
+.help dt {
+  color: var(--brass-lt);
+}
+
+.rows {
+  display: grid;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--ui) * 3);
+  border-left: calc(var(--ui) * 1.5) solid transparent;
+  font-size: max(var(--ui) * 6.5, 17px);
+  line-height: 1;
+  color: var(--paper-dim);
+}
+
+.row.sel {
+  color: var(--paper);
+  background: var(--oxblood-dk);
+  border-left-color: var(--brass-lt);
+}
+
+.row-label {
+  flex: 1;
+  padding: calc(var(--ui) * 1.6) calc(var(--ui) * 2);
+  text-align: left;
+}
+
+.row-value {
+  display: flex;
+  align-items: center;
+  color: var(--brass-lt);
+}
+
+.row-value > span {
+  display: inline-block;
+  min-width: calc(var(--ui) * 34);
+  text-align: center;
+}
+
+.row-value button {
+  padding: calc(var(--ui) * 1) calc(var(--ui) * 3);
+}
+
+.pips {
+  display: inline-flex !important;
+  justify-content: center;
+  gap: calc(var(--ui) * 1);
+}
+
+.pips i {
+  width: calc(var(--ui) * 4);
+  height: calc(var(--ui) * 4);
+  background: var(--ink-5);
+}
+
+.pips i.on {
+  background: var(--brass-lt);
+}
+
+.help-hint {
+  margin-top: calc(var(--ui) * 3);
+  font-size: max(var(--ui) * 5, 15px);
+  line-height: 1;
+  color: var(--grey-3);
+}
+
+.help-warning {
+  font-size: max(var(--ui) * 6, 16px);
+  line-height: 1.05;
+  color: var(--red-lt);
+}
+
+.help-page {
+  display: grid;
+  gap: calc(var(--ui) * 3);
+  font-size: max(var(--ui) * 6.5, 17px);
+  line-height: 1.05;
+}
+
+.help-page .journal-title {
+  margin-bottom: 0;
+}
+
+.help-page label {
+  display: grid;
+  gap: calc(var(--ui) * 1.5);
+  color: var(--brass-lt);
+}
+
+.help-page textarea {
+  width: 100%;
+  resize: none;
+  padding: calc(var(--ui) * 2);
+  font-size: max(var(--ui) * 5, 14px);
+  line-height: 1.05;
+  word-break: break-all;
+  color: var(--paper);
+  background: var(--ink-0);
+  border: var(--px) solid var(--ink-5);
+  user-select: text;
+}
+
+.help-page textarea:focus {
+  outline: none;
+  border-color: var(--brass-lt);
+}
+
+.help-page .choice:focus,
+.help-page .choice:hover:not(:disabled) {
+  outline: none;
+  color: var(--paper);
+  background: var(--oxblood-dk);
+  border-left-color: var(--brass-lt);
+}
+
+.help-page .choice:disabled {
+  color: var(--grey-2);
+  cursor: default;
+}
+
+.help-note {
+  color: var(--paper);
+}
+
+.help-page .dim {
+  color: var(--grey-3);
+}
+
+/* ---------- what now? ---------- */
+
+/* a card steps back while what the player is looking for is underneath it */
+.hud-card,
+.whatnow {
+  transition: opacity 0.15s steps(3);
+}
+
+.hud-card:is(.veil-mark, .veil-arrow),
+.whatnow:is(.veil-mark, .veil-arrow) {
+  opacity: 0.2;
+}
+
+.whatnow {
+  position: absolute;
+  top: calc(var(--ui) * 5);
+  right: calc(var(--ui) * 5);
+  z-index: 13;
+  width: calc(max(var(--ui) * 110, 290px) * var(--text));
+  padding: calc(var(--ui) * 3) calc(var(--ui) * 3.5);
+  font-size: calc(max(var(--ui) * 6, 17px) * var(--text));
+  line-height: 1.05;
+  animation: appear 0.3s steps(4);
+}
+
+.whatnow-where {
+  margin-top: calc(var(--ui) * 2);
+  color: var(--paper-soft);
+}
+
+.whatnow b {
+  font-weight: 400;
+  color: var(--brass-lt);
+}
+
+.whatnow small {
+  display: block;
+  margin-top: calc(var(--ui) * 2.5);
+  font-size: max(var(--ui) * 5, 15px);
+  color: var(--grey-3);
+}
+
+/* a fat pixel arrow whose tip is the element's origin */
+.way {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 11;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.way.gone {
+  display: none;
+}
+
+.way i {
+  position: absolute;
+  left: calc(var(--ui) * -5);
+  top: calc(var(--ui) * -13);
+  width: calc(var(--ui) * 10);
+  height: calc(var(--ui) * 12);
+  background: var(--brass-lt);
+  clip-path: polygon(30% 0, 70% 0, 70% 50%, 100% 50%, 50% 100%, 0 50%, 30% 50%);
+  filter: drop-shadow(var(--ui) 0 0 var(--ink-0)) drop-shadow(calc(var(--ui) * -1) 0 0 var(--ink-0))
+    drop-shadow(0 var(--ui) 0 var(--ink-0)) drop-shadow(0 calc(var(--ui) * -1) 0 var(--ink-0));
+  animation: point 0.9s steps(3, jump-none) infinite alternate;
+}
+
+@keyframes point {
+  to {
+    translate: 0 calc(var(--ui) * -4);
+  }
+}
+
+/* every examinable thing, when the setting asks for it: four corner ticks around the spark */
+.glint.marked::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--px) * -5);
+  top: calc(var(--px) * -5);
+  width: calc(var(--px) * 10);
+  height: calc(var(--px) * 10);
+  --tick: linear-gradient(var(--brass-lt), var(--brass-lt));
+  background:
+    var(--tick) 0 0 / 30% var(--px),
+    var(--tick) 0 0 / var(--px) 30%,
+    var(--tick) 100% 0 / 30% var(--px),
+    var(--tick) 100% 0 / var(--px) 30%,
+    var(--tick) 0 100% / 30% var(--px),
+    var(--tick) 0 100% / var(--px) 30%,
+    var(--tick) 100% 100% / 30% var(--px),
+    var(--tick) 100% 100% / var(--px) 30%;
+  background-repeat: no-repeat;
+  opacity: 0.75;
+}
+
+/* ---------- previously ---------- */
+
+.recap {
+  position: absolute;
+  inset: 0;
+  z-index: 55;
+  display: flex;
+  overflow-y: auto;
+  padding: calc(var(--ui) * 6);
+  background: var(--ink-0);
+}
+
+.recap-page {
+  display: grid;
+  gap: calc(var(--ui) * 2.5);
+  width: min(calc(var(--ui) * 270 * var(--text)), 100%);
+  margin: auto;
+  font-size: calc(max(var(--ui) * 7, 17px) * var(--text));
+  line-height: 1.05;
+  text-wrap: pretty;
+  animation: appear 0.6s steps(6);
+}
+
+.recap h2 {
+  font-family: var(--font-display), monospace;
+  font-weight: 400;
+  font-size: round(nearest, calc(var(--ui) * 10), var(--tiny));
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--paper);
+}
+
+.recap-date {
+  margin-top: calc(var(--ui) * -2);
+  color: var(--brass-lt);
+}
+
+.recap .hud-label {
+  margin: calc(var(--ui) * 1.5) 0 0;
+}
+
+.recap .slots li {
+  font-size: calc(max(var(--ui) * 6, 16px) * var(--text));
+}
+
+.recap-line {
+  color: var(--paper-dim);
+}
+
+.recap-line b {
+  font-weight: 400;
+  color: var(--red-lt);
+}
+
+.recap .choice {
+  width: auto;
+  justify-self: start;
+  margin-top: calc(var(--ui) * 2);
+}
+
+/* ---------- something broke ---------- */
+
+.crash {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: calc(var(--ui) * 3);
+  padding: calc(var(--ui) * 8);
+  font-family: var(--font-body), monospace;
+  font-size: calc(var(--ui) * 8);
+  color: var(--paper);
+  background: var(--ink-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .more.on,
+  .corner-keys .nudge,
+  .way i,
+  .whatnow,
+  .recap-page,
+  .slots li.fresh,
+  .slots li.fresh .box,
+  .hud-goal,
+  .prompt-inner,
+  .glint i,
+  .banner,
+  .toast,
+  .title-lines p,
+  .title-femme,
+  .card,
+  .card-next,
+  .end-screen *,
+  .end-screen *::after,
+  .slam-page,
+  .slam .stamp,
+  .exhibit-card,
+  .exhibit-verdict,
+  .exhibit > *,
+  .exhibit-hands figure,
+  .journal-veil {
+    animation: none;
+  }
+  .curtain {
+    transition: none;
+  }
+}
+
+/* the author's menu of places (#explore) */
+.explore-open {
+  position: fixed;
+  top: calc(var(--ui) * 4);
+  right: calc(var(--ui) * 4);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ui) * 2);
+  padding: calc(var(--ui) * 1.5) calc(var(--ui) * 3);
+  font-size: max(var(--ui) * 6, 16px);
+  color: var(--paper-dim);
+  pointer-events: auto;
+}
+
+.explore-open:hover {
+  color: var(--paper);
+}
+
+.explore-groups {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(var(--ui) * 6);
+}
+
+.explore .row {
+  width: 100%;
+}
+
+.explore .row small {
+  display: block;
+  margin-top: calc(var(--ui) * 0.8);
+  font-size: max(var(--ui) * 5, 14px);
+  color: var(--brass-lt);
+}
+
+.explore-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--ui) * 3);
+  margin-bottom: calc(var(--ui) * 2);
+  padding-bottom: calc(var(--ui) * 2);
+  border-bottom: 1px solid var(--ink-5);
+}
+
+.explore-views .hud-label {
+  margin: 0;
+}
+
+.explore-views button {
+  padding: calc(var(--ui) * 1) calc(var(--ui) * 2.5);
+  border: 1px solid var(--ink-5);
+  font-size: max(var(--ui) * 6, 16px);
+  color: var(--paper);
+}
+
+.explore-views button:hover {
+  background: var(--oxblood-dk);
+}
