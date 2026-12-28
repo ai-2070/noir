@@ -644,7 +644,7 @@ export const buildShop: SetBuilder = (variant) => {
     pos: moon.clone().addScaledVector(dir, -24),
     target: moon.clone().addScaledVector(dir, 8),
     color: night ? "#78a0ff" : "#8fa8e0",
-    intensity: night ? 30 : 6,
+    intensity: night ? 30 : 3,
     distance: 0,
     decay: 0,
     angle: 0.17,
@@ -652,30 +652,41 @@ export const buildShop: SetBuilder = (variant) => {
     cookie: night ? undefined : "blinds",
   });
   if (!night) {
+    // Light the story, not the architecture: the body, then the markers, then what the
+    // clues stand on. One pool does it, thrown from the side of the police work light but
+    // from well above it, so that nobody standing about lays a shadow over the dead man.
+    const heart = new THREE.Vector3(0.6, 0, -6.1);
     k.lights.push({
-      kind: "point",
-      pos: workBulb,
+      kind: "spot",
+      key: true,
+      pos: heart.clone().addScaledVector(new THREE.Vector3(-0.2, 0.8, 0.56).normalize(), 16),
+      target: heart,
       color: "#ffe2b8",
-      intensity: 10,
-      distance: 11,
-      decay: 1.5,
+      intensity: 6.6,
+      distance: 0,
+      decay: 0,
+      angle: 0.3,
+      penumbra: 0.85,
       shadow: true,
     });
+    // everything else is a lamp one can see, and reaches no further than its own corner
+    k.lights.push({ kind: "point", pos: workBulb, color: "#ffe2b8", intensity: 5, distance: 4.4, decay: 1.4 });
     k.lights.push({
       kind: "point",
       pos: counterBulb,
       color: "#ffd59a",
-      intensity: 3,
-      distance: 7,
+      intensity: 2.4,
+      distance: 4.5,
       decay: 1.6,
       flicker: "bulb",
     });
+    // over the cleaner, the first one he has to talk to
     k.light({
       kind: "point",
       pos: [-6.1, 3.3, -2.3],
       color: "#ffc27a",
-      intensity: 9,
-      distance: 8,
+      intensity: 6,
+      distance: 5.5,
       decay: 1.6,
       flicker: "bulb",
     });
@@ -683,24 +694,14 @@ export const buildShop: SetBuilder = (variant) => {
       kind: "point",
       pos: [5.9, 3.5, -6.3],
       color: "#ffc27a",
-      intensity: 8,
-      distance: 8,
+      intensity: 3.4,
+      distance: 4.8,
       decay: 1.6,
       flicker: "bulb",
     });
-    k.light({ kind: "point", pos: [-6.7, 3.1, 2.5], color: "#ffc27a", intensity: 7, distance: 7, decay: 1.6 });
-    // the grey of dawn over the front of the shop, cool against the lamps, so
-    // that the near half of the room is not one brown murk
-    k.light({ kind: "point", pos: [-5.4, 4.2, 3.6], color: "#9fb6e6", intensity: 8, distance: 8, decay: 1.3 });
-    k.light({ kind: "point", pos: [3.4, 4.6, 1.6], color: "#aebfe8", intensity: 8, distance: 9, decay: 1.3 });
-    // and the lamp light off the pages on the front table
-    k.light({ kind: "point", pos: [-0.3, 2.9, 1.7], color: "#ffd7a0", intensity: 4.5, distance: 5.5, decay: 1.4 });
-    k.light({ kind: "point", pos: [-4.6, 3.0, -9.0], color: "#8f9ee0", intensity: 5, distance: 6, decay: 1.4 });
-    k.light({ kind: "point", pos: [1.0, 4.3, -5.0], color: "#ffc98a", intensity: 4.5, distance: 6, decay: 1.5 });
-    k.light({ kind: "point", pos: [7.7, 3.0, -9.0], color: "#7f9bd0", intensity: 3, distance: 5, decay: 1.4 });
-    // daylight spilling in at the street door, and the middle of the floor
-    k.light({ kind: "point", pos: [DOOR_X, 4.7, -7.0], color: "#c9dbe6", intensity: 9, distance: 8, decay: 1.4 });
-    k.light({ kind: "point", pos: [-1.0, 4.4, -1.4], color: "#f4dcb2", intensity: 11, distance: 10, decay: 1.4 });
+    k.light({ kind: "point", pos: [-6.7, 3.1, 2.5], color: "#ffc27a", intensity: 3, distance: 5, decay: 1.6 });
+    // the grey of the morning, through the glass of the street door
+    k.light({ kind: "point", pos: [DOOR_X, 3.4, -8.6], color: "#9fb6e6", intensity: 4, distance: 5, decay: 1.4 });
   } else {
     // The torch's hard cone, and the second shadow of the set: it throws the
     // ladder's shadow up the books. The spot's shadow camera starts 10 units
@@ -868,7 +869,7 @@ export const buildShop: SetBuilder = (variant) => {
     ambience: night ? "night" : "rain",
     fill: night
       ? { sky: "#5c80c4", ground: "#3f3470", intensity: 7.2 }
-      : { sky: "#8490bc", ground: "#4a3238", intensity: 4.4 },
+      : { sky: "#6c74a4", ground: "#3a2838", intensity: 4.2 },
     occluders: [{ pos: new THREE.Vector3(0, 10, BACK - 0.35), size: new THREE.Vector3(20.5, 10.8, 0.7) }],
     fx,
     // February again, and nobody has heated here for eight years

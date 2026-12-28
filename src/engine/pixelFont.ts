@@ -1,3 +1,5 @@
+import { lettering } from "./samples";
+
 /**
  * A 3×5 bitmap font for in-world signage (nameplates, calendar, labels).
  * Canvas fillText anti-aliases, which turns to mush at 16 texels per unit;
@@ -92,6 +94,7 @@ export function drawPixelText(
   color: string,
   spacing = 1,
 ) {
+  lettering(ctx);
   ctx.fillStyle = color;
   let cx = Math.round(x);
   const cy = Math.round(y);

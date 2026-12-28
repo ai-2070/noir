@@ -1,5 +1,6 @@
 /** Procedural textures of the Istanbul set. 16 texels per unit, palette inks only. */
 import { C } from "../engine/palette";
+import { lettering } from "../engine/samples";
 import { cached, line, makeCanvas, pick, rect, rng, speckle, toTexture, WALL_H } from "../engine/textures";
 import { drawPixelText, textWidth } from "../engine/pixelFont";
 
@@ -436,6 +437,7 @@ export function boardTexture(text: string, fg: string = C.brass3, bg: string = C
     const W = textWidth(text) + wide * 2 + 8;
     const Hh = 13;
     const { canvas, ctx } = makeCanvas(W, Hh);
+    lettering(ctx);
     rect(ctx, 0, 0, W, Hh, C.brass1);
     rect(ctx, 1, 1, W - 2, Hh - 2, bg);
     let x = 4;

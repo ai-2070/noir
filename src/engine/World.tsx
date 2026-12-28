@@ -128,7 +128,7 @@ function SceneLight({ def, index }: { def: LightDef; index: number }) {
         distance={def.distance}
         decay={def.decay ?? 0}
         angle={def.angle ?? 0.3}
-        penumbra={0.05}
+        penumbra={def.penumbra ?? 0.05}
         castShadow={def.shadow}
       />
     );

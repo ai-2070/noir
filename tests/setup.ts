@@ -2,9 +2,10 @@
  * Sets paint their textures on canvases. Tests only need the geometry, so this
  * hands out a canvas whose drawing calls do nothing.
  */
-const context = () =>
+const context = (canvas: object) =>
   new Proxy(
     {
+      canvas,
       createImageData: (w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }),
       getImageData: (_x: number, _y: number, w: number, h: number) => ({
         width: w,
@@ -24,5 +25,8 @@ const context = () =>
   );
 
 (globalThis as Record<string, unknown>).document = {
-  createElement: () => ({ width: 0, height: 0, getContext: context }),
+  createElement: () => {
+    const canvas = { width: 0, height: 0, getContext: () => context(canvas) };
+    return canvas;
+  },
 };

@@ -251,3 +251,29 @@ describe("walking by the keys", () => {
     }
   });
 });
+
+test("running on the diagonal along furniture is a straight line, not a zigzag", () => {
+  const table = { minX: -20, maxX: 20, minZ: 0, maxZ: 1 };
+  const wall = { minX: 0, maxX: 1, minZ: -20, maxZ: 20 };
+  const d = Math.SQRT1_2;
+  for (const [ux, uz] of [
+    [d, d],
+    [-d, d],
+    [d, -d],
+    [-d, -d],
+  ] as const) {
+    for (const along of ["x", "z"] as const) {
+      const boxes = [along === "x" ? table : wall];
+      let x = along === "x" ? 0 : ux > 0 ? -0.6 : 1.6;
+      let z = along === "z" ? 0 : uz > 0 ? -0.6 : 1.6;
+      const off: number[] = [];
+      for (let i = 0; i < 90; i++) {
+        // frames are never quite the same length
+        [x, z] = keyStep(x, z, ux, uz, 0.14 + 0.02 * Math.sin(i * 1.7), boxes);
+        if (i > 5) off.push(along === "x" ? z : x);
+      }
+      expect(Math.max(...off) - Math.min(...off)).toBeLessThan(1e-6);
+      expect(Math.abs(along === "x" ? x : z)).toBeGreaterThan(8);
+    }
+  }
+});

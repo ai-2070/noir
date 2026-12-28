@@ -54,6 +54,13 @@ const ROUND = 1.6;
 const PAST = [0.15, 0.3, 0.45];
 
 /**
+ * Less than this share of a step gained means he was met square on. A wall met on the
+ * diagonal leaves exactly half: at 0.5 rounding would choose, and he would slide along it
+ * in one frame and step back from it in the next.
+ */
+const SQUARE_ON = 0.4;
+
+/**
  * A step taken with the keys, from (x, z) by `len` along the unit (ux, uz). What
  * is met at an angle is slid along by the push-out. Met square on, he edges
  * toward the nearer end of it, if there is one within reach; never round one of
@@ -71,7 +78,7 @@ export function keyStep(
 ): readonly [number, number] {
   const straight = resolve(x + ux * len, z + uz * len, RADIUS, boxes);
   const gained = (straight[0] - x) * ux + (straight[1] - z) * uz;
-  if (len < 1e-5 || gained > len * 0.5 || !isFree(x + ux * 0.15, z + uz * 0.15, people)) return straight;
+  if (len < 1e-5 || gained > len * SQUARE_ON || !isFree(x + ux * 0.15, z + uz * 0.15, people)) return straight;
   const open = [1, -1];
   for (let off = 0.1; off <= ROUND && open.length; off += 0.1) {
     for (const side of [...open]) {

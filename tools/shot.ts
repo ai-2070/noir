@@ -15,6 +15,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import puppeteer from "puppeteer-core";
 import { build } from "./build";
+import { CHROME, GPU } from "./chrome";
 
 /** The #dev handle, as seen from inside the page. */
 declare const __noir: any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -35,7 +36,6 @@ const { values: a } = parseArgs({
   },
 });
 
-const CHROME = process.env.CHROME_PATH ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const dir = await mkdtemp(join(tmpdir(), "noir-shot-"));
@@ -45,7 +45,7 @@ try {
   const browser = await puppeteer.launch({
     executablePath: CHROME,
     headless: true,
-    args: ["--use-angle=d3d11", "--ignore-gpu-blocklist"],
+    args: GPU,
   });
   try {
     const page = await browser.newPage();
