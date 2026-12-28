@@ -96,15 +96,51 @@ function hung(def: LightDef) {
   return l;
 }
 
+const lit = (x: number, y: number, z: number, color: string, intensity: number, distance: number, decay: number) =>
+  ({ kind: "point", pos: new THREE.Vector3(x, y, z), color, intensity, distance, decay }) satisfies LightDef;
+
+/**
+ * The police photographer's light: every corner of the shop had to show, and in this
+ * picture the player has to find things in every corner. It is not the light one walks
+ * in (shop.ts), and must not follow it.
+ */
+const MORNING = new THREE.Vector3(0.52, -0.5, 0.69).normalize();
+const PANE = new THREE.Vector3(-5.9, 2.35, -10);
+const LAMPS: LightDef[] = [
+  {
+    kind: "spot",
+    pos: PANE.clone().addScaledVector(MORNING, -24),
+    target: PANE.clone().addScaledVector(MORNING, 8),
+    color: "#8fa8e0",
+    intensity: 6,
+    distance: 0,
+    decay: 0,
+    angle: 0.17,
+    shadow: true,
+  },
+  { ...lit(-2 + 0.4 * Math.sin(0.9), 2.5, -3 + 0.4 * Math.cos(0.9), "#ffe2b8", 10, 11, 1.5), shadow: true },
+  lit(-5.5 + 0.12 * Math.sin(0.15), 2.15, -5.9 + 0.12 * Math.cos(0.15), "#ffd59a", 3, 7, 1.6),
+  lit(-6.1, 3.3, -2.3, "#ffc27a", 9, 8, 1.6),
+  lit(5.9, 3.5, -6.3, "#ffc27a", 8, 8, 1.6),
+  lit(-6.7, 3.1, 2.5, "#ffc27a", 7, 7, 1.6),
+  lit(-5.4, 4.2, 3.6, "#9fb6e6", 8, 8, 1.3),
+  lit(3.4, 4.6, 1.6, "#aebfe8", 8, 9, 1.3),
+  lit(-0.3, 2.9, 1.7, "#ffd7a0", 4.5, 5.5, 1.4),
+  lit(-4.6, 3.0, -9.0, "#8f9ee0", 5, 6, 1.4),
+  lit(1.0, 4.3, -5.0, "#ffc98a", 4.5, 6, 1.5),
+  lit(7.7, 3.0, -9.0, "#7f9bd0", 3, 5, 1.4),
+  lit(-2.9, 4.7, -7.0, "#c9dbe6", 9, 8, 1.4),
+  lit(-1.0, 4.4, -1.4, "#f4dcb2", 11, 10, 1.4),
+];
+
 /** The room as it is to be photographed: a copy, since the set itself may be on screen. */
 function stage() {
   const def = getSet("shop", "2006");
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(C.ink1);
   scene.add(def.group.clone());
-  const fill = def.fill ?? { sky: "#8490bc", ground: "#4a3238", intensity: 4.4 };
-  scene.add(new THREE.HemisphereLight(fill.sky, fill.ground, fill.intensity));
-  for (const l of def.lights) scene.add(hung(l));
+  scene.add(new THREE.HemisphereLight("#8490bc", "#4a3238", 4.4));
+  for (const l of LAMPS) scene.add(hung(l));
   return scene;
 }
 

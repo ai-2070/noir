@@ -8,6 +8,7 @@ import type { Kit } from "../engine/kit";
 import { toon } from "../engine/materials";
 import { C } from "../engine/palette";
 import { drawPixelText } from "../engine/pixelFont";
+import { lettering } from "../engine/samples";
 import { cached, makeCanvas, rect, toTexture } from "../engine/textures";
 
 /** How far a plate leans back. A little short of the pitch, to stay near the wall. */
@@ -38,6 +39,7 @@ export function signTextWidth(text: string) {
 
 /** The 3x5 font with the wide letters; `y` is the top of the capitals. */
 export function drawSignText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string) {
+  lettering(ctx);
   for (const c of text) {
     const rows = WIDE[c];
     if (!rows) drawPixelText(ctx, c, x, y, color);
@@ -118,6 +120,7 @@ export function bigPlateTexture(text: string, fg: string, bg: string, scale = 2)
     const W = letters.length * 6 - 1 + 6;
     const H = 13;
     const { canvas, ctx } = makeCanvas(W * scale, H * scale);
+    lettering(ctx);
     ctx.scale(scale, scale);
     rect(ctx, 0, 0, W, H, bg);
     let i = 0;

@@ -3,7 +3,7 @@
  * every set, move and view is actually rendered. Puzzles are solved through the
  * store; this checks the story and the engine, not the puzzle screens.
  *
- *   bun tools/playthrough.ts [--shots <dir>] [--seed 1] [--from ch05] [--to ch08]
+ *   bun tools/playthrough.ts [--shots <dir>] [--seed 1] [--from ch05] [--to ch08] [--tier low]
  *
  * `--from` and `--to` play a part of it: parts can run side by side, though the
  * frame rates they report are then too low.
@@ -18,6 +18,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import puppeteer from "puppeteer-core";
 import { build } from "./build";
+import { CHROME, GPU } from "./chrome";
 
 /** The #dev handle, as seen from inside the page. */
 declare const __noir: any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -28,10 +29,10 @@ const { values: a } = parseArgs({
     seed: { type: "string", default: "1" },
     from: { type: "string" },
     to: { type: "string" },
+    tier: { type: "string" },
   },
 });
 
-const CHROME = process.env.CHROME_PATH ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 let seed = Number(a.seed);
@@ -51,7 +52,7 @@ try {
   const browser = await puppeteer.launch({
     executablePath: CHROME,
     headless: true,
-    args: ["--use-angle=d3d11", "--ignore-gpu-blocklist"],
+    args: GPU,
   });
   try {
     const page = await browser.newPage();
@@ -70,6 +71,7 @@ try {
       if (from) __noir.jump(from);
       else __noir.game.getState().newGame();
     }, a.from);
+    if (a.tier) await page.evaluate((tier) => __noir.quality.setState({ choice: tier, tier }), a.tier);
 
     const seen = new Set<string>();
     const tried = new Map<string, number>();

@@ -13,6 +13,7 @@ import type { DryBox, FxDef } from "../core/types";
 import { NO_OUTLINE } from "./layers";
 import { C } from "./palette";
 import { rig } from "./rig";
+import { sampling } from "./samples";
 import { rng } from "./textures";
 import { sinceCue, wind } from "./weather";
 
@@ -192,11 +193,14 @@ function rain(d: Kind<"rain">): Effect {
     /* glsl */ `
     uniform vec3 uInk;
     uniform float uOpacity;
+    uniform float uSamples;
     varying float vAlpha;
-    void main() { gl_FragColor = vec4(uInk, uOpacity * vAlpha); }`,
+    // a line is one sample wide: drawn fine, it covers half its art pixel
+    void main() { gl_FragColor = vec4(uInk, min(1.0, uOpacity * vAlpha * uSamples)); }`,
     {
       ...space(d),
       ...dryBoxes(d.dry),
+      uSamples: sampling.uSamples,
       uFall: { value: d.fall ?? 26 },
       uSway: { value: 0 },
       uCarry: { value: 1.5 },

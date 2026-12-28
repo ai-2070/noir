@@ -5,6 +5,7 @@
  */
 import * as THREE from "three";
 import { C } from "../engine/palette";
+import { lettering } from "../engine/samples";
 import { cached, makeCanvas, rect, rng, speckle, toTexture } from "../engine/textures";
 import { drawSignText, signTextWidth } from "./signs";
 import { G12, G16 } from "./tokyo-street-glyphs";
@@ -26,6 +27,7 @@ export function jpWidth(text: string) {
 
 /** Kana, kanji and Latin capitals on one line; `y` is the top of a kanji. */
 export function drawJp(ctx: Ctx, text: string, x: number, y: number, color: string) {
+  lettering(ctx);
   for (const c of text) {
     const g = G12[c];
     if (!g) drawSignText(ctx, c, x, y + 4, color);
@@ -40,6 +42,7 @@ export function drawJp(ctx: Ctx, text: string, x: number, y: number, color: stri
 
 /** The brush hand: sixteen texels square. Runs down the scroll or across, as `down` says. */
 export function drawBrush(ctx: Ctx, text: string, x: number, y: number, color: string, down = false) {
+  lettering(ctx);
   for (const [i, c] of [...text].entries())
     for (const [dy, row] of G16[c]!.split(" ").entries()) {
       const bits = parseInt(row, 16);
@@ -566,6 +569,7 @@ export function cylinder(w: number, h: number) {
 
 /** 109, five dots by seven, `s` texels to the dot. */
 export function numerals(ctx: Ctx, x: number, y: number, s: number, c: string = C.red4) {
+  lettering(ctx);
   const digits = [
     "..#../.##../..#../..#../..#../..#../.###.",
     ".###./#...#/#...#/#...#/#...#/#...#/.###.",

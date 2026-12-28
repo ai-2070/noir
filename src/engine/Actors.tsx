@@ -375,6 +375,7 @@ export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; w
     if (root.current) {
       root.current.visible = !g.view;
       root.current.position.copy(s.pos);
+      rig.body = root.current;
       root.current.rotation.y = s.yaw;
     }
     // the contact shadow stays on the boards while he climbs

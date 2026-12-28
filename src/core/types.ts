@@ -408,6 +408,10 @@ export interface LightDef {
   seed?: number;
   target?: THREE.Vector3;
   angle?: number;
+  /** How much of a spot's cone is its soft edge: 0.05 is a hard disc, near 1 a pool brightest in the middle. */
+  penumbra?: number;
+  /** The one light the room is about. The fill is measured against it (AGENTS.md, "Low-key lighting"). */
+  key?: boolean;
   /** A sun over a large place: how far its shadows reach (60) and the size of its shadow map (1024). */
   shadowFar?: number;
   shadowMap?: number;

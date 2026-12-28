@@ -26,6 +26,10 @@ export const rig = {
   margin: 2,
   /** Sub-pixel camera remainder, in render-target pixels. */
   sub: new THREE.Vector2(),
+  /** Distance at which `sub` holds in full, where farther things take a smaller share of it; 0 = everywhere alike. */
+  focal: 0,
+  /** The player's figure (set by Actors, put on the texel grid by the renderer). */
+  body: null as THREE.Object3D | null,
   rtSize: new THREE.Vector2(1, 1),
   dpr: 1,
   cssHeight: 1,
@@ -52,11 +56,13 @@ const tmp = new THREE.Vector3();
 
 /** World point → CSS pixel position on the page, matching the composite's sampling. */
 export function worldToScreen(v: THREE.Vector3, out: { x: number; y: number }) {
+  const depth = -tmp.copy(v).applyMatrix4(rig.camera.matrixWorldInverse).z;
+  const share = rig.focal > 0 && depth > 0 ? Math.min(rig.focal / depth, 2) : 1;
   tmp.copy(v).project(rig.camera);
   const qx = (tmp.x * 0.5 + 0.5) * rig.rtSize.x;
   const qy = (tmp.y * 0.5 + 0.5) * rig.rtSize.y;
-  const px = (qx - rig.margin - rig.sub.x) * rig.rtScale;
-  const py = (qy - rig.margin - rig.sub.y) * rig.rtScale;
+  const px = (qx - rig.margin - rig.sub.x * share) * rig.rtScale;
+  const py = (qy - rig.margin - rig.sub.y * share) * rig.rtScale;
   out.x = px / rig.dpr;
   out.y = rig.cssHeight - py / rig.dpr;
   return tmp.z < 1;

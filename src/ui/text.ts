@@ -115,6 +115,8 @@ export const T = {
   speeds: { slow: "lassú", normal: "normál", fast: "gyors", instant: "azonnal" },
   size: "Betűméret",
   sizes: { normal: "normál", large: "nagy" },
+  quality: "Képminőség",
+  qualities: { auto: "automatikus", high: "magas", low: "alap" },
   highlight: "Vizsgálható helyek jelölése",
   less: "kevesebb",
   more: "több",

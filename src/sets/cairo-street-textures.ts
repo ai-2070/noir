@@ -5,6 +5,7 @@
  * map: docs/reference/cairo.md. 16 texels per unit near by, palette inks only.
  */
 import { C } from "../engine/palette";
+import { lettering } from "../engine/samples";
 import {
   cached,
   makeCanvas,
@@ -795,6 +796,7 @@ function arabic(
   color: string,
   weight: string,
 ) {
+  lettering(ctx);
   for (let px = size; px > 6; px--) {
     const w = W * 2;
     const h = H * 3;

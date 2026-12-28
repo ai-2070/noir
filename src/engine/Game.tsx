@@ -14,6 +14,7 @@ import { held } from "./input";
 import { loadModels } from "./models";
 import { PixelRenderer } from "./PixelRenderer";
 import { Pointer } from "./Pointer";
+import { useQuality } from "./quality";
 import { rig } from "./rig";
 import { World } from "./World";
 
@@ -100,7 +101,14 @@ function useDevHandle() {
   useEffect(() => {
     if (!/^#(explore|dev)\b/.test(location.hash)) return;
     const jump = (id: ChapterId) => useGame.getState().jump(id);
-    (window as unknown as { __noir: unknown }).__noir = { rig, game: useGame, jump, getSet, chapters: CHAPTERS };
+    (window as unknown as { __noir: unknown }).__noir = {
+      rig,
+      quality: useQuality,
+      game: useGame,
+      jump,
+      getSet,
+      chapters: CHAPTERS,
+    };
     // #dev=ch05 starts that chapter straight away
     const id = location.hash.split("=")[1] as ChapterId | undefined;
     if (id && id in CHAPTERS) jump(id);

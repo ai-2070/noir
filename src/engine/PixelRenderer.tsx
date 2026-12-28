@@ -8,6 +8,8 @@ import { getSet } from "../sets/registry";
 import { fromPitch, stage, type Free } from "./staging";
 import { rig } from "./rig";
 import { NO_OUTLINE } from "./layers";
+import { newScene, TIERS, useQuality, watchPace } from "./quality";
+import { sampling, SHIFT } from "./samples";
 import { TPU } from "./textures";
 
 /**
@@ -67,6 +69,9 @@ uniform vec2 uLow;
 uniform vec2 uScreen;
 uniform float uScale;
 uniform vec2 uOffset;
+uniform vec2 uSub;
+uniform float uFocal;
+uniform vec2 uBodyOffset;
 uniform vec2 uDitherOrigin;
 uniform float uNear;
 uniform float uFar;
@@ -84,11 +89,30 @@ uniform vec4 uHazeAt;
 uniform vec2 uRay;
 uniform vec3 uRim;
 uniform vec3 uContour;
+uniform float uFine;
 
 layout(location = 0) out highp vec4 fragColor;
 
 float linearDepth(float d) {
   return (uNear * uFar) / (uFar - d * (uFar - uNear));
+}
+
+// The light of one art pixel. Drawn fine, it is the mean of four samples, each weighed
+// by its darkness so that one spark does not swallow three; lettering (negative alpha)
+// keeps the first sample, which lies where the only one would.
+vec3 colourAt(ivec2 p) {
+  if (uFine < 0.5) return texelFetch(tColor, p, 0).rgb;
+  vec4 mid = texelFetch(tColor, p * 2, 0);
+  if (mid.a < 0.0) return mid.rgb;
+  vec3 sum = vec3(0.0);
+  float all = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec3 c = max(texelFetch(tColor, p * 2 + ivec2(i & 1, i >> 1), 0).rgb, 0.0);
+    float w = 1.0 / (1.0 + max(c.r, max(c.g, c.b)));
+    sum += c * w;
+    all += w;
+  }
+  return sum / all;
 }
 
 float depthAt(ivec2 p) {
@@ -132,11 +156,24 @@ void main() {
   // Every screen pixel inside one art pixel resolves to the same texel, so
   // all the work below is effectively done at art resolution.
   vec2 q = gl_FragCoord.xy / uScale + uOffset;
-  ivec2 t = clamp(ivec2(floor(q)), ivec2(1), ivec2(uLow) - 2);
-  vec3 col = texelFetch(tColor, t, 0).rgb;
+  ivec2 most = ivec2(uLow) - 2;
+  ivec2 t = clamp(ivec2(floor(q)), ivec2(1), most);
+  // The remainder of the camera's snap is a whole share only at the focal plane; a
+  // skyline hardly moves with the camera and would shake if it slid as far.
+  if (uFocal > 0.0) {
+    float d = depthAt(t);
+    ivec2 own = clamp(ivec2(floor(q + uSub * (min(uFocal / d, 2.0) - 1.0))), ivec2(1), most);
+    // not onto the edge of something that stands before it
+    if (depthAt(own) > d * 0.9) t = own;
+  }
+  // The player goes with the camera, not with the ground: he has a slide of his own.
+  ivec2 tb = clamp(ivec2(floor(gl_FragCoord.xy / uScale + uBodyOffset)), ivec2(1), most);
+  int body = uBody > 0.5 ? bodyAt(tb) : 0;
+  if (body == 1 || (uBody > 0.5 && bodyAt(t) == 1)) t = tb;
+  vec3 col = colourAt(t);
   // Empty space around the cutaway: one flat palette ink, never dithered.
   if (texelFetch(tDepth, t, 0).r >= 0.99999) {
-    fragColor = vec4(uVoid, 1.0);
+    fragColor = vec4(toSRGB(uVoid), 1.0);
     return;
   }
 
@@ -183,13 +220,11 @@ void main() {
   vec2 vc = (uv - 0.5) * vec2(uScreen.x / uScreen.y, 1.0);
   col *= 1.0 - 0.5 * smoothstep(0.38, 1.0, length(vc));
 
-  int body = uBody > 0.5 ? bodyAt(t) : 0;
-
   // A lamp over his shoulder: where the dark behind him would swallow the
   // player's outline, the top of his hat and shoulders catches the light.
   if (body == 1 && bodyAt(t + ivec2(0, 1)) == 0) {
     vec3 rim = max(col * 1.5, uRim);
-    vec3 behind = texelFetch(tColor, t + ivec2(0, 1), 0).rgb;
+    vec3 behind = colourAt(t + ivec2(0, 1));
     if (dot(behind, vec3(0.3, 0.6, 0.1)) < dot(rim, vec3(0.3, 0.6, 0.1)) * 0.6) col = rim;
   }
 
@@ -206,12 +241,12 @@ void main() {
 
   // Behind a column or a kiosk he is still drawn: a warm contour and a sparse
   // stipple of his own inks. A post, a rail or a rung hides too little to need it.
-  if (body == 2 && !seenAround(t, ivec2(3, 0)) && !seenAround(t, ivec2(0, 3))) {
-    bool edge = bodyAt(t + ivec2(1, 0)) == 0 || bodyAt(t - ivec2(1, 0)) == 0 ||
-                bodyAt(t + ivec2(0, 1)) == 0 || bodyAt(t - ivec2(0, 1)) == 0;
-    ivec2 g = (t + ivec2(uDitherOrigin)) & 1;
+  if (body == 2 && !seenAround(tb, ivec2(3, 0)) && !seenAround(tb, ivec2(0, 3))) {
+    bool edge = bodyAt(tb + ivec2(1, 0)) == 0 || bodyAt(tb - ivec2(1, 0)) == 0 ||
+                bodyAt(tb + ivec2(0, 1)) == 0 || bodyAt(tb - ivec2(0, 1)) == 0;
+    ivec2 g = (tb + ivec2(uDitherOrigin)) & 1;
     if (edge) col = toSRGB(uContour);
-    else if (g.x == g.y) col = toSRGB(texelFetch(tBody, t, 0).rgb);
+    else if (g.x == g.y) col = toSRGB(texelFetch(tBody, tb, 0).rgb);
   }
 
   fragColor = vec4(col, 1.0);
@@ -244,6 +279,9 @@ function createPipeline() {
     uScreen: { value: new THREE.Vector2(4, 4) },
     uScale: { value: 3 },
     uOffset: { value: new THREE.Vector2() },
+    uSub: { value: rig.sub },
+    uFocal: { value: 0 },
+    uBodyOffset: { value: new THREE.Vector2() },
     uDitherOrigin: { value: new THREE.Vector2() },
     uNear: { value: rig.camera.near },
     uFar: { value: rig.camera.far },
@@ -262,6 +300,7 @@ function createPipeline() {
     // linear light, before exposure: lands on a warm mid ink
     uRim: { value: new THREE.Color(0.13, 0.085, 0.05) },
     uContour: { value: new THREE.Color(C.wood7) },
+    uFine: { value: 0 },
   };
   const material = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
@@ -379,7 +418,7 @@ const damp = (a: number, b: number, lambda: number, dt: number) =>
 
 /**
  * Takes over R3F's render loop:
- *   1. scene → low-res HDR colour target (with shadows)
+ *   1. scene → low-res HDR colour target (with shadows); twice as fine on the high tier
  *   2. scene → low-res normal + depth target (outline source)
  *   3. the player alone → colour + depth (to draw him through scenery)
  *   4. full-screen composite: nearest upscale with sub-pixel camera
@@ -395,6 +434,9 @@ export function PixelRenderer() {
   const setId = useGame((s) => s.set);
   const variant = useGame((s) => s.variant);
   const lens = getSet(setId, variant).camera ?? INDOORS;
+  // without the pixels the picture is already as fine as the screen
+  const samples = useQuality((s) => TIERS[s.tier].samples);
+  const fine = fx.pixel && samples > 1;
   const pipe = useMemo(createPipeline, []);
 
   useEffect(() => () => pipe.dispose(), [pipe]);
@@ -409,7 +451,8 @@ export function PixelRenderer() {
     const m = rig.margin;
     const lw = Math.ceil(buf.x / rtScale) + m * 2;
     const lh = Math.ceil(buf.y / rtScale) + m * 2;
-    pipe.colorRT.setSize(lw, lh);
+    pipe.colorRT.setSize(fine ? lw * 2 : lw, fine ? lh * 2 : lh);
+    pipe.uniforms.uFine.value = fine ? 1 : 0;
     pipe.normalRT.setSize(lw, lh);
     pipe.bodyRT.setSize(lw, lh);
 
@@ -435,7 +478,7 @@ export function PixelRenderer() {
     u.uGrazing.value = lens === INDOORS ? 0 : 1;
     useGame.getState().setActiveScale(chosen);
     document.documentElement.style.setProperty("--px", `${chosen / dpr}px`);
-  }, [gl, scene, size, dpr, fx.pixel, pixelScale, lens, pipe]);
+  }, [gl, scene, size, dpr, fx.pixel, pixelScale, lens, pipe, fine]);
 
   useEffect(() => {
     const u = pipe.uniforms;
@@ -443,6 +486,8 @@ export function PixelRenderer() {
     u.uPalette.value = fx.palette ? 1 : 0;
     u.uDither.value = fx.dither ? 1 : 0;
   }, [fx, pipe]);
+
+  useEffect(() => newScene(), [setId, variant]);
 
   useEffect(() => {
     rig.measure = (names) => measure(gl, names);
@@ -454,6 +499,7 @@ export function PixelRenderer() {
   }, [gl]);
 
   useFrame((_, delta) => {
+    watchPace(delta * 1000);
     const dt = Math.min(delta, 1 / 20);
     const cam = rig.camera;
     const view = rig.view;
@@ -468,6 +514,7 @@ export function PixelRenderer() {
       cam.lookAt(view.target);
       cam.updateMatrixWorld();
       rig.sub.set(0, 0);
+      rig.focal = 0;
     } else {
       setLens(cam, lens.fov, 5);
       // --- follow -------------------------------------------------------
@@ -517,10 +564,31 @@ export function PixelRenderer() {
       cam.position.addScaledVector(up, (sy - cy) * texelWorld);
       cam.updateMatrixWorld();
       rig.sub.set(cx - sx, cy - sy);
+      // in a room everything is near the focal plane, and one slide for all keeps the grid whole
+      rig.focal = lens === INDOORS ? 0 : rig.distance * share;
+
+      // --- the player on the grid -----------------------------------------
+      // He moves with the camera, so the remainder would shake him to and fro by an art
+      // pixel. He is drawn at the middle of a texel, and the composite puts him back.
+      const feet = rig.target.clone().project(cam);
+      const depth = cam.position.clone().sub(rig.target).dot(back);
+      const px = (feet.x * 0.5 + 0.5) * rig.rtSize.x;
+      const py = (feet.y * 0.5 + 0.5) * rig.rtSize.y;
+      const dx = Math.floor(px) + 0.5 - px;
+      const dy = Math.floor(py) + 0.5 - py;
+      const focal = rig.distance * share;
+      const texelThere = (texelWorld * depth) / focal;
+      rig.body?.position.copy(rig.target).addScaledVector(up, dy * texelThere);
+      if (rig.body) rig.body.position.x += dx * texelThere;
+      pipe.uniforms.uBodyOffset.value.set(
+        rig.margin + (rig.sub.x * focal) / depth + dx,
+        rig.margin + (rig.sub.y * focal) / depth + dy,
+      );
     }
 
     const u = pipe.uniforms;
     u.uOffset.value.set(rig.margin + rig.sub.x, rig.margin + rig.sub.y);
+    u.uFocal.value = rig.focal;
     u.uDitherOrigin.value.set(((sx % 4) + 4) % 4, ((sy % 4) + 4) % 4);
     u.uNear.value = cam.near;
     const haze = rig.set?.haze;
@@ -532,7 +600,18 @@ export function PixelRenderer() {
     // --- 1. colour --------------------------------------------------------
     cam.layers.enable(NO_OUTLINE);
     gl.setRenderTarget(pipe.colorRT);
-    gl.render(scene, cam);
+    if (u.uFine.value) {
+      const { elements } = cam.projectionMatrix;
+      const [right, up] = [elements[8]!, elements[9]!];
+      elements[8] = right + (2 * SHIFT) / rig.rtSize.x;
+      elements[9] = up + (2 * SHIFT) / rig.rtSize.y;
+      sampling.uSamples.value = 2;
+      sampling.uArt.value.copy(rig.rtSize);
+      gl.render(scene, cam);
+      sampling.uSamples.value = 1;
+      elements[8] = right;
+      elements[9] = up;
+    } else gl.render(scene, cam);
 
     // --- 2. normals + depth --------------------------------------------
     const bg = scene.background;

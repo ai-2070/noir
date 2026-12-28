@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { readCode, saveCode, saveStatus, storageWorks, useGame } from "../core/game";
 import type { Fx } from "../core/store";
 import { sfx } from "../engine/audio";
+import { CHOICES, chooseQuality, useQuality } from "../engine/quality";
 import { isConfirm, LAYER, useKeys, vertical } from "./keys";
 import { chooseLarge, LEVELS, SPEEDS, useSettings, type Settings } from "./settings";
 import { clearLog, useUi } from "./state";
@@ -63,6 +64,7 @@ function Main({ go }: { go: (view: View) => void }) {
   const fx = useGame((g) => g.fx);
   const scale = useGame((g) => g.activeScale);
   const muted = useGame((g) => g.muted);
+  const quality = useQuality((q) => q.choice);
   const playing = useGame((g) => g.phase === "play");
   const [sel, setSel] = useState<number | null>(null);
 
@@ -81,6 +83,13 @@ function Main({ go }: { go: (view: View) => void }) {
       press: () => useSettings.setState({ speed: cycle(SPEEDS, s.speed) }),
     },
     { id: "size", label: T.size, value: s.large ? T.sizes.large : T.sizes.normal, change: size },
+    {
+      id: "quality",
+      label: T.quality,
+      value: T.qualities[quality],
+      change: (d) => chooseQuality(step(CHOICES, quality, d)),
+      press: () => chooseQuality(cycle(CHOICES, quality)),
+    },
     { id: "mark", label: T.highlight, value: s.highlight ? T.on : T.off, change: mark },
     { id: "code", label: `${T.codeOpen}…`, press: () => go("code") },
     ...(playing ? [{ id: "restart", label: `${T.restartOpen}…`, press: () => go("restart") }] : []),

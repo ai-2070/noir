@@ -20,6 +20,7 @@ bun run build      # dist/az-utolso-peldany.html — one offline file, runs from
 bun check          # types        bun lint --no-script    bun fmt
 bun test           # story integrity, playability, reachability, canonical text
 bun tools/shot.ts --ch ch03 --out x.png [--at x,z] [--keys "d:800,e"]   # screenshot
+bun tools/looks.ts --out dir --tier low shop cairo   # the fixed cameras of docs/look/before
 bun tools/tour.ts --as ch05 --out dir "villa" "villa@-3,1" "shop:2014-bare#ladder_top"   # many at once
 ```
 
@@ -85,6 +86,9 @@ the **mature take** on it:
    and the Bayer origin (`uDitherOrigin`) is anchored to the same snap, so
    texels and dither never swim. Anything projected to the DOM, such as the
    interaction prompt, must go through `worldToScreen` and snap to `--px`.
+   The remainder is right only for what stands still near the focal plane. The player
+   moves with the camera, so his figure is put on the texel grid and slid by itself
+   (`uBodyOffset`); out of doors far things take a smaller share by depth (`uFocal`).
 5. **Integer upscale only.** The scale is `max(2, round(bufferHeight / 270))`
    (`TARGET_LINES = 270`), or the value the user picks with `[` `]`. The low-res
    target has a 2-pixel margin so the sub-pixel slide never shows an edge.
@@ -121,7 +125,23 @@ Layer `NO_OUTLINE` (1) is visible to the main camera but excluded from the
 normal/depth pass. Use it for smoke, dust, blob shadows, the moon occluder and
 anything else that shouldn't draw outlines.
 
+### Tiers (`engine/quality.ts`)
+
+Anything dear belongs to the high tier; the low tier is the game as it must always work,
+so judge every change on it first. `auto` starts low, goes up when the pace allows and
+comes down for good when it does not; the help card has the switch (Képminőség).
+
+The high tier draws the colour pass at twice the art resolution and averages it before
+the palette (`engine/samples.ts`). **Lettering is never averaged**: a canvas a font has
+drawn on makes every material that shows it "crisp". New signs inherit this through
+`drawPixelText` and the like; a new routine that draws letters its own way must call
+`lettering(ctx)`. On both tiers a board far off keeps every stroke and dot.
+
 ## Lighting (`engine/World.tsx`, `sets/*.ts`)
+
+- **Light the story, not the architecture.** One light per room is the `key`; all other
+  light where the key falls adds up to 20-30 % of it. Lamps one can see get small pools of
+  their own; no invisible lamps to lift a dark corner. So far only the 2006 shop is lit so.
 
 - **Ambient.** A hemisphere light (`#46557a` sky, `#24182a` ground, 3.2) gives
   cool night fill. Everything else is a `LightDef` in the set file.
