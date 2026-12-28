@@ -1,0 +1,22 @@
+tests/nav.test.ts
+  s_51fdfee2c3b9de::t_1b6b1b35ea7ece 254-279
+src/engine/nav.ts
+  s_51fdfee2c3b9de::t_1b6b1b35ea7ece 57-62,81
+  s_51fdfee2c3b9de::t_bd7e8c912cc732 56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1e94eca788815b98300fb43753317c74add3e200",
+  "prompts": {},
+  "sessions": {
+    "s_51fdfee2c3b9de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9edf1c45-3abf-4db3-a3b4-084afe15b85b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "LZL0 <12474488+LZL0@users.noreply.github.com>"
+    }
+  }
+}
