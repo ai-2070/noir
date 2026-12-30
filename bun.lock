@@ -5,8 +5,8 @@
     "": {
       "name": "az-utolso-peldany",
       "dependencies": {
-        "@fontsource/tiny5": "5.3.2",
-        "@fontsource/vt323": "5.3.1",
+        "@fontsource/tiny5": "6.0.1",
+        "@fontsource/vt323": "6.0.1",
         "@react-three/fiber": "9.8.2",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -27,9 +27,9 @@
 
     "@dimforge/rapier3d-compat": ["@dimforge/rapier3d-compat@0.21.0", "", {}, "sha512-tCl1HPGwOhn5aCQbgqWbOH+Nx/5fnr3IPAnzQuR7zIhC/raqi2yxC6LhvZqjdI2El5hQgY5RDAwDrAjAi2FdPA=="],
 
-    "@fontsource/tiny5": ["@fontsource/tiny5@5.3.2", "", {}, "sha512-akrPmsSpBjetNu3RWP8px3c03xYgyHraJiDibDh72e/NCEATYOIhQNjUWPkISHUJcngRIgK/LwfZGqxersq1zw=="],
+    "@fontsource/tiny5": ["@fontsource/tiny5@6.0.1", "", {}, "sha512-/N9j6HxFGrkT4Whvw+q6HCkk6AGZazOL91cOwIsqKoBNnLmgupQSmn61XtTgnci/ehqOaLOYKJQ3rnoTru8R0Q=="],
 
-    "@fontsource/vt323": ["@fontsource/vt323@5.3.1", "", {}, "sha512-UM/neITYKqD6cuuc12as+f0EMMWmBSGkMJJKkqvdknrV/GMccu7fgb/2oxKJbK5N/HV9Euln7FM1X65dPeAH0Q=="],
+    "@fontsource/vt323": ["@fontsource/vt323@6.0.1", "", {}, "sha512-wVEohTVUIodupBol6shOeU1nDyWMEI95WCbix+KSvRVIX2kuylCPgp9/zmvWWvyL08HxNRSeCM8Eol1MOyhmYQ=="],
 
     "@puppeteer/browsers": ["@puppeteer/browsers@3.3.3", "", { "dependencies": { "modern-tar": "^0.8.7", "yargs": "^18.0.0" }, "peerDependencies": { "proxy-agent": ">=8.0.1", "yauzl": "^2.10.0 || ^3.4.0" }, "optionalPeers": ["proxy-agent", "yauzl"], "bin": { "browsers": "lib/main-cli.js" } }, "sha512-Spnk3z9f0kdpv2MDtrYKLBgfiOHZS8VpoSPUMRtvNSByTR6cwZqNoQkHebwKTfFiKhzYrFJs4TvEnegFjGAf2g=="],
 
