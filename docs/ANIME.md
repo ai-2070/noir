@@ -69,6 +69,14 @@ pictures (skies, far shores) have their dither blended instead.
 routine that draws letters its own way asks `write(...)` first and draws dots only if it says no.
 Japanese stays as drawn.
 
+**People** come from the file in a piece for every ink, some seventy a person. `limbs.ts` makes
+one mesh to a limb of them, or a crowd is more draw calls than a machine can take. To dress
+somebody differently use `recolor(rig, pairs)`; to bake people into a set ask
+`makeCharacter(id, { pieces: true })`, go through them with `traverseVisible` (the closed eyes
+and open mouths are there too, hidden) and swap inks with `inkSwaps(pairs)`. Both looks obey.
+
+**The models** are packed in the build and unpacked at the start (`tools/build.ts`).
+
 **Talking figures** (`busts.ts`) stand before the scene in the first hundredth of the depth
 range. **The cut to the eyes** (`eyes.ts`) is drawn into `#cutin-eyes` while the interface's
 band is up. **Movement** is on twos: poses change twelve times a second, a run is on ones.

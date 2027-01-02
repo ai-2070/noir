@@ -9,6 +9,7 @@ import { isBusy, type GameState } from "../core/store";
 import type { ActorPlacement, Chapter, CharacterId, SetDef } from "../core/types";
 import { advanceThrough } from "../ui/transition";
 import { animateFace, onTwos } from "./anime/face";
+import { castMaterial } from "./anime/surface";
 import { isAnime } from "./look";
 import { applyFrame, basePose, climb, idle, makeFrame, STRIDE, talk, walk } from "./animate";
 import { breathe, tread } from "./effects";
@@ -68,6 +69,10 @@ function liftFromTheDark(root: THREE.Object3D) {
     if (!mesh.isMesh) return;
     const m = mesh.material as THREE.MeshToonMaterial;
     if (!m.isMeshToonMaterial) return;
+    if (m.userData.limb) {
+      mesh.material = castMaterial(m.side, true);
+      return;
+    }
     const ink = `#${m.color.getHexString()}`;
     mesh.material = toon(ink, { side: m.side, emissive: ink, emissiveIntensity: LIFT });
   });

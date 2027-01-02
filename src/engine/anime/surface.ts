@@ -13,7 +13,9 @@ import * as THREE from "three";
 import { hangTextures } from "./redraw";
 
 export const PEOPLE = 1000;
-export type Cel = "cloth" | "skin" | "hair" | "eye" | "line";
+/** What an ink is of. The order is their number in the `part` of a limb's points (limbs.ts). */
+export const KINDS = ["cloth", "skin", "hair", "eye", "line"] as const;
+export type Cel = (typeof KINDS)[number];
 
 /** A tile of soft clouds, the same at every edge. */
 function washes() {
@@ -105,28 +107,44 @@ const CEL_HEAD = /* glsl */ `
 uniform vec3 uRim;
 uniform vec3 uShade;
 `;
-/** Before the light is added up: nothing. After: shadow tint, rim, and a band of shine on hair. */
-const CEL = (kind: Cel) => /* glsl */ `
+/**
+ * Shade tint, rim, and a band of shine on hair, once the light has been added up. `kind` is
+ * a number where one material serves a whole limb, and a constant where it is one ink.
+ */
+const CEL = (kind: string) => /* glsl */ `
   {
-    vec3 v = normalize(vViewPosition);
-    float facing = max(0.0, dot(normal, v));
-    float lit = dot(reflectedLight.directDiffuse, vec3(0.33)) /
-      max(1e-4, dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3(0.33)));
-    outgoingLight *= mix(uShade${kind === "skin" ? " * vec3(1.3, 1.06, 0.92)" : ""}, vec3(1.0), smoothstep(0.25, 0.6, lit));
-    // a face right under a lamp keeps its colour: a painter would not let it burn out
-    float bright = dot(outgoingLight, vec3(0.3, 0.59, 0.11)) / max(0.03, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));
-    outgoingLight *= 1.0 / (1.0 + max(0.0, bright - 0.75) * 0.75);
-    float edge = smoothstep(${kind === "skin" ? "0.66, 0.72" : "0.58, 0.64"}, 1.0 - facing);
-    edge *= smoothstep(0.05, 0.45, normal.y * 0.7 + abs(normal.x) * 0.6);
-    outgoingLight += uRim * edge * (0.25 + diffuseColor.rgb) * 0.6;
-    ${
-      kind === "hair"
-        ? `float shine = smoothstep(0.055, 0.03, abs(normal.y - 0.52 - 0.05 * sin(normal.x * 17.0)));
-    outgoingLight += (diffuseColor.rgb * 1.4 + 0.035) * (1.0 - 0.75 * smoothstep(0.1, 0.5, diffuseColor.r)) * shine * (0.15 + lit) * smoothstep(0.25, 0.6, facing);`
-        : ""
+    float kind = ${kind};
+    if (kind > 2.5) {
+      // drawn and not shaded: ink, and the white of an eye in the shade of the brow
+      outgoingLight = diffuseColor.rgb * (kind > 3.5 ? 1.0 : 0.62);
+    } else {
+      bool skin = kind > 0.5 && kind < 1.5;
+      vec3 v = normalize(vViewPosition);
+      float facing = max(0.0, dot(normal, v));
+      float lit = dot(reflectedLight.directDiffuse, vec3(0.33)) /
+        max(1e-4, dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3(0.33)));
+      outgoingLight *= mix(uShade * (skin ? vec3(1.3, 1.06, 0.92) : vec3(1.0)), vec3(1.0), smoothstep(0.25, 0.6, lit));
+      // a face right under a lamp keeps its colour: a painter would not let it burn out
+      float bright = dot(outgoingLight, vec3(0.3, 0.59, 0.11)) / max(0.03, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));
+      outgoingLight *= 1.0 / (1.0 + max(0.0, bright - 0.75) * 0.75);
+      float from = skin ? 0.66 : 0.58;
+      float edge = smoothstep(from, from + 0.06, 1.0 - facing);
+      edge *= smoothstep(0.05, 0.45, normal.y * 0.7 + abs(normal.x) * 0.6);
+      outgoingLight += uRim * edge * (0.25 + diffuseColor.rgb) * 0.6;
+      if (kind > 1.5) {
+        float shine = smoothstep(0.055, 0.03, abs(normal.y - 0.52 - 0.05 * sin(normal.x * 17.0)));
+        outgoingLight += (diffuseColor.rgb * 1.4 + 0.035) * (1.0 - 0.75 * smoothstep(0.1, 0.5, diffuseColor.r)) *
+          shine * (0.15 + lit) * smoothstep(0.25, 0.6, facing);
+      }
     }
+    LIFTED
   }
   #include <opaque_fragment>`;
+
+/** Drawings lie in layers on the skin: white of the eye, iris, ink. */
+const LAYERS = /* glsl */ `
+  vKind = part.y * 5.0;
+  gl_Position.z -= max(0.0, vKind - 2.0) * 1.2e-5 * gl_Position.w;`;
 
 /** Called from the material hook when the anime look is on. Short, because every material compiles it. */
 export function dress(m: THREE.Material, shader: THREE.WebGLProgramParametersWithUniforms, crisp: boolean) {
@@ -142,12 +160,26 @@ export function dress(m: THREE.Material, shader: THREE.WebGLProgramParametersWit
   if (!f.includes("#include <map_fragment>")) return;
   Object.assign(shader.uniforms, studio);
   if ((m as THREE.MeshToonMaterial).isMeshToonMaterial && (kind || !crisp)) {
+    const limb = m.userData.limb as boolean | undefined;
+    // the lead gives off a little of his own ink, so that no corner swallows him
+    const lift = m.userData.lift ? "outgoingLight += diffuseColor.rgb * 0.12;" : "";
+    if (limb) {
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nattribute vec4 part;\nvarying float vKind;")
+        .replace("#include <project_vertex>", `#include <project_vertex>${LAYERS}`);
+    }
     f = kind
-      ? f.replace("#include <opaque_fragment>", CEL(kind))
+      ? f.replace(
+          "#include <opaque_fragment>",
+          CEL(limb ? "floor(vKind + 0.5)" : `${KINDS.indexOf(kind)}.0`).replace("LIFTED", lift),
+        )
       : f
           .replace("#include <color_fragment>", `#include <color_fragment>${BRUSH}`)
           .replace("#include <opaque_fragment>", TEMPER);
-    f = f.replace("#include <common>", `#include <common>\n${kind ? CEL_HEAD : BRUSH_HEAD}`);
+    f = f.replace(
+      "#include <common>",
+      `#include <common>\n${kind ? CEL_HEAD : BRUSH_HEAD}${limb ? "varying float vKind;\n" : ""}`,
+    );
   }
   if (!m.transparent) {
     f = f.replace("#include <dithering_fragment>", tag(kind ? `${PEOPLE}.0` : crisp ? "-1000.0" : "1.0"));
@@ -157,7 +189,7 @@ export function dress(m: THREE.Material, shader: THREE.WebGLProgramParametersWit
 
 /** What tells two dressed programs apart. */
 export const dressKey = (m: THREE.Material, crisp: boolean) =>
-  `anime ${(m.userData.cel as string | undefined) ?? ""}${crisp ? " crisp" : ""}${m.transparent ? " clear" : ""}`;
+  `anime ${(m.userData.cel as string | undefined) ?? ""}${m.userData.limb ? " limb" : ""}${m.userData.lift ? " lift" : ""}${crisp ? " crisp" : ""}${m.transparent ? " clear" : ""}`;
 
 // ---------------------------------------------------------------------------
 
@@ -181,6 +213,20 @@ export function celMaterial(kind: Cel, color: string, side: THREE.Side = THREE.F
     }
     m.userData.cel = kind;
     cels.set(key, m);
+  }
+  return m;
+}
+
+const casts = new Map<string, THREE.MeshToonMaterial>();
+
+/** The one material of every limb (limbs.ts). `lift`: the lead's. */
+export function castMaterial(side: THREE.Side, lift = false) {
+  const key = `${side}|${lift}`;
+  let m = casts.get(key);
+  if (!m) {
+    m = new THREE.MeshToonMaterial({ vertexColors: true, side, gradientMap: celRamp() });
+    Object.assign(m.userData, { cel: "cloth", limb: true, lift });
+    casts.set(key, m);
   }
   return m;
 }

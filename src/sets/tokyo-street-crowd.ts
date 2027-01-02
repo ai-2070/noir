@@ -80,7 +80,7 @@ function finish(out: Buffers) {
 
 /** A cast member's meshes flattened into one, mid-stride, one hand up on an umbrella. */
 function body(look: Look, gait: Gait) {
-  const c = makeCharacter(look.who);
+  const c = makeCharacter(look.who, { pieces: true });
   const bend = (j: Joint, x: number) => c.joints[j]?.rotation.set(x, 0, 0);
   const s = gait === "left" ? 1 : gait === "right" ? -1 : 0;
   bend("thighL", -0.42 * s);
@@ -96,7 +96,7 @@ function body(look: Look, gait: Gait) {
     (look.recolor ?? []).map(([from, to]) => [new THREE.Color(from).getHex(), new THREE.Color(to)]),
   );
   const out = buffers();
-  c.root.traverse((o) => {
+  c.root.traverseVisible((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh || Array.isArray(mesh.material)) return;
     const own = (mesh.material as THREE.MeshToonMaterial).color ?? new THREE.Color(C.grey2);

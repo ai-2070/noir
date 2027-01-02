@@ -13,9 +13,11 @@ import {
   makeCharacter,
   PROP_SIZES,
   propMeshes,
+  recolor,
   type ModelId,
   type PropId,
 } from "../src/engine/models";
+import { C } from "../src/engine/palette";
 import { cached, makeCanvas, toTexture } from "../src/engine/textures";
 
 beforeAll(loadModels);
@@ -97,6 +99,51 @@ describe("people", () => {
       // the pixel art has no lids to lower
       expect(plain.face).toBeUndefined();
     });
+});
+
+describe("a street full of people", () => {
+  const meshes = (root: THREE.Object3D) => {
+    const all: THREE.Mesh[] = [];
+    root.traverse((o) => (o as THREE.Mesh).isMesh && all.push(o as THREE.Mesh));
+    return all;
+  };
+  const inks = (root: THREE.Object3D) =>
+    new Set(
+      meshes(root).flatMap((m) => {
+        const c = m.geometry.getAttribute("color")!;
+        return Array.from({ length: c.count }, (_, i) => [0, 1, 2].map((k) => c.getComponent(i, k).toFixed(3)).join());
+      }),
+    );
+  const of = (hex: string) =>
+    new THREE.Color(hex)
+      .toArray()
+      .map((v) => v.toFixed(3))
+      .join();
+
+  test("nobody is more than a mesh to a limb and a few for the face", () => {
+    for (const id of PEOPLE) expect(meshes(makeFor("anime", () => makeCharacter(id)).root).length, id).toBeLessThan(20);
+  });
+
+  test("one who changes clothes leaves the others in theirs", () => {
+    const [a, b] = makeFor("anime", () => {
+      const pair = [makeCharacter("townman"), makeCharacter("townman")] as const;
+      recolor(pair[0], [[C.blue1, C.wood4]]);
+      return pair;
+    });
+    expect(inks(a.root).has(of(C.wood4))).toBe(true);
+    expect(inks(a.root).has(of(C.blue1))).toBe(false);
+    expect(inks(b.root).has(of(C.blue1))).toBe(true);
+  });
+
+  test("the pixel art changes clothes by its materials, as ever", () => {
+    const c = makeCharacter("townman");
+    const worn = () => new Set(meshes(c.root).map((m) => m.material));
+    const coat = toon(C.blue1, { side: THREE.FrontSide });
+    expect(worn().has(coat)).toBe(true);
+    recolor(c, [[C.blue1, C.wood4]]);
+    expect(worn().has(coat)).toBe(false);
+    expect(worn().has(toon(C.wood4, { side: THREE.FrontSide }))).toBe(true);
+  });
 });
 
 describe("props", () => {

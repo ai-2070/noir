@@ -18,8 +18,11 @@ export function showThrough(root: THREE.Object3D) {
     const body = o as THREE.Mesh;
     if (!body.isMesh) return;
     // flat, unlit copies of his own inks: tan coat, hat, its band, his face
-    const ink = (body.material as THREE.MeshToonMaterial).color;
-    const proxy = new THREE.Mesh(body.geometry, new THREE.MeshBasicMaterial({ color: ink, side: THREE.DoubleSide }));
+    const { color, vertexColors } = body.material as THREE.MeshToonMaterial;
+    const proxy = new THREE.Mesh(
+      body.geometry,
+      new THREE.MeshBasicMaterial({ color, vertexColors, side: THREE.DoubleSide }),
+    );
     proxy.matrixAutoUpdate = false;
     proxy.matrixWorldAutoUpdate = false;
     proxy.frustumCulled = false;

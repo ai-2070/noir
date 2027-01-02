@@ -24,6 +24,7 @@ import type { CharacterId } from "../core/types";
 import { fallbackCharacter } from "./fallbackCharacter";
 import { celMaterial, type Cel } from "./anime/surface";
 import { numberPart } from "./anime/geo";
+import { dye, mergeLimbs } from "./anime/limbs";
 import { currentLook, isAnime, LOOKS, makeFor, type Look } from "./look";
 import { glow, toon } from "./materials";
 import { C } from "./palette";
@@ -176,8 +177,15 @@ const stocks: Record<Look, Stock> = {
 const stock = () => stocks[currentLook()];
 let loading: Promise<void> | null = null;
 
-function parse(bytes: Uint8Array): Promise<THREE.Group> {
-  const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+/** The shipped build carries the models packed (tools/build.ts). */
+const isPacked = (bytes: Uint8Array) => bytes[0] === 0x1f && bytes[1] === 0x8b;
+
+async function parse(bytes: Uint8Array): Promise<THREE.Group> {
+  const buffer = isPacked(bytes)
+    ? await new Response(
+        new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream("gzip")),
+      ).arrayBuffer()
+    : (bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
   return new Promise((resolve, reject) =>
     new GLTFLoader().parse(buffer, "", (g) => resolve(g.scene ?? new THREE.Group()), reject),
   );
@@ -260,10 +268,21 @@ export function hasCharacter(id: ModelId) {
  */
 const CLOSE = 7;
 
-/** A fresh, independently posable copy of a character. */
-export function makeCharacter(id: ModelId): CharacterRig {
-  const source = stock().characters?.getObjectByName(id);
+const limbed = new Map<ModelId, THREE.Object3D>();
+
+/**
+ * A fresh, independently posable copy of a character. In the anime look it comes with one
+ * mesh to a limb; who takes people apart by their inks, to bake them into something else,
+ * asks for `pieces`.
+ */
+export function makeCharacter(id: ModelId, { pieces = false } = {}): CharacterRig {
+  let source = stock().characters?.getObjectByName(id);
   if (!source) return fallbackCharacter(id as CharacterId);
+  if (isAnime() && !pieces) {
+    const whole = limbed.get(id) ?? mergeLimbs(source);
+    limbed.set(id, whole);
+    source = whole;
+  }
   const root = new THREE.Group();
   const body = source.clone(true);
   body.position.set(0, 0, 0);
@@ -279,7 +298,9 @@ export function makeCharacter(id: ModelId): CharacterRig {
   }
   if (isAnime())
     body.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) numberPart(o as THREE.Mesh, (o.userData.part as number | undefined) ?? 0.06);
+      const mesh = o as THREE.Mesh;
+      // only what is seen from both sides needs telling
+      if (mesh.isMesh && (mesh.material as THREE.Material).side === THREE.DoubleSide) numberPart(mesh, 0.06);
     });
   const near = body.getObjectByName(`${id}__near`);
   const far = body.getObjectByName(`${id}__far`);
@@ -287,6 +308,32 @@ export function makeCharacter(id: ModelId): CharacterRig {
     joints.head.add(new THREE.LOD().addLevel(near, 0).addLevel(far, CLOSE));
   }
   return { root, joints, rest, face: faceOf(body, id) };
+}
+
+/** An ink of people's clothes swapped for another, as [from, to]. */
+export type Dye = [string, string];
+
+/** For those who bake people by their pieces: which material becomes which. */
+export function inkSwaps(pairs: readonly Dye[]) {
+  const swaps = new Map<THREE.Material, THREE.Material>();
+  for (const [from, to] of pairs) {
+    if (!isAnime()) swaps.set(toon(from, { side: THREE.FrontSide }), toon(to, { side: THREE.FrontSide }));
+    else
+      for (const side of [THREE.FrontSide, THREE.DoubleSide])
+        for (const kind of ["cloth", "hair", "skin"] as const)
+          swaps.set(celMaterial(kind, from, side), celMaterial(kind, to, side));
+  }
+  return swaps;
+}
+
+/** Puts other clothes on somebody, so that two with one body are not twins. */
+export function recolor(rig: CharacterRig, pairs: readonly Dye[] = []) {
+  if (isAnime()) return dye(rig.root, pairs);
+  const swaps = inkSwaps(pairs);
+  rig.root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (mesh.isMesh && !Array.isArray(mesh.material)) mesh.material = swaps.get(mesh.material) ?? mesh.material;
+  });
 }
 
 function faceOf(body: THREE.Object3D, id: string): Face | undefined {

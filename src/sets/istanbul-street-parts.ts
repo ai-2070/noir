@@ -8,7 +8,7 @@ import type { CharacterId } from "../core/types";
 import { applyFrame, basePose, makeFrame, STRIDE, walk } from "../engine/animate";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
-import { makeCharacter } from "../engine/models";
+import { inkSwaps, makeCharacter, recolor } from "../engine/models";
 import { C } from "../engine/palette";
 import { rng } from "../engine/textures";
 import { sinceCue } from "../engine/weather";
@@ -54,11 +54,10 @@ export function figure(
   yaw: number,
   scale: number,
   arms = 0,
-  recolor: readonly [string, string][] = [],
+  dyes: readonly [string, string][] = [],
 ) {
-  const rig = makeCharacter(who);
-  const ink = (c: string) => toon(c, { side: THREE.FrontSide });
-  const swaps = new Map<THREE.Material, THREE.Material>(recolor.map(([f, t]) => [ink(f), ink(t)]));
+  const rig = makeCharacter(who, { pieces: true });
+  const swaps = inkSwaps(dyes);
   for (const s of ["L", "R"] as const) {
     if (!arms) break;
     rig.joints[`upperArm${s}`]?.rotation.set(-arms * 0.5, 0, 0);
@@ -68,7 +67,7 @@ export function figure(
   rig.root.rotation.y = yaw;
   rig.root.scale.setScalar(scale);
   rig.root.updateMatrixWorld(true);
-  rig.root.traverse((o) => {
+  rig.root.traverseVisible((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh || Array.isArray(mesh.material)) return;
     const g = new THREE.BufferGeometry();
@@ -550,12 +549,7 @@ export function walker(
   opts: { speed?: number; offset?: number; recolor?: [string, string][]; scale?: number } = {},
 ): Mover {
   const rig = makeCharacter(who);
-  const ink = (c: string) => toon(c, { side: THREE.FrontSide });
-  const swaps = new Map<THREE.Material, THREE.Material>((opts.recolor ?? []).map(([f, t]) => [ink(f), ink(t)]));
-  rig.root.traverse((o) => {
-    const mesh = o as THREE.Mesh;
-    if (mesh.isMesh && !Array.isArray(mesh.material)) mesh.material = swaps.get(mesh.material) ?? mesh.material;
-  });
+  recolor(rig, opts.recolor);
   rig.root.scale.setScalar(opts.scale ?? 1);
   const speed = opts.speed ?? 2.5;
   const legs = path.slice(1).map((b, i) => Math.hypot(b[0] - path[i]![0], b[1] - path[i]![1]));

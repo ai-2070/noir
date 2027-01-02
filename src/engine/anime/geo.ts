@@ -9,6 +9,10 @@ export const geoMaterial = new THREE.ShaderMaterial({
   glslVersion: THREE.GLSL3,
   uniforms: { uId: { value: PLACE } },
   vertexShader: /* glsl */ `
+    // limbs carry their numbers themselves; whatever has no such attribute reads (0, 0, 0, 1)
+    in vec4 part;
+    uniform float uId;
+    flat out float vId;
     out vec3 vN;
     void main() {
       vec3 n = normal;
@@ -18,21 +22,22 @@ export const geoMaterial = new THREE.ShaderMaterial({
       #else
         vec4 p = vec4(position, 1.0);
       #endif
+      vId = part.w > 0.5 ? uId : part.x;
       vN = normalMatrix * n;
       gl_Position = projectionMatrix * modelViewMatrix * p;
     }`,
   fragmentShader: /* glsl */ `
     precision highp float;
     in vec3 vN;
-    uniform float uId;
+    flat in float vId;
     layout(location = 0) out vec4 fragColor;
     void main() {
       vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
-      fragColor = vec4(n * 0.5 + 0.5, uId);
+      fragColor = vec4(n * 0.5 + 0.5, vId);
     }`,
 });
 
-/** Gives a person's mesh its number in the line pass. */
+/** Gives a mesh of people, living or baked into a set, its number in the line pass. */
 export function numberPart(mesh: THREE.Mesh, id: number) {
   const set = (v: number) => () => {
     geoMaterial.uniforms.uId!.value = v;

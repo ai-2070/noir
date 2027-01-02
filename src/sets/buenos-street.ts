@@ -22,7 +22,7 @@ import { applyFrame, basePose, makeFrame, STRIDE, walk } from "../engine/animate
 import { Kit } from "../engine/kit";
 import { NO_OUTLINE } from "../engine/layers";
 import { glow, toon } from "../engine/materials";
-import { makeCharacter, type ModelId } from "../engine/models";
+import { makeCharacter, recolor as dress, type ModelId } from "../engine/models";
 import { C } from "../engine/palette";
 import { rig } from "../engine/rig";
 import { rng } from "../engine/textures";
@@ -1200,12 +1200,7 @@ export const buildBuenosStreet: SetBuilder = (variant) => {
     const a = [from[0] * SCALE, from[1] * SCALE] as const;
     const b = [to[0] * SCALE, to[1] * SCALE] as const;
     const body = makeCharacter(who);
-    const ink = (c: string) => toon(c, { side: THREE.FrontSide });
-    const swaps = new Map<THREE.Material, THREE.Material>(recolor.map(([f, t]) => [ink(f), ink(t)]));
-    body.root.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (mesh.isMesh && !Array.isArray(mesh.material)) mesh.material = swaps.get(mesh.material) ?? mesh.material;
-    });
+    dress(body, recolor);
     group.add(body.root);
     const frame = makeFrame();
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);

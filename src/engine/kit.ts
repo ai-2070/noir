@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { LightDef, Spot, WindowDef } from "../core/types";
+import { numberPart } from "./anime/geo";
 import { isAnime } from "./look";
 import { toon } from "./materials";
 import { propMeshes, PROP_SIZES, type PropId } from "./models";
@@ -238,6 +239,8 @@ export class Kit {
       mesh.castShadow = b.cast;
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
+      // people baked into the set keep the lines between their inks
+      if (b.material.userData.cel) numberPart(mesh, 0.06 + (group.children.length % 28) * 0.03);
       group.add(mesh);
     }
     return group;

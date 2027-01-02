@@ -14,7 +14,7 @@ import { held } from "./input";
 import { loadModels } from "./models";
 import { AnimeRenderer } from "./anime/AnimeRenderer";
 import { fontsReady } from "./anime/letters";
-import { useLook } from "./look";
+import { isAnime, useLook } from "./look";
 import { PixelRenderer } from "./PixelRenderer";
 import { Pointer } from "./Pointer";
 import { useQuality } from "./quality";
@@ -32,15 +32,16 @@ function useKeyboard() {
       if (e.repeat || e.target instanceof HTMLInputElement) return;
       const g = useGame.getState();
       // zoom by the printed + and −: on a Hungarian keyboard [ ] are the Ő and Ú keys, and + is Shift+3
-      if (!g.puzzle && (e.key === "+" || e.key === "-")) return g.nudgeScale(e.key === "+" ? 1 : -1);
+      if (!g.puzzle && !isAnime() && (e.key === "+" || e.key === "-")) return g.nudgeScale(e.key === "+" ? 1 : -1);
       // The picture switches answer only on the help card, which explains them: hit by
       // accident in play, or meant for a dialogue answer, they would just break the look.
       if (FX_KEYS[e.code]) {
         if (useUi.getState().help) g.toggleFx(FX_KEYS[e.code]);
         return;
       }
-      if (e.code === "BracketLeft") return g.nudgeScale(-1);
-      if (e.code === "BracketRight") return g.nudgeScale(1);
+      // the size of the pixels, and there are none in the anime look
+      if (/^Bracket(Left|Right)$/.test(e.code))
+        return isAnime() ? undefined : g.nudgeScale(e.code === "BracketLeft" ? -1 : 1);
       if (e.code === "KeyM" && !g.puzzle) return g.toggleMute();
       if (g.phase === "play" && !g.puzzle && (e.code === "KeyJ" || e.code === "Tab")) {
         e.preventDefault();

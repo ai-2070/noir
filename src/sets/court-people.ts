@@ -5,8 +5,7 @@
  */
 import * as THREE from "three";
 import type { Kit } from "../engine/kit";
-import { toon } from "../engine/materials";
-import { makeCharacter, type Joint, type ModelId } from "../engine/models";
+import { inkSwaps, makeCharacter, type Joint, type ModelId } from "../engine/models";
 
 const HIP = 1.45;
 
@@ -48,7 +47,7 @@ function plain(source: THREE.BufferGeometry) {
 }
 
 export function extra(k: Kit, e: Extra) {
-  const rig = makeCharacter(e.who);
+  const rig = makeCharacter(e.who, { pieces: true });
   const bend = (j: Joint, x: number) => rig.joints[j]?.rotation.set(x, 0, 0);
   const pose = e.pose ?? "sit";
   if (pose !== "stand") {
@@ -65,13 +64,12 @@ export function extra(k: Kit, e: Extra) {
   if (e.head) rig.joints.head?.rotation.set(0, e.head, 0);
   for (const [j, x] of Object.entries(e.bend ?? {})) bend(j as Joint, x);
   if (e.scale) rig.root.scale.setScalar(e.scale);
-  // the rigs' materials are keyed with an explicit side (models.materialFor)
-  const rigInk = (c: string) => toon(c, { side: THREE.FrontSide });
-  const swaps = new Map<THREE.Material, THREE.Material>((e.recolor ?? []).map(([f, t]) => [rigInk(f), rigInk(t)]));
+  const swaps = inkSwaps(e.recolor ?? []);
   rig.root.position.set(e.x, e.y ?? 0, e.z);
   rig.root.rotation.y = e.yaw;
   rig.root.updateMatrixWorld(true);
-  rig.root.traverse((o) => {
+  // an anime face has its closed eyes and open mouths there too, hidden
+  rig.root.traverseVisible((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh || Array.isArray(mesh.material)) return;
     k.add(plain(mesh.geometry).applyMatrix4(mesh.matrixWorld), 0, 0, 0, swaps.get(mesh.material) ?? mesh.material);

@@ -49,7 +49,6 @@ export function AnimeRenderer() {
   const scene = useThree((s) => s.scene);
   const size = useThree((s) => s.size);
   const dpr = useThree((s) => s.viewport.dpr);
-  const pixelScale = useGame((s) => s.pixelScale);
   const setId = useGame((s) => s.set);
   const variant = useGame((s) => s.variant);
   const tier = useQuality((s) => s.tier);
@@ -86,7 +85,7 @@ export function AnimeRenderer() {
     st.brush.uniforms.uRadius!.value = pays.brush * (h / 1080);
     (st.smooth.uniforms.uScreen!.value as THREE.Vector2).copy(buf);
 
-    const chosen = pixelScale ?? Math.max(2, Math.round(buf.y / TARGET_LINES));
+    const chosen = Math.max(2, Math.round(buf.y / TARGET_LINES));
     const framing = Math.max(2, chosen / lens.wide);
     rig.margin = 0;
     rig.fine = framing / rtScale;
@@ -101,7 +100,7 @@ export function AnimeRenderer() {
     return () => {
       rig.margin = 2;
     };
-  }, [gl, scene, size, dpr, pixelScale, lens, st, tier, thrift]);
+  }, [gl, scene, size, dpr, lens, st, tier, thrift]);
 
   useLayoutEffect(() => {
     const m = moodOf(setId, variant);

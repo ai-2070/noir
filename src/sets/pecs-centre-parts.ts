@@ -8,7 +8,7 @@ import type { CharacterId } from "../core/types";
 import { applyFrame, basePose, makeFrame, STRIDE, walk } from "../engine/animate";
 import { Kit } from "../engine/kit";
 import { glow, toon } from "../engine/materials";
-import { makeCharacter } from "../engine/models";
+import { makeCharacter, recolor } from "../engine/models";
 import { NO_OUTLINE } from "../engine/layers";
 import { C } from "../engine/palette";
 import { rig } from "../engine/rig";
@@ -184,12 +184,7 @@ export function walker(
   } = {},
 ): Mover {
   const rig = makeCharacter(who);
-  const ink = (c: string) => toon(c, { side: THREE.FrontSide });
-  const swaps = new Map<THREE.Material, THREE.Material>((opts.recolor ?? []).map(([f, t]) => [ink(f), ink(t)]));
-  rig.root.traverse((o) => {
-    const mesh = o as THREE.Mesh;
-    if (mesh.isMesh && !Array.isArray(mesh.material)) mesh.material = swaps.get(mesh.material) ?? mesh.material;
-  });
+  recolor(rig, opts.recolor);
   const speed = opts.speed ?? 1.5;
   const dx = to[0] - from[0];
   const dz = to[1] - from[1];

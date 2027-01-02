@@ -8,6 +8,7 @@ import { CHAPTERS } from "../../content/registry";
 import { useGame } from "../../core/game";
 import { applyFrame, basePose, makeFrame } from "../animate";
 import { makeCharacter, type CharacterRig, type ModelId } from "../models";
+import { SLICE } from "./busts";
 import { geoMaterial } from "./geo";
 import { moodOf } from "./mood";
 import type { Studio } from "./studio";
@@ -29,7 +30,8 @@ export class EyesCut {
   private middle = new THREE.Vector3();
   private tall = 0.4;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(12, W / H, 1, 60);
+  /** A long lens from some way off: nearer, it would stand inside the head. */
+  private readonly camera = new THREE.PerspectiveCamera(3.4, W / H, 0.5, 60);
   private readonly pixels = new Uint8Array(W * H * 4);
   private readonly back = new THREE.DirectionalLight("#ffffff", 3);
 
@@ -120,6 +122,10 @@ export class EyesCut {
     gl.setRenderTarget(st.scene);
     gl.setClearColor(0x020104, 1);
     gl.clear();
+    // drawn like the large figures, with their lines
+    const context = gl.getContext();
+    context.depthRange(0, SLICE);
+    gl.autoClear = false;
     gl.render(scene, camera);
     scene.overrideMaterial = geoMaterial;
     gl.setRenderTarget(st.geo);
@@ -127,6 +133,8 @@ export class EyesCut {
     gl.clear();
     gl.render(scene, camera);
     scene.overrideMaterial = null;
+    gl.autoClear = true;
+    context.depthRange(0, 1);
     st.finish(gl, target);
     gl.readRenderTargetPixels(target, 0, 0, W, H, this.pixels);
     gl.setRenderTarget(null);
