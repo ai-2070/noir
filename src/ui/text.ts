@@ -117,6 +117,8 @@ export const T = {
   sizes: { normal: "normál", large: "nagy" },
   quality: "Képminőség",
   qualities: { auto: "automatikus", high: "magas", low: "alap" },
+  look: "Képi világ",
+  looks: { pixel: "Pixel", anime: "Anime" },
   highlight: "Vizsgálható helyek jelölése",
   less: "kevesebb",
   more: "több",

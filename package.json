@@ -16,6 +16,8 @@
     "playthrough": "bun tools/playthrough.ts"
   },
   "dependencies": {
+    "@fontsource/alegreya-sans": "6.0.3",
+    "@fontsource/league-gothic": "6.0.2",
     "@fontsource/tiny5": "6.0.1",
     "@fontsource/vt323": "6.0.1",
     "@react-three/fiber": "9.8.2",

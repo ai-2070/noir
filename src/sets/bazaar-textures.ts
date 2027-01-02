@@ -1,5 +1,6 @@
 /** Procedural textures of the Istanbul set. 16 texels per unit, palette inks only. */
 import { C } from "../engine/palette";
+import { write } from "../engine/anime/letters";
 import { lettering } from "../engine/samples";
 import { cached, line, makeCanvas, pick, rect, rng, speckle, toTexture, WALL_H } from "../engine/textures";
 import { drawPixelText, textWidth } from "../engine/pixelFont";
@@ -440,6 +441,7 @@ export function boardTexture(text: string, fg: string = C.brass3, bg: string = C
     lettering(ctx);
     rect(ctx, 0, 0, W, Hh, C.brass1);
     rect(ctx, 1, 1, W - 2, Hh - 2, bg);
+    if (write(ctx, text, { x: 4, y: 5, w: W - 8, h: 5 }, fg)) return toTexture(canvas, false);
     let x = 4;
     for (const ch of chars) {
       const glyph = WIDE[ch];

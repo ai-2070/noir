@@ -2,7 +2,7 @@
  * The fixed cameras a change of look is judged from: same place, same people, same
  * eye, before and after. The interface is hidden, so that only the picture is compared.
  *
- *   bun tools/looks.ts --out <dir> [--tier low|high] [shop cairo ...]
+ *   bun tools/looks.ts --out <dir> [--tier low|high] [--look anime] [shop cairo ...]
  *
  * Without names it takes every group. Groups do not depend on each other: run a few
  * at once, each in its own process, to have them sooner.
@@ -63,7 +63,7 @@ export const LOOKS: Record<string, Look[]> = {
 
 const { values: a, positionals } = parseArgs({
   allowPositionals: true,
-  options: { out: { type: "string", default: "looks" }, tier: { type: "string" } },
+  options: { out: { type: "string", default: "looks" }, tier: { type: "string" }, look: { type: "string" } },
 });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -82,6 +82,11 @@ try {
   });
   try {
     const page = await browser.newPage();
+    if (a.look)
+      await page.evaluateOnNewDocument(
+        (l) => location.protocol === "file:" && localStorage.setItem("az-utolso-peldany:look", l),
+        a.look,
+      );
     await page.setViewport({ width: 1920, height: 1080 });
     page.on("pageerror", (e) => problems.push(`pageerror: ${e}`));
     page.on("console", (m) => {

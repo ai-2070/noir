@@ -2,6 +2,8 @@
 import { C } from "../engine/palette";
 import { drawPixelText } from "../engine/pixelFont";
 import { paintPhotos } from "../sets/villa-photo";
+import { DrawnBag, DrawnK, DrawnPlan } from "./anime/Art";
+import { useAnime } from "./anime/look";
 import { box, line, PixelCanvas } from "./puzzles/art";
 import { Paper } from "./puzzles/Paper";
 import { T } from "./text";
@@ -65,9 +67,14 @@ function paintPlan(ctx: Ctx, walked: number) {
 
 export function Plan() {
   const walked = Math.round(useRun(1500) * STEPS);
+  const anime = useAnime();
   return (
     <div className="exhibit-sheet">
-      <PixelCanvas w={160} h={92} paint={(ctx) => paintPlan(ctx, walked)} />
+      {anime ? (
+        <DrawnPlan walked={walked} steps={STEPS} />
+      ) : (
+        <PixelCanvas w={160} h={92} paint={(ctx) => paintPlan(ctx, walked)} />
+      )}
     </div>
   );
 }
@@ -115,11 +122,12 @@ function paintK(ctx: Ctx, n: number) {
 }
 
 export function Hands() {
+  const anime = useAnime();
   return (
     <div className="exhibit-hands">
       {T.proofs.hands.map((name, n) => (
         <figure key={name} style={{ animationDelay: `${n * 0.25}s` }}>
-          <PixelCanvas w={46} h={38} paint={(ctx) => paintK(ctx, n)} />
+          {anime ? <DrawnK n={n} /> : <PixelCanvas w={46} h={38} paint={(ctx) => paintK(ctx, n)} />}
           <figcaption>{name}</figcaption>
         </figure>
       ))}
@@ -165,9 +173,10 @@ function paintBag(ctx: Ctx) {
 }
 
 export function Match() {
+  const anime = useAnime();
   return (
     <div className="exhibit-sheet exhibit-bag">
-      <PixelCanvas w={120} h={62} paint={paintBag} />
+      {anime ? <DrawnBag /> : <PixelCanvas w={120} h={62} paint={paintBag} />}
       <p>{T.proofs.bag}</p>
     </div>
   );

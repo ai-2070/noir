@@ -8,6 +8,8 @@ import { nearestHotspot } from "../core/select";
 import { isBusy, type GameState } from "../core/store";
 import type { ActorPlacement, Chapter, CharacterId, SetDef } from "../core/types";
 import { advanceThrough } from "../ui/transition";
+import { animateFace, onTwos } from "./anime/face";
+import { isAnime } from "./look";
 import { applyFrame, basePose, climb, idle, makeFrame, STRIDE, talk, walk } from "./animate";
 import { breathe, tread } from "./effects";
 import { sfx } from "./audio";
@@ -21,7 +23,7 @@ import { makeCharacter, type ModelId } from "./models";
 import { actorBox, approach, findPath, keyStep, RADIUS, type Point } from "./nav";
 import { C } from "./palette";
 import { NO_OUTLINE } from "./layers";
-import { showThrough } from "./PixelRenderer";
+import { showThrough } from "./ghost";
 import { rig } from "./rig";
 import { TALL, type Subject } from "./staging";
 
@@ -189,6 +191,8 @@ export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; w
     spawnSeq: -1,
     lastStep: 0,
     breath: 0,
+    /** When the last drawing was made (anime look). */
+    drawn: 0,
     path: null as Walk | null,
     /** Rungs off the floor. */
     rung: 0,
@@ -359,7 +363,12 @@ export function Player({ def, chapter, who }: { def: SetDef; chapter: Chapter; w
       if (g.dialogue?.who === who && speaking(g.dialogue, t)) talk(f, who, t, false);
       f.head[0] -= CHIN * Math.max(0, Math.cos(s.yaw));
     }
-    applyFrame(character, f, 1 - Math.exp(-18 * dt));
+    // a run is drawn on ones, everything slower on twos
+    const drawn = onTwos(t);
+    if (!isAnime() || s.speed > WALK * 1.15) applyFrame(character, f, 1 - Math.exp(-18 * dt));
+    else if (drawn !== s.drawn) applyFrame(character, f, 1 - Math.exp(-18 / 12));
+    s.drawn = drawn;
+    animateFace(character, t, 3, g.dialogue?.who === who && speaking(g.dialogue, t));
     const torso = character.joints.torso;
     if (torso) torso.scale.y = 1 + Math.sin(t * 1.6) * 0.008 * (1 - k);
     if (def.cold && !g.view) exhale(character, t, s.yaw, s);
@@ -432,6 +441,7 @@ function Npc({ def, chapter, placement }: { def: SetDef; chapter: Chapter; place
     /** 1 when going about their own business. */
     calm: 1,
     breath: 0,
+    drawn: 0,
   });
   // nobody moves in step with anybody else
   // (kept positive: the habit timers count up from it)
@@ -478,7 +488,11 @@ function Npc({ def, chapter, placement }: { def: SetDef; chapter: Chapter; place
     f.head[0] -= CHIN * Math.max(0, Math.cos(yaw + f.head[1]));
     if (g.dialogue?.who === who && speaking(g.dialogue, clock.elapsedTime)) talk(f, who, t, seated);
 
-    applyFrame(character, f, 1 - Math.exp(-9 * dt));
+    const drawn = onTwos(t);
+    if (!isAnime()) applyFrame(character, f, 1 - Math.exp(-9 * dt));
+    else if (drawn !== s.drawn) applyFrame(character, f, 1 - Math.exp(-9 / 12));
+    s.drawn = drawn;
+    animateFace(character, t, offset, g.dialogue?.who === who && speaking(g.dialogue, clock.elapsedTime));
     if (def.cold) exhale(character, t, yaw + f.head[1], s);
     character.root.rotation.y = s.turn;
     const torso = character.joints.torso;

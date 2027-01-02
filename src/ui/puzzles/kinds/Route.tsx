@@ -4,6 +4,8 @@ import type { PuzzleDef } from "../../../core/types";
 import { sfx } from "../../../engine/audio";
 import { C } from "../../../engine/palette";
 import { drawPixelText } from "../../../engine/pixelFont";
+import { DrawnTown } from "../../anime/Art";
+import { useAnime } from "../../anime/look";
 import { Actions, Check } from "../Actions";
 import { box, oval, PixelCanvas } from "../art";
 import { useFrame, useKeys } from "../frame";
@@ -38,6 +40,7 @@ export function Route({ def }: { def: Extract<PuzzleDef, { kind: "route" }> }) {
   const fit = Math.floor(Math.min(256 / town.w, 128 / town.h));
   const cell = Math.max(5, Math.min(17, fit % 2 ? fit : fit - 1));
   const names = Object.entries(def.landmarks);
+  const anime = useAnime();
 
   const to = (next: Cell) => {
     sfx("footstep");
@@ -120,16 +123,28 @@ export function Route({ def }: { def: Extract<PuzzleDef, { kind: "route" }> }) {
           data-y={walk.at.y}
           onClick={click}
         >
-          <PixelCanvas
-            w={town.w * cell}
-            h={town.h * cell}
-            paint={(ctx) => {
-              paintTown(ctx, town, cell, def.landmarks);
-              for (const t of walk.trail) box(ctx, C.wood6, t.x * cell + (cell >> 1), t.y * cell + (cell >> 1), 1, 1);
-              if (given) paintAnswer(ctx, walk.at, cell);
-              paintWalker(ctx, walk.at, walk.facing, cell);
-            }}
-          />
+          {anime ? (
+            <DrawnTown
+              town={town}
+              letters={Object.keys(def.landmarks)}
+              cell={cell}
+              at={walk.at}
+              facing={walk.facing}
+              trail={walk.trail}
+              found={given}
+            />
+          ) : (
+            <PixelCanvas
+              w={town.w * cell}
+              h={town.h * cell}
+              paint={(ctx) => {
+                paintTown(ctx, town, cell, def.landmarks);
+                for (const t of walk.trail) box(ctx, C.wood6, t.x * cell + (cell >> 1), t.y * cell + (cell >> 1), 1, 1);
+                if (given) paintAnswer(ctx, walk.at, cell);
+                paintWalker(ctx, walk.at, walk.facing, cell);
+              }}
+            />
+          )}
         </div>
         <div className="pz-compass">▲ É{here ? ` · Itt: ${here}` : ""}</div>
       </div>

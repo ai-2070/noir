@@ -6,6 +6,7 @@
  * A stop is set[:variant][@x,z][#view]. --as ch10 picks the chapter whose people
  * are present, --measure streetDoor,courtyardDoor prints the ladder visibility.
  * --burst 8 takes eight frames of each stop, 150 ms apart, to look at movement.
+ * --look anime draws them in the other look.
  * At most three tours run at once on a machine; the others wait their turn.
  */
 import { mkdir, mkdtemp, rm, rmdir, stat, utimes } from "node:fs/promises";
@@ -27,6 +28,7 @@ const { values: a, positionals: stops } = parseArgs({
     as: { type: "string", default: "ch01" },
     measure: { type: "string" },
     burst: { type: "string", default: "1" },
+    look: { type: "string" },
     w: { type: "string", default: "1920" },
     h: { type: "string", default: "1080" },
   },
@@ -72,6 +74,11 @@ try {
   });
   try {
     const page = await browser.newPage();
+    if (a.look)
+      await page.evaluateOnNewDocument(
+        (l) => location.protocol === "file:" && localStorage.setItem("az-utolso-peldany:look", l),
+        a.look,
+      );
     await page.setViewport({ width: Number(a.w), height: Number(a.h) });
     page.on("pageerror", (e) => problems.push(`pageerror: ${e}`));
     page.on("console", (m) => {

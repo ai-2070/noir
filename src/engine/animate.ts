@@ -8,6 +8,7 @@
  */
 import * as THREE from "three";
 import type { Pose } from "../core/types";
+import { isAnime } from "./look";
 import { JOINTS, type CharacterRig, type Joint, type ModelId } from "./models";
 
 type Vec = [number, number, number];
@@ -369,6 +370,8 @@ export function idle(f: Frame, who: ModelId, t: number, seated: boolean, calm = 
   if (!seated) stance(f, who);
   else if (ROBED.has(who)) {
     f.tail[0] = -1.3;
+    // the fuller robes of the anime lie flat on the lap only when they are gathered in
+    if (isAnime()) f.swell = 0.5;
     f.hang = 0.46;
     f.thighL[2] = -0.04;
     f.thighR[2] = 0.04;

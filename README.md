@@ -5,8 +5,10 @@ antiquarian bookshop, a missing first edition, a trail through Istanbul, Cairo,
 Buenos Aires and Tokyo, a wrong verdict, and the night in 2014 when the detective,
 now a defence lawyer, climbs the ladder and checks what nobody asked the room.
 
-A real 3D scene (three.js, React Three Fiber) rendered as pixel art. The game
-text is Hungarian only.
+A real 3D scene (three.js, React Three Fiber), drawn in either of two ways: as
+pixel art, or as a noir anime with cel-shaded people and painted places. "Képi
+világ" on the title screen and in the help card switches between them at any
+time; the story and the save are the same. The game text is Hungarian only.
 
 ## Playing it
 
@@ -22,16 +24,16 @@ works offline and saves progress in the browser. The build also writes
 It can be played with the mouse alone for walking and examining: click the floor
 to walk, click a person or thing to examine it.
 
-| Key                      |                                       |
-| ------------------------ | ------------------------------------- |
-| `W` `A` `S` `D` / arrows | walk (`Shift`: hurry)                 |
-| `E` / `Space` / `Enter`  | examine, talk, continue               |
-| `J` / `Tab`              | the case file                         |
-| `T`                      | what to do now                        |
-| `H`                      | help and settings (in a puzzle: hint) |
-| `M`                      | sound on and off                      |
-| `+` `−` (or `[` `]`)     | pixel size                            |
-| `1` `2` `3` `4`          | pixelation, outlines, palette, dither |
+| Key                      |                                                                    |
+| ------------------------ | ------------------------------------------------------------------ |
+| `W` `A` `S` `D` / arrows | walk (`Shift`: hurry)                                              |
+| `E` / `Space` / `Enter`  | examine, talk, continue                                            |
+| `J` / `Tab`              | the case file                                                      |
+| `T`                      | what to do now                                                     |
+| `H`                      | help and settings (in a puzzle: hint)                              |
+| `M`                      | sound on and off                                                   |
+| `+` `−` (or `[` `]`)     | pixel size (pixel look)                                            |
+| `1` `2` `3` `4`          | pixelation, outlines, palette, dither (pixel look, help card open) |
 
 ## Before it is given
 

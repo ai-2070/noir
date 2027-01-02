@@ -3,7 +3,7 @@
  * every set, move and view is actually rendered. Puzzles are solved through the
  * store; this checks the story and the engine, not the puzzle screens.
  *
- *   bun tools/playthrough.ts [--shots <dir>] [--seed 1] [--from ch05] [--to ch08] [--tier low]
+ *   bun tools/playthrough.ts [--shots <dir>] [--seed 1] [--from ch05] [--to ch08] [--tier low] [--look anime]
  *
  * `--from` and `--to` play a part of it: parts can run side by side, though the
  * frame rates they report are then too low.
@@ -30,6 +30,7 @@ const { values: a } = parseArgs({
     from: { type: "string" },
     to: { type: "string" },
     tier: { type: "string" },
+    look: { type: "string" },
   },
 });
 
@@ -56,6 +57,11 @@ try {
   });
   try {
     const page = await browser.newPage();
+    if (a.look)
+      await page.evaluateOnNewDocument(
+        (l) => location.protocol === "file:" && localStorage.setItem("az-utolso-peldany:look", l),
+        a.look,
+      );
     await page.setViewport({ width: 1920, height: 1080 });
     page.on("pageerror", (e) => problems.push(`pageerror: ${e}`));
     page.on("console", (m) => {

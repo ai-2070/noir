@@ -3,6 +3,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { PuzzleDef } from "../../../core/types";
 import { sfx } from "../../../engine/audio";
 import { C } from "../../../engine/palette";
+import { DrawnThreads } from "../../anime/Art";
+import { useAnime } from "../../anime/look";
 import { Check } from "../Actions";
 import { box, line, PixelCanvas } from "../art";
 import { useFrame, useKeys } from "../frame";
@@ -25,6 +27,7 @@ export function Connect({ def }: { def: Extract<PuzzleDef, { kind: "connect" }> 
   const [rights] = useState(() => rightOrder(def.right.length, def.pairs, seedOf(id)));
   const [board, setBoard] = useState<Board | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const anime = useAnime();
 
   // where each card's pin sits, in puzzle art pixels
   useLayoutEffect(() => {
@@ -119,7 +122,7 @@ export function Connect({ def }: { def: Extract<PuzzleDef, { kind: "connect" }> 
   return (
     <div className="pz-cork pz-scroll">
       <div ref={ref} className="pz-board">
-        {board && (
+        {board && !anime && (
           <PixelCanvas
             w={board.w}
             h={board.h}
@@ -136,7 +139,8 @@ export function Connect({ def }: { def: Extract<PuzzleDef, { kind: "connect" }> 
         )}
         <div className="pz-column">{def.left.map((t, i) => card("l", i, t, i === 0))}</div>
         <div className="pz-column">{rights.map((i) => card("r", i, def.right[i]))}</div>
-        {board && (
+        {board && anime && <DrawnThreads {...board} links={links} />}
+        {board && !anime && (
           <PixelCanvas
             w={board.w}
             h={board.h}

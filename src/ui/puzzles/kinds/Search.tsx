@@ -4,6 +4,8 @@ import { useGame } from "../../../core/game";
 import type { PuzzleDef } from "../../../core/types";
 import { sfx } from "../../../engine/audio";
 import { C } from "../../../engine/palette";
+import { DrawnLoupe, DrawnMarks } from "../../anime/Art";
+import { useAnime } from "../../anime/look";
 import { Actions } from "../Actions";
 import { box, PixelCanvas } from "../art";
 import { ARROWS, useFrame, useKeys } from "../frame";
@@ -26,6 +28,7 @@ export function Search({ def }: { def: Extract<PuzzleDef, { kind: "search" }> })
   const view = useRef<HTMLDivElement>(null);
   const loupe = useRef<HTMLCanvasElement>(null);
   const misses = useRef(0);
+  const anime = useAnime();
 
   // the largest whole number of device pixels per texel that fits
   const dpr = window.devicePixelRatio || 1;
@@ -122,44 +125,58 @@ export function Search({ def }: { def: Extract<PuzzleDef, { kind: "search" }> })
             }
           }}
         />
-        <PixelCanvas
-          w={width}
-          h={height}
-          style={size}
-          className="pz-marks"
-          paint={(ctx) => {
-            for (const t of found.flatMap((i) => patches(targets[i]))) {
+        {anime ? (
+          <DrawnMarks
+            w={width}
+            h={height}
+            style={size}
+            spots={found.flatMap((i) => patches(targets[i]))}
+            cursor={cursor}
+          />
+        ) : (
+          <PixelCanvas
+            w={width}
+            h={height}
+            style={size}
+            className="pz-marks"
+            paint={(ctx) => {
+              for (const t of found.flatMap((i) => patches(targets[i]))) {
+                for (const [color, o] of [
+                  [C.ink0, 1],
+                  [C.brass3, 0],
+                ] as const) {
+                  const x = t.x - 1 + o;
+                  const y = t.y - 1 + o;
+                  box(ctx, color, x, y, t.w + 2, 1);
+                  box(ctx, color, x, y + t.h + 1, t.w + 2, 1);
+                  box(ctx, color, x, y, 1, t.h + 2);
+                  box(ctx, color, x + t.w + 1, y, 1, t.h + 2);
+                }
+              }
+              const { x, y } = cursor;
               for (const [color, o] of [
                 [C.ink0, 1],
-                [C.brass3, 0],
+                [C.light, 0],
               ] as const) {
-                const x = t.x - 1 + o;
-                const y = t.y - 1 + o;
-                box(ctx, color, x, y, t.w + 2, 1);
-                box(ctx, color, x, y + t.h + 1, t.w + 2, 1);
-                box(ctx, color, x, y, 1, t.h + 2);
-                box(ctx, color, x + t.w + 1, y, 1, t.h + 2);
+                box(ctx, color, x - 5 + o, y + o, 4, 1);
+                box(ctx, color, x + 2 + o, y + o, 4, 1);
+                box(ctx, color, x + o, y - 5 + o, 1, 4);
+                box(ctx, color, x + o, y + 2 + o, 1, 4);
               }
-            }
-            const { x, y } = cursor;
-            for (const [color, o] of [
-              [C.ink0, 1],
-              [C.light, 0],
-            ] as const) {
-              box(ctx, color, x - 5 + o, y + o, 4, 1);
-              box(ctx, color, x + 2 + o, y + o, 4, 1);
-              box(ctx, color, x + o, y - 5 + o, 1, 4);
-              box(ctx, color, x + o, y + 2 + o, 1, 4);
-            }
-          }}
-        />
+            }}
+          />
+        )}
       </div>
       <aside className="pz-side">
         {/* the glass takes what room the list leaves; with everything found it is put away */}
         {!all && (
           <div className="pz-glass">
             <div className="pz-loupe">
-              <canvas ref={loupe} width={LOUPE * ZOOM} height={LOUPE * ZOOM} className="pz-pix" />
+              {anime ? (
+                <DrawnLoupe view={view} cursor={cursor} width={width} span={LOUPE} />
+              ) : (
+                <canvas ref={loupe} width={LOUPE * ZOOM} height={LOUPE * ZOOM} className="pz-pix" />
+              )}
             </div>
           </div>
         )}

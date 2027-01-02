@@ -17,9 +17,14 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import charactersGlb from "../assets/models/characters.glb" with { type: "bytes" };
+import charactersAnimeGlb from "../assets/models/characters-anime.glb" with { type: "bytes" };
+import propsAnimeGlb from "../assets/models/props-anime.glb" with { type: "bytes" };
 import propsGlb from "../assets/models/props.glb" with { type: "bytes" };
 import type { CharacterId } from "../core/types";
 import { fallbackCharacter } from "./fallbackCharacter";
+import { celMaterial, type Cel } from "./anime/surface";
+import { numberPart } from "./anime/geo";
+import { currentLook, isAnime, LOOKS, makeFor, type Look } from "./look";
 import { glow, toon } from "./materials";
 import { C } from "./palette";
 
@@ -125,6 +130,16 @@ export interface CharacterRig {
   joints: Partial<Record<Joint, THREE.Object3D>>;
   /** Rest position of each joint, for animation offsets. */
   rest: Partial<Record<Joint, THREE.Vector3>>;
+  /** What moves in an anime face; absent where the model has none. */
+  face?: Face;
+}
+
+export interface Face {
+  eyes: { open: THREE.Object3D; shut: THREE.Object3D };
+  mouth: { shut: THREE.Object3D; half: THREE.Object3D; open: THREE.Object3D };
+  brows: THREE.Object3D;
+  /** Where the brows rest. */
+  browsAt: THREE.Vector3;
 }
 
 export function materialFor(name: string): THREE.Material {
@@ -138,8 +153,27 @@ export function materialFor(name: string): THREE.Material {
   return toon(C[n as keyof typeof C] ?? C.grey2, { side });
 }
 
-let characters: THREE.Group | null = null;
-const props = new Map<string, { geometry: THREE.BufferGeometry; material: THREE.Material }[]>();
+/** In the anime look a person's ink may say what it is: `skin:`, `hair:`, `eye:`, `line:`. */
+function celFor(name: string): { material: THREE.Material; kind: Cel } {
+  let n = name.replace(/\.\d+$/, "");
+  const side = n.startsWith("ds:") ? THREE.DoubleSide : THREE.FrontSide;
+  if (side === THREE.DoubleSide) n = n.slice(3);
+  if (n.startsWith("glow:")) return { material: materialFor(name), kind: "cloth" };
+  const [, kind = "cloth", key = n] = /^(skin|hair|eye|line):(.+)$/.exec(n) ?? [];
+  return { material: celMaterial(kind as Cel, C[key as keyof typeof C] ?? C.grey2, side), kind: kind as Cel };
+}
+
+type Part = { geometry: THREE.BufferGeometry; material: THREE.Material };
+interface Stock {
+  characters: THREE.Group | null;
+  props: Map<string, Part[]>;
+}
+/** Both looks are in hand from the start, so that switching never waits. */
+const stocks: Record<Look, Stock> = {
+  pixel: { characters: null, props: new Map() },
+  anime: { characters: null, props: new Map() },
+};
+const stock = () => stocks[currentLook()];
 let loading: Promise<void> | null = null;
 
 function parse(bytes: Uint8Array): Promise<THREE.Group> {
@@ -149,32 +183,63 @@ function parse(bytes: Uint8Array): Promise<THREE.Group> {
   );
 }
 
-/** Parse both GLBs. Must finish before any set or actor is built. */
-export function loadModels() {
-  loading ??= (async () => {
-    const [c, p] = await Promise.all([parse(charactersGlb), parse(propsGlb)]);
-    c.traverse((o) => {
+function dressPeople(people: THREE.Group, look: Look) {
+  for (const person of people.children) {
+    /** Every ink of a person has a number, for the lines between them; what is drawn on has none. */
+    const numbers = new Map<string, number>();
+    person.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
-      mesh.material = materialFor((mesh.material as THREE.Material).name);
-      mesh.castShadow = true;
+      const name = (mesh.material as THREE.Material).name;
+      if (look === "anime") {
+        const { material, kind } = celFor(name);
+        mesh.material = material;
+        mesh.userData.part = kind === "line" || kind === "eye" ? 0.01 : 0.06 + (numbers.size % 28) * 0.03;
+        if (!numbers.has(name)) numbers.set(name, mesh.userData.part as number);
+        mesh.userData.part = numbers.get(name);
+        // lashes and lips are drawn a hair off the skin, and would throw shadows on it
+        mesh.castShadow = kind !== "line" && kind !== "eye";
+      } else {
+        mesh.material = materialFor(name);
+        mesh.castShadow = true;
+      }
       mesh.receiveShadow = true;
     });
-    characters = c;
-    p.updateMatrixWorld(true);
-    for (const root of p.children) {
-      const origin = new THREE.Vector3().setFromMatrixPosition(root.matrixWorld);
-      const list: { geometry: THREE.BufferGeometry; material: THREE.Material }[] = [];
-      root.traverse((o) => {
-        const mesh = o as THREE.Mesh;
-        if (!mesh.isMesh) return;
-        const m = new THREE.Matrix4().makeTranslation(-origin.x, -origin.y, -origin.z).multiply(mesh.matrixWorld);
-        list.push({
-          geometry: mesh.geometry.clone().applyMatrix4(m),
-          material: materialFor((mesh.material as THREE.Material).name),
-        });
+  }
+}
+
+function sortProps(p: THREE.Group, props: Stock["props"]) {
+  p.updateMatrixWorld(true);
+  for (const root of p.children) {
+    const origin = new THREE.Vector3().setFromMatrixPosition(root.matrixWorld);
+    const list: Part[] = [];
+    root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const m = new THREE.Matrix4().makeTranslation(-origin.x, -origin.y, -origin.z).multiply(mesh.matrixWorld);
+      list.push({
+        geometry: mesh.geometry.clone().applyMatrix4(m),
+        material: materialFor((mesh.material as THREE.Material).name),
       });
-      props.set(root.name, list);
+    });
+    props.set(root.name, list);
+  }
+}
+
+/** Parse the GLBs of both looks. Must finish before any set or actor is built. */
+export function loadModels() {
+  loading ??= (async () => {
+    const files: Record<Look, [people: Uint8Array, props: Uint8Array]> = {
+      pixel: [charactersGlb, propsGlb],
+      anime: [charactersAnimeGlb, propsAnimeGlb],
+    };
+    for (const look of LOOKS) {
+      const [c, p] = await Promise.all(files[look].map(parse));
+      makeFor(look, () => {
+        dressPeople(c!, look);
+        stocks[look].characters = c!;
+        sortProps(p!, stocks[look].props);
+      });
     }
   })();
   return loading;
@@ -182,11 +247,11 @@ export function loadModels() {
 
 /** Geometry of a prop relative to its origin, or null if it has not been modelled. */
 export function propMeshes(id: PropId) {
-  return props.get(id) ?? null;
+  return stock().props.get(id) ?? null;
 }
 
 export function hasCharacter(id: ModelId) {
-  return !!characters?.getObjectByName(id);
+  return !!stock().characters?.getObjectByName(id);
 }
 
 /**
@@ -197,7 +262,7 @@ const CLOSE = 7;
 
 /** A fresh, independently posable copy of a character. */
 export function makeCharacter(id: ModelId): CharacterRig {
-  const source = characters?.getObjectByName(id);
+  const source = stock().characters?.getObjectByName(id);
   if (!source) return fallbackCharacter(id as CharacterId);
   const root = new THREE.Group();
   const body = source.clone(true);
@@ -212,10 +277,34 @@ export function makeCharacter(id: ModelId): CharacterRig {
       rest[j] = node.position.clone();
     }
   }
+  if (isAnime())
+    body.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) numberPart(o as THREE.Mesh, (o.userData.part as number | undefined) ?? 0.06);
+    });
   const near = body.getObjectByName(`${id}__near`);
   const far = body.getObjectByName(`${id}__far`);
   if (near && far && joints.head) {
     joints.head.add(new THREE.LOD().addLevel(near, 0).addLevel(far, CLOSE));
   }
-  return { root, joints, rest };
+  return { root, joints, rest, face: faceOf(body, id) };
+}
+
+function faceOf(body: THREE.Object3D, id: string): Face | undefined {
+  const at = (part: string) => body.getObjectByName(`${id}__${part}`);
+  const [open, shut, still, half, wide, brows] = [
+    at("eyesOpen"),
+    at("eyesShut"),
+    at("mouthShut"),
+    at("mouthHalf"),
+    at("mouthOpen"),
+    at("brows"),
+  ];
+  if (!open || !shut || !still || !half || !wide || !brows) return undefined;
+  shut.visible = half.visible = wide.visible = false;
+  return {
+    eyes: { open, shut },
+    mouth: { shut: still, half, open: wide },
+    brows,
+    browsAt: brows.position.clone(),
+  };
 }

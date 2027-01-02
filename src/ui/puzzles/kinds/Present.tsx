@@ -5,6 +5,8 @@ import { CHAPTERS } from "../../../content/registry";
 import { useGame } from "../../../core/game";
 import type { CharacterId, PuzzleDef } from "../../../core/types";
 import { sfx } from "../../../engine/audio";
+import { useAnime } from "../../anime/look";
+import { mug } from "../../anime/mug";
 import { Actions, Check } from "../Actions";
 import { portrait } from "../../portrait";
 import { Portrait } from "../art";
@@ -16,7 +18,8 @@ const NONE: number[] = [];
 
 /** The same face as in the dialogue box, rendered from the 3D model; painted if that fails. */
 function Suspect({ who, shaken }: { who: CharacterId; shaken: boolean }) {
-  const [face] = useState(() => portrait(who));
+  const anime = useAnime();
+  const [face] = useState(() => (anime ? mug(who) : portrait(who)));
   if (!face) return <Portrait who={who} shaken={shaken} />;
   return (
     <span className={`pz-mug${shaken ? " shaken" : ""}`}>

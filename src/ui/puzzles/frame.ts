@@ -1,6 +1,7 @@
 /** What every puzzle gets from the host, and the few hooks they share. */
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useGame } from "../../core/game";
+import { isAnime } from "../../engine/look";
 
 export interface Message {
   tone: "fail" | "ok" | "info";
@@ -52,6 +53,8 @@ export function useKeys(handler: KeyHandler) {
  * window can hold (the player may zoom the scene to 8×). Mirrors --u in CSS.
  */
 export function unit() {
+  // no art pixel to follow in the anime look: as large as the window holds (anime.css)
+  if (isAnime()) return Math.min(window.innerWidth / 440, window.innerHeight / 250);
   const px = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--px")) || 2;
   return Math.min(px, window.innerWidth / 420, window.innerHeight / 240);
 }

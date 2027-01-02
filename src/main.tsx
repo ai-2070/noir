@@ -1,9 +1,16 @@
+import "@fontsource/alegreya-sans/latin-500.css";
+import "@fontsource/alegreya-sans/latin-500-italic.css";
+import "@fontsource/alegreya-sans/latin-ext-500.css";
+import "@fontsource/alegreya-sans/latin-ext-500-italic.css";
+import "@fontsource/league-gothic/latin-400.css";
+import "@fontsource/league-gothic/latin-ext-400.css";
 import "@fontsource/tiny5/latin-400.css";
 import "@fontsource/tiny5/latin-ext-400.css";
 import "@fontsource/vt323/latin-400.css";
 import "@fontsource/vt323/latin-ext-400.css";
 import "./styles/base.css";
 import "./styles/puzzles.css";
+import "./styles/anime.css";
 import { Component, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { useGame } from "./core/game";

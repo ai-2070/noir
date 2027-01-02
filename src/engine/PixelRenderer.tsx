@@ -2,51 +2,15 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useGame } from "../core/game";
-import type { PlayCamera } from "../core/types";
 import { buildPaletteLUT, C } from "./palette";
 import { getSet } from "../sets/registry";
-import { fromPitch, stage, type Free } from "./staging";
+import { fit, follow, INDOORS } from "./follow";
+import { ghost } from "./ghost";
+import { measure } from "./measure";
 import { rig } from "./rig";
 import { NO_OUTLINE } from "./layers";
 import { newScene, TIERS, useQuality, watchPace } from "./quality";
 import { sampling, SHIFT } from "./samples";
-import { TPU } from "./textures";
-
-/**
- * The player's body, drawn a second time on its own so the composite knows
- * which texels are him: where scenery stands in front he shows through as a
- * dithered ghost, and in the dark his upper edge keeps a catch-light.
- */
-const ghost = {
-  scene: new THREE.Scene(),
-  pairs: [] as [body: THREE.Mesh, proxy: THREE.Mesh][],
-};
-ghost.scene.matrixWorldAutoUpdate = false;
-
-/** Register the player's meshes. Returns the undo. */
-export function showThrough(root: THREE.Object3D) {
-  const added: typeof ghost.pairs = [];
-  root.traverse((o) => {
-    const body = o as THREE.Mesh;
-    if (!body.isMesh) return;
-    // flat, unlit copies of his own inks: tan coat, hat, its band, his face
-    const ink = (body.material as THREE.MeshToonMaterial).color;
-    const proxy = new THREE.Mesh(body.geometry, new THREE.MeshBasicMaterial({ color: ink, side: THREE.DoubleSide }));
-    proxy.matrixAutoUpdate = false;
-    proxy.matrixWorldAutoUpdate = false;
-    proxy.frustumCulled = false;
-    ghost.scene.add(proxy);
-    added.push([body, proxy]);
-  });
-  ghost.pairs.push(...added);
-  return () => {
-    for (const pair of added) {
-      ghost.scene.remove(pair[1]);
-      (pair[1].material as THREE.Material).dispose();
-      ghost.pairs.splice(ghost.pairs.indexOf(pair), 1);
-    }
-  };
-}
 
 /** Target art-pixel height of the screen; the integer scale is fitted to it. */
 const TARGET_LINES = 270;
@@ -338,84 +302,6 @@ function createPipeline() {
   };
 }
 
-/** The camera of the rooms. */
-const INDOORS: PlayCamera = { wide: 1, pitch: 56, fov: 20, ahead: 4.5 };
-
-/** Out of doors the eye comes in for a conversation: to this share of its distance, and of its look ahead. */
-const NEARER = 0.66;
-const AHEAD_NEAR = 0.5;
-
-/** The part of the picture the interface leaves free, in art pixels from its middle. */
-function freeOfText(): Free {
-  const px = rig.rtScale / rig.dpr;
-  const w = rig.rtSize.x / 2 - rig.margin;
-  const h = rig.rtSize.y / 2 - rig.margin;
-  const { text, cardRight, cardBottom } = rig.covered;
-  return {
-    left: -w,
-    right: w,
-    top: -h,
-    bottom: Math.min(h, text / px - h),
-    card: { right: cardRight / px - w, bottom: cardBottom / px - h },
-  };
-}
-
-function setLens(cam: THREE.PerspectiveCamera, fov: number, near: number) {
-  if (cam.fov === fov && cam.near === near) return;
-  cam.fov = fov;
-  cam.near = near;
-  cam.updateProjectionMatrix();
-}
-
-/**
- * ID render: each named marker is painted white and everything else black, so a
- * test can ask how much of a door is actually visible from a view.
- */
-function measure(gl: THREE.WebGLRenderer, names: string[]) {
-  const scene = rig.scene;
-  const out: Record<string, number> = {};
-  if (!scene || !rig.set?.markers) return out;
-  const W = 320;
-  const H = 180;
-  const rt = new THREE.WebGLRenderTarget(W, H);
-  const black = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide });
-  const white = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, toneMapped: false });
-  const cam = rig.camera.clone();
-  cam.layers.disable(NO_OUTLINE);
-  cam.aspect = W / H;
-  cam.updateProjectionMatrix();
-  const saved = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
-  scene.traverse((o) => {
-    const m = o as THREE.Mesh;
-    if (m.isMesh) saved.set(m, m.material);
-  });
-  const bg = scene.background;
-  scene.background = null;
-  const buf = new Uint8Array(W * H * 4);
-  for (const name of names) {
-    for (const m of saved.keys()) m.material = black;
-    rig.set.markers[name]?.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = white;
-    });
-    gl.setRenderTarget(rt);
-    gl.setClearColor(0x000000, 1);
-    gl.clear();
-    gl.render(scene, cam);
-    gl.readRenderTargetPixels(rt, 0, 0, W, H, buf);
-    let n = 0;
-    for (let i = 0; i < buf.length; i += 4) if (buf[i] > 200) n++;
-    out[name] = n;
-  }
-  for (const [m, mat] of saved) m.material = mat;
-  scene.background = bg;
-  gl.setRenderTarget(null);
-  rt.dispose();
-  return out;
-}
-
-const damp = (a: number, b: number, lambda: number, dt: number) =>
-  THREE.MathUtils.lerp(a, b, 1 - Math.exp(-lambda * dt));
-
 /**
  * Takes over R3F's render loop:
  *   1. scene → low-res HDR colour target (with shadows); twice as fine on the high tier
@@ -457,17 +343,8 @@ export function PixelRenderer() {
     pipe.bodyRT.setSize(lw, lh);
 
     rig.scene = scene;
-    const cam = rig.camera;
-    cam.aspect = lw / lh;
-    const worldPerTexel = rtScale / (TPU * framing);
-    rig.distance = (lh * worldPerTexel) / (2 * Math.tan(THREE.MathUtils.degToRad(lens.fov) / 2));
-    rig.pitch = THREE.MathUtils.degToRad(lens.pitch);
-    rig.beyond = lens === INDOORS ? 0 : lens.ahead * Math.cos(rig.pitch);
-    rig.snap = true;
-    cam.updateProjectionMatrix();
-
-    rig.rtScale = rtScale;
-    rig.rtSize.set(lw, lh);
+    rig.fine = 1;
+    fit(lens, { w: lw, h: lh, rtScale, framing });
     rig.dpr = dpr;
     rig.cssHeight = size.height;
 
@@ -503,88 +380,8 @@ export function PixelRenderer() {
     const dt = Math.min(delta, 1 / 20);
     const cam = rig.camera;
     const view = rig.view;
-    let sx = 0;
-    let sy = 0;
-
-    if (view) {
-      // a fixed eye: no follow, no snapping, a close near plane
-      setLens(cam, view.fov, 0.1);
-      cam.position.copy(view.pos);
-      cam.up.set(0, 1, 0);
-      cam.lookAt(view.target);
-      cam.updateMatrixWorld();
-      rig.sub.set(0, 0);
-      rig.focal = 0;
-    } else {
-      setLens(cam, lens.fov, 5);
-      // --- follow -------------------------------------------------------
-      // look a little past the player, toward the back wall
-      const near = lens !== INDOORS && rig.cast.length > 0 ? 1 : 0;
-      rig.close = rig.snap ? near : damp(rig.close, near, 2.6, dt);
-      const share = 1 - (1 - NEARER) * rig.close;
-      const aheadShare = 1 - (1 - AHEAD_NEAR) * rig.close;
-      const b = rig.set?.cameraBounds ?? { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
-      const tx = THREE.MathUtils.clamp(rig.target.x, b.minX, b.maxX);
-      const ty = rig.target.y * 0.6;
-      const tz = THREE.MathUtils.clamp(
-        rig.target.z - lens.ahead * aheadShare,
-        b.minZ,
-        b.maxZ + lens.ahead * (1 - aheadShare),
-      );
-      const { down, taller } = fromPitch(rig.pitch);
-      const at = rig.cast.length
-        ? stage({ x: tx, z: tz }, rig.cast, freeOfText(), { down, taller, zoom: lens === INDOORS ? 1 : 1 / NEARER })
-        : { x: tx, z: tz };
-      // never past the sides or the back of the set; past its front there is only the dark
-      at.x = THREE.MathUtils.clamp(at.x, b.minX, b.maxX);
-      at.z = THREE.MathUtils.clamp(at.z, b.minZ, b.maxZ + 3 + lens.ahead * (1 - aheadShare));
-      if (rig.snap) {
-        rig.focus.set(at.x, ty, at.z);
-        rig.snap = false;
-      }
-      rig.focus.x = damp(rig.focus.x, at.x, 3.2, dt);
-      rig.focus.y = damp(rig.focus.y, ty, 3.2, dt);
-      rig.focus.z = damp(rig.focus.z, at.z, 3.2, dt);
-
-      const up = new THREE.Vector3(0, Math.cos(rig.pitch), -Math.sin(rig.pitch));
-      const back = new THREE.Vector3(0, Math.sin(rig.pitch), Math.cos(rig.pitch));
-      cam.position.copy(rig.focus).addScaledVector(back, rig.distance * share + rig.beyond * aheadShare);
-      cam.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), up, back));
-
-      // --- snap to the texel grid -----------------------------------------
-      // Move the camera only in whole art pixels (so texels don't swim), and
-      // hand the remainder to the composite, which slides the upscaled image
-      // by that fraction for smooth scrolling.
-      const texelWorld = (2 * rig.distance * share * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2)) / rig.rtSize.y;
-      const cx = cam.position.x / texelWorld;
-      const cy = cam.position.dot(up) / texelWorld;
-      sx = Math.round(cx);
-      sy = Math.round(cy);
-      cam.position.x += (sx - cx) * texelWorld;
-      cam.position.addScaledVector(up, (sy - cy) * texelWorld);
-      cam.updateMatrixWorld();
-      rig.sub.set(cx - sx, cy - sy);
-      // in a room everything is near the focal plane, and one slide for all keeps the grid whole
-      rig.focal = lens === INDOORS ? 0 : rig.distance * share;
-
-      // --- the player on the grid -----------------------------------------
-      // He moves with the camera, so the remainder would shake him to and fro by an art
-      // pixel. He is drawn at the middle of a texel, and the composite puts him back.
-      const feet = rig.target.clone().project(cam);
-      const depth = cam.position.clone().sub(rig.target).dot(back);
-      const px = (feet.x * 0.5 + 0.5) * rig.rtSize.x;
-      const py = (feet.y * 0.5 + 0.5) * rig.rtSize.y;
-      const dx = Math.floor(px) + 0.5 - px;
-      const dy = Math.floor(py) + 0.5 - py;
-      const focal = rig.distance * share;
-      const texelThere = (texelWorld * depth) / focal;
-      rig.body?.position.copy(rig.target).addScaledVector(up, dy * texelThere);
-      if (rig.body) rig.body.position.x += dx * texelThere;
-      pipe.uniforms.uBodyOffset.value.set(
-        rig.margin + (rig.sub.x * focal) / depth + dx,
-        rig.margin + (rig.sub.y * focal) / depth + dy,
-      );
-    }
+    const { sx, sy, slide } = follow(lens, dt, true);
+    if (!view) pipe.uniforms.uBodyOffset.value.set(rig.margin + slide.x, rig.margin + slide.y);
 
     const u = pipe.uniforms;
     u.uOffset.value.set(rig.margin + rig.sub.x, rig.margin + rig.sub.y);

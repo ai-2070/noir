@@ -1,6 +1,8 @@
 /** A verdict, the stopwatch or a piece of evidence, over the scene while its line is up. */
 import { useEffect, useRef, type ReactNode } from "react";
 import { useGame } from "../core/game";
+import { DrawnStopwatch } from "./anime/Art";
+import { useAnime } from "./anime/look";
 import { exhibitFor, type ExhibitKind } from "./exhibits";
 import { useUi } from "./state";
 import { Fax, Funeral, Hands, Match, Plan, Receipt } from "./ExhibitPapers";
@@ -45,9 +47,10 @@ const RUN_MS = 1400;
 function Walk() {
   const t = useRun(RUN_MS);
   const minutes = Math.round(t * WALK_MIN);
+  const anime = useAnime();
   return (
     <div className="exhibit-card exhibit-walk pixel-frame">
-      <Stopwatch turn={minutes / 60} />
+      {anime ? <DrawnStopwatch turn={(t * WALK_MIN) / 60} /> : <Stopwatch turn={minutes / 60} />}
       <div>
         <div className="hud-label">{T.stopwatch.title}</div>
         <div className="exhibit-digits">{String(minutes).padStart(2, "0")}:00</div>

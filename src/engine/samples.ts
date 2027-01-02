@@ -16,6 +16,8 @@
  *   Lines. Rain is one pixel wide at any resolution, so it is drawn stronger instead.
  */
 import * as THREE from "three";
+import { dress, dressKey } from "./anime/surface";
+import { isAnime } from "./look";
 
 const lettered = new WeakSet<object>();
 
@@ -28,7 +30,9 @@ export function lettering(ctx: CanvasRenderingContext2D) {
 export function isCrisp(m: THREE.Material) {
   if (m.userData.crisp === true) return true;
   const map = (m as THREE.MeshBasicMaterial).map;
-  return !!map?.image && lettered.has(map.image as object);
+  // a texture redrawn for the anime look remembers the board it was made from
+  const board: unknown = map?.userData.board ?? map?.image;
+  return !!board && lettered.has(board);
 }
 
 /** What the colour pass is drawing with just now; one sample for every other render. */
@@ -102,6 +106,7 @@ const isBoard = (m: THREE.Material) => {
 const marks = (m: THREE.Material) => isCrisp(m) && !m.transparent;
 
 THREE.Material.prototype.onBeforeCompile = function (this: THREE.Material, shader) {
+  if (isAnime()) return dress(this, shader, isCrisp(this));
   if (marks(this)) shader.fragmentShader = shader.fragmentShader.replace("#include <dithering_fragment>", CRISP);
   if (isBoard(this)) {
     shader.uniforms.uSamples = sampling.uSamples;
@@ -114,5 +119,6 @@ THREE.Material.prototype.onBeforeCompile = function (this: THREE.Material, shade
   shader.fragmentShader = `uniform float uSamples;\n${shader.fragmentShader.replaceAll("gl_FragCoord.xy", "(gl_FragCoord.xy / uSamples)")}`;
 };
 THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material) {
+  if (isAnime()) return dressKey(this, isCrisp(this));
   return `${marks(this) ? "crisp" : ""}${isBoard(this) ? " board" : ""}`;
 };

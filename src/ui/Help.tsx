@@ -8,6 +8,8 @@ import { readCode, saveCode, saveStatus, storageWorks, useGame } from "../core/g
 import type { Fx } from "../core/store";
 import { sfx } from "../engine/audio";
 import { CHOICES, chooseQuality, useQuality } from "../engine/quality";
+import { LOOKS, useLook } from "../engine/look";
+import { switchLook } from "./anime/look";
 import { isConfirm, LAYER, useKeys, vertical } from "./keys";
 import { chooseLarge, LEVELS, SPEEDS, useSettings, type Settings } from "./settings";
 import { clearLog, useUi } from "./state";
@@ -65,11 +67,18 @@ function Main({ go }: { go: (view: View) => void }) {
   const scale = useGame((g) => g.activeScale);
   const muted = useGame((g) => g.muted);
   const quality = useQuality((q) => q.choice);
+  const look = useLook((l) => l.look);
+  const pixels = look === "pixel";
   const playing = useGame((g) => g.phase === "play");
   const [sel, setSel] = useState<number | null>(null);
 
   const mute = () => useGame.getState().toggleMute();
   const size = () => chooseLarge(!s.large);
+  // the card steps aside, so the room is there to be seen when the curtain lifts
+  const turn = () => {
+    close();
+    switchLook(cycle(LOOKS, look));
+  };
   const mark = () => useSettings.setState({ highlight: !s.highlight });
   const rows: Row[] = [
     { id: "sound", label: T.sound, value: muted ? T.off : T.on, change: mute },
@@ -83,6 +92,7 @@ function Main({ go }: { go: (view: View) => void }) {
       press: () => useSettings.setState({ speed: cycle(SPEEDS, s.speed) }),
     },
     { id: "size", label: T.size, value: s.large ? T.sizes.large : T.sizes.normal, change: size },
+    { id: "look", label: T.look, value: T.looks[look], change: turn },
     {
       id: "quality",
       label: T.quality,
@@ -100,7 +110,7 @@ function Main({ go }: { go: (view: View) => void }) {
 
   useKeys(LAYER.help, (e) => {
     // the picture keys stay live, so their effect can be tried from here
-    if (/^(Digit[1-4]|Bracket(Left|Right)|KeyM)$/.test(e.code)) return false;
+    if (/^(Digit[1-4]|Bracket(Left|Right)|KeyM)$/.test(e.code)) return !pixels && e.code !== "KeyM";
     const v = vertical(e);
     const h = e.code === "ArrowLeft" || e.code === "KeyA" ? -1 : e.code === "ArrowRight" || e.code === "KeyD" ? 1 : 0;
     if (v) setSel((i) => (i === null ? (v > 0 ? 0 : rows.length - 1) : (i + v + rows.length) % rows.length));
@@ -139,23 +149,27 @@ function Main({ go }: { go: (view: View) => void }) {
               </div>
             ))}
           </dl>
-          <div className="hud-label">{T.picture}</div>
-          <dl>
-            {FX.map(([k, key]) => (
-              <div key={k}>
-                <dt>{key}</dt>
-                <dd>
-                  {T.fx[k]}: {fx[k] ? T.on : T.off}
-                </dd>
-              </div>
-            ))}
-            <div>
-              <dt>+ −</dt>
-              <dd>
-                {T.zoom}: {scale}×
-              </dd>
-            </div>
-          </dl>
+          {pixels && (
+            <>
+              <div className="hud-label">{T.picture}</div>
+              <dl>
+                {FX.map(([k, key]) => (
+                  <div key={k}>
+                    <dt>{key}</dt>
+                    <dd>
+                      {T.fx[k]}: {fx[k] ? T.on : T.off}
+                    </dd>
+                  </div>
+                ))}
+                <div>
+                  <dt>+ −</dt>
+                  <dd>
+                    {T.zoom}: {scale}×
+                  </dd>
+                </div>
+              </dl>
+            </>
+          )}
         </section>
         <section>
           <div className="hud-label">{T.settings}</div>

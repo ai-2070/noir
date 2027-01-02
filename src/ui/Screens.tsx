@@ -12,6 +12,8 @@ import {
   TITLE_LINES,
 } from "../content/canon";
 import { hasFinished, saveStatus, storageWorks, useGame } from "../core/game";
+import { Eyecatch } from "./anime/Eyecatch";
+import { useAnime } from "./anime/look";
 import { isConfirm, LAYER, reducedMotion, useKeys, vertical } from "./keys";
 import { clearLog, useUi } from "./state";
 import { T } from "./text";
@@ -151,13 +153,17 @@ export function Curtain() {
   const stamped = useUi((s) => !!s.stamp);
   const last = useUi((s) => s.card);
   const shown = card ?? last;
+  const anime = useAnime();
 
   useKeys(LAYER.curtain, () => useUi.getState().fading);
 
   const up = dark || !!card;
   return (
     <div className={`curtain${up ? " down" : ""}${instant || (card && !fading) ? " instant" : ""}`}>
-      {shown && !stamped && (
+      {shown && !stamped && anime && (
+        <Eyecatch key={shown.title + (shown.sub ?? "")} title={shown.title} sub={shown.sub} waiting={!!card} />
+      )}
+      {shown && !stamped && !anime && (
         <div className="card" key={shown.title + (shown.sub ?? "")}>
           <h2>{shown.title}</h2>
           <div className="card-rule" />

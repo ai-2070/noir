@@ -12,6 +12,9 @@ import { Npcs, Player } from "./Actors";
 import { setAmbience, setMuted, setTalking, unlockAudio } from "./audio";
 import { held } from "./input";
 import { loadModels } from "./models";
+import { AnimeRenderer } from "./anime/AnimeRenderer";
+import { fontsReady } from "./anime/letters";
+import { useLook } from "./look";
 import { PixelRenderer } from "./PixelRenderer";
 import { Pointer } from "./Pointer";
 import { useQuality } from "./quality";
@@ -67,8 +70,9 @@ function Scene() {
   const chapterId = useGame((s) => s.chapter);
   const view = useGame((s) => s.view);
   const chapter = CHAPTERS[chapterId];
-  const def = getSet(setId, variant);
-  const key = `${setId}:${variant}`;
+  const look = useLook((s) => s.look);
+  const def = getSet(setId, variant, look);
+  const key = `${look}:${setId}:${variant}`;
   // the frame loop reads these; assigning during render keeps the first frame correct
   rig.set = def;
   rig.view = view ? (def.views?.[view] ?? null) : null;
@@ -104,6 +108,7 @@ function useDevHandle() {
     (window as unknown as { __noir: unknown }).__noir = {
       rig,
       quality: useQuality,
+      look: useLook,
       game: useGame,
       jump,
       getSet,
@@ -119,6 +124,7 @@ function Playing() {
   useKeyboard();
   useAudio();
   useDevHandle();
+  const look = useLook((s) => s.look);
   return (
     <div className="game-root">
       <Canvas
@@ -128,7 +134,7 @@ function Playing() {
         flat
         gl={{ antialias: false, powerPreference: "high-performance" }}
       >
-        <PixelRenderer />
+        {look === "anime" ? <AnimeRenderer /> : <PixelRenderer />}
         <Scene />
       </Canvas>
       <Overlay />
@@ -140,7 +146,7 @@ function Playing() {
 export default function Game() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    void loadModels().then(() => setReady(true));
+    void Promise.all([loadModels(), fontsReady()]).then(() => setReady(true));
   }, []);
   return ready ? <Playing /> : <div className="game-loading">Előhívás…</div>;
 }

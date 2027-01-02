@@ -5,6 +5,8 @@
     "": {
       "name": "az-utolso-peldany",
       "dependencies": {
+        "@fontsource/alegreya-sans": "6.0.3",
+        "@fontsource/league-gothic": "6.0.2",
         "@fontsource/tiny5": "6.0.1",
         "@fontsource/vt323": "6.0.1",
         "@react-three/fiber": "9.8.2",
@@ -26,6 +28,10 @@
     "@babel/runtime": ["@babel/runtime@7.29.20", "", {}, "sha512-Q7uQeXR2XfuvErVZpkPQR71QDIuQ7jNCDgERD8JWLWyREcNj3MGHnt8DMstJPlCnwx5SwNcDsg7ZB/5GqcW+LQ=="],
 
     "@dimforge/rapier3d-compat": ["@dimforge/rapier3d-compat@0.21.0", "", {}, "sha512-tCl1HPGwOhn5aCQbgqWbOH+Nx/5fnr3IPAnzQuR7zIhC/raqi2yxC6LhvZqjdI2El5hQgY5RDAwDrAjAi2FdPA=="],
+
+    "@fontsource/alegreya-sans": ["@fontsource/alegreya-sans@6.0.3", "", {}, "sha512-27+vknL0SJuEgyiUMBIg3nm8+v/Ou/s86fK+pAUITNNVjcim1bZ6PrCexjWSyXBAOWjH09JagebjwPcLpa310Q=="],
+
+    "@fontsource/league-gothic": ["@fontsource/league-gothic@6.0.2", "", {}, "sha512-ih3naiZ9rpcBaU5G9vXDlLgP7tueaBDwVxL3J0d3MxMumWS3ITuy6h8XlFS4LJmRNYHczcVYOzBg00S87d3pcw=="],
 
     "@fontsource/tiny5": ["@fontsource/tiny5@6.0.1", "", {}, "sha512-/N9j6HxFGrkT4Whvw+q6HCkk6AGZazOL91cOwIsqKoBNnLmgupQSmn61XtTgnci/ehqOaLOYKJQ3rnoTru8R0Q=="],
 

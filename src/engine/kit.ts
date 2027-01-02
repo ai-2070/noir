@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { LightDef, Spot, WindowDef } from "../core/types";
+import { isAnime } from "./look";
 import { toon } from "./materials";
 import { propMeshes, PROP_SIZES, type PropId } from "./models";
 import { C } from "./palette";
@@ -142,7 +143,7 @@ export class Kit {
     seg = 10,
     opts?: PartOpts,
   ) {
-    return this.add(new THREE.CylinderGeometry(rTop, rBot, h, seg), x, y + h / 2, z, mat, opts);
+    return this.add(new THREE.CylinderGeometry(rTop, rBot, h, round(seg)), x, y + h / 2, z, mat, opts);
   }
 
   sphere(
@@ -153,7 +154,7 @@ export class Kit {
     mat: THREE.Material,
     opts?: PartOpts & { squash?: [number, number, number] },
   ) {
-    const g = new THREE.SphereGeometry(r, 10, 7);
+    const g = isAnime() ? new THREE.SphereGeometry(r, 24, 16) : new THREE.SphereGeometry(r, 10, 7);
     if (opts?.squash) g.scale(...opts.squash);
     return this.add(g, x, y, z, mat, opts);
   }
@@ -242,6 +243,9 @@ export class Kit {
     return group;
   }
 }
+
+/** What is meant to be round is round when it is seen up close; a square post stays square. */
+const round = (sides: number) => (isAnime() && sides > 6 ? Math.max(20, sides * 2) : sides);
 
 /** Projects UVs from world position by dominant normal axis. */
 function worldUV(g: THREE.BufferGeometry, su: number, sv: number) {

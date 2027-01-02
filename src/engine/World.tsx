@@ -1,8 +1,10 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { LightDef, SetDef, WindowDef } from "../core/types";
 import { WorldEffects } from "./WorldEffects";
+import { hang } from "./anime/surface";
+import { isAnime } from "./look";
 import { C } from "./palette";
 import { NO_OUTLINE } from "./layers";
 import { bulbFlicker, neonFlicker } from "./rig";
@@ -12,6 +14,9 @@ const NIGHT_FILL = { sky: "#46557a", ground: "#24182a", intensity: 3.2 };
 /** Renders one set. Mount with a key so switching sets remounts it. */
 export function World({ def }: { def: SetDef }) {
   const fill = def.fill ?? NIGHT_FILL;
+  const gl = useThree((s) => s.gl);
+  // before the first frame; an effect, because the compiler drops a memo nobody reads
+  useLayoutEffect(() => hang(gl, def.group, isAnime()), [gl, def]);
   useFrame(({ clock }, delta) => def.animate?.(clock.elapsedTime, Math.min(delta, 0.05)));
   return (
     <>
@@ -92,12 +97,12 @@ function SceneLight({ def, index }: { def: LightDef; index: number }) {
       target.updateMatrixWorld();
       l.target = target;
       l.map = cookie;
-      l.shadow.mapSize.setScalar(def.shadowMap ?? 1024);
+      l.shadow.mapSize.setScalar((def.shadowMap ?? 1024) * (isAnime() ? 2 : 1));
       l.shadow.camera.near = 10;
       l.shadow.camera.far = def.shadowFar ?? 60;
       l.shadow.bias = -0.0004;
     } else {
-      l.shadow.mapSize.set(512, 512);
+      l.shadow.mapSize.setScalar(isAnime() ? 1024 : 512);
       l.shadow.camera.near = 0.1;
       l.shadow.camera.far = def.distance + 2;
     }
@@ -217,6 +222,84 @@ void main() {
 }
 `;
 
+/**
+ * The same night for the anime look, as a background painter would do it: the town out of
+ * focus behind wet glass, lamps as soft discs, drops with the light caught in them and
+ * runs of water down the pane.
+ */
+const windowPainted = /* glsl */ `
+uniform float uTime;
+uniform vec2 uSize;
+uniform float uSeed;
+uniform float uNeon;
+varying vec2 vUv;
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float roofs(float x, float wide, float low, float high, float s) {
+  return low + high * hash(vec2(floor(x / wide), s));
+}
+vec3 town(vec2 p) {
+  float y = p.y / uSize.y;
+  vec3 col = mix(vec3(0.05, 0.035, 0.1), vec3(0.008, 0.01, 0.04), smoothstep(0.1, 1.0, y));
+  float far = roofs(p.x + uSeed * 3.3, 0.42, 0.5, 0.3, uSeed + 1.0);
+  col = mix(vec3(0.012, 0.012, 0.035), col, smoothstep(-0.015, 0.015, y - far));
+  float near = roofs(p.x + uSeed * 1.1, 1.15, 0.24, 0.3, uSeed + 7.0);
+  col = mix(vec3(0.006, 0.005, 0.016), col, smoothstep(-0.008, 0.008, y - near));
+  // lit windows, out of focus
+  for (int layer = 0; layer < 2; layer++) {
+    float cell = layer == 0 ? 0.2 : 0.38;
+    vec2 g = p / cell;
+    vec2 id = floor(g);
+    float h = hash(id + uSeed * 9.0 + float(layer) * 31.0);
+    float top = layer == 0 ? far : near;
+    if (h > 0.66 && (id.y + 1.0) * cell / uSize.y < top) {
+      vec2 q = fract(g) - 0.5;
+      float disc = smoothstep(0.46, 0.34, length(q)) * (0.65 + 0.5 * smoothstep(0.2, 0.42, length(q)));
+      vec3 lamp = h > 0.94 ? vec3(0.1, 0.55, 0.6) : mix(vec3(0.9, 0.42, 0.12), vec3(0.95, 0.68, 0.34), hash(id + 4.0));
+      col += lamp * disc * (layer == 0 ? 0.3 : 0.5);
+    }
+  }
+  // the sign that cannot stay lit
+  float sx = uSize.x * (uSeed < 1.5 ? 0.74 : 0.28);
+  vec3 tube = uSeed < 1.5 ? vec3(1.9, 0.22, 0.52) : vec3(0.16, 1.4, 1.35);
+  vec2 b = abs(p - vec2(sx, uSize.y * 0.56)) - vec2(0.13, uSize.y * 0.36);
+  float d = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0);
+  col += tube * uNeon * (smoothstep(0.035, 0.0, abs(d)) * 0.9 + 0.1 * exp(-5.0 * max(d, 0.0)));
+  return col;
+}
+void main() {
+  vec2 p = vUv * uSize;
+  vec2 bend = vec2(0.0);
+  float shine = 0.0;
+  // beads of rain, standing still; now and then one lets go
+  for (int layer = 0; layer < 2; layer++) {
+    float cell = layer == 0 ? 0.16 : 0.34;
+    vec2 g = p / cell;
+    vec2 id = floor(g);
+    float h = hash(id + float(layer) * 17.0 + uSeed);
+    vec2 at = vec2(hash(id + 3.1), hash(id + 7.7)) * 0.6 - 0.3;
+    vec2 q = fract(g) - 0.5 - at;
+    float r = (0.06 + 0.16 * h * h);
+    float in1 = smoothstep(r, r * 0.6, length(q));
+    bend += q * in1 * cell * 3.0;
+    shine += in1 * smoothstep(0.0, r, -q.x - q.y * 0.6 + r * 0.2) * 0.05;
+  }
+  float lane = floor(p.x / 0.22);
+  float h = hash(vec2(lane, uSeed));
+  if (h > 0.55) {
+    float path = (fract(p.x / 0.22) - 0.5) - 0.18 * sin(p.y * 5.0 + h * 40.0);
+    float head = fract(-uTime * (0.05 + 0.1 * h) + h * 7.0) * 1.3 - 0.1;
+    float y = p.y / uSize.y;
+    float run = smoothstep(0.11, 0.03, abs(path)) * smoothstep(head - 0.01, head + 0.02, y) * smoothstep(head + 0.5, head, y);
+    bend.x += path * run * 0.5;
+    shine += run * 0.035;
+  }
+  vec3 col = town(p - bend);
+  col += vec3(0.5, 0.6, 0.9) * shine;
+  col += vec3(0.02, 0.022, 0.045) * smoothstep(0.35, 0.0, vUv.y);
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
 function CityWindow({ def }: { def: WindowDef }) {
   const mat = useMemo(
     () =>
@@ -228,7 +311,7 @@ function CityWindow({ def }: { def: WindowDef }) {
           uNeon: { value: 1 },
         },
         vertexShader: windowVert,
-        fragmentShader: windowFrag,
+        fragmentShader: isAnime() ? windowPainted : windowFrag,
       }),
     [def],
   );
@@ -293,7 +376,7 @@ function DustMotes({
     <points ref={ref} geometry={geo} frustumCulled={false}>
       <pointsMaterial
         color={color}
-        size={1 / dpr}
+        size={(isAnime() ? 2.4 : 1) / dpr}
         sizeAttenuation={false}
         transparent
         opacity={0.5}
@@ -337,7 +420,13 @@ function Smoke({ origin }: { origin: THREE.Vector3 }) {
 
   return (
     <points ref={ref} geometry={geo} frustumCulled={false}>
-      <pointsMaterial vertexColors size={1 / dpr} sizeAttenuation={false} transparent depthWrite={false} />
+      <pointsMaterial
+        vertexColors
+        size={(isAnime() ? 5 : 1) / dpr}
+        sizeAttenuation={false}
+        transparent
+        depthWrite={false}
+      />
     </points>
   );
 }

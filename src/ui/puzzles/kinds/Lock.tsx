@@ -3,6 +3,8 @@ import { useRef, useState } from "react";
 import type { PuzzleDef } from "../../../core/types";
 import { sfx } from "../../../engine/audio";
 import { C } from "../../../engine/palette";
+import { DrawnLock } from "../../anime/Art";
+import { useAnime } from "../../anime/look";
 import { Check } from "../Actions";
 import { box, oval, PixelCanvas } from "../art";
 import { useFrame, useKeys } from "../frame";
@@ -14,6 +16,7 @@ export function Lock({ def }: { def: Extract<PuzzleDef, { kind: "lock" }> }) {
   const [own, setWheels] = useState(() => startWheels(def.code));
   const wheels = given ? [...def.code] : own;
   const row = useRef<HTMLDivElement>(null);
+  const anime = useAnime();
 
   const focusWheel = (i: number) =>
     row.current?.querySelector<HTMLElement>(`[data-wheel="${Math.max(0, Math.min(def.code.length - 1, i))}"]`)?.focus();
@@ -62,32 +65,36 @@ export function Lock({ def }: { def: Extract<PuzzleDef, { kind: "lock" }> }) {
   return (
     <div className="pz-lock">
       <div className="pz-lockbody">
-        <PixelCanvas
-          w={64}
-          h={50}
-          paint={(ctx) => {
-            const lift = solved || given ? 8 : 0;
-            oval(ctx, C.grey4, 32, 24 - lift, 17, 19);
-            oval(ctx, C.grey2, 34, 25 - lift, 13, 15);
-            ctx.clearRect(21, 14 - lift, 23, 30);
-            box(ctx, C.grey4, 15, 24 - lift, 6, 12);
-            box(ctx, C.grey2, 44, 24 - lift, 5, solved || given ? 6 : 12);
-            box(ctx, C.ink0, 7, 27, 50, 23);
-            box(ctx, C.brass1, 8, 28, 48, 21);
-            box(ctx, C.brass3, 8, 28, 48, 2);
-            box(ctx, C.brass2, 8, 30, 30, 17);
-            box(ctx, C.brass0, 8, 47, 48, 2);
-            oval(ctx, C.ink1, 32, 36, 3, 3);
-            box(ctx, C.ink1, 31, 38, 3, 6);
-            for (const [x, y] of [
-              [11, 32],
-              [51, 32],
-              [11, 44],
-              [51, 44],
-            ])
-              box(ctx, C.brass3, x, y, 2, 2);
-          }}
-        />
+        {anime ? (
+          <DrawnLock open={solved || given} />
+        ) : (
+          <PixelCanvas
+            w={64}
+            h={50}
+            paint={(ctx) => {
+              const lift = solved || given ? 8 : 0;
+              oval(ctx, C.grey4, 32, 24 - lift, 17, 19);
+              oval(ctx, C.grey2, 34, 25 - lift, 13, 15);
+              ctx.clearRect(21, 14 - lift, 23, 30);
+              box(ctx, C.grey4, 15, 24 - lift, 6, 12);
+              box(ctx, C.grey2, 44, 24 - lift, 5, solved || given ? 6 : 12);
+              box(ctx, C.ink0, 7, 27, 50, 23);
+              box(ctx, C.brass1, 8, 28, 48, 21);
+              box(ctx, C.brass3, 8, 28, 48, 2);
+              box(ctx, C.brass2, 8, 30, 30, 17);
+              box(ctx, C.brass0, 8, 47, 48, 2);
+              oval(ctx, C.ink1, 32, 36, 3, 3);
+              box(ctx, C.ink1, 31, 38, 3, 6);
+              for (const [x, y] of [
+                [11, 32],
+                [51, 32],
+                [11, 44],
+                [51, 44],
+              ])
+                box(ctx, C.brass3, x, y, 2, 2);
+            }}
+          />
+        )}
         <div ref={row} className="pz-wheels">
           {wheels.map((c, i) => (
             // the drums never reorder, so the position is the identity

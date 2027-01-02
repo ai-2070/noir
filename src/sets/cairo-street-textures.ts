@@ -5,6 +5,7 @@
  * map: docs/reference/cairo.md. 16 texels per unit near by, palette inks only.
  */
 import { C } from "../engine/palette";
+import { write } from "../engine/anime/letters";
 import { lettering } from "../engine/samples";
 import {
   cached,
@@ -797,6 +798,8 @@ function arabic(
   weight: string,
 ) {
   lettering(ctx);
+  const tall = Math.min(H - 2, size * 0.95);
+  if (write(ctx, text, { x: 3, y: top + (H - tall) / 2, w: W - 6, h: tall }, color, { arabic: true })) return;
   for (let px = size; px > 6; px--) {
     const w = W * 2;
     const h = H * 3;

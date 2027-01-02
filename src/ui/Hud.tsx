@@ -8,6 +8,9 @@ import { useGame } from "../core/game";
 import { clickTargets, type Target } from "../core/select";
 import { isBusy, type Fx } from "../core/store";
 import { rig, worldToScreen } from "../engine/rig";
+import { useAnime } from "./anime/look";
+import { LookSwitch } from "./anime/LookSwitch";
+import { AnimeNotices } from "./anime/Notices";
 import { LAYER, useKeys } from "./keys";
 import { placePrompt } from "./place";
 import { useSettings } from "./settings";
@@ -203,7 +206,9 @@ export function Notices() {
   const toasts = useUi((s) => s.toasts);
   const puzzle = useGame((s) => s.puzzle);
   const banner = useUi((s) => s.banner);
+  const anime = useAnime();
   if (phase === "title") return null;
+  if (anime) return <AnimeNotices toasts={toasts} banner={banner} puzzle={!!puzzle} />;
   return (
     <div className={puzzle ? "notices aside" : "notices"} role="status">
       {banner && (
@@ -270,6 +275,8 @@ export function Corner() {
   const muted = useGame((s) => s.muted);
   // the hints would sit on top of a wide dialogue box
   const busy = useGame((s) => !!(s.puzzle || s.card || s.dialogue || s.choice));
+  // the pixel look's switches and zoom have nothing to say in the other one
+  const pixels = !useAnime();
   const note = useFxNote();
   const stuck = useStuck();
   const endCard = useUi((s) => s.endCard);
@@ -283,13 +290,14 @@ export function Corner() {
   );
   return (
     <div className={busy ? "corner busy" : "corner"}>
-      {note && <div className="corner-note">{note}</div>}
+      {note && pixels && <div className="corner-note">{note}</div>}
       {muted && (
         <div className="corner-muted">
           <span className="speaker-icon" aria-hidden />
           {T.muted}
         </div>
       )}
+      {phase === "title" && <LookSwitch />}
       <div className="corner-keys">
         {phase === "play" && hint("T", T.askKey, askWhatNow, stuck ? "nudge" : "")}
         {phase === "play" && hint("J", T.file, () => useGame.getState().toggleJournal(true))}

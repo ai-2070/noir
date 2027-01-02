@@ -23,6 +23,8 @@ export const rig = {
   close: 0,
   /** Screen pixels (device) per render-target pixel. */
   rtScale: 3,
+  /** Render-target pixels per art pixel: 1 in the pixel art, more in a finer picture. */
+  fine: 1,
   margin: 2,
   /** Sub-pixel camera remainder, in render-target pixels. */
   sub: new THREE.Vector2(),
@@ -42,6 +44,8 @@ export const rig = {
   cast: [] as Subject[],
   /** What the interface covers while a line is up, in CSS pixels (written by the overlay). */
   covered: { text: Infinity, cardRight: 0, cardBottom: 0 },
+  /** What large talking figures leave free, as shares of the width (anime look). */
+  between: { left: 0, right: 1 },
   /** Set true to snap the camera to the player on the next frame. */
   snap: true,
   /** Dev aid: set to teleport the player on the next frame. */

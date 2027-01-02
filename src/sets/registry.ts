@@ -1,5 +1,6 @@
-/** Set registry and cache. A set is built once per variant. */
+/** Set registry and cache. A set is built once per variant, and once more for the other look. */
 import type { SetBuilder, SetDef, SetId } from "../core/types";
+import { currentLook, makeFor } from "../engine/look";
 import { buildShop } from "./shop";
 import { buildSquare } from "./square";
 import { buildStation } from "./station";
@@ -39,11 +40,11 @@ export const SETS: Record<SetId, SetBuilder> = {
 };
 
 const cache = new Map<string, SetDef>();
-export function getSet(id: SetId, variant = ""): SetDef {
-  const key = `${id}:${variant}`;
+export function getSet(id: SetId, variant = "", look = currentLook()): SetDef {
+  const key = `${look}:${id}:${variant}`;
   let def = cache.get(key);
   if (!def) {
-    def = SETS[id](variant);
+    def = makeFor(look, () => SETS[id](variant));
     cache.set(key, def);
   }
   return def;

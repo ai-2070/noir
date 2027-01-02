@@ -5,6 +5,7 @@
  * 16 texels per unit, palette inks only; the sky, a hundred metres off, has 2.
  */
 import { C } from "../engine/palette";
+import { write } from "../engine/anime/letters";
 import { lettering } from "../engine/samples";
 import { drawPixelText, textWidth } from "../engine/pixelFont";
 import { cached, line, makeCanvas, pick, rect, rng, speckle, toTexture } from "../engine/textures";
@@ -322,6 +323,7 @@ export function fasciaTexture(text: string, fg: string, bg: string, edge: string
     lettering(ctx);
     rect(ctx, 0, 0, W, H, edge);
     rect(ctx, 1, 1, W - 2, H - 2, bg);
+    if (write(ctx, text, { x: 4, y: 4, w: W - 8, h: 7 }, fg)) return;
     let x = 4;
     for (const { glyph, accent } of letters) {
       glyph.forEach((row, y) => {

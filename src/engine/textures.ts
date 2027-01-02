@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { isBoard } from "./anime/letters";
+import { isAnime, perLook } from "./look";
 import { C } from "./palette";
 import { drawPixelText, textWidth } from "./pixelFont";
 
@@ -29,6 +31,7 @@ export function makeCanvas(w: number, h: number) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
+  isBoard(canvas);
   const ctx = canvas.getContext("2d")!;
   ctx.imageSmoothingEnabled = false;
   return { canvas, ctx };
@@ -45,7 +48,8 @@ export function toTexture(canvas: HTMLCanvasElement, repeat = true) {
 }
 
 const cache = new Map<string, THREE.Texture>();
-export function cached(key: string, make: () => THREE.Texture) {
+export function cached(name: string, make: () => THREE.Texture) {
+  const key = perLook(name);
   let t = cache.get(key);
   if (!t) {
     t = make();
@@ -318,6 +322,8 @@ export function capTexture() {
   return cached("cap", () => {
     const { canvas, ctx } = makeCanvas(16, 16);
     rect(ctx, 0, 0, 16, 16, C.ink1);
+    // drawn, the cut is a cut: flat, and darker than anything in the room
+    if (isAnime()) return toTexture(canvas);
     for (let y = 0; y < 16; y += 8)
       for (let x = 0; x < 16; x += 8) {
         rect(ctx, x + 1, y + 1, 6, 6, C.ink4);
@@ -335,6 +341,7 @@ export function slabTexture() {
     rect(ctx, 0, 0, 16, 16, C.ink2);
     rect(ctx, 0, 0, 16, 2, C.wood2);
     rect(ctx, 0, 2, 16, 1, C.wood1);
+    if (isAnime()) return toTexture(canvas);
     for (let x = 0; x < 16; x += 8) rect(ctx, x, 4, 1, 12, C.ink1);
     return toTexture(canvas);
   });

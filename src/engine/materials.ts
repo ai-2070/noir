@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { placeRamp } from "./anime/surface";
+import { isAnime, perLook } from "./look";
 
 /**
  * Stepped light response shared by every lit surface. The bands come from
@@ -32,13 +34,15 @@ export interface ToonOpts {
 }
 
 export function toon(color: string, opts: ToonOpts = {}): THREE.MeshToonMaterial {
-  const key = `toon|${color}|${opts.map?.uuid ?? ""}|${opts.emissive ?? ""}|${opts.emissiveIntensity ?? ""}|${opts.side ?? ""}|${opts.opacity ?? ""}`;
+  const key = perLook(
+    `toon|${color}|${opts.map?.uuid ?? ""}|${opts.emissive ?? ""}|${opts.emissiveIntensity ?? ""}|${opts.side ?? ""}|${opts.opacity ?? ""}`,
+  );
   let m = cache.get(key) as THREE.MeshToonMaterial | undefined;
   if (!m) {
     m = new THREE.MeshToonMaterial({
       color,
       map: opts.map ?? null,
-      gradientMap: toonGradient(),
+      gradientMap: isAnime() ? placeRamp() : toonGradient(),
       emissive: opts.emissive ?? "#000000",
       emissiveIntensity: opts.emissiveIntensity ?? 1,
       side: opts.side ?? THREE.FrontSide,
@@ -52,7 +56,7 @@ export function toon(color: string, opts: ToonOpts = {}): THREE.MeshToonMaterial
 
 /** Unlit colour, for bulbs and glowing glass. `boost` > 1 pushes into HDR. */
 export function glow(color: string, boost = 1): THREE.MeshBasicMaterial {
-  const key = `glow|${color}|${boost}`;
+  const key = perLook(`glow|${color}|${boost}`);
   let m = cache.get(key) as THREE.MeshBasicMaterial | undefined;
   if (!m) {
     const c = new THREE.Color(color).multiplyScalar(boost);

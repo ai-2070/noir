@@ -4,6 +4,8 @@ import type { PuzzleDef } from "../../../core/types";
 import { sfx } from "../../../engine/audio";
 import { C } from "../../../engine/palette";
 import { drawPixelText } from "../../../engine/pixelFont";
+import { DrawnWatch } from "../../anime/Art";
+import { useAnime } from "../../anime/look";
 import { Check } from "../Actions";
 import { box, line, oval, PixelCanvas } from "../art";
 import { useFrame, useKeys } from "../frame";
@@ -32,6 +34,7 @@ export function Clock({ def }: { def: Extract<PuzzleDef, { kind: "clock" }> }) {
   const typed = useRef<{ field: string; digit: string; at: number }>({ field: "", digit: "", at: 0 });
   const drums = useRef<Partial<Record<"hour" | "minute", HTMLDivElement | null>>>({});
   const [hh, mm] = formatTime(time).split(":");
+  const anime = useAnime();
 
   const change = (next: (t: number) => number) => {
     if (solved || given) return;
@@ -114,7 +117,7 @@ export function Clock({ def }: { def: Extract<PuzzleDef, { kind: "clock" }> }) {
         onPointerUp={() => (grabbed.current = null)}
         onPointerCancel={() => (grabbed.current = null)}
       >
-        <PixelCanvas w={SIZE} h={SIZE} paint={(ctx) => paintWatch(ctx, time)} />
+        {anime ? <DrawnWatch time={time} /> : <PixelCanvas w={SIZE} h={SIZE} paint={(ctx) => paintWatch(ctx, time)} />}
       </div>
       <div className="pz-setting">
         <p className="pz-question pz-scroll">{def.question}</p>

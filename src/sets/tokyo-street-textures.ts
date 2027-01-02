@@ -5,6 +5,7 @@
  */
 import * as THREE from "three";
 import { C } from "../engine/palette";
+import { write } from "../engine/anime/letters";
 import { lettering } from "../engine/samples";
 import { cached, makeCanvas, rect, rng, speckle, toTexture } from "../engine/textures";
 import { drawSignText, signTextWidth } from "./signs";
@@ -570,6 +571,7 @@ export function cylinder(w: number, h: number) {
 /** 109, five dots by seven, `s` texels to the dot. */
 export function numerals(ctx: Ctx, x: number, y: number, s: number, c: string = C.red4) {
   lettering(ctx);
+  if (write(ctx, "109", { x, y, w: 17 * s, h: 7 * s }, c)) return;
   const digits = [
     "..#../.##../..#../..#../..#../..#../.###.",
     ".###./#...#/#...#/#...#/#...#/#...#/.###.",

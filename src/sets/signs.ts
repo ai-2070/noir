@@ -8,6 +8,7 @@ import type { Kit } from "../engine/kit";
 import { toon } from "../engine/materials";
 import { C } from "../engine/palette";
 import { drawPixelText } from "../engine/pixelFont";
+import { write } from "../engine/anime/letters";
 import { lettering } from "../engine/samples";
 import { cached, makeCanvas, rect, toTexture } from "../engine/textures";
 
@@ -40,6 +41,7 @@ export function signTextWidth(text: string) {
 /** The 3x5 font with the wide letters; `y` is the top of the capitals. */
 export function drawSignText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string) {
   lettering(ctx);
+  if (write(ctx, text, { x, y, w: signTextWidth(text), h: 5 }, color)) return;
   for (const c of text) {
     const rows = WIDE[c];
     if (!rows) drawPixelText(ctx, c, x, y, color);
@@ -123,6 +125,7 @@ export function bigPlateTexture(text: string, fg: string, bg: string, scale = 2)
     lettering(ctx);
     ctx.scale(scale, scale);
     rect(ctx, 0, 0, W, H, bg);
+    if (write(ctx, text, { x: 3, y: 4, w: W - 6, h: 7 }, fg)) return toTexture(canvas, false);
     let i = 0;
     for (const c of acute) {
       if (c === "\u0301") {

@@ -5,7 +5,9 @@
  */
 import * as THREE from "three";
 import { C } from "../engine/palette";
+import { write } from "../engine/anime/letters";
 import { drawPixelText } from "../engine/pixelFont";
+import { lettering } from "../engine/samples";
 import { cached, line, makeCanvas, pick, rect, rng, speckle, toTexture } from "../engine/textures";
 import { drawSignText, signTextWidth } from "./signs";
 
@@ -552,6 +554,8 @@ export function turkishSign(text: string, fg: string, bg: string, arrow = false)
       line(ctx, 3, 6, 5, 8, fg);
       x = 11;
     }
+    lettering(ctx);
+    if (write(ctx, text, { x, y: 4, w: signTextWidth(plain(text)), h: 5 }, fg)) return;
     for (const ch of text) {
       const [base, mark] = ch.normalize("NFD");
       const own = mark === "\u0307" || mark === "\u0327";

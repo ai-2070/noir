@@ -3,7 +3,7 @@
  *
  *   bun tools/shot.ts --ch ch03 --out <file.png> [--at x,z] [--view name]
  *                     [--set bazaar] [--variant 2014] [--keys "e,Space,wait:500,a:800"]
- *                     [--measure doorA,doorB] [--title]
+ *                     [--measure doorA,doorB] [--title] [--look anime]
  *
  * Builds into a private temp directory, so parallel runs never collide. Page
  * errors, console errors and any network request are reported.
@@ -31,6 +31,7 @@ const { values: a } = parseArgs({
     keys: { type: "string" },
     measure: { type: "string" },
     title: { type: "boolean" },
+    look: { type: "string" },
     w: { type: "string", default: "1920" },
     h: { type: "string", default: "1080" },
   },
@@ -49,6 +50,11 @@ try {
   });
   try {
     const page = await browser.newPage();
+    if (a.look)
+      await page.evaluateOnNewDocument(
+        (l) => location.protocol === "file:" && localStorage.setItem("az-utolso-peldany:look", l),
+        a.look,
+      );
     await page.setViewport({ width: Number(a.w), height: Number(a.h) });
     page.on("pageerror", (e) => problems.push(`pageerror: ${e}`));
     page.on("console", (m) => {

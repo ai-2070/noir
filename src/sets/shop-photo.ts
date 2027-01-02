@@ -8,6 +8,7 @@
  */
 import * as THREE from "three";
 import type { LightDef, Patch } from "../core/types";
+import { makeFor } from "../engine/look";
 import { C } from "../engine/palette";
 import { drawPixelText, textWidth } from "../engine/pixelFont";
 import { rig } from "../engine/rig";
@@ -210,8 +211,10 @@ function develop(renderer: THREE.WebGLRenderer, scene: THREE.Scene, shot: Shot, 
 
 let prints: HTMLCanvasElement | null = null;
 
-/** Paint the photographs on a SHOP_PHOTO_W × SHOP_PHOTO_H canvas. Taken once, then kept. */
-export function paintShopPhoto(ctx: CanvasRenderingContext2D) {
+/** Paint the photographs on a SHOP_PHOTO_W × SHOP_PHOTO_H canvas. Taken once, then kept: one and the same in both looks. */
+export const paintShopPhoto = (ctx: CanvasRenderingContext2D) => makeFor("pixel", () => paint(ctx));
+
+function paint(ctx: CanvasRenderingContext2D) {
   if (!prints) {
     const renderer = rig.renderer;
     if (!renderer) return;

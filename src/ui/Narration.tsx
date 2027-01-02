@@ -1,12 +1,14 @@
 /** The bottom bar: spoken and narrated lines, and the choices that answer them. */
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { NAMES } from "../content/cast";
 import { CHAPTERS } from "../content/registry";
 import { useGame } from "../core/game";
 import { askedKey, walkSteps } from "../core/store";
 import type { CharacterId, Choice } from "../core/types";
 import { sfx } from "../engine/audio";
+import { isAnime } from "../engine/look";
 import { rig } from "../engine/rig";
+import { useAnime } from "./anime/look";
 import { digit, isConfirm, LAYER, reducedMotion, useKeys, vertical } from "./keys";
 import { portrait, PORTRAIT_H, PORTRAIT_W } from "./portrait";
 import { CPS, useSettings } from "./settings";
@@ -26,7 +28,8 @@ let clickedAt = -Infinity;
 function useCovers() {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const card = document.querySelector(".hud-card")?.getBoundingClientRect();
+    // in the anime look the case card steps aside while there is talk
+    const card = isAnime() ? undefined : document.querySelector(".hud-card")?.getBoundingClientRect();
     rig.covered = {
       text: box.current?.getBoundingClientRect().top ?? Infinity,
       cardRight: card?.right ?? 0,
@@ -40,7 +43,11 @@ function Line({ who, name, text }: { who?: CharacterId; name?: string; text: str
   const cps = CPS[useSettings((s) => s.speed)];
   const [typed, setShown] = useState(() => (reducedMotion() ? text.length : 0));
   const box = useCovers();
-  const [face] = useState(() => (who ? portrait(who) : null));
+  // the anime look has the speaker standing behind the box: left for the player's own figure, else right
+  const anime = useAnime();
+  const mine = useGame((s) => who === CHAPTERS[s.chapter].player);
+  const side = who ? (mine ? "left" : "right") : "none";
+  const [face] = useState(() => (who && !anime ? portrait(who) : null));
   const shown = cps === Infinity ? text.length : typed;
   const done = shown >= text.length;
 
@@ -82,7 +89,14 @@ function Line({ who, name, text }: { who?: CharacterId; name?: string; text: str
     <>
       {/* anywhere will do: a room that ignores the click looks frozen */}
       <div className="dialogue-catch" onClick={click} />
-      <div ref={box} className="dialogue" role="dialog" aria-live="polite" onClick={click}>
+      <div
+        ref={box}
+        className="dialogue"
+        data-side={anime ? side : undefined}
+        role="dialog"
+        aria-live="polite"
+        onClick={click}
+      >
         {face && (
           <img
             className="portrait"
@@ -108,7 +122,9 @@ export function Dialogue() {
   const d = useGame((s) => s.dialogue);
   // the line waits until the recap over it is closed
   const recap = useUi((s) => s.recap);
-  return d && !recap ? <Line key={d.key} who={d.who} name={d.name} text={d.text} /> : null;
+  // a line in the other look is another box: made anew, and measured anew for the camera
+  const anime = useAnime();
+  return d && !recap ? <Line key={anime ? `a${d.key}` : d.key} who={d.who} name={d.name} text={d.text} /> : null;
 }
 
 /** Leads back to the question it was asked from. */
@@ -116,6 +132,7 @@ const returns = (c: Choice) => [...walkSteps(c.steps)].some((s) => typeof s === 
 
 function ChoiceList({ options, prompt }: { options: Choice[]; prompt?: string }) {
   const box = useCovers();
+  const anime = useAnime();
   const [sel, setSel] = useState(0);
   const chapter = useGame((s) => CHAPTERS[s.chapter]);
   const facts = useFacts();
@@ -155,7 +172,7 @@ function ChoiceList({ options, prompt }: { options: Choice[]; prompt?: string })
       {prompt && <p className="choice-prompt">{prompt}</p>}
       <ul>
         {options.map((o, i) => (
-          <li key={o.label}>
+          <li key={o.label} style={anime ? ({ "--i": i } as CSSProperties) : undefined}>
             <button
               tabIndex={-1}
               className={`choice${i === sel ? " sel" : ""}${asked(o) ? " asked" : ""}`}
@@ -178,6 +195,13 @@ function ChoiceList({ options, prompt }: { options: Choice[]; prompt?: string })
 export function Choices() {
   const c = useGame((s) => s.choice);
   const recap = useUi((s) => s.recap);
+  const anime = useAnime();
   if (!c || recap) return null;
-  return <ChoiceList key={c.options.map((o) => o.label).join("|")} options={c.options} prompt={c.prompt} />;
+  return (
+    <ChoiceList
+      key={`${c.options.map((o) => o.label).join("|")}${anime ? "|a" : ""}`}
+      options={c.options}
+      prompt={c.prompt}
+    />
+  );
 }

@@ -1,3 +1,4 @@
+import { write } from "./anime/letters";
 import { lettering } from "./samples";
 
 /**
@@ -95,6 +96,7 @@ export function drawPixelText(
   spacing = 1,
 ) {
   lettering(ctx);
+  if (write(ctx, text.toUpperCase(), { x, y, w: textWidth(text, spacing), h: 5 }, color)) return;
   ctx.fillStyle = color;
   let cx = Math.round(x);
   const cy = Math.round(y);

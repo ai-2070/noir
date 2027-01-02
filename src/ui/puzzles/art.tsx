@@ -2,6 +2,9 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import type { CharacterId } from "../../core/types";
 import { C } from "../../engine/palette";
+import { paintCel } from "../anime/cel";
+import { useAnime } from "../anime/look";
+import { mug } from "../anime/mug";
 import { random, seedOf } from "./logic";
 
 type Ctx = CanvasRenderingContext2D;
@@ -20,18 +23,21 @@ export function PixelCanvas({
   style?: CSSProperties;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  // canvas pixels to a texel: one, and the browser enlarges them; as a cel it is drawn fine
+  const k = useAnime() ? Math.min(6, Math.max(3, Math.round(1300 / w))) : 1;
   useEffect(() => {
+    if (k > 1 && ref.current) return paintCel(ref.current, w, h, k, paint);
     const ctx = ref.current?.getContext("2d");
     if (!ctx) return;
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, w, h);
     paint(ctx);
-  }, [paint, w, h]);
+  }, [paint, w, h, k]);
   return (
     <canvas
       ref={ref}
-      width={w}
-      height={h}
+      width={w * k}
+      height={h * k}
       aria-hidden="true"
       className={`pz-pix ${className}`}
       style={{ width: `calc(var(--u) * ${w})`, height: `calc(var(--u) * ${h})`, ...style }}
@@ -228,6 +234,8 @@ export function Portrait({ who, shaken = false }: { who: CharacterId; shaken?: b
 
 /** The old chief's head, for the hint strip. */
 export function ChiefHead() {
+  const face = useAnime() ? mug("chief") : null;
+  if (face) return <img className="pz-chiefhead" src={face} alt="" />;
   return (
     <PixelCanvas
       w={24}

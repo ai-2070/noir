@@ -22,7 +22,11 @@ bun test           # story integrity, playability, reachability, canonical text
 bun tools/shot.ts --ch ch03 --out x.png [--at x,z] [--keys "d:800,e"]   # screenshot
 bun tools/looks.ts --out dir --tier low shop cairo   # the fixed cameras of docs/look/before
 bun tools/tour.ts --as ch05 --out dir "villa" "villa@-3,1" "shop:2014-bare#ladder_top"   # many at once
+bun tools/snap.ts --out dir [--look pixel] [--ui --say marta] "ch06/tokyo" "ch01/shop#ladder_top"   # quickest, anime look by default
+bun tools/entry.ts --look anime shop:2006 bazaar   # how long entering a place freezes, and the cost of a frame
 ```
+
+`shot`, `looks`, `tour` and `playthrough` take `--look anime` too.
 
 Open the build with `#explore` for the author's menu of all places (L); it has its own save.
 Open the build with `#dev` for `window.__noir` (`#dev=ch05` starts a chapter).
@@ -37,6 +41,14 @@ src/content/   one file per chapter (Hungarian story, evidence, puzzles)
 src/ui/        overlay; ui/puzzles/ puzzle components
 tools/         build, screenshot, canon text, tools/blender/ model scripts
 ```
+
+## Two looks
+
+The game can be drawn as pixel art (everything below) or as an anime (`docs/ANIME.md`): cel
+people, painted places, film grading, large talking figures. The player switches on the title
+or in the help card. `isAnime()` in `src/engine/look.ts` is the one question to ask, sets and
+textures are built once per look, and **with the pixel look on nothing may differ by a pixel**.
+A change to a set, a sign or a character shows in both: look at both.
 
 ## Art direction
 
